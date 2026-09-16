@@ -60,14 +60,16 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   on the selected panel with a knuckle at each end and an arc showing which way a positive
   bend goes, and dragging a panel to turn it about that hinge. Drag now reads vertical
   screen travel independently of camera view, with orbit locked on press and one undo
-  per gesture, including pauses. The visual treatment remains under comparison.
+  per gesture, including pauses. Wall study B is the next rendering target: thin
+  contours, a pink selected edge and a sky pull cue (ADR-005).
 - [ ] Bend a section of a wall rather than the whole tree, and pull a panel out or push it
   in (raised 2026-09-04, with the Adamanta prow as the reference). Shaping decisions:
   keep the surrounding wall fixed and generate connecting side panels; support outward
   prows and inward recesses with depth, taper and front tilt. Sides accept holds and paint
   but stay tied to the front's shape. Show invalid edits during the gesture and reject
-  them on release, without relocating holds. Appearance and remaining geometry boundaries
-  are under discussion; implementation has not started.
+  them on release, without relocating holds. Wall study B is selected; app-wide design
+  and remaining geometry boundaries are under discussion. Success criteria are in
+  `docs/prd/wall-sections.md`; implementation has not started.
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).
   `computeWallProfile` measures the face outlines at the climbing surface only, so a flat
   wall reads 0.00m deep while standing 24cm off the room. Measuring the back corners too
@@ -181,6 +183,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [ ] Daily challenges
 
 ### Now: THPS art direction rollout (ADR-005)
+
+- [ ] App-wide design iteration: compare landing, editor, About and Scan together.
+  Keep wall study B constant while comparing navigation, content hierarchy, chrome
+  and narrow-screen controls. Choose the layout direction from rendered previews
+  before applying it to the app.
 
 - [x] Tokens + primitives (2026-08-11): Clash Display headings, sharp radius, Button restyled with offset shadows; success/error foregrounds flipped to ink (white-on-green was 2.28:1)
 - [x] Palette v2 (2026-08-12): industrial blues/beige replaces hot orange (eye strain; corrected contrast math also showed orange display on light at 2.97:1, under the 3:1 large bar). Matrix recomputed after fixing an sRGB threshold bug in the checker.

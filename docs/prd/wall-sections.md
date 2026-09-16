@@ -169,3 +169,45 @@ set.
   face? v1 assumes full width, which keeps every face convex.
 - Does the wall get a maximum reach out from the base, so a profile cannot be built
   that no room could contain?
+
+## Next increment: local panel shaping
+
+Status: shaped product scope; implementation pending.
+
+Shape a selected section into a gym-style prow or an inward recess while keeping
+the surrounding wall fixed. Give the front depth, taper and tilt controls, and
+generate the connecting side panels. Sides must accept holds and paint immediately;
+their shape remains tied to the front. Do not add independent side cutting or bending
+in this increment.
+
+During an invalid edit, show the candidate shape and identify the conflict. On
+release, restore the previous valid shape. Never move a hold to make a shape fit.
+Wall study B supplies the appearance target; the whole-app layout is being compared
+separately under ADR-005.
+
+### Acceptance criteria
+
+- Outward and inward depth edits leave unselected surrounding panels in place.
+- Taper and front tilt produce a closed connection to the original section boundary,
+  with planar climbing surfaces and no gaps between connecting panels.
+- Holds remain attached to their intended front or side surface as a valid shape
+  changes. Paint and hold identity survive subsequent edits, save and reload.
+- A candidate that leaves a hold off its surface or overlaps another panel, hold or
+  the floor is visibly invalid. Releasing it changes neither the saved document nor
+  undo history; the last valid shape returns.
+- A valid gesture produces one undo step. Undo and redo restore the entire shape,
+  surface paint and hold attachments together.
+- Cancelling a shape preview restores the pre-gesture document. Saving or reloading
+  never persists a transient invalid preview.
+- Existing saved walls remain loadable. Derived surfaces have stable identities so
+  changing depth, taper or tilt cannot silently transfer holds to another side.
+- Rendering, picking, hold placement and collision checks use the same resolved
+  surfaces. Test outward and inward forms, painted sides with holds, rejected edits,
+  undo/redo and persistence in the browser as well as geometry tests.
+
+### Geometry boundaries to resolve before implementation
+
+- Define taper and tilt axes and their valid ranges for convex sections.
+- Preserve existing child attachments to the surrounding wall when shaping a parent.
+- Define the flat-depth transition when side surfaces already carry holds.
+- Decide whether a shaped front can itself be shaped again in this increment.

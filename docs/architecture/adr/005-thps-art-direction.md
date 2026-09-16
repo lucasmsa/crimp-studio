@@ -3,6 +3,17 @@
 ## Status
 Accepted
 
+### Design iteration, 2026-09-15
+
+The next design pass covers the whole app: landing, editor, About and Scan.
+Compare app-wide hierarchy, navigation and responsive controls within the existing
+climbing/skate identity. The layout direction remains open pending visual comparison.
+
+Wall study B is the accepted rendering target: thin contours, a pink selected edge
+and a sky pull cue. Carry that same wall treatment through every app layout study.
+This is a visual decision for the next implementation, not a claim that the current
+renderer or the prow interaction already matches the study.
+
 ## Context
 
 The /scan teaser piloted a Tony Hawk's Pro Skater-inspired treatment (Anton poster
