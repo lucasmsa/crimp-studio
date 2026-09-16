@@ -25,16 +25,14 @@ function isTyping(target: EventTarget | null): boolean {
  * - WASD/Arrows: nudge selected hold (Shift = larger nudge)
  */
 export function useEditorKeyboard() {
-  const {
-    wall,
-    selectedHoldId,
-    selectedFaceId,
-    markHoldDeleting,
-    moveHold,
-    rotateHold,
-    selectHold,
-    selectFace,
-  } = useWallStore()
+  const wall = useWallStore((state) => state.wall)
+  const selectedHoldId = useWallStore((state) => state.selectedHoldId)
+  const selectedFaceId = useWallStore((state) => state.selectedFaceId)
+  const markHoldDeleting = useWallStore((state) => state.markHoldDeleting)
+  const moveHold = useWallStore((state) => state.moveHold)
+  const rotateHold = useWallStore((state) => state.rotateHold)
+  const selectHold = useWallStore((state) => state.selectHold)
+  const selectFace = useWallStore((state) => state.selectFace)
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

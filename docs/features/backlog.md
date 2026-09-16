@@ -38,6 +38,8 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 
 ### Editor UX (former V0.5)
 
+- [x] Keep the replacement confirmation open after a failed save or load, so starting
+  a new wall or loading another can be retried or cancelled without losing the current wall.
 - [x] Palette v4 + selection pass (2026-08-17): graphite chrome and a birch wall (ADR-005 amended; blue behind sand read as sea and beach), chalk-white selected state (beige read as a material sample, not as 'on'), Clash Display labels (Anton was illegible at 12px, Bagnard worse), focus shown by dimming the other panels rather than thickening a hull stroke that juts out flat edge-on, mode picker actually gates what a click selects, click-away deselects
 - [x] Wall sections increment 1-2 (2026-08-17): face tree, cutting, angles, sprung bending, panel picker. Round of fixes after first real use: panels never cast shadows (only holds did), so an overhang left the wall below it lit and holds glowed inside their own shadow; the shadow map was spread over a 14m frustum, which speckled holds with acne and gave shadow edges a staircase; clicks obeyed click history rather than the mode picker; the base panel could be laid flat as a ceiling at floor height; a vertical seam offered roof and overhang, which mean nothing sideways.
 
@@ -48,6 +50,30 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   in the clamp and flashing when they stop one, hold re-parenting across a seam, all
   checked at the store boundary. The wall is now the physical model scan and generation
   query. A blocked drag slides along what stopped it rather than freezing.
+- [x] Editor round of fixes (2026-09-04): panels went from 8cm thick to 24cm, which is
+  plywood on a frame rather than card stock seen edge on; New Wall moved out of the load
+  card into the header and always asks before throwing the wall away; Clear All says Clear
+  Holds, which is all it ever did; the selection cord thinned to a 3px ink under a 1.25px
+  line. Tool rail, status strip and selection controls now use store selectors for
+  their data and actions rather than subscribing to every store change.
+- [x] Bend legibility, two answers behind `?bend=` (2026-09-04, ADR-013): the hinge drawn
+  on the selected panel with a knuckle at each end and an arc showing which way a positive
+  bend goes, and dragging a panel to turn it about that hinge. Drag now reads vertical
+  screen travel independently of camera view, with orbit locked on press and one undo
+  per gesture, including pauses. The visual treatment remains under comparison.
+- [ ] Bend a section of a wall rather than the whole tree, and pull a panel out or push it
+  in (raised 2026-09-04, with the Adamanta prow as the reference). Shaping decisions:
+  keep the surrounding wall fixed and generate connecting side panels; support outward
+  prows and inward recesses with depth, taper and front tilt. Sides accept holds and paint
+  but stay tied to the front's shape. Show invalid edits during the gesture and reject
+  them on release, without relocating holds. Appearance and remaining geometry boundaries
+  are under discussion; implementation has not started.
+- [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).
+  `computeWallProfile` measures the face outlines at the climbing surface only, so a flat
+  wall reads 0.00m deep while standing 24cm off the room. Measuring the back corners too
+  would make both numbers describe the built structure, but it would also raise M TALL,
+  since an overhanging panel's back top corner sits above its surface. Surface or
+  structure is a product call, not a bug fix.
 - [ ] Copy a real wall's angles from a photo, with an angle input as the manual path
   (noted 2026-08-18). Feeds the Scan pillar: measure the profile off an image rather
   than dialling each panel by hand.
@@ -71,6 +97,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [ ] Custom colour picker behind a "custom" swatch, for the colour the curated sets do not have
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
+- [ ] Rectangle selection of holds (noted 2026-09-06): drag a box over the wall to pick
+  every hold inside it, then move, paint, retype or delete them as one. Selection is one
+  hold today, so repainting a circuit is one hold at a time. Needs a decision on what the
+  box means across a seam (a screen rectangle over the projected wall, or a rectangle in
+  one panel's frame) and on what the rail offers for a mixed selection.
 - [x] Wall surface realism (2026-08-12): T-nut grid + plywood seams via procedural canvas texture
 - [x] Triangular volumes (2026-08-12): the volume type IS now a plywood wedge prism; the icosahedron is gone
 - [x] Hold re-parenting across a seam (2026-08-20): a drag reads the panel under the
@@ -91,7 +122,7 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   on turns the camera toward it, far enough to work and no further, so a roof can be
   bolted without orbiting by hand. Numbers and limits in `docs/prd/wall-sections.md`.
 - [x] Wall sections (2026-08-27): the wall is a tree of hinged flat faces (slab, vertical, overhang, roof, plus aretes across the width), holds are face-local and stay bolted through every angle change, collision is 3D. Shaped 2026-08-14: PRD `docs/prd/wall-sections.md`, model in ADR-006. Every success criterion in that PRD is met, camera focus included. The last big piece of the wall-and-route-creation pillar.
-- [x] Blade-mode cuts (2026-09-03, ADR-010, ADR-011): BLADE and TRIM tools. Press a panel and drag; the seam runs through the press point and the cursor out to the panel's border both ways, drawn on the plywood with a degree chip at the cursor end, ink where it can be cut and red where it cannot. Release commits; a tap selects the panel; Escape cancels. Two refusals: a seam through a hold, a seam through an edge a child panel hinges on. BLADE hinges the far piece on the seam, which opens a few degrees and settles while its seam flashes. TRIM throws the far piece away with its holds and every panel hinged on it, hatched and tinted during the drag, falling away on release; undo brings it back. ACROSS, UP and the seam-nudging findCutPosition are gone. Faces are convex outlines with a seam-edge reference and collision runs on convex prisms (ADR-010); saved walls migrate to document version 2.
+- [x] Blade-mode cuts (2026-09-03, ADR-010, ADR-011): BLADE and TRIM tools. Press a panel and drag; the seam runs through the press point and the cursor out to the panel's border both ways, drawn on the plywood with a degree chip at the cursor end, ink where it can be cut and red where it cannot. Release commits; a tap selects the panel; Escape cancels. Both tools refuse a seam through a hold, blade also one that would split a child panel's hinge; the chip names the refusal. BLADE hinges the far piece on the seam, which opens a few degrees and settles while its seam flashes. TRIM throws the far piece away with its holds and every panel hinged on it, hatched and tinted during the drag, falling away on release; undo brings it back. ACROSS, UP and the seam-nudging findCutPosition are gone. Faces are convex outlines with a seam-edge reference and collision runs on convex prisms (ADR-010); saved walls migrate to document version 2.
 - [x] Undo and redo (2026-09-02, ADR-012): Cmd/Ctrl+Z and Shift+Cmd+Z or Ctrl+Y, plus header buttons. Wall document only, on zundo with a marker per edit so measurements stay out of history and a held arrow key is one entry. A hold history removes pops off instead of vanishing.
 
 ### Problem generation

@@ -5,6 +5,8 @@ export const COALESCE_MS = 300
 export interface LastEdit {
   key: string
   at: number
+  /** Explicit pointer gesture, which remains one edit even while the pointer pauses. */
+  gestureId?: string
 }
 
 interface Marked {
@@ -23,6 +25,10 @@ interface Marked {
 export function historyEquality(past: Marked, current: Marked): boolean {
   if (past.lastEdit === current.lastEdit) return true
   if (!past.lastEdit || !current.lastEdit) return false
+  if (past.lastEdit.gestureId || current.lastEdit.gestureId) {
+    return past.lastEdit.key === current.lastEdit.key &&
+      past.lastEdit.gestureId === current.lastEdit.gestureId
+  }
 
   return (
     past.lastEdit.key === current.lastEdit.key &&

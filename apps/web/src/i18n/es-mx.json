@@ -39,7 +39,8 @@
     "title": "Editor de Muro",
     "actions": {
       "generate": "Generar Ruta",
-      "clear": "Limpiar Todo",
+      "clear": "Limpiar Presas",
+      "new": "Muro Nuevo",
       "save": "Guardar Muro",
       "load": "Cargar Muro",
       "export": "Exportar JSON",
@@ -153,6 +154,7 @@
     "library": {
       "saveTitle": "Guardar Muro",
       "loadTitle": "Tus Muros",
+      "newTitle": "Muro Nuevo",
       "subtitle": "Guardados en este navegador",
       "unsaved": "Este muro tiene cambios sin guardar",
       "nameLabel": "Nombre",
@@ -175,7 +177,9 @@
         "title": "El muro en pantalla tiene cambios sin guardar.",
         "saveFirst": "Guardarlo primero",
         "anyway": "Continuar de todos modos",
-        "cancel": "Quedarme aquí"
+        "cancel": "Quedarme aquí",
+        "clean": "El muro en pantalla se va. Deshacer no lo trae de vuelta.",
+        "startNew": "Empezar muro nuevo"
       },
       "problem": {
         "unreadable": "Ese guardado no se puede leer. Sigue ahí, intacto.",

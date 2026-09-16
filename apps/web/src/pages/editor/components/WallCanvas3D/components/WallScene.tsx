@@ -27,6 +27,7 @@ export function WallScene() {
       <Wall3D onDragStateChange={handleDragStateChange} />
 
       <OrbitControls
+        makeDefault
         enabled={orbitEnabled}
         target={wallCenter}
         minPolarAngle={ORBIT_CONTROLS.MIN_POLAR_ANGLE}

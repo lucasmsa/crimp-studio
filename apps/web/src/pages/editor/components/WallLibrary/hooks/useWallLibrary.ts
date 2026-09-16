@@ -4,6 +4,7 @@ import { useWallLibraryStore } from '@/stores/wallLibrary'
 import { clearHistory } from '@/stores/wallHistory'
 import type { WallDocument } from '@/lib/walls'
 import { fromDocument, signatureOf, toDocument, wallStorage } from '@/lib/walls'
+import type { LibraryMode } from '../config/libraryMode'
 
 const createId = () => Math.random().toString(36).substring(2, 9)
 
@@ -26,8 +27,12 @@ type PendingAction = { kind: 'load'; entry: WallDocument } | { kind: 'new' }
  * Every one of those either happens or says why. Nothing half-loads: a wall
  * that does not read leaves the wall on screen where it is. Autosave holds only
  * the wall you are on, so anything that replaces it asks first (ADR-009).
+ *
+ * The NEW WALL button in the header opens the card already holding that
+ * question, which is why the mode seeds the pending action: starting fresh
+ * throws away the wall on screen whether or not the library has a copy.
  */
-export function useWallLibrary(onClose: () => void) {
+export function useWallLibrary(onClose: () => void, mode: LibraryMode) {
   const wall = useWallStore((state) => state.wall)
   const replaceWall = useWallStore((state) => state.replaceWall)
   const { savedSignature, markSaved } = useWallLibraryStore()
@@ -35,7 +40,9 @@ export function useWallLibrary(onClose: () => void) {
   const [saved, setSaved] = useState<WallDocument[]>([])
   const [problem, setProblem] = useState<LibraryProblem | null>(null)
   const [name, setName] = useState(wall.name)
-  const [pending, setPending] = useState<PendingAction | null>(null)
+  const [pending, setPending] = useState<PendingAction | null>(
+    mode === 'new' ? { kind: 'new' } : null,
+  )
 
   const refresh = useCallback(() => wallStorage.list().then(setSaved), [])
 
@@ -111,6 +118,10 @@ export function useWallLibrary(onClose: () => void) {
     [unsaved, take, onClose],
   )
 
+  const save = async (into: WallDocument | null) => {
+    if (await write(into)) onClose()
+  }
+
   return {
     saved,
     problem,
@@ -121,30 +132,40 @@ export function useWallLibrary(onClose: () => void) {
     unsaved,
     currentId: wall.id,
 
-    save: async (into: WallDocument | null) => {
-      if (await write(into)) onClose()
-    },
+    save,
     remove: async (entry: WallDocument) => {
       await wallStorage.remove(entry.id)
       refresh()
     },
     load: (entry: WallDocument) => request({ kind: 'load', entry }),
-    startNew: () => request({ kind: 'new' }),
+    pick: async (entry: WallDocument) => {
+      if (mode === 'save') {
+        await save(entry)
+        return
+      }
+      await request({ kind: 'load', entry })
+    },
 
     /** Go ahead and lose the wall on screen */
     confirmPending: async () => {
       const action = pending
-      setPending(null)
-      if (action && (await take(action))) onClose()
+      if (action && (await take(action))) {
+        setPending(null)
+        onClose()
+      }
     },
     /** Write the wall on screen down first, into its own slot if it has one */
     savePendingFirst: async () => {
       const action = pending
-      setPending(null)
       const into = saved.find((entry) => entry.id === wall.id) ?? null
       if (!(await write(into))) return
-      if (action && (await take(action))) onClose()
+      if (action && (await take(action))) {
+        setPending(null)
+        onClose()
+      }
     },
-    cancelPending: () => setPending(null),
+    /* Nothing is left to show once the question is answered, so backing out of
+       the new-wall card closes it rather than leaving an empty one */
+    cancelPending: () => (mode === 'new' ? onClose() : setPending(null)),
   }
 }

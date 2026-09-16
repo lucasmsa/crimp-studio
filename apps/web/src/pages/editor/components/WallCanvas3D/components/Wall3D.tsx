@@ -94,6 +94,7 @@ export function Wall3D({ onDragStateChange }: Wall3DProps) {
           drawnSeam={drawnSeam?.faceId === face.id ? drawnSeam : null}
           cutAt={justCut?.faceId === face.id ? justCut.at : null}
           selectedHoldId={selectedHoldId}
+          isSelected={face.id === selectedFaceId}
           blockingHoldIds={warned}
           deletingHoldIds={deletingHoldIds}
           isDraggingAny={isDragging}

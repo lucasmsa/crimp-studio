@@ -4,6 +4,7 @@ import { colors } from '@/lib/colors'
 import { PanelControls } from './components/PanelControls'
 import { HoldControls } from './components/HoldControls'
 import { useSelectionRope } from './hooks/useSelectionRope'
+import { ROPE_INK_WIDTH, ROPE_LINE_WIDTH } from './config/ropeStyle'
 
 /**
  * The controls for whatever is selected, parked in the top right corner with a
@@ -15,7 +16,9 @@ import { useSelectionRope } from './hooks/useSelectionRope'
  * you watch rather than something you work out.
  */
 export function SelectionPanel() {
-  const { wall, selectedHoldId, selectedFaceId } = useWallStore()
+  const wall = useWallStore((state) => state.wall)
+  const selectedHoldId = useWallStore((state) => state.selectedHoldId)
+  const selectedFaceId = useWallStore((state) => state.selectedFaceId)
 
   const overlayRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -37,14 +40,14 @@ export function SelectionPanel() {
           href="#selection-rope"
           fill="none"
           stroke={colors.scene.outline}
-          strokeWidth={5}
+          strokeWidth={ROPE_INK_WIDTH}
           strokeLinecap="round"
         />
         <use
           href="#selection-rope"
           fill="none"
           stroke={colors.dark.text}
-          strokeWidth={2.25}
+          strokeWidth={ROPE_LINE_WIDTH}
           strokeLinecap="round"
         />
       </svg>

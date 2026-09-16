@@ -12,6 +12,9 @@ export const CAMERA = {
  */
 export const CAMERA_EASE = 1.6
 
+/** Vertical screen travel to bend, independent of camera orbit or zoom. */
+export const BEND_DEGREES_PER_PIXEL = 0.25
+
 export const ORBIT_CONTROLS = {
   MIN_POLAR_ANGLE: Math.PI / 6,       // 30°
   MAX_POLAR_ANGLE: (Math.PI * 2) / 3, // 120°

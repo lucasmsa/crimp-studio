@@ -39,7 +39,8 @@
     "title": "Editor de Parede",
     "actions": {
       "generate": "Gerar Via",
-      "clear": "Limpar Tudo",
+      "clear": "Limpar Presas",
+      "new": "Nova Parede",
       "save": "Salvar Parede",
       "load": "Carregar Parede",
       "export": "Exportar JSON",
@@ -153,6 +154,7 @@
     "library": {
       "saveTitle": "Salvar Parede",
       "loadTitle": "Suas Paredes",
+      "newTitle": "Nova Parede",
       "subtitle": "Salvas neste navegador",
       "unsaved": "Esta parede tem alterações não salvas",
       "nameLabel": "Nome",
@@ -175,7 +177,9 @@
         "title": "A parede na tela tem alterações não salvas.",
         "saveFirst": "Salvar primeiro",
         "anyway": "Ir assim mesmo",
-        "cancel": "Ficar aqui"
+        "cancel": "Ficar aqui",
+        "clean": "A parede na tela vai embora. Desfazer não traz ela de volta.",
+        "startNew": "Começar parede nova"
       },
       "problem": {
         "unreadable": "Não dá para ler esse save. Ele continua lá, intacto.",

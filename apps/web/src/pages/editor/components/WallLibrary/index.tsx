@@ -7,8 +7,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
-import { holdTypeButtonBase, holdTypeButtonStates, readoutLine, sectionLabel } from '../../config/editorControlStyles'
+import { readoutLine, sectionLabel } from '../../config/editorControlStyles'
 import { LIBRARY_COPY, type LibraryMode } from './config/libraryMode'
 import { useWallLibrary } from './hooks/useWallLibrary'
 import { WallSlotRow } from './components/WallSlotRow'
@@ -19,9 +18,9 @@ interface WallLibraryProps {
 }
 
 /**
- * The saved walls. One card for both buttons, since saving and loading are the
- * same list seen from two directions: SAVE writes into a slot or a new one,
- * LOAD opens one (ADR-009).
+ * The saved walls. One card for all three buttons: SAVE writes into a slot or a
+ * new one, LOAD opens one, and NEW WALL asks before throwing away what is on
+ * screen (ADR-009).
  */
 export function WallLibrary({ mode, onClose }: WallLibraryProps) {
   return (
@@ -38,7 +37,7 @@ export function WallLibrary({ mode, onClose }: WallLibraryProps) {
 function LibraryBody({ mode, onClose }: { mode: LibraryMode; onClose: () => void }) {
   const { t } = useTranslation()
   const copy = LIBRARY_COPY[mode]
-  const library = useWallLibrary(onClose)
+  const library = useWallLibrary(onClose, mode)
 
   return (
     <>
@@ -70,16 +69,6 @@ function LibraryBody({ mode, onClose }: { mode: LibraryMode; onClose: () => void
           </div>
         )}
 
-        {mode === 'load' && (
-          <button
-            onClick={library.startNew}
-            className={cn(holdTypeButtonBase, holdTypeButtonStates.idle, 'w-full')}
-            data-testid="wall-new"
-          >
-            {t('editor.library.newWall')}
-          </button>
-        )}
-
         {library.pending && (
           <div
             className="space-y-2 border-2 border-primary bg-card p-2"
@@ -88,14 +77,14 @@ function LibraryBody({ mode, onClose }: { mode: LibraryMode; onClose: () => void
             data-testid="wall-library-confirm"
           >
             <p className="font-body text-sm text-foreground">
-              {t('editor.library.confirm.title')}
+              {t(library.unsaved ? 'editor.library.confirm.title' : 'editor.library.confirm.clean')}
             </p>
             <div className="flex flex-wrap gap-1.5">
               <Button variant="outline" size="sm" onClick={library.savePendingFirst} data-testid="wall-confirm-save">
                 {t('editor.library.confirm.saveFirst')}
               </Button>
               <Button variant="outline" size="sm" onClick={library.confirmPending} data-testid="wall-confirm-anyway">
-                {t('editor.library.confirm.anyway')}
+                {t(copy.confirmGoKey)}
               </Button>
               <Button variant="outline" size="sm" onClick={library.cancelPending} data-testid="wall-confirm-cancel">
                 {t('editor.library.confirm.cancel')}
@@ -110,26 +99,45 @@ function LibraryBody({ mode, onClose }: { mode: LibraryMode; onClose: () => void
           </p>
         )}
 
-        {library.saved.length === 0 ? (
-          <p className={readoutLine} data-testid="wall-library-empty">
-            {t(copy.emptyKey)}
-          </p>
-        ) : (
-          <ul className="max-h-72 space-y-2 overflow-y-auto" data-testid="wall-library-list">
-            {library.saved.map((entry) => (
-              <WallSlotRow
-                key={entry.id}
-                entry={entry}
-                current={entry.id === library.currentId}
-                actionLabel={t(
-                  copy.picks === 'overwrite' ? 'editor.library.overwrite' : 'editor.library.open',
-                )}
-                onPick={() => (mode === 'save' ? library.save(entry) : library.load(entry))}
-                onRemove={() => library.remove(entry)}
-              />
-            ))}
-          </ul>
-        )}
+        {copy.listsWalls && <SavedWalls mode={mode} library={library} />}
     </>
+  )
+}
+
+/* The slots themselves. Starting a new wall does not list them, so this is
+   where the list and its empty line live rather than inline in the card */
+function SavedWalls({
+  mode,
+  library,
+}: {
+  mode: LibraryMode
+  library: ReturnType<typeof useWallLibrary>
+}) {
+  const { t } = useTranslation()
+  const copy = LIBRARY_COPY[mode]
+
+  if (library.saved.length === 0) {
+    return (
+      <p className={readoutLine} data-testid="wall-library-empty">
+        {t(copy.emptyKey)}
+      </p>
+    )
+  }
+
+  return (
+    <ul className="max-h-72 space-y-2 overflow-y-auto" data-testid="wall-library-list">
+      {library.saved.map((entry) => (
+        <WallSlotRow
+          key={entry.id}
+          entry={entry}
+          current={entry.id === library.currentId}
+          actionLabel={t(
+            copy.picks === 'overwrite' ? 'editor.library.overwrite' : 'editor.library.open',
+          )}
+          onPick={() => library.pick(entry)}
+          onRemove={() => library.remove(entry)}
+        />
+      ))}
+    </ul>
   )
 }

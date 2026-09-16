@@ -17,7 +17,8 @@ const LABEL_LIFT = 0.05
 export function SeamAngleProbe() {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
-  const { wall, drawnSeam } = useWallStore()
+  const wall = useWallStore((state) => state.wall)
+  const drawnSeam = useWallStore((state) => state.drawnSeam)
 
   const projected = useRef(new THREE.Vector3())
   const transforms = useMemo(() => computeFaceTransforms(wall.faces), [wall.faces])

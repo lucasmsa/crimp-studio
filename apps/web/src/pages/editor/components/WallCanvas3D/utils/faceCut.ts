@@ -282,12 +282,20 @@ function pieceIsUsable(piece: Point2[]): boolean {
   return pieceExists(piece) && minWidthAcross(piece) >= MIN_FACE_SIZE
 }
 
-/** Whether the seam would cut through an edge one of the face's children hinges on */
+/**
+ * The part of the parent's edge a child actually hangs from, in the parent's
+ * frame. A child cut level after being hinged upright keeps a hinge shorter
+ * than the edge, and a seam through the rest of that edge misses it.
+ */
+function childHinge(parent: WallFace, child: WallFace): [Point2, Point2] {
+  const frame = seamFrame(parent, child.seamEdge!)
+  const { from, to } = hingeSegment(child)
+  return [pointToParent(frame, [from, 0]), pointToParent(frame, [to, 0])]
+}
+
+/** Whether the seam would split the hinge of one of the face's children */
 function childInTheWay(tree: FaceTree, face: WallFace, seam: Seam): boolean {
-  return face.childIds.some((childId) => {
-    const child = getFace(tree, childId)
-    return child.seamEdge !== null && seamCrossesEdge(seam, edgeOf(face.outline, child.seamEdge))
-  })
+  return face.childIds.some((childId) => seamCrossesEdge(seam, childHinge(face, getFace(tree, childId))))
 }
 
 function holdsInTheWay(holds: Hold[], faceId: string, seam: Seam): string[] {
@@ -325,10 +333,10 @@ export function canCutAlong(
 }
 
 /**
- * A trim is legal when the piece that stays is usable, no child hinges on an
- * edge the seam would cut through, and the seam does not pass through a hold.
- * The offcut may be any size, and may carry panels and holds: they leave with
- * it (ADR-011, amended).
+ * A trim is legal when the piece that stays is usable and the seam does not
+ * pass through a hold. The offcut may be any size and may carry panels and
+ * holds, and a panel whose hinge the seam runs through goes with it too: the
+ * offcut is leaving either way (ADR-011, amended).
  */
 export function canTrimAlong(
   tree: FaceTree,
@@ -341,7 +349,6 @@ export function canTrimAlong(
   const face = getFace(tree, faceId)
   const { near, far } = splitFace(tree, face, seam)
   if (!pieceIsUsable(near) || !pieceExists(far)) return REFUSED('too-small')
-  if (childInTheWay(tree, face, seam)) return REFUSED('child-in-the-way')
 
   const blockingHoldIds = holdsInTheWay(holds, faceId, seam)
   if (blockingHoldIds.length > 0) return REFUSED('holds-in-the-way', blockingHoldIds)
@@ -359,12 +366,13 @@ export function trimPreview(tree: FaceTree, holds: Hold[], faceId: string, seam:
   const { far, nearIsLeft } = splitFace(tree, face, seam)
   const onOffcut = (point: Point2) => (sideOf(seam, point) > EPSILON) !== nearIsLeft
 
-  /* A child's hinge edge is never cut through (that is refused), so its middle
-     says which side the whole edge, and the whole child, is on */
+  /* A child goes when its hinge is on the offcut, or when the seam runs
+     through its hinge: half a hinge is no hinge, and the offcut is leaving */
   const leavingFaceIds = face.childIds.flatMap((childId) => {
-    const child = getFace(tree, childId)
-    const [p, q] = edgeOf(face.outline, child.seamEdge!)
-    return onOffcut([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]) ? descendants(tree, childId) : []
+    const hinge = childHinge(face, getFace(tree, childId))
+    const [p, q] = hinge
+    const goes = seamCrossesEdge(seam, hinge) || onOffcut([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2])
+    return goes ? descendants(tree, childId) : []
   })
   const leaving = new Set(leavingFaceIds)
 
@@ -407,7 +415,7 @@ export function cutFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, seam
 
   for (const childId of face.childIds) {
     const child = getFace(tree, childId)
-    const [p, q] = edgeOf(face.outline, child.seamEdge!)
+    const [p, q] = childHinge(face, child)
     const oldFrame = seamFrame(face, child.seamEdge!)
 
     const onNear = findEdgeThrough(nearOutline, p, q)
@@ -451,19 +459,37 @@ export function cutFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, seam
 
 /**
  * Cuts a face along a seam and throws the far piece away, with every panel
- * hinged on it and every hold bolted to any of them. The piece with the hinge
- * stays; undo is what brings the rest back (ADR-011, ADR-012).
+ * hinged on it or cut through by the seam, and every hold bolted to any of
+ * them. The piece with the hinge stays; undo is what brings the rest back
+ * (ADR-011, ADR-012).
  */
 export function trimFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, seam: Seam): TrimResult {
   const face = getFace(tree, faceId)
   const { far } = splitFace(tree, face, seam)
-  const cut = cutFaceAlong(tree, holds, faceId, seam)
-  const leaving = new Set(descendants(cut.tree, cut.newFaceId))
 
+  /* The leaving panels come off first, so the cut only has to place the
+     children that stay */
+  const leaving = new Set(trimPreview(tree, holds, faceId, seam).leavingFaceIds)
+  const stripped: FaceTree = {
+    rootId: tree.rootId,
+    byId: Object.fromEntries(
+      Object.entries(tree.byId)
+        .filter(([id]) => !leaving.has(id))
+        .map(([id, kept]) => [
+          id,
+          id === faceId ? { ...kept, childIds: kept.childIds.filter((child) => !leaving.has(child)) } : kept,
+        ]),
+    ),
+  }
+  const remaining = holds.filter((hold) => !leaving.has(hold.faceId))
+
+  const cut = cutFaceAlong(stripped, remaining, faceId, seam)
   const byId: Record<string, WallFace> = { ...cut.tree.byId }
-  for (const id of leaving) delete byId[id]
-  const kept = byId[faceId]
-  byId[faceId] = { ...kept, childIds: kept.childIds.filter((id) => id !== cut.newFaceId) }
+  delete byId[cut.newFaceId]
+  byId[faceId] = {
+    ...byId[faceId],
+    childIds: byId[faceId].childIds.filter((id) => id !== cut.newFaceId),
+  }
 
   const movedToOffcut = new Set(
     cut.holds.filter((hold) => hold.faceId === cut.newFaceId).map((hold) => hold.id),
@@ -471,7 +497,7 @@ export function trimFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, sea
 
   return {
     tree: { rootId: tree.rootId, byId },
-    holds: cut.holds.filter((hold) => !leaving.has(hold.faceId)),
+    holds: cut.holds.filter((hold) => hold.faceId !== cut.newFaceId),
     offcut: far,
     offcutHolds: holds.filter((hold) => movedToOffcut.has(hold.id)),
   }
@@ -530,7 +556,7 @@ export function mergeFaceIntoParent(
      its frame. Both are the same re-attachment */
   const reattach = (childId: string, viaFrame: SeamFrame, from: WallFace) => {
     const child = getFace(tree, childId)
-    const [p, q] = edgeOf(from.outline, child.seamEdge!)
+    const [p, q] = childHinge(from, child)
     const inParent: [Point2, Point2] = [pointToParent(viaFrame, p), pointToParent(viaFrame, q)]
     const onMerged = findEdgeThrough(merged, inParent[0], inParent[1])
     const oldFrame = frameToParent(viaFrame, seamFrame(from, child.seamEdge!))

@@ -30,17 +30,15 @@ export interface ModelOption extends RailOption {
  * hold's.
  */
 export function usePlacementOptions() {
-  const {
-    wall,
-    selectedHoldId,
-    selectedHoldType,
-    variantByType,
-    setSelectedHoldType,
-    setSelectedVariant,
-    setHoldType,
-    setHoldVariant,
-    rollHoldVariant,
-  } = useWallStore()
+  const wall = useWallStore((state) => state.wall)
+  const selectedHoldId = useWallStore((state) => state.selectedHoldId)
+  const selectedHoldType = useWallStore((state) => state.selectedHoldType)
+  const variantByType = useWallStore((state) => state.variantByType)
+  const setSelectedHoldType = useWallStore((state) => state.setSelectedHoldType)
+  const setSelectedVariant = useWallStore((state) => state.setSelectedVariant)
+  const setHoldType = useWallStore((state) => state.setHoldType)
+  const setHoldVariant = useWallStore((state) => state.setHoldVariant)
+  const rollHoldVariant = useWallStore((state) => state.rollHoldVariant)
 
   const hold = selectedHoldId ? (wall.holds.find((h) => h.id === selectedHoldId) ?? null) : null
   const armed = variantByType[selectedHoldType] ?? null

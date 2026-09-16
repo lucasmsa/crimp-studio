@@ -18,7 +18,10 @@ import { publishSelectionAnchor } from '../utils/selectionAnchor'
 export function SelectionAnchorProbe() {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
-  const { wall, selectedHoldId, selectedFaceId, heldHold } = useWallStore()
+  const wall = useWallStore((state) => state.wall)
+  const selectedHoldId = useWallStore((state) => state.selectedHoldId)
+  const selectedFaceId = useWallStore((state) => state.selectedFaceId)
+  const heldHold = useWallStore((state) => state.heldHold)
 
   const projected = useRef(new THREE.Vector3())
 

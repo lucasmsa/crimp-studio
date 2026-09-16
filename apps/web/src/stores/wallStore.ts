@@ -204,7 +204,7 @@ interface WallState {
   /** An offcut has finished falling */
   dismissLeavingPanel: (id: string) => void
   /** Bends a panel about its seam, stopping where it meets whatever is in the way */
-  setFaceAngle: (faceId: string, bendDeg: number) => void
+  setFaceAngle: (faceId: string, bendDeg: number, gestureId?: string) => void
   /** Merges a face back into its parent, undoing its cut */
   removeFace: (faceId: string) => void
   setSelectedHoldType: (type: HoldType) => void
@@ -277,8 +277,8 @@ function refitAs(
  * (ADR-012). Every recording action returns through here; a write that does
  * not is a measurement or a load.
  */
-function edit(wall: Wall, key: string): Pick<WallState, 'wall' | 'lastEdit'> {
-  return { wall, lastEdit: { key, at: Date.now() } }
+function edit(wall: Wall, key: string, gestureId?: string): Pick<WallState, 'wall' | 'lastEdit'> {
+  return { wall, lastEdit: { key, at: Date.now(), gestureId } }
 }
 
 /** Puts a changed hold back on the wall, or leaves the wall alone if it does not fit */
@@ -624,7 +624,7 @@ export const useWallStore = create<WallState>()(
   dismissLeavingPanel: (id) =>
     set((state) => ({ leavingPanels: state.leavingPanels.filter((panel) => panel.id !== id) })),
 
-  setFaceAngle: (faceId, bendDeg) =>
+  setFaceAngle: (faceId, bendDeg, gestureId) =>
     set((state) => {
       const face = getFace(state.wall.faces, faceId)
       const requested = clampFaceAngle(bendDeg, getAngleLimits(face.parentId === null))
@@ -648,7 +648,7 @@ export const useWallStore = create<WallState>()(
       }
 
       return {
-        ...edit({ ...state.wall, faces }, `setFaceAngle:${faceId}`),
+        ...edit({ ...state.wall, faces }, `setFaceAngle:${faceId}`, gestureId),
         blockingHoldIds: limit.blockingHoldIds,
       }
     }),

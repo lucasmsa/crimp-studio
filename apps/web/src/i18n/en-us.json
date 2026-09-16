@@ -39,7 +39,8 @@
     "title": "Wall Editor",
     "actions": {
       "generate": "Generate Route",
-      "clear": "Clear All",
+      "clear": "Clear Holds",
+      "new": "New Wall",
       "save": "Save Wall",
       "load": "Load Wall",
       "export": "Export JSON",
@@ -153,6 +154,7 @@
     "library": {
       "saveTitle": "Save Wall",
       "loadTitle": "Your Walls",
+      "newTitle": "New Wall",
       "subtitle": "Saved in this browser",
       "unsaved": "This wall has changes that are not saved",
       "nameLabel": "Name",
@@ -175,7 +177,9 @@
         "title": "The wall on screen has changes that are not saved.",
         "saveFirst": "Save it first",
         "anyway": "Go anyway",
-        "cancel": "Stay here"
+        "cancel": "Stay here",
+        "clean": "The wall on screen goes. Undo will not bring it back.",
+        "startNew": "Start new wall"
       },
       "problem": {
         "unreadable": "That save cannot be read. It is still there, unchanged.",

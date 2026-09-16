@@ -139,6 +139,23 @@ describe('canCutAlong', () => {
       'too-small',
     )
   })
+
+  it('only refuses a seam that would split the part of the edge a child actually hangs from', () => {
+    /* The upper panel was cut upright, so it hangs from the left 150cm of the
+       root's top edge. An upright seam through the right part of that edge
+       misses its hinge: legal, and the panel stays with the left piece */
+    const base = tree()
+    const stacked = cutFaceAlong(base, [], base.rootId, level(300))
+    const split = cutFaceAlong(stacked.tree, [], stacked.newFaceId, upright(150, 200))
+    const upperLeft = stacked.newFaceId
+
+    expect(canCutAlong(split.tree, [], base.rootId, upright(250, 300)).ok).toBe(true)
+    expect(canCutAlong(split.tree, [], base.rootId, upright(100, 300)).reason).toBe('child-in-the-way')
+
+    const cut = cutFaceAlong(split.tree, [], base.rootId, upright(250, 300))
+    expect(getFace(cut.tree, upperLeft).parentId).toBe(base.rootId)
+    expect(getFace(cut.tree, base.rootId).childIds).toContain(upperLeft)
+  })
 })
 
 describe('canTrimAlong', () => {
@@ -156,12 +173,15 @@ describe('canTrimAlong', () => {
     expect(canTrimAlong(base, [], base.rootId, level(20)).reason).toBe('too-small')
   })
 
-  it('lets an offcut carry a panel away, but not cut through the edge one hinges on', () => {
+  it('lets an offcut carry a panel away, even when the seam runs through the edge it hinges on', () => {
     const base = tree()
     const { tree: stacked } = cutFaceAlong(base, [], base.rootId, level(300))
 
     expect(canTrimAlong(stacked, [], base.rootId, level(200)).ok).toBe(true)
-    expect(canTrimAlong(stacked, [], base.rootId, upright(200, 300)).reason).toBe('child-in-the-way')
+    /* Upright through the seam the upper panel hangs from: a blade must refuse
+       (it would split the panel), a trim takes the panel and does not care */
+    expect(canCutAlong(stacked, [], base.rootId, upright(200, 300)).reason).toBe('child-in-the-way')
+    expect(canTrimAlong(stacked, [], base.rootId, upright(200, 300)).ok).toBe(true)
   })
 
   it('refuses a seam through a hold, as a cut does', () => {
@@ -191,6 +211,22 @@ describe('trimPreview', () => {
     expect(outlineArea(preview.offcut)).toBeCloseTo(400 * 100, 6)
     expect(preview.leavingFaceIds).toEqual([upper, top])
     expect(preview.leavingHoldIds.sort()).toEqual(['onOffcut', 'onTop', 'onUpper'])
+  })
+
+  it('takes a panel whose hinge the seam runs through, along with everything on it', () => {
+    const base = tree()
+    const stacked = cutFaceAlong(base, [], base.rootId, level(300))
+    const upper = stacked.newFaceId
+    const holds = [makeHold(upper, 50, 50, 'onUpper'), makeHold(base.rootId, 100, 100, 'kept')]
+
+    const preview = trimPreview(stacked.tree, holds, base.rootId, upright(200, 300))
+    expect(preview.leavingFaceIds).toEqual([upper])
+    expect(preview.leavingHoldIds).toEqual(['onUpper'])
+
+    const trimmed = trimFaceAlong(stacked.tree, holds, base.rootId, upright(200, 300))
+    expect(listFaces(trimmed.tree).map((face) => face.id)).toEqual([base.rootId])
+    expect(getFace(trimmed.tree, base.rootId).outline).toEqual(rectOutline(200, 300))
+    expect(trimmed.holds.map((hold) => hold.id)).toEqual(['kept'])
   })
 
   it('leaves a child on the kept side alone', () => {

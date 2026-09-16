@@ -45,6 +45,9 @@ export function EditorPage() {
             <Redo2 />
             {t('editor.actions.redo')}
           </Button>
+          <Button variant="outline" size="sm" onClick={() => setLibrary('new')} data-testid="open-new">
+            {t('editor.actions.new')}
+          </Button>
           <Button variant="outline" size="sm" onClick={() => setLibrary('load')} data-testid="open-load">
             {t('editor.actions.load')}
           </Button>

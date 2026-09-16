@@ -10,7 +10,8 @@ import { useWallStore } from '@/stores/wallStore'
  * lands on the canvas itself counts as clicking empty space.
  */
 export function useCanvasDeselect() {
-  const { selectHold, selectFace } = useWallStore()
+  const selectHold = useWallStore((state) => state.selectHold)
+  const selectFace = useWallStore((state) => state.selectFace)
 
   return useCallback(
     (event: MouseEvent) => {

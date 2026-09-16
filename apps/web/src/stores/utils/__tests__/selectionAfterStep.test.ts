@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRootFaceTree } from '@crimp-studio/wall-geometry'
+import { createRootFaceTree, rectOutline } from '@crimp-studio/wall-geometry'
 import type { Hold, Wall } from '@/stores/wallStore'
 import { selectionAfterStep } from '../selectionAfterStep'
 
@@ -69,13 +69,19 @@ describe('selectionAfterStep', () => {
   it('selects nothing when a cut touched two faces', () => {
     const before = wall()
     const root = before.faces.byId[before.faces.rootId]
-    const child = { ...root, id: 'child', parentId: root.id, hinge: 'bottom' as const, height: 200 }
+    const child = {
+      ...root,
+      id: 'child',
+      parentId: root.id,
+      seamEdge: 2,
+      outline: rectOutline(300, 200),
+    }
     const after: Wall = {
       ...before,
       faces: {
         ...before.faces,
         byId: {
-          [root.id]: { ...root, height: 200, childIds: ['child'] },
+          [root.id]: { ...root, outline: rectOutline(300, 200), childIds: ['child'] },
           child,
         },
       },

@@ -10,9 +10,10 @@ const OFFSET_Y = -30
 
 /**
  * The seam's angle on the plywood, in a chip that follows the cursor end of
- * the line while it is drawn. Red, like the line, where the cut is refused.
- * Positioned each frame from the projected anchor rather than through state,
- * for the same reason the selection rope is (ADR-011).
+ * the line while it is drawn. Red, like the line, where the cut is refused,
+ * and then it says why: a refusal with no reason reads as the tool being
+ * broken. Positioned each frame from the projected anchor rather than through
+ * state, for the same reason the selection rope is (ADR-011).
  */
 export function SeamAngleLabel() {
   const { t } = useTranslation()
@@ -45,6 +46,14 @@ export function SeamAngleLabel() {
       data-testid="seam-angle"
     >
       {t('editor.face.degrees', { value: Math.round(drawn.angleDeg) })}
+      {!drawn.clear && drawn.reason && (
+        <span
+          className="mt-0.5 block max-w-56 font-body text-[11px] font-medium normal-case tracking-normal"
+          data-testid="seam-refusal"
+        >
+          {t(`editor.face.refusal.${drawn.reason}`)}
+        </span>
+      )}
     </div>
   )
 }

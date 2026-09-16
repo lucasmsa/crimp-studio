@@ -5,6 +5,10 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import { resolveWallTap } from '../utils/wallGesture'
+import { BEND_AFFORDANCES } from '../../../config/bendAffordances'
+import type { BendDrag } from '../utils/bendDrag'
+import { beginBendDrag, bendDragAngle } from '../utils/bendDrag'
+import { KEYBOARD_SHORTCUTS } from '../constants/editor3d'
 
 /** A press that moves further or lasts longer than this is a drag, not a tap */
 const TAP_SLOP_PX = 6
@@ -17,6 +21,7 @@ interface PointerDown {
   faceId: string
   u: number
   v: number
+  bend: BendDrag | null
 }
 
 /**
@@ -38,11 +43,51 @@ export function useWallInteraction() {
   const draggingHoldIdRef = useRef<string | null>(null)
   /** The face a seam is being drawn on, while a blade or trim drag is in progress */
   const drawingOnFaceRef = useRef<string | null>(null)
+  /** The panel being turned by hand, once the press has moved far enough to be a drag */
+  const bendDragRef = useRef<BendDrag | null>(null)
+  const bendGestureIdRef = useRef<string | undefined>(undefined)
   const pointerNDC = useRef(new THREE.Vector2(9999, 9999))
+  const pointerClientY = useRef(0)
   const isDraggingRef = useRef(false)
   const pointerDownRef = useRef<PointerDown | null>(null)
+  const activePointerIdRef = useRef<number | null>(null)
+  const orbitLockRef = useRef<{ controls: { enabled: boolean }; wasEnabled: boolean } | null>(null)
 
-  const { camera, gl } = useThree()
+  const { camera, gl, get } = useThree()
+
+  const lockOrbit = useCallback(() => {
+    if (orbitLockRef.current) return
+    const controls = get().controls
+    if (controls && 'enabled' in controls && typeof controls.enabled === 'boolean') {
+      orbitLockRef.current = { controls: controls as { enabled: boolean }, wasEnabled: controls.enabled }
+      controls.enabled = false
+    }
+    isDraggingRef.current = true
+  }, [get])
+
+  const finishGesture = useCallback(() => {
+    if (orbitLockRef.current) {
+      orbitLockRef.current.controls.enabled = orbitLockRef.current.wasEnabled
+      orbitLockRef.current = null
+    }
+    pointerDownRef.current = null
+    activePointerIdRef.current = null
+    draggingHoldIdRef.current = null
+    drawingOnFaceRef.current = null
+    bendDragRef.current = null
+    bendGestureIdRef.current = undefined
+    isDraggingRef.current = false
+    document.body.style.cursor = 'default'
+  }, [])
+
+  useEffect(() => useWallStore.subscribe((state, previous) => {
+    /* History or a loaded wall can replace the panel between pointer events.
+       Only this gesture's own writes are allowed to keep its pointer active. */
+    if (pointerDownRef.current?.bend && state.wall.faces !== previous.wall.faces &&
+        (state.lastEdit === previous.lastEdit || state.lastEdit?.gestureId !== bendGestureIdRef.current)) {
+      finishGesture()
+    }
+  }), [finishGesture])
 
   const registerFaceMesh = useCallback(
     (faceId: string) => (mesh: THREE.Mesh | null) => {
@@ -77,17 +122,46 @@ export function useWallInteraction() {
     dragPlaneRef.current.setFromNormalAndCoplanarPoint(normal, facePos)
   }, [])
 
+  /* A press on a panel in shape mode is a bend once it has moved far enough to
+     stop being a tap. The starting angle and pointer were already captured on
+     the press, when orbit was locked, so neither can drift before this point. */
+  const startBendIfDragged = useCallback((e: PointerEvent) => {
+    if (!BEND_AFFORDANCES.drag || bendDragRef.current) return
+
+    const down = pointerDownRef.current
+    if (!down?.bend) return
+    if (useWallStore.getState().editorMode !== 'shape') return
+    if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < TAP_SLOP_PX) return
+
+    const { selectFace } = useWallStore.getState()
+    bendDragRef.current = down.bend
+    /* The card is the readout for the panel in your hand, so grabbing one shows it */
+    selectFace(down.faceId)
+    isDraggingRef.current = true
+    document.body.style.cursor = 'grabbing'
+  }, [])
+
   /* Track pointer position in NDC via native DOM events on the canvas */
   useEffect(() => {
     const canvas = gl.domElement
 
     const onPointerMove = (e: PointerEvent) => {
+      if (activePointerIdRef.current !== null && (e.pointerId ?? 1) !== activePointerIdRef.current) return
       const rect = canvas.getBoundingClientRect()
       pointerNDC.current.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
       pointerNDC.current.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
+      pointerClientY.current = e.clientY
+
+      startBendIfDragged(e)
     }
 
     const onPointerUp = (e: PointerEvent) => {
+      if ((e.pointerId ?? 1) !== activePointerIdRef.current || e.button !== 0) return
+      startBendIfDragged(e)
+      const bend = bendDragRef.current
+      if (bend) {
+        useWallStore.getState().setFaceAngle(bend.faceId, bendDragAngle(bend, e.clientY), bendGestureIdRef.current)
+      }
       /* Letting go is what commits a seam. A press that never drew one is a
          tap, and falls through to selecting the panel */
       if (drawingOnFaceRef.current) {
@@ -101,26 +175,49 @@ export function useWallInteraction() {
       }
 
       const down = pointerDownRef.current
-      if (down && isTap(down, e)) resolveTap(down)
+      if (down && !bendDragRef.current && isTap(down, e)) resolveTap(down)
 
       /* Letting go is what commits the move. A hold let go over a neighbour
          has nowhere to land, and springs back to where it was picked up */
       if (draggingHoldIdRef.current) useWallStore.getState().dropHold()
 
-      pointerDownRef.current = null
-      draggingHoldIdRef.current = null
-      drawingOnFaceRef.current = null
-      isDraggingRef.current = false
-      document.body.style.cursor = 'default'
+      finishGesture()
+    }
+
+    const onCancel = () => {
+      /* Bends are committed through the store as they move. Interruption keeps
+         the last legal angle; one undo still returns to the press. */
+      if (drawingOnFaceRef.current) useWallStore.getState().cancelSeam()
+      if (draggingHoldIdRef.current) useWallStore.getState().dropHold()
+      finishGesture()
+    }
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      const historyShortcut = ((e.metaKey || e.ctrlKey) && KEYBOARD_SHORTCUTS.UNDO.includes(e.key)) ||
+        (e.ctrlKey && KEYBOARD_SHORTCUTS.REDO.includes(e.key))
+      if ((e.key === 'Escape' || historyShortcut) && pointerDownRef.current?.bend) onCancel()
+    }
+
+    const onPointerCancel = (e: PointerEvent) => {
+      if ((e.pointerId ?? 1) === activePointerIdRef.current) onCancel()
     }
 
     canvas.addEventListener('pointermove', onPointerMove)
     window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerCancel)
+    window.addEventListener('blur', onCancel)
+    /* Capture ends the pointer gesture before the editor's history listener,
+       regardless of the order React mounted the two hooks. */
+    window.addEventListener('keydown', onKeyDown, true)
     return () => {
       canvas.removeEventListener('pointermove', onPointerMove)
       window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerCancel)
+      window.removeEventListener('blur', onCancel)
+      window.removeEventListener('keydown', onKeyDown, true)
+      finishGesture()
     }
-  }, [gl.domElement])
+  }, [gl.domElement, startBendIfDragged, finishGesture])
 
   /* Every frame while dragging: whichever panel the pointer is over takes the
      hold, which is how a hold crosses a seam onto its neighbour */
@@ -162,7 +259,22 @@ export function useWallInteraction() {
     [camera, worldToFaceCoords],
   )
 
+  /* Screen travel drives the bend even when the hinge is edge-on to the camera.
+     The store still owns collision and angle limits. */
+  const turnPanelToPointer = useCallback((drag: BendDrag) => {
+    useWallStore.getState().setFaceAngle(
+      drag.faceId,
+      bendDragAngle(drag, pointerClientY.current),
+      bendGestureIdRef.current,
+    )
+  }, [])
+
   useFrame(() => {
+    if (bendDragRef.current) {
+      turnPanelToPointer(bendDragRef.current)
+      return
+    }
+
     if (drawingOnFaceRef.current) {
       aimSeamAtPointer(drawingOnFaceRef.current)
       return
@@ -204,19 +316,30 @@ export function useWallInteraction() {
   const handleFacePointerDown = useCallback(
     (faceId: string) => (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation()
+      if (activePointerIdRef.current !== null || e.nativeEvent.isPrimary === false || e.nativeEvent.button !== 0) return
 
       const coords = worldToFaceCoords(faceId, e.point)
       if (!coords) return
+      activePointerIdRef.current = e.nativeEvent.pointerId ?? 1
 
+      const { editorMode: mode, wall } = useWallStore.getState()
+      const bend = mode === 'shape' && BEND_AFFORDANCES.drag && e.nativeEvent.button === 0
+        ? beginBendDrag(faceId, wall.faces.byId[faceId].angle, e.nativeEvent.clientY)
+        : null
+      pointerClientY.current = e.nativeEvent.clientY
       pointerDownRef.current = {
         clientX: e.nativeEvent.clientX,
         clientY: e.nativeEvent.clientY,
         time: e.nativeEvent.timeStamp,
         faceId,
         ...coords,
+        bend,
       }
 
-      const mode = useWallStore.getState().editorMode
+      if (bend) {
+        bendGestureIdRef.current = crypto.randomUUID()
+        lockOrbit()
+      }
       if (mode === 'blade' || mode === 'trim') {
         useWallStore.getState().beginSeam(mode, faceId, [coords.u, coords.v])
         setupDragPlane(faceId)
@@ -225,14 +348,17 @@ export function useWallInteraction() {
         document.body.style.cursor = 'crosshair'
       }
     },
-    [worldToFaceCoords, setupDragPlane],
+    [worldToFaceCoords, setupDragPlane, lockOrbit],
   )
 
   /* A face is clickable, so it says so; holds set their own cursor and stop
      the event before it reaches here */
   const handleFacePointerEnter = useCallback((e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
-    if (!isDraggingRef.current) document.body.style.cursor = 'pointer'
+    if (isDraggingRef.current) return
+
+    const turnable = BEND_AFFORDANCES.drag && useWallStore.getState().editorMode === 'shape'
+    document.body.style.cursor = turnable ? 'grab' : 'pointer'
   }, [])
 
   const handleFacePointerLeave = useCallback(() => {
@@ -247,11 +373,13 @@ export function useWallInteraction() {
     if (useWallStore.getState().editorMode !== 'holds') return
 
     e.stopPropagation()
+    if (activePointerIdRef.current !== null || e.nativeEvent.isPrimary === false || e.nativeEvent.button !== 0) return
     useWallStore.getState().selectHold(holdId)
 
     const hold = useWallStore.getState().wall.holds.find((h) => h.id === holdId)
     if (!hold) return
 
+    activePointerIdRef.current = e.nativeEvent.pointerId ?? 1
     draggingHoldIdRef.current = holdId
     isDraggingRef.current = true
     setupDragPlane(hold.faceId)

@@ -27,7 +27,11 @@ const toHalfDegrees = (degrees: number) => Math.round(degrees * 2) / 2
  * not a button here (ADR-011).
  */
 export function usePanelControls() {
-  const { wall, selectedFaceId, setFaceAngle, setFaceColor, removeFace } = useWallStore()
+  const wall = useWallStore((state) => state.wall)
+  const selectedFaceId = useWallStore((state) => state.selectedFaceId)
+  const setFaceAngle = useWallStore((state) => state.setFaceAngle)
+  const setFaceColor = useWallStore((state) => state.setFaceColor)
+  const removeFace = useWallStore((state) => state.removeFace)
 
   const face = selectedFaceId ? getFace(wall.faces, selectedFaceId) : null
 

@@ -6,7 +6,7 @@ import { formatWallReadout } from '../utils/formatReadout'
 
 /** What the wall currently measures, plus what is on it */
 export function useWallReadout() {
-  const { wall } = useWallStore()
+  const wall = useWallStore((state) => state.wall)
 
   /* The settled tree, not the animating one: a number that ticks through the
      bend is unreadable, and the spring lands on this value anyway */

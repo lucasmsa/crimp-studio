@@ -21,6 +21,10 @@ changes, update this doc in the same PR.
   Holds are face-local (`faceId`, `u`, `v`).
 - Wall resizing is a backlog item. Panel angles are per-face and animate as springs on
   the angles, rebuilding the tree each frame so no seam cracks mid-animation.
+- A panel is 24cm thick (`WALL_DEPTH`): the plywood plus the frame behind it, which is
+  what a gym wall shows at its edges. At 8cm the edge read as card stock wherever the
+  wall was seen near edge on. The slab extrudes backwards from the surface at z=0, so two
+  panels bent apart fold on both front surfaces rather than leaving a wedge.
 - Directional key light with shadows; panels cast, holds receive. Post-processing:
   composer multisampling plus SMAA, subtle vignette.
 
@@ -70,8 +74,9 @@ changes, update this doc in the same PR.
 - Blade and trim (ADR-011): press a panel and drag. The seam runs through the press point
   and the cursor out to the panel's border both ways, drawn on the plywood with a degree
   chip at the cursor end, in ink where it can be cut and red where it cannot. Release
-  commits; a tap with no drag selects the panel; Escape cancels. Two refusals: the seam
-  passes through a hold, or through an edge a child panel hinges on. Blade hinges the far
+  commits; a tap with no drag selects the panel; Escape cancels. A refused seam says why in
+  the chip. Both tools refuse a seam through a hold; blade also refuses one that would split
+  the hinge a child panel hangs from, while trim takes that panel with the offcut. Blade hinges the far
   piece on the seam; it opens a few degrees and settles flush while its seam flashes, and
   is selected. Trim throws the far piece away with its holds and every panel hinged on it,
   all hatched and tinted red during the drag; the offcut falls away on release and undo
@@ -83,14 +88,19 @@ changes, update this doc in the same PR.
   over the wall it is editing; the cord keeps them connected instead. It is a verlet rope
   simulated in the DOM (`SelectionPanel/utils/rope.ts`), pinned at the card and at the
   subject's projected point, so it sags, lags and swings as the wall moves or the camera
-  turns. Focus moves into an open card and Tab cycles within it.
+  turns. Focus moves into an open card and Tab cycles within it. It is drawn as two
+  strokes, 3px of ink under a 1.25px line (`config/ropeStyle.ts`).
+- Tool rail, status strip and selection controls read the store through selectors for
+  their data and actions, rather than subscribing to every store change.
 
 ## Interactions
 
 - Click wall (holds tool): place hold of selected type at click position. Positions stored
   in cm from the panel's bottom-left corner.
 - Click wall (panels tool): select the panel and fill the card: angle presets, a degree
-  stepper, panel colour, merge down. Cutting is a drag on the wall with blade or trim
+  stepper, panel colour, merge down. Selecting also draws the hinge on the panel, and
+  dragging a panel turns it about that hinge (ADR-013). Both are behind `?bend=` on the
+  editor URL: `hinge`, `drag`, `both` (default) or `off`. Cutting is a drag on the wall with blade or trim
   armed, not a button here. A preset the wall cannot reach is disabled, and the stepper
   stops where the plywood does (ADR-007). The card reads two
   numbers: the bend about the seam, which the stepper sets, and the steepness from
@@ -101,6 +111,12 @@ changes, update this doc in the same PR.
 - Click hold: select (single selection). Selected hold gets emissive glow, slight scale-up,
   and the card shows its colour, rotate and delete. A hold that stopped a bend flashes red
   for a moment.
+- Drag (panels tool): dragging up increases the bend and down decreases it, regardless
+  of camera view. The panel stops where it meets a panel, a hold or the floor. Orbit
+  locks on press; bending starts after the tap slop, so a tap still selects. Release
+  applies the final pointer position. A drag is one undo step even with pauses, and
+  separate drags remain separate edits. Escape, pointer cancellation and window blur
+  restore orbit while keeping the last legal angle.
 - Click empty canvas or press Escape: the card and its cord go. Clicks on the card do not
   count as clicking empty canvas.
 - Drag: the hold follows the pointer, onto whichever panel is under it, so dragging across
@@ -168,8 +184,14 @@ changes, update this doc in the same PR.
 - A saved wall whose holds overlap loads as it was saved, and the offenders flash red
   through the same `blockingHoldIds` a blocked bend uses. Refusing would strand a wall
   built under older rules; dropping the holds would delete work silently.
-- Replacing the wall on screen (loading another, or New Wall) warns first when it has
-  changes the library does not have, and offers to save it first.
+- Replacing the wall on screen (loading another, or New Wall) warns first, and offers to
+  save it first. New Wall is a header button beside Load and Save, and always asks: it
+  throws away the wall on screen whether or not the library has a copy, and autosave holds
+  only the wall you are on. The card says which it is, so a wall the library already has
+  is not warned about as if it were unsaved.
+- If saving first or loading fails, the confirmation stays open with its error. The
+  current wall stays in place, and retry and cancel remain available. Retrying dismisses
+  the confirmation when the replacement succeeds.
 
 ## Test coverage
 

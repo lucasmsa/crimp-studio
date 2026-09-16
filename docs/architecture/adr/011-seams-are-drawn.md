@@ -115,6 +115,11 @@ sits on it was the worse rule.
 A tap with BLADE or TRIM armed selects the panel, as SHAPE does, so the bend controls are
 still one tap away without changing tools.
 
-A drawn seam can therefore meet two refusals, for either tool: it passes through a hold,
-or it cuts through an edge one of the face's own children hinges on. Panels hinged on the
-offcut vanish at the commit; only the offcut itself is drawn falling.
+A trim therefore refuses only a seam through a hold, or one that leaves too little panel.
+A panel whose hinge the seam runs through goes with the offcut as well: half a hinge is no
+hinge, and the offcut is leaving. A blade keeps one more refusal, a seam that would split a
+child's hinge, and tests that against the part of the edge the child actually hangs from,
+not the whole edge: a child cut level after being hinged upright hangs from a shorter
+hinge, and a seam through the rest of that edge misses it. The chip that follows the seam
+names the refusal, since a red line with no reason reads as the tool being broken. Panels
+hinged on the offcut vanish at the commit; only the offcut itself is drawn falling.

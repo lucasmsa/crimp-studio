@@ -8,6 +8,8 @@ import { useSceneRoom } from '../hooks/useSceneRoom'
 import { Hold3D } from './Hold3D'
 import { LeavingPanel3D } from './LeavingPanel3D'
 import { SeamOverlay } from './SeamOverlay'
+import { HingeAxis } from './HingeAxis'
+import { BEND_AFFORDANCES } from '../../../config/bendAffordances'
 import { CM_TO_M, hingeSegment } from '@crimp-studio/wall-geometry'
 import type { WallFace } from '@crimp-studio/wall-geometry'
 import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
@@ -38,6 +40,8 @@ interface WallFace3DProps {
   /** When this panel was made by a blade, so its seam flashes and it opens and settles */
   cutAt: number | null
   selectedHoldId: string | null
+  /** This panel has the focus, so its hinge is drawn */
+  isSelected: boolean
   blockingHoldIds: string[]
   deletingHoldIds: string[]
   isDraggingAny: React.RefObject<boolean>
@@ -75,6 +79,7 @@ export function WallFace3D({
   drawnSeam,
   cutAt,
   selectedHoldId,
+  isSelected,
   blockingHoldIds,
   deletingHoldIds,
   isDraggingAny,
@@ -176,6 +181,8 @@ export function WallFace3D({
 
       {drawnSeam && <SeamOverlay drawn={drawnSeam} />}
 
+      {isSelected && BEND_AFFORDANCES.hinge && <HingeAxis face={face} />}
+
       {/* Ink line along the hinge, which every face keeps at v = 0. Two panels
           folded flat leave only a hairline between their rims, which reads as
           nothing at all from the front */}
@@ -200,8 +207,8 @@ export function WallFace3D({
       >
         {SCENE_STYLE === 'toon' ? (
           <>
-            {/* Shadow from the back face: a panel is 8cm of plywood, so its far
-                side puts that thickness between caster and receiver */}
+            {/* Shadow from the back face: a panel is a slab, so its far side puts
+                that thickness between caster and receiver */}
             <meshToonMaterial
               color={surfaceColor}
               map={texture}
