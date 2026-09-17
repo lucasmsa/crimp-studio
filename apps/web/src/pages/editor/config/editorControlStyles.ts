@@ -5,8 +5,8 @@ export const holdTypeButtonBase =
   'font-heading text-xs font-semibold uppercase tracking-wide cursor-pointer transition-all'
 
 export const holdTypeButtonStates = {
-  /** Pressed-down sticker: sits where the shadow was, in the wall's own tone */
-  selected: 'bg-sand text-sand-foreground translate-x-0.5 translate-y-0.5 shadow-none',
+  /** Selected controls use the action color, independently of wall material. */
+  selected: 'bg-primary text-primary-foreground translate-x-0.5 translate-y-0.5 shadow-none',
   idle:
     'bg-card text-foreground shadow-[3px_3px_0_0_var(--color-foreground)] ' +
     'hover:-translate-y-0.5 hover:shadow-[3px_4px_0_0_var(--color-foreground)]',
@@ -39,7 +39,7 @@ export const sectionLabel =
 
 /** Poster chrome: the box every floating editor control lives in (ADR-005) */
 export const chromePanel =
-  'border-2 border-border bg-gradient-to-b from-card to-background ' +
+  'border-2 border-foreground bg-card ' +
   'shadow-[4px_4px_0_0_var(--color-foreground)]'
 
 /**

@@ -9,7 +9,7 @@ export function StatusStrip() {
 
   return (
     <div
-      className="absolute bottom-4 left-4 right-4 z-10 flex flex-wrap items-center gap-2"
+      className="absolute bottom-3 left-3 right-3 z-10 flex items-center gap-2 overflow-x-auto whitespace-nowrap md:bottom-4 md:left-4 md:right-4 md:flex-wrap"
       data-testid="status-strip"
     >
       <span className={countChip} data-testid="hold-count">

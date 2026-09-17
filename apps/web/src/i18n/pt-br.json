@@ -8,12 +8,19 @@
       "system": "sistema",
       "light": "claro",
       "dark": "escuro"
+    },
+    "navigation": {
+      "label": "Navegação principal",
+      "home": "Início do Crimp Studio",
+      "studio": "Studio",
+      "about": "Sobre",
+      "scan": "Scan"
     }
   },
   "landing": {
     "hero": {
       "title": "Crimp Studio",
-      "subtitle": "Geração de vias com IA para qualquer parede de escalada."
+      "subtitle": "Desenhe paredes em 3D com modelos de agarras de packs imprimíveis reais, monte problemas na mão e, em breve, gere problemas proceduralmente com uma estimativa de grau que dá para questionar."
     },
     "cta": {
       "openEditor": "Abrir Editor",
@@ -189,6 +196,9 @@
         "full": "Não há mais espaço neste navegador. Exclua uma parede e tente de novo.",
         "unavailable": "Este navegador não deixa o editor salvar."
       }
+    },
+    "selection": {
+      "close": "Fechar controles da seleção"
     }
   },
   "about": {
@@ -212,7 +222,7 @@
     "roadmap": {
       "title": "Roadmap",
       "done": "Editor de parede: agarras reais, detecção de colisão, visual cel shading",
-      "now": "Geração procedural de problemas + a direção de arte completa",
+      "now": "Próxima etapa: dar forma a painéis individuais e proas de academia",
       "next": "Scan: detecção de agarras em fotos e playback da beta"
     },
     "credits": {

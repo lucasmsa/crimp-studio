@@ -184,9 +184,10 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 
 ### Now: THPS art direction rollout (ADR-005)
 
-- [ ] App-wide design iteration: use app study A, Gym poster, across landing, editor,
-  About and Scan. Keep wall study B. Compare chrome palettes with the chosen layout
-  and scene colors fixed, then apply the selected palette and responsive controls.
+- [x] App-wide design iteration (2026-09-17): app study A, Gym poster, with Cream
+  paper across landing, editor, About and Scan. Shared navigation, saved theme choice,
+  and compact mobile editor controls. Scene lighting stays separate from chrome;
+  wall study B remains the target for the next rendering increment.
 
 - [x] Tokens + primitives (2026-08-11): Clash Display headings, sharp radius, Button restyled with offset shadows; success/error foregrounds flipped to ink (white-on-green was 2.28:1)
 - [x] Palette v2 (2026-08-12): industrial blues/beige replaces hot orange (eye strain; corrected contrast math also showed orange display on light at 2.97:1, under the 3:1 large bar). Matrix recomputed after fixing an sRGB threshold bug in the checker.
@@ -195,9 +196,9 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Toon band tuning, editor chrome (sticker hold-type selector, sectioned sidebar), landing poster restyle, about restyle + content refresh (2026-08-12)
 - [x] Landing shoe cel-shaded via shared lib/three/toon.ts; poster titles settle on white + ink shadow (2026-08-12)
 - [x] Volume GLB variants (2026-08-13): 7 original models from Blender headless (tools/holds/volumes_blender.py), three families: asymmetric tetras, beveled rails, tri-blade stars; procedural wedge stays as fallback
-- [ ] Landing restyle (shoe scene stays, poster treatment around it)
-- [ ] About restyle
-- [ ] Editor chrome restyle (header, sidebar, overlays)
+- [x] Landing restyle (shoe scene stays, poster treatment around it)
+- [x] About restyle
+- [x] Editor chrome restyle (header, sidebar, overlays)
 - [ ] HUD banner on route generation (blocked until generation exists). The "BLOCKED" collision stamp was cut 2026-08-14: the red hold already says it, and stamping every refused click gets old.
 - [ ] Copy pass: light slang at key moments, all three locales
 - [ ] Shaping session for the points/combo system (blocked until shaped; no score feedback before then)

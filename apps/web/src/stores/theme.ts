@@ -4,8 +4,8 @@ import { persist } from 'zustand/middleware'
 
 export type Theme = 'light' | 'dark' | 'system'
 
-/** System first, so the app opens as the machine asks and a choice is deliberate */
-const THEME_ORDER: Theme[] = ['system', 'light', 'dark']
+/** Cream paper opens first; an explicit system choice follows the machine. */
+const THEME_ORDER: Theme[] = ['light', 'dark', 'system']
 
 interface ThemeState {
   theme: Theme
@@ -17,7 +17,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      theme: 'system',
+      theme: 'light',
       setTheme: (theme) => {
         set({ theme })
         applyTheme(theme)
@@ -43,11 +43,7 @@ export const useThemeStore = create<ThemeState>()(
 function applyTheme(theme: Theme) {
   const root = document.documentElement
 
-  if (theme === 'system') {
-    root.removeAttribute('data-theme')
-  } else {
-    root.setAttribute('data-theme', theme)
-  }
+  root.setAttribute('data-theme', theme)
 }
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'

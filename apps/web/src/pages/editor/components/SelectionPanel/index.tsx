@@ -1,9 +1,7 @@
-import { useRef } from 'react'
-import { useWallStore } from '@/stores/wallStore'
 import { colors } from '@/lib/colors'
 import { PanelControls } from './components/PanelControls'
 import { HoldControls } from './components/HoldControls'
-import { useSelectionRope } from './hooks/useSelectionRope'
+import { useSelectionPanel } from './hooks/useSelectionPanel'
 import { ROPE_INK_WIDTH, ROPE_LINE_WIDTH } from './config/ropeStyle'
 
 /**
@@ -16,22 +14,11 @@ import { ROPE_INK_WIDTH, ROPE_LINE_WIDTH } from './config/ropeStyle'
  * you watch rather than something you work out.
  */
 export function SelectionPanel() {
-  const wall = useWallStore((state) => state.wall)
-  const selectedHoldId = useWallStore((state) => state.selectedHoldId)
-  const selectedFaceId = useWallStore((state) => state.selectedFaceId)
-
-  const overlayRef = useRef<HTMLDivElement>(null)
-  const cardRef = useRef<HTMLDivElement>(null)
-  const ropeRef = useRef<SVGPathElement>(null)
-
-  useSelectionRope(ropeRef, cardRef, overlayRef)
-
-  const hold = selectedHoldId ? wall.holds.find((h) => h.id === selectedHoldId) : null
-  const showsCard = Boolean(hold) || selectedFaceId !== null
+  const { overlayRef, cardRef, ropeRef, hold, showsCard } = useSelectionPanel()
 
   return (
-    <div ref={overlayRef} className="pointer-events-none absolute inset-4 z-20">
-      <svg className="absolute inset-0 h-full w-full" aria-hidden>
+    <div ref={overlayRef} className="pointer-events-none absolute inset-3 z-20 md:inset-4">
+      <svg className="absolute inset-0 hidden h-full w-full md:block" aria-hidden>
         <defs>
           <path ref={ropeRef} id="selection-rope" fill="none" />
         </defs>
@@ -53,7 +40,7 @@ export function SelectionPanel() {
       </svg>
 
       {showsCard && (
-        <div className="absolute right-4 top-4">
+        <div className="absolute bottom-10 left-0 right-0 md:bottom-auto md:left-auto md:right-4 md:top-4">
           {hold ? (
             <HoldControls hold={hold} cardRef={cardRef} />
           ) : (

@@ -1,18 +1,14 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
-import { Redo2, Undo2 } from 'lucide-react'
+import { MoreHorizontal, Redo2, Undo2 } from 'lucide-react'
+import { AppHeader } from '@/components/AppHeader'
 import { Button } from '@/components/ui/button'
-import { useHistory } from '@/stores/wallHistory'
 import { WallCanvas3D } from './components/WallCanvas3D'
 import { EditorLoading } from './components/EditorLoading'
 import { ToolRail } from './components/ToolRail'
 import { StatusStrip } from './components/StatusStrip'
 import { SelectionPanel } from './components/SelectionPanel'
-import { ThemeToggle } from '@/components/ThemeToggle'
 import { WallLibrary } from './components/WallLibrary'
-import type { LibraryMode } from './components/WallLibrary/config/libraryMode'
-import { useWallPersistence } from './hooks/useWallPersistence'
+import { useEditor } from './hooks/useEditor'
 
 /**
  * The wall gets the screen. Chrome is the header, the tool rail, the status
@@ -20,51 +16,48 @@ import { useWallPersistence } from './hooks/useWallPersistence'
  */
 export function EditorPage() {
   const { t } = useTranslation()
-  const [library, setLibrary] = useState<LibraryMode | null>(null)
-  const { canUndo, canRedo, undo, redo } = useHistory()
-
-  useWallPersistence()
+  const { library, fileMenuRef, canUndo, canRedo, undo, redo, openNew, openLoad, openSave, closeLibrary } = useEditor()
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <header className="border-b-2 border-border px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <Link to="/" className="text-xl font-bold font-heading text-primary">
-            {t('common.appName')}
-          </Link>
-          <span className="text-muted-foreground">/</span>
-          <span className="font-medium">{t('editor.title')}</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <Button variant="outline" size="sm" onClick={undo} disabled={!canUndo} data-testid="undo">
+    <div className="flex h-dvh min-h-[32rem] flex-col bg-background text-foreground">
+      <AppHeader />
+      <div className="relative z-40 flex shrink-0 items-center justify-between gap-2 border-b-2 border-foreground px-3 py-2 md:px-6" data-testid="editor-toolbar">
+        <h1 className="min-w-0 font-poster text-lg uppercase tracking-wide md:text-2xl">{t('editor.title')}</h1>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button variant="outline" size="icon-sm" className="md:w-auto md:px-3" onClick={undo} disabled={!canUndo} aria-label={t('editor.actions.undo')} title={t('editor.actions.undo')} data-testid="undo">
             <Undo2 />
-            {t('editor.actions.undo')}
+            <span className="hidden md:inline">{t('editor.actions.undo')}</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={redo} disabled={!canRedo} data-testid="redo">
+          <Button variant="outline" size="icon-sm" className="md:w-auto md:px-3" onClick={redo} disabled={!canRedo} aria-label={t('editor.actions.redo')} title={t('editor.actions.redo')} data-testid="redo">
             <Redo2 />
-            {t('editor.actions.redo')}
+            <span className="hidden md:inline">{t('editor.actions.redo')}</span>
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setLibrary('new')} data-testid="open-new">
+          <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={openNew} data-testid="open-new">
             {t('editor.actions.new')}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setLibrary('load')} data-testid="open-load">
+          <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={openLoad} data-testid="open-load">
             {t('editor.actions.load')}
           </Button>
-          <Button variant="outline" size="sm" onClick={() => setLibrary('save')} data-testid="open-save">
+          <Button size="sm" onClick={openSave} data-testid="open-save">
             {t('editor.actions.save')}
           </Button>
-          <Button size="sm">
-            {t('editor.actions.generate')}
-          </Button>
+          <details ref={fileMenuRef} className="relative md:hidden" data-testid="file-menu">
+            <summary className="flex size-8 cursor-pointer list-none items-center justify-center border-2 border-foreground bg-card text-foreground shadow-[2px_2px_0_0_var(--color-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden" aria-label={t('editor.actions.more')} title={t('editor.actions.more')} data-testid="file-menu-toggle">
+              <MoreHorizontal size={16} aria-hidden />
+            </summary>
+            <div className="absolute right-0 top-full mt-3 flex min-w-36 flex-col gap-2 border-2 border-foreground bg-card p-2 shadow-[4px_4px_0_0_var(--color-foreground)]">
+              <Button variant="outline" size="sm" onClick={openNew} data-testid="mobile-new">{t('editor.actions.new')}</Button>
+              <Button variant="outline" size="sm" onClick={openLoad} data-testid="mobile-load">{t('editor.actions.load')}</Button>
+            </div>
+          </details>
         </div>
-      </header>
+      </div>
 
-      <main className="relative flex-1 p-4">
+      <main className="relative min-h-0 flex-1" aria-label={t('editor.title')}>
         {/* Absolute rather than stretched: the canvas needs a height a
             percentage can resolve against, and a flex-grown box does not
             give its children one */}
-        <div className="absolute inset-4">
+        <div className="absolute inset-2 md:inset-4">
           <WallCanvas3D />
         </div>
         <ToolRail />
@@ -73,7 +66,7 @@ export function EditorPage() {
         <EditorLoading />
       </main>
 
-      <WallLibrary mode={library} onClose={() => setLibrary(null)} />
+      <WallLibrary mode={library} onClose={closeLibrary} />
     </div>
   )
 }

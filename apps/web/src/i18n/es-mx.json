@@ -8,12 +8,19 @@
       "system": "sistema",
       "light": "claro",
       "dark": "oscuro"
+    },
+    "navigation": {
+      "label": "Navegación principal",
+      "home": "Inicio de Crimp Studio",
+      "studio": "Studio",
+      "about": "Acerca",
+      "scan": "Scan"
     }
   },
   "landing": {
     "hero": {
       "title": "Crimp Studio",
-      "subtitle": "Generación de rutas con IA para cualquier muro de escalada."
+      "subtitle": "Diseña muros en 3D con modelos de presas de packs imprimibles reales, arma problemas a mano y, pronto, genera problemas proceduralmente con una estimación de grado que puedes cuestionar."
     },
     "cta": {
       "openEditor": "Abrir Editor",
@@ -189,6 +196,9 @@
         "full": "Este navegador ya no tiene espacio. Elimina un muro e intenta de nuevo.",
         "unavailable": "Este navegador no deja que el editor guarde."
       }
+    },
+    "selection": {
+      "close": "Cerrar controles de la selección"
     }
   },
   "about": {
@@ -212,7 +222,7 @@
     "roadmap": {
       "title": "Roadmap",
       "done": "Editor de muro: presas reales, detección de colisiones, visual cel shading",
-      "now": "Generación procedural de problemas + la dirección de arte completa",
+      "now": "Próxima etapa: dar forma a paneles individuales y proas de gimnasio",
       "next": "Scan: detección de presas en fotos y playback de la beta"
     },
     "credits": {

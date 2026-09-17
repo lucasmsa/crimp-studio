@@ -27,7 +27,7 @@ export function WallSlotRow({ entry, current, actionLabel, onPick, onRemove }: W
     <li
       className={cn(
         'flex items-center gap-3 border-2 p-2',
-        current ? 'border-primary bg-sand/40' : 'border-border bg-card',
+        current ? 'border-primary bg-primary/10' : 'border-border bg-card',
       )}
       data-testid={`wall-slot-${entry.id}`}
     >
@@ -37,7 +37,7 @@ export function WallSlotRow({ entry, current, actionLabel, onPick, onRemove }: W
         <p className="truncate font-heading text-sm font-semibold uppercase tracking-wide">
           {summary.name}
         </p>
-        <p className={readoutLine} data-testid={`wall-slot-meta-${entry.id}`}>
+        <p className={cn(readoutLine, current && 'text-foreground')} data-testid={`wall-slot-meta-${entry.id}`}>
           {[
             savedAgo(summary.savedAt, t),
             t('editor.faceCount', { count: summary.faceCount }),

@@ -64,6 +64,13 @@ changes, update this doc in the same PR.
 
 ## Editor chrome
 
+- Gym poster uses the Cream paper palette: cream background, pale blue surfaces,
+  and deep blue text and actions. New visitors start in light mode; saved dark or
+  system preferences remain available through the shared navigation.
+- On phones, the toolbar keeps undo, redo and Save visible; More opens New and Load.
+  Opening a file dialog closes the menu. Tools form a horizontal row with a separate
+  options toggle, and selection controls sit in a scrollable bottom card with a close
+  button. Desktop retains its left rail and selection card on the right.
 - The canvas owns the screen. Chrome is the header, a tool rail down the left, a status
   strip along the bottom, and whichever popover the selection calls for (PRD
   `docs/prd/editor-surface.md`).

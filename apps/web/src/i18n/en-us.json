@@ -8,12 +8,19 @@
       "system": "system",
       "light": "light",
       "dark": "dark"
+    },
+    "navigation": {
+      "label": "Main navigation",
+      "home": "Crimp Studio home",
+      "studio": "Studio",
+      "about": "About",
+      "scan": "Scan"
     }
   },
   "landing": {
     "hero": {
       "title": "Crimp Studio",
-      "subtitle": "AI-powered route generation for any climbing wall."
+      "subtitle": "Design walls in 3D with hold models from real 3D-printable packs, place problems by hand, and soon generate them procedurally with a difficulty estimate you can interrogate."
     },
     "cta": {
       "openEditor": "Open Editor",
@@ -189,6 +196,9 @@
         "full": "This browser has no room left. Delete a wall and try again.",
         "unavailable": "This browser will not let the editor save."
       }
+    },
+    "selection": {
+      "close": "Close selection controls"
     }
   },
   "about": {
@@ -212,7 +222,7 @@
     "roadmap": {
       "title": "Roadmap",
       "done": "Wall editor: real hold models, collision detection, cel-shaded look",
-      "now": "Procedural problem generation + the full skate-mag design direction",
+      "now": "Next increment: shape individual panels and gym-style prows",
       "next": "Scan: hold detection from photos and beta playback"
     },
     "credits": {

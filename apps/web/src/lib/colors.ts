@@ -7,35 +7,29 @@
  */
 
 export const colors = {
-  // Brand colours (ADR-005). Deep-water blue chrome with pastel accents: sky
-  // leads interaction, pink marks attention, mint means success. On this blue
-  // each works as text and as a fill carrying ink text
-  primary: '#87CEFA',
-  secondary: '#FFB6C1',
-  /* Interaction only: at 16 degrees from crimp red and 22 from pinch amber,
-     an orange fill on anything wall-sized reads as a hold type */
-  accent: '#FFB6C1',
+  // Cream paper chrome. These are the dark-theme accent values;
+  // DOM controls resolve their theme through CSS.
+  primary: '#B5D9EC',
+  secondary: '#E8D8B8',
+  accent: '#E8D8B8',
 
-  // Semantic colors
   success: '#98FB98',
   error: '#EF4444',
 
-  // Dark mode palette
   dark: {
-    background: '#1B3C53',
-    surface: '#234C6A',
-    border: '#6B8EAB',
-    text: '#F7F3E8',
-    textMuted: '#A8BCCB',
+    background: '#24475C',
+    surface: '#31586E',
+    border: '#9BB0BD',
+    text: '#FAF3E7',
+    textMuted: '#C4D4DB',
   },
 
-  // Light mode palette
   light: {
-    background: '#EDF1F6',
-    surface: '#FFFFFF',
-    border: '#8593A6',
-    text: '#0F1720',
-    textMuted: '#55606E',
+    background: '#F6F0E4',
+    surface: '#E3EEF4',
+    border: '#71848F',
+    text: '#183F57',
+    textMuted: '#4E6978',
   },
 
   // Hold types - for wall editor
@@ -64,6 +58,14 @@ export const colors = {
 
   // 3D scene (toon spike)
   scene: {
+    // Keep the established scene lighting independent of the chrome palette.
+    lighting: {
+      key: '#87CEFA',
+      fill: '#FFFFFF',
+      rim: '#FFB6C1',
+      ground: '#6B8EAB',
+    },
+    hinge: '#87CEFA',
     /* The room the wall stands in, per theme: deep water in the dark one, a
        gym's white wall fading to its floor in the light one. Both the canvas
        gradient and the fade an unfocused panel takes read from here */

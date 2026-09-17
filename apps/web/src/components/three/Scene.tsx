@@ -16,12 +16,12 @@ export function Scene({ className }: SceneProps) {
       {/* Ambient glow - large, soft, centered */}
       <div
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[700px] rounded-full opacity-30 blur-[200px] pointer-events-none"
-        style={{ backgroundColor: colors.primary }}
+        style={{ backgroundColor: colors.scene.lighting.key }}
       />
       {/* Secondary glow - smaller, offset, creates depth */}
       <div
         className="absolute top-[60%] left-[55%] -translate-x-1/2 -translate-y-1/2 w-[300px] h-[300px] rounded-full opacity-20 blur-[80px] pointer-events-none"
-        style={{ backgroundColor: colors.secondary }}
+        style={{ backgroundColor: colors.scene.lighting.rim }}
       />
 
       <Canvas
@@ -40,17 +40,17 @@ export function Scene({ className }: SceneProps) {
             angle={0.4}
             penumbra={1}
             intensity={3}
-            color={colors.primary}
+            color={colors.scene.lighting.key}
           />
 
           {/* Fill light - neutral, softens shadows */}
-          <pointLight position={[-5, 0, 5]} intensity={0.4} color={colors.light.surface} />
+          <pointLight position={[-5, 0, 5]} intensity={0.4} color={colors.scene.lighting.fill} />
 
           {/* Rim light - warm, creates edge definition from behind */}
-          <pointLight position={[0, -3, -5]} intensity={1} color={colors.primary} />
+          <pointLight position={[0, -3, -5]} intensity={1} color={colors.scene.lighting.key} />
 
           {/* Accent light - secondary color for visual interest */}
-          <pointLight position={[-3, 3, 0]} intensity={0.3} color={colors.secondary} />
+          <pointLight position={[-3, 3, 0]} intensity={0.3} color={colors.scene.lighting.rim} />
 
           <Float
             speed={1.5}

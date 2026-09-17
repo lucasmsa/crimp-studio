@@ -10,9 +10,31 @@ Compare app-wide hierarchy, navigation and responsive controls within the existi
 climbing/skate identity.
 
 App study A, Gym poster, is the selected direction: expressive framing, poster type
-and tactile controls across the app. Compare color palettes within that layout next;
-keep layout, typography and scene colors fixed so the palette can be judged on its own.
-The palette decision remains open.
+and tactile controls across the app. Color studies kept layout, typography and scene
+colors fixed so the palette could be judged on its own.
+Cream paper is the selected palette: cream pages, pale blue surfaces, deep blue
+text and actions. Use the light theme for new visitors and preserve saved theme
+preferences. Keep dark and system choices available across the app.
+
+Acceptance criteria for the rollout:
+
+- Landing, About and Scan share navigation and a reachable theme control. The
+  editor keeps compact navigation suited to the canvas.
+- Preserve the poster type, hard borders, shoe scene and asset credits.
+- Use the same semantic colors on every page. Selected tools use the action color;
+  material swatches remain distinct from selection.
+- On narrow screens, editor actions, tools and selection controls remain reachable
+  without horizontal page scrolling or covering the entire wall.
+- Keep save/load, placement, shaping and undo behavior working through the restyle.
+- Describe generation and Scan as future work; do not present dead actions as
+  available tools.
+- Verify both themes, keyboard navigation and saved theme preference in the browser.
+
+Implemented 2026-09-17 across the four pages, with shared navigation and compact
+mobile editor controls. UI colors and scene lighting now have separate tokens.
+Browser validation covered saved theme choice, mobile file-menu keyboard access,
+wall save/reload and failed-save retry, plus bend undo/redo and reload.
+This palette supersedes the earlier dark-first chrome decisions below.
 
 Wall study B is the accepted rendering target: thin contours, a pink selected edge
 and a sky pull cue. Carry that same wall treatment through every app layout study.

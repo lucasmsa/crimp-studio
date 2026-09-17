@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next'
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { EDITOR_TOOLS } from './config/tools'
 import { PlacementOptions } from './components/PlacementOptions'
 import { useToolRail } from './hooks/useToolRail'
 import {
@@ -18,15 +17,15 @@ import {
  */
 export function ToolRail() {
   const { t } = useTranslation()
-  const { editorMode, setEditorMode, collapsed, toggleCollapsed, clearHolds } = useToolRail()
+  const { editorMode, tools, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen, toggleMobileOptions } = useToolRail()
 
   return (
     <div
-      className={cn('absolute left-4 top-4 z-10 space-y-3 p-3', collapsed ? 'w-14' : 'w-52', chromePanel)}
+      className={cn('absolute left-3 right-3 top-3 z-30 p-2 md:left-4 md:right-auto md:top-4 md:space-y-3 md:p-3', collapsed ? 'md:w-14' : 'md:w-52', chromePanel)}
       data-testid="tool-rail"
       data-collapsed={collapsed}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="hidden items-center justify-between gap-2 md:flex">
         {!collapsed && <h2 className={sectionLabel}>{t('editor.rail.label')}</h2>}
         <button
           onClick={toggleCollapsed}
@@ -43,18 +42,19 @@ export function ToolRail() {
         </button>
       </div>
 
-      <div className="space-y-2">
-        {EDITOR_TOOLS.map((tool) => (
+      <div className="flex items-center gap-2 md:block md:space-y-2">
+        {tools.map((tool) => (
           <button
             key={tool.mode}
-            onClick={() => setEditorMode(tool.mode)}
+            onClick={tool.select}
             title={t(`editor.rail.tools.${tool.mode}`)}
-            aria-pressed={editorMode === tool.mode}
+            aria-label={t(`editor.rail.tools.${tool.mode}`)}
+            aria-pressed={tool.selected}
             className={cn(
               holdTypeButtonBase,
-              'w-full',
-              collapsed ? 'justify-center px-0' : 'justify-start gap-2 px-2',
-              editorMode === tool.mode
+              'h-12 min-w-0 flex-1 flex-col md:h-auto md:w-full md:flex-row',
+              collapsed ? 'justify-center px-0' : 'justify-center gap-2 px-2 md:justify-start',
+              tool.selected
                 ? holdTypeButtonStates.selected
                 : holdTypeButtonStates.idle,
             )}
@@ -72,14 +72,24 @@ export function ToolRail() {
             >
               <path d={tool.icon} />
             </svg>
-            {!collapsed && t(`editor.rail.tools.${tool.mode}`)}
+            <span className={cn('text-[10px] md:text-xs', collapsed && 'md:hidden')}>{t(`editor.rail.tools.${tool.mode}`)}</span>
           </button>
         ))}
+        <button
+          onClick={toggleMobileOptions}
+          aria-label={t(mobileOptionsOpen ? 'editor.rail.collapse' : 'editor.rail.expand')}
+          aria-expanded={mobileOptionsOpen}
+          aria-controls="mobile-tool-options"
+          className={cn(holdTypeButtonBase, holdTypeButtonStates.idle, 'h-12 w-10 shrink-0 md:hidden')}
+          data-testid="mobile-rail-toggle"
+        >
+          <SlidersHorizontal size={16} />
+        </button>
       </div>
 
-      {!collapsed && editorMode === 'holds' && <PlacementOptions />}
+      <div id="mobile-tool-options" className={cn('max-h-[38dvh] space-y-3 overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-22rem)]', mobileOptionsOpen ? 'mt-3 block' : 'hidden', collapsed ? 'md:hidden' : 'md:block')}>
+        {editorMode === 'holds' && <PlacementOptions />}
 
-      {!collapsed && (
         <div className="border-t-2 border-border pt-3">
           <Button
             variant="outline"
@@ -91,7 +101,7 @@ export function ToolRail() {
             {t('editor.actions.clear')}
           </Button>
         </div>
-      )}
+      </div>
     </div>
   )
 }

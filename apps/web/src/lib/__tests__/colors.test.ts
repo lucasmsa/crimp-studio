@@ -5,6 +5,13 @@ import { PANEL_SWATCHES } from '@/pages/editor/config/panelSwatches'
 import { HOLD_TYPES } from '@/pages/editor/config/holdTypes'
 
 describe('hold colours', () => {
+  it('keeps scene lighting and hinge cues separate from chrome palette changes', () => {
+    expect(colors.scene).toMatchObject({
+      lighting: { key: '#87CEFA', fill: '#FFFFFF', rim: '#FFB6C1', ground: '#6B8EAB' },
+      hinge: '#87CEFA',
+    })
+  })
+
   it('starts every type on a colour the swatch row offers', () => {
     const swatches = HOLD_SWATCHES.map((swatch) => swatch.hex)
 

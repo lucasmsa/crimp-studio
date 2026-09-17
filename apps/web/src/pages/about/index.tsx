@@ -1,74 +1,78 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { TapeCross } from '@/components/ui/TapeCross'
+import { AppHeader } from '@/components/AppHeader'
 
-const sectionTitle = 'font-heading text-2xl font-semibold uppercase tracking-wide'
+const sectionTitle = 'font-heading text-2xl font-semibold'
 
 export function AboutPage() {
   const { t } = useTranslation()
-  const title = t('about.title').toUpperCase()
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-background text-foreground">
-      <div className="relative max-w-3xl mx-auto px-6 py-16">
+      <AppHeader />
+      <main className="relative mx-auto max-w-7xl px-6 py-10 sm:py-12 lg:px-10">
 
         {/* Poster header */}
         <h1 className="relative font-poster uppercase leading-none" data-testid="about-title">
           <span
             aria-hidden
-            className="absolute left-2.5 top-2.5 block -skew-x-6 text-[clamp(3rem,10vw,5.5rem)] text-primary-foreground select-none"
+            className="absolute left-1.5 top-1.5 block -skew-x-6 text-[clamp(4rem,10vw,5.5rem)] text-poster-shadow select-none"
           >
-            {title}
+            {t('about.title')}
           </span>
-          <span className="relative block -skew-x-6 text-[clamp(3rem,10vw,5.5rem)] text-foreground">
-            {title}
+          <span className="relative block -skew-x-6 text-[clamp(4rem,10vw,5.5rem)] text-foreground">
+            {t('about.title')}
           </span>
         </h1>
         <p className="mt-4 text-lg text-muted-foreground">{t('about.subtitle')}</p>
 
         {/* Story */}
-        <section className="mt-14">
+        <section className="mt-9 grid gap-4 border-y border-border py-7 md:grid-cols-[12rem_1fr] md:gap-8">
           <h2 className={sectionTitle}>{t('about.story.title')}</h2>
-          <p className="mt-4 text-muted-foreground leading-relaxed">{t('about.story.content')}</p>
+          <p className="max-w-3xl leading-relaxed text-muted-foreground">{t('about.story.content')}</p>
         </section>
 
         {/* Pillars */}
-        <section className="mt-14">
+        <section className="mt-8">
           <h2 className={sectionTitle}>{t('about.pillars.title')}</h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+          <div className="mt-6 grid gap-8 sm:grid-cols-2 sm:gap-10">
             <article
-              className="relative -rotate-1 border-2 border-foreground bg-card shadow-[6px_6px_0_0_var(--color-border)] transition-transform hover:rotate-0"
+              className="border-t-2 border-foreground pt-5"
               data-testid="about-pillar-studio"
             >
-              <TapeCross className="absolute -left-3 -top-3 h-7 w-7 opacity-90" />
-              <header className="border-b-2 border-foreground bg-primary px-4 py-2">
-                <span className="font-poster text-2xl uppercase text-primary-foreground">
+              <h3 className="font-heading text-2xl font-semibold">
                   {t('about.pillars.studio.title')}
-                </span>
-              </header>
-              <p className="px-4 py-4 text-sm leading-relaxed text-muted-foreground">
+              </h3>
+              <p className="mt-3 leading-relaxed text-muted-foreground">
                 {t('about.pillars.studio.description')}
               </p>
+              <Button variant="link" asChild className="mt-3 px-0 font-body normal-case tracking-normal">
+                <Link to="/editor">{t('landing.cta.openEditor')}</Link>
+              </Button>
             </article>
             <article
-              className="rotate-1 border-2 border-foreground bg-card shadow-[6px_6px_0_0_var(--color-border)] transition-transform hover:rotate-0"
+              className="border-t-2 border-foreground pt-5"
               data-testid="about-pillar-scan"
             >
-              <header className="border-b-2 border-foreground bg-accent px-4 py-2">
-                <span className="font-poster text-2xl uppercase text-accent-foreground">
+              <h3 className="flex flex-wrap items-center gap-4 font-heading text-2xl font-semibold">
                   {t('about.pillars.scan.title')}
+                <span className="-rotate-3 border-2 border-foreground bg-accent px-2 py-1 font-body text-xs font-medium text-accent-foreground">
+                  {t('scan.badge')}
                 </span>
-              </header>
-              <p className="px-4 py-4 text-sm leading-relaxed text-muted-foreground">
+              </h3>
+              <p className="mt-3 leading-relaxed text-muted-foreground">
                 {t('about.pillars.scan.description')}
               </p>
+              <Button variant="link" asChild className="mt-3 px-0 font-body normal-case tracking-normal">
+                <Link to="/scan">{t('landing.cta.scanSoon')}</Link>
+              </Button>
             </article>
           </div>
         </section>
 
         {/* Roadmap */}
-        <section className="mt-14">
+        <section className="mt-10 border-t border-border pt-7">
           <h2 className={sectionTitle}>{t('about.roadmap.title')}</h2>
           <ul className="mt-6 space-y-3">
             <li className="flex items-center gap-3">
@@ -93,7 +97,7 @@ export function AboutPage() {
         </section>
 
         {/* Credits */}
-        <section className="mt-14">
+        <section className="mt-10 border-t border-border pt-7">
           <h2 className={sectionTitle}>{t('about.credits.title')}</h2>
           <div className="mt-4 space-y-3 text-muted-foreground">
             <p>
@@ -132,12 +136,12 @@ export function AboutPage() {
         </section>
 
         {/* Back */}
-        <div className="mt-16">
+        <div className="mt-10">
           <Button variant="outline" asChild>
             <Link to="/">{t('common.backHome')}</Link>
           </Button>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

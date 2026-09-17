@@ -53,7 +53,7 @@ export function HingeAxis({ face }: HingeAxisProps) {
         <meshBasicMaterial color={colors.scene.outline} side={THREE.BackSide} />
       </mesh>
       <mesh geometry={arc.core} raycast={() => null}>
-        <meshBasicMaterial color={colors.primary} />
+        <meshBasicMaterial color={colors.scene.hinge} />
       </mesh>
 
       <Stroked position={head.position} quaternion={head.quaternion}>
@@ -92,7 +92,7 @@ function Stroked({ position, rotation, quaternion, children }: StrokedProps) {
       </mesh>
       <mesh {...place}>
         {children(0)}
-        <meshBasicMaterial color={colors.primary} />
+        <meshBasicMaterial color={colors.scene.hinge} />
       </mesh>
     </>
   )

@@ -55,12 +55,12 @@ function StandardLights() {
   return (
     <>
       <ambientLight intensity={0.5} />
-      <hemisphereLight args={[colors.light.surface, colors.dark.border, 0.35]} />
+      <hemisphereLight args={[colors.scene.lighting.fill, colors.scene.lighting.ground, 0.35]} />
 
       <directionalLight
         position={[4, 12, 8]}
         intensity={1.3}
-        color={colors.light.surface}
+        color={colors.scene.lighting.fill}
         castShadow
         shadow-mapSize-width={4096}
         shadow-mapSize-height={4096}
@@ -76,10 +76,10 @@ function StandardLights() {
       />
 
       {/* Cool rim from behind-left separates holds from the wall */}
-      <directionalLight position={[-6, 4, -3]} intensity={0.5} color={colors.secondary} />
+      <directionalLight position={[-6, 4, -3]} intensity={0.5} color={colors.scene.lighting.rim} />
 
       {/* Fill from the left to soften shadows */}
-      <pointLight position={[-4, 2, 3]} intensity={0.3} color={colors.light.surface} />
+      <pointLight position={[-4, 2, 3]} intensity={0.3} color={colors.scene.lighting.fill} />
 
       {/* Warm accent from below, gives life to wall texture */}
       <pointLight position={[0, -2, 4]} intensity={0.15} color={colors.wall.warmLight} />

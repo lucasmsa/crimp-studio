@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react'
 import { useWallStore } from '@/stores/wallStore'
+import { EDITOR_TOOLS } from '../config/tools'
 
 /** Collapsed or not outlives the session, so the rail opens the way it was left */
 const RAIL_COLLAPSED_KEY = 'crimp.editor.railCollapsed'
@@ -11,6 +12,7 @@ export function useToolRail() {
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(RAIL_COLLAPSED_KEY) === 'true',
   )
+  const [mobileOptionsOpen, setMobileOptionsOpen] = useState(false)
 
   const toggleCollapsed = useCallback(() => {
     setCollapsed((previous) => {
@@ -19,5 +21,17 @@ export function useToolRail() {
     })
   }, [])
 
-  return { editorMode, setEditorMode, collapsed, toggleCollapsed, clearHolds }
+  const tools = EDITOR_TOOLS.map((tool) => ({
+    ...tool,
+    selected: tool.mode === editorMode,
+    select: () => {
+      setEditorMode(tool.mode)
+      setMobileOptionsOpen(false)
+    },
+  }))
+
+  return {
+    editorMode, tools, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen,
+    toggleMobileOptions: () => setMobileOptionsOpen((open) => !open),
+  }
 }
