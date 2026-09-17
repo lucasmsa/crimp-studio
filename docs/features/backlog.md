@@ -185,7 +185,8 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 ### Now: THPS art direction rollout (ADR-005)
 
 - [x] App-wide design iteration (2026-09-17): app study A, Gym poster, with Cream
-  paper across landing, editor, About and Scan. Shared navigation, saved theme choice,
+  paper across landing, editor, About and Scan, with matching cream control surfaces.
+  Shared navigation, saved theme choice,
   and compact mobile editor controls. Scene lighting stays separate from chrome;
   wall study B remains the target for the next rendering increment.
 

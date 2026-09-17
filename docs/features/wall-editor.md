@@ -64,7 +64,7 @@ changes, update this doc in the same PR.
 
 ## Editor chrome
 
-- Gym poster uses the Cream paper palette: cream background, pale blue surfaces,
+- Gym poster uses the Cream paper palette: matching cream background and surfaces,
   and deep blue text and actions. New visitors start in light mode; saved dark or
   system preferences remain available through the shared navigation.
 - On phones, the toolbar keeps undo, redo and Save visible; More opens New and Load.

@@ -26,7 +26,7 @@ export const colors = {
 
   light: {
     background: '#F6F0E4',
-    surface: '#E3EEF4',
+    surface: '#F6F0E4',
     border: '#71848F',
     text: '#183F57',
     textMuted: '#4E6978',

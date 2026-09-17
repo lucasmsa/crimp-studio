@@ -12,9 +12,12 @@ climbing/skate identity.
 App study A, Gym poster, is the selected direction: expressive framing, poster type
 and tactile controls across the app. Color studies kept layout, typography and scene
 colors fixed so the palette could be judged on its own.
-Cream paper is the selected palette: cream pages, pale blue surfaces, deep blue
+Cream paper is the selected palette: matching cream pages and surfaces, deep blue
 text and actions. Use the light theme for new visitors and preserve saved theme
 preferences. Keep dark and system choices available across the app.
+
+Surface refinement, 2026-09-17: choose B, Matching cream, replacing the pale blue
+control panels with the page's cream. Keep blue text and selected controls.
 
 Acceptance criteria for the rollout:
 
