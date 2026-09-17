@@ -7,7 +7,12 @@ Accepted
 
 The next design pass covers the whole app: landing, editor, About and Scan.
 Compare app-wide hierarchy, navigation and responsive controls within the existing
-climbing/skate identity. The layout direction remains open pending visual comparison.
+climbing/skate identity.
+
+App study A, Gym poster, is the selected direction: expressive framing, poster type
+and tactile controls across the app. Compare color palettes within that layout next;
+keep layout, typography and scene colors fixed so the palette can be judged on its own.
+The palette decision remains open.
 
 Wall study B is the accepted rendering target: thin contours, a pink selected edge
 and a sky pull cue. Carry that same wall treatment through every app layout study.

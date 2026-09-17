@@ -184,10 +184,9 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 
 ### Now: THPS art direction rollout (ADR-005)
 
-- [ ] App-wide design iteration: compare landing, editor, About and Scan together.
-  Keep wall study B constant while comparing navigation, content hierarchy, chrome
-  and narrow-screen controls. Choose the layout direction from rendered previews
-  before applying it to the app.
+- [ ] App-wide design iteration: use app study A, Gym poster, across landing, editor,
+  About and Scan. Keep wall study B. Compare chrome palettes with the chosen layout
+  and scene colors fixed, then apply the selected palette and responsive controls.
 
 - [x] Tokens + primitives (2026-08-11): Clash Display headings, sharp radius, Button restyled with offset shadows; success/error foregrounds flipped to ink (white-on-green was 2.28:1)
 - [x] Palette v2 (2026-08-12): industrial blues/beige replaces hot orange (eye strain; corrected contrast math also showed orange display on light at 2.97:1, under the 3:1 large bar). Matrix recomputed after fixing an sRGB threshold bug in the checker.
