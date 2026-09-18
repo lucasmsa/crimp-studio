@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useWallStore } from '@/stores/wallStore'
-import { computeFaceTransforms } from '@crimp-studio/wall-geometry'
+import { computeFaceTransforms, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { computeWallProfile } from '../../WallCanvas3D/utils/faceProfile'
 import { formatWallReadout } from '../utils/formatReadout'
 
@@ -18,6 +18,6 @@ export function useWallReadout() {
   return {
     readout,
     holdCount: wall.holds.length,
-    panelCount: Object.keys(wall.faces.byId).length,
+    panelCount: resolveWallSurfaces(wall.faces).surfaces.length,
   }
 }

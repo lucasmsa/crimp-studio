@@ -13,7 +13,7 @@ export const toonConfig = {
   holdOutline: 0.009,
   /** Wall outline rim in world units (meters); corner-normal displacement
       lands at ~0.58x of this per axis, so it runs thicker than hold strokes */
-  wallOutline: 0.05,
+  wallOutline: 0.012,
   /** Cel band luminances, dark to light. The floor sits high because the panels
       are painted white now: on a low ramp the lit face of a white wall lands in
       the middle band and reads grey, which is not what a gym looks like */

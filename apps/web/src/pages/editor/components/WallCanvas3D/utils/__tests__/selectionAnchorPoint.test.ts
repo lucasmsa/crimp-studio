@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import type { Hold } from '@/stores/wallStore'
-import { computeFaceTransforms, createRootFaceTree } from '@crimp-studio/wall-geometry'
+import { computeFaceTransforms, createRootFaceTree, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { cutFaceAlong } from '../faceCut'
 import { faceSelectionAnchor, holdSelectionAnchor } from '../selectionAnchorPoint'
 
@@ -18,6 +18,21 @@ describe('faceSelectionAnchor', () => {
     expect(anchor.x).toBeCloseTo(4)
     expect(anchor.y).toBeCloseTo(2.5)
     expect(anchor.z).toBeGreaterThan(0)
+  })
+
+  it('anchors a generated side in its resolved frame', () => {
+    const tree = createRootFaceTree(400, 500, PANEL)
+    tree.byId[tree.rootId].shape = { depth: 100, taper: 1, tilt: 0 }
+    const resolved = resolveWallSurfaces(tree)
+    const side = resolved.surfaces.find((surface) => surface.id.endsWith(':side:1:0'))!
+
+    const anchor = faceSelectionAnchor(tree, resolved.transforms, side.id)
+    const local = anchor.clone().sub(side.transform.position).applyQuaternion(side.transform.quaternion.clone().invert())
+
+    expect(local.z).toBeCloseTo(0.12)
+    expect(anchor.x).toBeGreaterThan(4)
+    expect(anchor.z).toBeGreaterThanOrEqual(0)
+    expect(anchor.z).toBeLessThanOrEqual(1)
   })
 
   it('rides the bend, so the line keeps pointing at the panel it belongs to', () => {

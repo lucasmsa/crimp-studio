@@ -170,9 +170,9 @@ set.
 - Does the wall get a maximum reach out from the base, so a profile cannot be built
   that no room could contain?
 
-## Next increment: local panel shaping
+## Local panel shaping
 
-Status: shaped product scope; implementation pending.
+Status: implemented.
 
 Shape a selected section into a gym-style prow or an inward recess while keeping
 the surrounding wall fixed. Give the front depth, taper and tilt controls, and
@@ -182,8 +182,8 @@ in this increment.
 
 During an invalid edit, show the candidate shape and identify the conflict. On
 release, restore the previous valid shape. Never move a hold to make a shape fit.
-Wall study B supplies the appearance target; the whole-app layout is being compared
-separately under ADR-005.
+Wall study B supplies thin contours, pink selection and a sky depth cue. The
+whole-app Gym poster layout and matching cream surfaces are recorded in ADR-005.
 
 ### Acceptance criteria
 
@@ -205,9 +205,20 @@ separately under ADR-005.
   surfaces. Test outward and inward forms, painted sides with holds, rejected edits,
   undo/redo and persistence in the browser as well as geometry tests.
 
-### Geometry boundaries to resolve before implementation
+### Geometry decisions
 
-- Define taper and tilt axes and their valid ranges for convex sections.
-- Preserve existing child attachments to the surrounding wall when shaping a parent.
-- Define the flat-depth transition when side surfaces already carry holds.
-- Decide whether a shaped front can itself be shaped again in this increment.
+ADR-014 keeps each section's structural anchor and child attachments fixed. Depth
+moves the front along its original normal, from -200 to 200cm. Front size scales
+the outline about its centroid from 20% to 150%. Tilt rotates about the original
+sheet's horizontal axis from -60 to 60 degrees. Legality can further limit a value.
+
+The front retains its proportions; each boundary edge connects through a fixed
+pair of triangular panels. A hold must fit wholly on one triangle. Side paint and
+hold attachments use stable surface IDs. Editing a shaped front changes its
+existing recipe; it does not nest another shape.
+
+Zero depth resets taper and tilt. Flattening or reversing depth with occupied
+sides is rejected. Flattening an empty section keeps its side paint for later
+extension and permits hinge bending again. Generated sides cannot be independently
+shaped, bent or cut; cutting and merging a section with a shape recipe, or its
+structurally connected branch, remain unavailable in this increment.

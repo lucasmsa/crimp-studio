@@ -11,6 +11,7 @@ import {
 } from '../../../config/editorControlStyles'
 import { usePanelControls } from '../hooks/usePanelControls'
 import { SelectionCard } from './SelectionCard'
+import { PanelShapeControls } from './PanelShapeControls'
 
 interface PanelControlsProps {
   cardRef: React.RefObject<HTMLDivElement | null>
@@ -24,14 +25,17 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
   const { t } = useTranslation()
   const {
     face,
+    isFront,
+    canBend,
+    editFront,
     bend,
     steepness,
     presets,
     seamLabelKey,
     canRemove,
     canMerge,
-    setAngle,
-    stepAngle,
+    decreaseAngle,
+    increaseAngle,
     setColor,
     remove,
   } = usePanelControls()
@@ -42,18 +46,17 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
     <SelectionCard label={t('editor.panel.label')} testId="panel-popover" cardRef={cardRef}>
       <div className="space-y-1">
         <h2 className={sectionLabel}>{t('editor.panel.label')}</h2>
-        <p className={readoutLine} data-testid="panel-seam">
-          {t(seamLabelKey)}
-        </p>
+        {canBend && <p className={readoutLine} data-testid="panel-seam">{t(seamLabelKey)}</p>}
       </div>
 
+      {canBend && <>
       <div className="grid grid-cols-2 gap-1.5">
         {presets.map((preset) => (
           <button
             key={preset.key}
-            onClick={() => setAngle(preset.angle)}
+            onClick={preset.choose}
             disabled={!preset.reachable}
-            title={preset.reachable ? undefined : t('editor.face.refusal.would-clip')}
+            title={preset.title}
             className={cn(
               holdTypeButtonBase,
               controlState({ selected: preset.selected, unavailable: !preset.reachable }),
@@ -69,7 +72,7 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
         <Button
           variant="outline"
           size="icon-sm"
-          onClick={(e) => stepAngle(-1, e.shiftKey)}
+          onClick={decreaseAngle}
           aria-label={t('editor.face.decrease')}
           data-testid="face-angle-decrease"
         >
@@ -84,16 +87,24 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
         <Button
           variant="outline"
           size="icon-sm"
-          onClick={(e) => stepAngle(1, e.shiftKey)}
+          onClick={increaseAngle}
           aria-label={t('editor.face.increase')}
           data-testid="face-angle-increase"
         >
           +
         </Button>
       </div>
+      </>}
+      {!canBend && isFront && <p className="text-xs text-muted-foreground">{t('editor.shape.locked')}</p>}
+      {!isFront && <>
+        <p className="text-xs text-muted-foreground">{t('editor.shape.side')}</p>
+        <Button variant="outline" size="sm" onClick={editFront} data-testid="shape-edit-front">{t('editor.shape.editFront')}</Button>
+      </>}
       <p className={readoutLine} data-testid="face-steepness">
         {t('editor.face.steepness', { value: steepness })}
       </p>
+
+      {isFront && <PanelShapeControls faceId={face.ownerId} />}
 
       <div className="space-y-2">
         <h3 className={sectionLabel}>{t('editor.colors.panelColor')}</h3>

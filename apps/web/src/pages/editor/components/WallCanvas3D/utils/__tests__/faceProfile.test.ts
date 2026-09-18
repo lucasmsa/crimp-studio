@@ -38,6 +38,17 @@ describe('computeWallProfile', () => {
     expect(profile.surfaceAreaCm2).toBe(200000)
   })
 
+  it.each([100, -100])('includes connecting plywood and signed pull reach at depth %s', (depth) => {
+    const tree = createRootFaceTree(400, 500, PANEL)
+    tree.byId[tree.rootId].shape = { depth, taper: 1, tilt: 0 }
+
+    const profile = computeWallProfile(tree, computeFaceTransforms(tree))
+
+    expect(profile.heightCm).toBeCloseTo(500)
+    expect(profile.depthCm).toBeCloseTo(100)
+    expect(profile.surfaceAreaCm2).toBeCloseTo(380000)
+  })
+
   it('trades height for depth when the top bends out', () => {
     const tree = bendTopSection(500, 200, 30)
 

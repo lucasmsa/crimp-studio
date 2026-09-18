@@ -199,6 +199,28 @@
     },
     "selection": {
       "close": "Cerrar controles de la selección"
+    },
+    "shape": {
+      "label": "Forma local",
+      "hint": "La profundidad positiva saca el panel; la negativa crea un hueco.",
+      "depth": "Profundidad",
+      "taper": "Tamaño del frente",
+      "tilt": "Inclinación del frente",
+      "units": {
+        "cm": "{{value}} cm",
+        "percent": "{{value}}%",
+        "degrees": "{{value}} grados"
+      },
+      "side": "Triángulo de conexión: su forma sigue al frente. Las presas deben caber dentro de este triángulo.",
+      "editFront": "Editar frente",
+      "locked": "Las secciones con forma local conservan sus uniones. Aplana la sección para doblarla sobre su bisagra.",
+      "refusal": {
+        "off-surface": "Una presa quedaría fuera del panel. Suelta para restaurar la forma anterior.",
+        "overlap": "Esta forma se cruza con un panel o una presa. Suelta para restaurar la forma anterior.",
+        "floor": "Esta forma atravesaría el piso. Suelta para restaurar la forma anterior.",
+        "degenerate": "Estos valores doblarían o colapsarían un lateral. Suelta para restaurar la forma anterior.",
+        "occupied-side": "Un lateral con presas no puede colapsar ni invertirse. Mueve o elimina esas presas primero."
+      }
     }
   },
   "about": {
@@ -222,7 +244,7 @@
     "roadmap": {
       "title": "Roadmap",
       "done": "Editor de muro: presas reales, detección de colisiones, visual cel shading",
-      "now": "Próxima etapa: dar forma a paneles individuales y proas de gimnasio",
+      "now": "Da forma a paneles individuales con salientes y huecos",
       "next": "Scan: detección de presas en fotos y playback de la beta"
     },
     "credits": {

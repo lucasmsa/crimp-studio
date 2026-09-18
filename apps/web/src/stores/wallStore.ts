@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { temporal } from 'zundo'
 import { colors } from '@/lib/colors'
 import { historyEquality, type LastEdit } from './utils/historyEquality'
+import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
   getModelVariant,
   getModelVariants,
@@ -11,7 +12,7 @@ import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/uti
 import { refitHold } from '@/pages/editor/components/WallCanvas3D/utils/holdRefit'
 import { getNextRotation } from '@/pages/editor/components/WallCanvas3D/utils/holdActions'
 import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
-import type { FaceTree, Point2 } from '@crimp-studio/wall-geometry'
+import type { FaceTree, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
 import {
   createRootFaceTree,
   findLegalFaceAngle,
@@ -20,6 +21,9 @@ import {
   findLegalHoldMove,
   getFace,
   holdPlacementIsClear,
+  holdFitsSurface,
+  resolveWallSurfaces,
+  validatePanelShape,
 } from '@crimp-studio/wall-geometry'
 import type { CutRefusal, Seam } from '@/pages/editor/components/WallCanvas3D/utils/faceCut'
 import {
@@ -48,7 +52,7 @@ export interface CollisionBox {
 export interface Hold {
   id: string
   type: HoldType
-  /** The face this hold is bolted to; its footprint never leaves that face */
+  /** Resolved front or side surface; its footprint never crosses that surface's seams. */
   faceId: string
   u: number       // cm from the face's left edge
   v: number       // cm from the face's bottom edge
@@ -122,6 +126,12 @@ export interface DrawnSeam {
   leavingFaceIds: string[]
 }
 
+export interface ShapePreview extends PanelShapeValidation {
+  faceId: string
+  shape: PanelShape
+  gestureId: string
+}
+
 /** Plywood a trim took off, still drawn while it falls away */
 export interface LeavingPanel {
   id: string
@@ -141,6 +151,7 @@ interface WallState {
   selectedFaceId: string | null
   /** A seam under the pointer, before the drag lands. Null when none is being drawn */
   drawnSeam: DrawnSeam | null
+  shapePreview: ShapePreview | null
   /** The face a blade just made, so it can open and settle and its seam can flash */
   justCut: { faceId: string; at: number } | null
   /** Offcuts a trim took away, still drawn while they fall */
@@ -201,6 +212,10 @@ interface WallState {
   /** Lets go: a clear seam is cut or trimmed, anything else springs back */
   releaseSeam: () => void
   cancelSeam: () => void
+  beginShape: (faceId: string) => void
+  previewShape: (shape: PanelShape) => void
+  commitShape: () => void
+  cancelShape: () => void
   /** An offcut has finished falling */
   dismissLeavingPanel: (id: string) => void
   /** Bends a panel about its seam, stopping where it meets whatever is in the way */
@@ -230,6 +245,8 @@ interface WallState {
 }
 
 const createId = () => Math.random().toString(36).substring(2, 9)
+let shapeGesture = 0
+const DEFAULT_SHAPE: PanelShape = { depth: 0, taper: 1, tilt: 0 }
 
 /**
  * The model a hold of this type gets. The armed pick when there is one, and
@@ -283,6 +300,8 @@ function edit(wall: Wall, key: string, gestureId?: string): Pick<WallState, 'wal
 
 /** Puts a changed hold back on the wall, or leaves the wall alone if it does not fit */
 function commitHold(state: WallState, next: Hold, key: string): Partial<WallState> {
+  const surface = resolveWallSurfaces(state.wall.faces).byId[next.faceId]
+  if (!surface || !holdFitsSurface(surface, next)) return state
   if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, next)) return state
 
   return edit(
@@ -316,6 +335,7 @@ export const useWallStore = create<WallState>()(
      editor that opens with a popover already up has nothing to show it about */
   selectedFaceId: null,
   drawnSeam: null,
+  shapePreview: null,
   justCut: null,
   leavingPanels: [],
   selectedHoldType: 'jug',
@@ -331,7 +351,8 @@ export const useWallStore = create<WallState>()(
       const type = state.selectedHoldType
       const size = 10
       const id = createId()
-      const face = getFace(state.wall.faces, faceId)
+      const face = resolveWallSurfaces(state.wall.faces).byId[faceId]
+      if (!face) return state
 
       const variant = armedVariant(state.variantByType, type, id)
       const collisionBox = measureHoldFootprint(type, variant, size)
@@ -339,7 +360,7 @@ export const useWallStore = create<WallState>()(
       /* Keep the full extents on the face, not just the center point */
       const clamped = clampHoldToFace(u, v, collisionBox, face.outline)
       const candidate = { id, faceId, u: clamped.u, v: clamped.v, collisionBox }
-
+      if (!holdFitsSurface(face, candidate)) return state
       if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, candidate)) return state
 
       return edit(
@@ -392,9 +413,11 @@ export const useWallStore = create<WallState>()(
       const hold = state.wall.holds.find((h) => h.id === id)
       if (!hold) return state
 
-      const face = getFace(state.wall.faces, faceId ?? hold.faceId)
+      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? hold.faceId]
+      if (!face) return state
       const clamped = clampHoldToFace(u, v, hold.collisionBox, face.outline)
       const to = { ...hold, faceId: face.id, u: clamped.u, v: clamped.v }
+      if (!holdFitsSurface(face, to)) return state
 
       /* Never snapping back on release: every frame of a drag is a committed
          position, so a hold that cannot have the spot under the pointer goes as
@@ -424,10 +447,11 @@ export const useWallStore = create<WallState>()(
 
       const rotation = getNextRotation(hold.rotation)
       const collisionBox = measureHoldFootprint(hold.type, hold.variant, hold.size, rotation)
-      const face = getFace(state.wall.faces, hold.faceId)
+      const face = resolveWallSurfaces(state.wall.faces).byId[hold.faceId]
+      if (!face) return state
       const clamped = clampHoldToFace(hold.u, hold.v, collisionBox, face.outline)
       const turned = { ...hold, rotation, collisionBox, u: clamped.u, v: clamped.v }
-
+      if (!holdFitsSurface(face, turned)) return state
       if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, turned)) return state
 
       return edit(
@@ -513,7 +537,7 @@ export const useWallStore = create<WallState>()(
   selectFace: (faceId) => set({ selectedFaceId: faceId, selectedHoldId: null }),
 
   beginSeam: (tool, faceId, anchor) =>
-    set({
+    set((state) => faceStructureIsLocked(state.wall.faces, faceId) ? state : ({
       drawnSeam: {
         tool,
         faceId,
@@ -526,7 +550,7 @@ export const useWallStore = create<WallState>()(
         leavingHoldIds: [],
         leavingFaceIds: [],
       },
-    }),
+    })),
 
   /* The seam goes where the cursor goes and says what is in its way, rather
      than being stopped by it (ADR-007 amended, ADR-011) */
@@ -534,6 +558,7 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       const drawn = state.drawnSeam
       if (!drawn) return state
+      if (faceStructureIsLocked(state.wall.faces, drawn.faceId)) return { drawnSeam: null }
 
       const { faces, holds } = state.wall
       const face = getFace(faces, drawn.faceId)
@@ -578,6 +603,7 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       const drawn = state.drawnSeam
       if (!drawn) return state
+      if (faceStructureIsLocked(state.wall.faces, drawn.faceId)) return { drawnSeam: null }
       /* Nowhere to cut: the seam springs back and the wall is as it was */
       if (!drawn.seam || !drawn.clear) return { drawnSeam: null }
 
@@ -621,11 +647,56 @@ export const useWallStore = create<WallState>()(
 
   cancelSeam: () => set({ drawnSeam: null }),
 
+  beginShape: (faceId) => set((state) => {
+    const face = state.wall.faces.byId[faceId]
+    if (!face || state.shapePreview?.faceId === faceId) return state
+    const shape = { ...(face.shape ?? DEFAULT_SHAPE) }
+    return { shapePreview: {
+      faceId, shape, gestureId: `shape:${++shapeGesture}`,
+      ...validatePanelShape(state.wall.faces, state.wall.holds, faceId, shape),
+    } }
+  }),
+
+  previewShape: (shape) => set((state) => {
+    const preview = state.shapePreview
+    if (!preview) return state
+    const owner = state.wall.faces.byId[preview.faceId]
+    if (!owner) return { shapePreview: null }
+    const proposed = { ...shape, sideColors: owner.shape?.sideColors }
+    return { shapePreview: {
+      ...preview, shape: proposed,
+      ...validatePanelShape(state.wall.faces, state.wall.holds, preview.faceId, proposed),
+    } }
+  }),
+
+  commitShape: () => set((state) => {
+    const preview = state.shapePreview
+    if (!preview) return state
+    const owner = state.wall.faces.byId[preview.faceId]
+    if (!owner) return { shapePreview: null }
+    const shape = { ...preview.shape, sideColors: owner.shape?.sideColors }
+    const check = validatePanelShape(state.wall.faces, state.wall.holds, owner.id, shape)
+    const previous = owner.shape ?? DEFAULT_SHAPE
+    if (!check.clear || (previous.depth === shape.depth && previous.taper === shape.taper && previous.tilt === shape.tilt)) {
+      return { shapePreview: null }
+    }
+    const faces = { ...state.wall.faces, byId: { ...state.wall.faces.byId, [owner.id]: { ...owner, shape } } }
+    return {
+      shapePreview: null,
+      ...edit({ ...state.wall, faces }, `shapeFace:${owner.id}`, preview.gestureId),
+      selectedFaceId: owner.id,
+      selectedHoldId: null,
+    }
+  }),
+
+  cancelShape: () => set({ shapePreview: null }),
+
   dismissLeavingPanel: (id) =>
     set((state) => ({ leavingPanels: state.leavingPanels.filter((panel) => panel.id !== id) })),
 
   setFaceAngle: (faceId, bendDeg, gestureId) =>
     set((state) => {
+      if (faceBendIsLocked(state.wall.faces, faceId)) return state
       const face = getFace(state.wall.faces, faceId)
       const requested = clampFaceAngle(bendDeg, getAngleLimits(face.parentId === null))
 
@@ -655,6 +726,8 @@ export const useWallStore = create<WallState>()(
 
   removeFace: (faceId) =>
     set((state) => {
+      const face = state.wall.faces.byId[faceId]
+      if (!face || faceStructureIsLocked(state.wall.faces, face.parentId ?? faceId)) return state
       const merged = mergeFaceIntoParent(state.wall.faces, state.wall.holds, faceId)
       if (merged.tree === state.wall.faces) return state
 
@@ -719,21 +792,21 @@ export const useWallStore = create<WallState>()(
     }),
 
   setFaceColor: (faceId, color) =>
-    set((state) =>
-      edit(
-        {
-          ...state.wall,
-          faces: {
-            rootId: state.wall.faces.rootId,
-            byId: {
-              ...state.wall.faces.byId,
-              [faceId]: { ...getFace(state.wall.faces, faceId), color },
-            },
-          },
-        },
-        `setFaceColor:${faceId}`,
-      ),
-    ),
+    set((state) => {
+      const surface = resolveWallSurfaces(state.wall.faces).byId[faceId]
+      if (!surface || surface.color === color) return state
+      const owner = state.wall.faces.byId[surface.ownerId]
+      const next = surface.kind === 'front'
+        ? { ...owner, color }
+        : { ...owner, shape: {
+          ...(owner.shape ?? DEFAULT_SHAPE),
+          sideColors: { ...owner.shape?.sideColors, [surface.id]: color },
+        } }
+      return edit({
+        ...state.wall,
+        faces: { ...state.wall.faces, byId: { ...state.wall.faces.byId, [owner.id]: next } },
+      }, `setFaceColor:${faceId}`)
+    }),
 
   clearBlockingHolds: () => set({ blockingHoldIds: [] }),
 
@@ -745,7 +818,8 @@ export const useWallStore = create<WallState>()(
       const hold = state.wall.holds.find((h) => h.id === id)
       if (!hold) return state
 
-      const face = getFace(state.wall.faces, faceId ?? state.heldHold?.faceId ?? hold.faceId)
+      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? state.heldHold?.faceId ?? hold.faceId]
+      if (!face) return { heldHold: null }
       /* The panel edge stays a wall: a hold off the plywood is bolted to
          nothing, which is a different thing from one too close to a neighbour */
       const clamped = clampHoldToFace(u, v, hold.collisionBox, face.outline)
@@ -759,7 +833,7 @@ export const useWallStore = create<WallState>()(
           faceId: face.id,
           u: clamped.u,
           v: clamped.v,
-          clear: obstruction.clear,
+          clear: obstruction.clear && holdFitsSurface(face, candidate),
           blockedHoldIds: obstruction.holdIds,
         },
       }
@@ -777,6 +851,11 @@ export const useWallStore = create<WallState>()(
       if (!hold || (hold.faceId === held.faceId && hold.u === held.u && hold.v === held.v)) {
         return { heldHold: null }
       }
+
+      const candidate = { ...hold, faceId: held.faceId, u: held.u, v: held.v }
+      const surface = resolveWallSurfaces(state.wall.faces).byId[held.faceId]
+      if (!surface || !holdFitsSurface(surface, candidate) ||
+          !holdPlacementIsClear(state.wall.faces, state.wall.holds, candidate)) return { heldHold: null }
 
       return {
         heldHold: null,
@@ -801,6 +880,8 @@ export const useWallStore = create<WallState>()(
       selectedHoldId: null,
       selectedFaceId: null,
       drawnSeam: null,
+      shapePreview: null,
+      heldHold: null,
       justCut: null,
       leavingPanels: [],
       deletingHoldIds: [],

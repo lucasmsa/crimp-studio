@@ -16,7 +16,7 @@ export interface WallReadout {
  * The profile in the units a gym talks in. Centimetres are the store's unit
  * because holds are placed in them; a wall is discussed in metres.
  */
-export function formatWallReadout(profile: WallProfile): WallReadout {
+export function formatWallReadout(profile: Pick<WallProfile, 'heightCm' | 'depthCm' | 'surfaceAreaCm2'>): WallReadout {
   return {
     height: (profile.heightCm / CM_PER_M).toFixed(2),
     depth: (profile.depthCm / CM_PER_M).toFixed(2),

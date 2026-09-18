@@ -46,6 +46,19 @@ describe('browserWallStorage', () => {
     expect(result.ok && result.document.name).toBe('Cave Project')
   })
 
+  it('preserves a shaped section and side attachment through saved and current storage', async () => {
+    const source = wall('prow')
+    const root = source.faces.byId[source.faces.rootId]
+    const sideId = `${root.id}:side:1:0`
+    root.shape = { depth: 80, taper: 0.8, tilt: 0, sideColors: { [sideId]: '#123456' } }
+    source.holds = [{ id: 'side-hold', faceId: sideId, u: 100, v: 20, type: 'crimp', size: 10 }]
+    const saved = toDocument(source, 'Prow study', '2026-09-17T12:00:00.000Z')
+    expect(await walls.write(saved)).toEqual({ ok: true })
+    expect(await walls.writeCurrent(saved)).toEqual({ ok: true })
+    expect(await walls.read('prow')).toEqual({ ok: true, document: saved })
+    expect(await walls.readCurrent()).toEqual({ ok: true, document: saved })
+  })
+
   it('says a wall it does not have is missing', async () => {
     expect(await walls.read('nothing')).toEqual({ ok: false, reason: 'missing' })
   })

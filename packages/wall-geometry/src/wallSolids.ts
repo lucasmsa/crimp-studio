@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import type { FaceTree, WallFace } from './faceTree'
-import { listFaces } from './faceTree'
 import type { FaceTransform, FaceTransforms } from './faceTransform'
 import { computeFaceTransforms } from './faceTransform'
 import type { Prism } from './prism'
 import { boxPrism, polygonPrism } from './prism'
 import { CM_TO_M, WALL_DEPTH } from './units'
+import { resolveWallSurfaces } from './resolvedSurfaces'
 
 /** A hold's footprint on its panel, in cm, plus how far it stands off it */
 export interface HoldBox {
@@ -109,10 +109,11 @@ export function collectWallSolids(
   holds: HoldPlacement[],
   transforms: FaceTransforms = computeFaceTransforms(faces),
 ): WallSolid[] {
-  const solids = listFaces(faces).map((face) => panelSolid(face, transforms[face.id]))
+  const resolved = resolveWallSurfaces(faces, transforms)
+  const solids = resolved.surfaces.map((face) => panelSolid(face, face.transform))
 
   for (const hold of holds) {
-    const transform = transforms[hold.faceId]
+    const transform = resolved.transforms[hold.faceId]
     if (transform) solids.push(holdSolid(hold, transform))
   }
 

@@ -1,10 +1,9 @@
-import type { FaceTree } from '@crimp-studio/wall-geometry'
+import type { FaceTree, ResolvedSurface } from '@crimp-studio/wall-geometry'
 import {
   CM_TO_M,
-  computeFaceTransforms,
   faceLocalToWorld,
-  listFaces,
   outlineCentroid,
+  resolveWallSurfaces,
 } from '@crimp-studio/wall-geometry'
 import type { SavedHold } from '@/lib/walls'
 
@@ -74,9 +73,9 @@ export function wallSilhouette(
   holdColor: (hold: SavedHold) => string,
   panelFallback = '#F6F4F0',
 ): WallSilhouette {
-  const transforms = computeFaceTransforms(faces)
+  const { surfaces, transforms } = resolveWallSurfaces(faces)
 
-  const panels = listFaces(faces)
+  const panels = surfaces
     .map((face) => {
       const corners = face.outline.map(([u, v]) =>
         project(faceLocalToWorld(transforms[face.id], u, v)),
@@ -85,7 +84,7 @@ export function wallSilhouette(
       return {
         id: face.id,
         corners,
-        depth: depthOf(faces, transforms, face.id),
+        depth: depthOf(face),
         color: face.color || panelFallback,
       }
     })
@@ -126,14 +125,9 @@ function project(world: { x: number; y: number; z: number }): SilhouettePoint {
   return { x: x + z * DEPTH_X, y: -y + z * DEPTH_Y }
 }
 
-function depthOf(
-  faces: FaceTree,
-  transforms: ReturnType<typeof computeFaceTransforms>,
-  faceId: string,
-): number {
-  const face = listFaces(faces).find((candidate) => candidate.id === faceId)!
+function depthOf(face: ResolvedSurface): number {
   const [u, v] = outlineCentroid(face.outline)
-  const middle = faceLocalToWorld(transforms[faceId], u, v)
+  const middle = faceLocalToWorld(face.transform, u, v)
 
   return middle.z / CM_TO_M
 }

@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
+import { faceBendIsLocked, faceStructureIsLocked } from '@/stores/utils/faceStructureIsLocked'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import { resolveWallTap } from '../utils/wallGesture'
 import { BEND_AFFORDANCES } from '../../../config/bendAffordances'
@@ -189,13 +190,17 @@ export function useWallInteraction() {
          the last legal angle; one undo still returns to the press. */
       if (drawingOnFaceRef.current) useWallStore.getState().cancelSeam()
       if (draggingHoldIdRef.current) useWallStore.getState().dropHold()
+      useWallStore.getState().cancelShape()
       finishGesture()
     }
 
     const onKeyDown = (e: KeyboardEvent) => {
       const historyShortcut = ((e.metaKey || e.ctrlKey) && KEYBOARD_SHORTCUTS.UNDO.includes(e.key)) ||
         (e.ctrlKey && KEYBOARD_SHORTCUTS.REDO.includes(e.key))
-      if ((e.key === 'Escape' || historyShortcut) && pointerDownRef.current?.bend) onCancel()
+      if (e.key === 'Escape' || historyShortcut) {
+        useWallStore.getState().cancelShape()
+        if (pointerDownRef.current?.bend) onCancel()
+      }
     }
 
     const onPointerCancel = (e: PointerEvent) => {
@@ -318,13 +323,17 @@ export function useWallInteraction() {
       e.stopPropagation()
       if (activePointerIdRef.current !== null || e.nativeEvent.isPrimary === false || e.nativeEvent.button !== 0) return
 
+      if (useWallStore.getState().shapePreview) return
       const coords = worldToFaceCoords(faceId, e.point)
       if (!coords) return
       activePointerIdRef.current = e.nativeEvent.pointerId ?? 1
 
       const { editorMode: mode, wall } = useWallStore.getState()
-      const bend = mode === 'shape' && BEND_AFFORDANCES.drag && e.nativeEvent.button === 0
-        ? beginBendDrag(faceId, wall.faces.byId[faceId].angle, e.nativeEvent.clientY)
+      const structuralFace = wall.faces.byId[faceId]
+      const bendable = structuralFace && !faceBendIsLocked(wall.faces, faceId)
+      const editable = !faceStructureIsLocked(wall.faces, faceId)
+      const bend = bendable && mode === 'shape' && BEND_AFFORDANCES.drag && e.nativeEvent.button === 0
+        ? beginBendDrag(faceId, structuralFace.angle, e.nativeEvent.clientY)
         : null
       pointerClientY.current = e.nativeEvent.clientY
       pointerDownRef.current = {
@@ -340,7 +349,7 @@ export function useWallInteraction() {
         bendGestureIdRef.current = crypto.randomUUID()
         lockOrbit()
       }
-      if (mode === 'blade' || mode === 'trim') {
+      if (editable && (mode === 'blade' || mode === 'trim')) {
         useWallStore.getState().beginSeam(mode, faceId, [coords.u, coords.v])
         setupDragPlane(faceId)
         drawingOnFaceRef.current = faceId
@@ -353,11 +362,12 @@ export function useWallInteraction() {
 
   /* A face is clickable, so it says so; holds set their own cursor and stop
      the event before it reaches here */
-  const handleFacePointerEnter = useCallback((e: ThreeEvent<PointerEvent>) => {
+  const handleFacePointerEnter = useCallback((faceId: string) => (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
     if (isDraggingRef.current) return
 
-    const turnable = BEND_AFFORDANCES.drag && useWallStore.getState().editorMode === 'shape'
+    const state = useWallStore.getState()
+    const turnable = BEND_AFFORDANCES.drag && state.editorMode === 'shape' && !faceBendIsLocked(state.wall.faces, faceId)
     document.body.style.cursor = turnable ? 'grab' : 'pointer'
   }, [])
 
@@ -370,7 +380,7 @@ export function useWallInteraction() {
     /* While shaping or cutting panels a hold is scenery: let the press fall
        through to the panel underneath rather than grabbing something the mode
        picker says is not what clicks are for */
-    if (useWallStore.getState().editorMode !== 'holds') return
+    if (useWallStore.getState().editorMode !== 'holds' || useWallStore.getState().shapePreview) return
 
     e.stopPropagation()
     if (activePointerIdRef.current !== null || e.nativeEvent.isPrimary === false || e.nativeEvent.button !== 0) return

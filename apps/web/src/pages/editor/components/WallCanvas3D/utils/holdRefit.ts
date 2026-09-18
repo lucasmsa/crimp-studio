@@ -1,5 +1,5 @@
 import type { FaceTree } from '@crimp-studio/wall-geometry'
-import { getFace } from '@crimp-studio/wall-geometry'
+import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import type { CollisionBox, Hold } from '@/stores/wallStore'
 import { clampHoldToFace } from './holdBounds'
 
@@ -17,7 +17,7 @@ export function refitHold(
   collisionBox: CollisionBox,
   changes: Partial<Hold> = {},
 ): Hold {
-  const face = getFace(faces, hold.faceId)
+  const face = resolveWallSurfaces(faces).byId[hold.faceId]
   const { u, v } = clampHoldToFace(hold.u, hold.v, collisionBox, face.outline)
 
   return { ...hold, ...changes, collisionBox, u, v }

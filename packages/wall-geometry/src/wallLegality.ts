@@ -1,8 +1,10 @@
-import type { FaceTree } from './faceTree'
-import { getFace, hingeSegment } from './faceTree'
+import type { FaceTree, PanelShape } from './faceTree'
+import { getFace, hingeSegment, outlineCentroid } from './faceTree'
 import type { FaceTransforms } from './faceTransform'
 import { computeFaceTransforms, faceLocalToWorld } from './faceTransform'
-import { prismsIntersect } from './prism'
+import { polygonPrism, prismsIntersect } from './prism'
+import type { ResolvedSurface, ResolvedWallSurfaces } from './resolvedSurfaces'
+import { holdFitsSurface, resolveWallSurfaces } from './resolvedSurfaces'
 import type { HoldPlacement, WallSolid } from './wallSolids'
 import { collectWallSolids, holdSolid } from './wallSolids'
 
@@ -75,11 +77,22 @@ function pairIsExempt(
   transforms: FaceTransforms,
   a: WallSolid,
   b: WallSolid,
+  resolved: ResolvedWallSurfaces,
 ): boolean {
   if (a.kind === 'hold' && b.kind === 'hold') return false
 
   if (a.kind === 'floor' || b.kind === 'floor') {
     const other = a.kind === 'floor' ? b : a
+    const surface = resolved.byId[other.kind === 'hold' ? other.faceId! : other.id!]
+    if (surface && panelShapeIsActive(faces.byId[surface.ownerId].shape)) {
+      if (other.kind === 'hold') return false
+      const front = surface.outline.map(([u, v]) => faceLocalToWorld(surface.transform, u, v))
+      // Panels meeting the floor are cut flush through their backing, including
+      // recess bottom panels and triangles meeting a floor joint at one corner.
+      // Floating fronts get no exemption: their entire backing must clear it.
+      return front.every((point) => point.y >= -FLOOR_EPSILON) &&
+        front.some((point) => Math.abs(point.y) <= FLOOR_EPSILON)
+    }
     if (other.kind === 'hold') return true
     return standsOnFloor(faces, transforms, other.id!)
   }
@@ -90,14 +103,30 @@ function pairIsExempt(
     return hold.faceId === panel.id
   }
 
-  const first = getFace(faces, a.id!)
-  const second = getFace(faces, b.id!)
-  return first.parentId === second.id || second.parentId === first.id
+  const first = resolved.byId[a.id!]
+  const second = resolved.byId[b.id!]
+  if (!panelShapeIsActive(faces.byId[first.ownerId].shape) && !panelShapeIsActive(faces.byId[second.ownerId].shape)) {
+    return first.parentId === second.id || second.parentId === first.id
+  }
+  const shared = sharedBoundary(a, b)
+  // Non-coplanar convex panels can only meet along their shared edge. Allow the
+  // plywood joint, but keep checking opposite normals and nonadjacent panels.
+  const normalDot = a.solid.normal.dot(b.solid.normal)
+  if (shared.edge && Math.abs(normalDot) < 1 - 1e-7) return true
+  if (shared.point) {
+    return !prismsIntersect(
+      panelInterior(first),
+      panelInterior(second),
+      0,
+    )
+  }
+  return false
 }
 
 /** Every pair of solids that is closer than the build gap allows */
 export function findWallOverlaps(faces: FaceTree, holds: HoldPlacement[]): SolidPair[] {
   const transforms = computeFaceTransforms(faces)
+  const resolved = resolveWallSurfaces(faces, transforms)
   const solids = collectWallSolids(faces, holds, transforms)
   const overlaps: SolidPair[] = []
 
@@ -105,7 +134,7 @@ export function findWallOverlaps(faces: FaceTree, holds: HoldPlacement[]): Solid
     for (let j = i + 1; j < solids.length; j++) {
       const a = solids[i]
       const b = solids[j]
-      if (pairIsExempt(faces, transforms, a, b)) continue
+      if (pairIsExempt(faces, transforms, a, b, resolved)) continue
       if (prismsIntersect(a.solid, b.solid, gapFor(a, b))) overlaps.push({ a, b })
     }
   }
@@ -208,8 +237,10 @@ export function findHoldObstruction(
   candidate: HoldPlacement,
 ): HoldObstruction {
   const transforms = computeFaceTransforms(faces)
-  const transform = transforms[candidate.faceId]
-  if (!transform) return { clear: false, holdIds: [] }
+  const resolved = resolveWallSurfaces(faces, transforms)
+  const transform = resolved.transforms[candidate.faceId]
+  const surface = resolved.byId[candidate.faceId]
+  if (!transform || !surface || !holdFitsSurface(surface, candidate)) return { clear: false, holdIds: [] }
 
   const solid = holdSolid(candidate, transform)
   const others = collectWallSolids(
@@ -222,7 +253,7 @@ export function findHoldObstruction(
   let clear = true
 
   for (const other of others) {
-    if (pairIsExempt(faces, transforms, solid, other)) continue
+    if (pairIsExempt(faces, transforms, solid, other, resolved)) continue
     if (!prismsIntersect(solid.solid, other.solid, gapFor(solid, other))) continue
 
     clear = false
@@ -288,6 +319,7 @@ function fitTest(
   movingId: string,
 ): (candidate: HoldPlacement) => boolean {
   const transforms = computeFaceTransforms(faces)
+  const resolved = resolveWallSurfaces(faces, transforms)
   const obstacles = collectWallSolids(
     faces,
     holds.filter((hold) => hold.id !== movingId),
@@ -295,14 +327,15 @@ function fitTest(
   )
 
   return (candidate) => {
-    const transform = transforms[candidate.faceId]
-    if (!transform) return false
+    const transform = resolved.transforms[candidate.faceId]
+    const surface = resolved.byId[candidate.faceId]
+    if (!transform || !surface || !holdFitsSurface(surface, candidate)) return false
 
     const solid = holdSolid(candidate, transform)
 
     return obstacles.every(
       (other) =>
-        pairIsExempt(faces, transforms, solid, other) ||
+        pairIsExempt(faces, transforms, solid, other, resolved) ||
         !prismsIntersect(solid.solid, other.solid, gapFor(solid, other)),
     )
   }
@@ -384,4 +417,115 @@ function holdsInvolvedIn(overlaps: SolidPair[]): string[] {
 function roundToPrecision(angle: number): number {
   const rounded = Math.round(angle / ANGLE_PRECISION) * ANGLE_PRECISION
   return Math.abs(rounded) > Math.abs(angle) ? angle : rounded
+}
+
+/** Actual boundary contact, including a seam shorter than its neighbouring edge. */
+function sharedBoundary(a: WallSolid, b: WallSolid): { point: boolean; edge: boolean } {
+  const first = a.solid.vertices.slice(0, a.solid.vertices.length / 2)
+  const second = b.solid.vertices.slice(0, b.solid.vertices.length / 2)
+  let point = false
+  let edge = false
+  first.forEach((from, i) => {
+    const direction = first[(i + 1) % first.length].clone().sub(from)
+    const length = direction.length()
+    direction.divideScalar(length)
+    second.forEach((start, j) => {
+      const end = second[(j + 1) % second.length]
+      const segment = end.clone().sub(start)
+      const offset = start.clone().sub(from)
+      const along = offset.dot(direction)
+      const endAlong = end.clone().sub(from).dot(direction)
+      const onLine = offset.clone().cross(direction).lengthSq() < 1e-12
+      if (onLine && along >= -1e-6 && along <= length + 1e-6) point = true
+      const reverseAlong = from.clone().sub(start).dot(segment) / segment.lengthSq()
+      if (reverseAlong >= 0 && reverseAlong <= 1 && start.clone().addScaledVector(segment, reverseAlong).distanceToSquared(from) < 1e-12) point = true
+      if (onLine && segment.clone().cross(direction).lengthSq() < 1e-12 &&
+          Math.min(length, Math.max(along, endAlong)) - Math.max(0, Math.min(along, endAlong)) > 1e-6) edge = true
+    })
+  })
+  return { point, edge }
+}
+
+export interface PanelShapeValidation {
+  clear: boolean
+  reason: 'off-surface' | 'overlap' | 'floor' | 'degenerate' | 'occupied-side' | null
+  blockingHoldIds: string[]
+  blockingFaceIds: string[]
+}
+
+/** Validate the requested shape as a whole; never move holds to make it fit. */
+export function validatePanelShape(
+  tree: FaceTree,
+  holds: HoldPlacement[],
+  faceId: string,
+  shape: PanelShape,
+): PanelShapeValidation {
+  const reject = (reason: PanelShapeValidation['reason'], blockingHoldIds: string[] = [], blockingFaceIds: string[] = []): PanelShapeValidation =>
+    ({ clear: false, reason, blockingHoldIds, blockingFaceIds })
+  const face = tree.byId[faceId]
+  if (!face || !panelShapeParametersAreValid(shape)) {
+    return reject('degenerate')
+  }
+  const candidate = { ...tree, byId: { ...tree.byId, [faceId]: { ...face, shape } } }
+  const before = resolveWallSurfaces(tree)
+  const resolved = resolveWallSurfaces(candidate)
+  if ((face.shape?.depth ?? 0) * shape.depth < 0) {
+    const occupied = holds.filter((hold) => before.byId[hold.faceId]?.ownerId === faceId && before.byId[hold.faceId]?.kind === 'side')
+    if (occupied.length) return reject('occupied-side', occupied.map((hold) => hold.id))
+  }
+  const missing = holds.filter((hold) => !resolved.byId[hold.faceId])
+  if (missing.length) return reject('occupied-side', missing.map((hold) => hold.id))
+  const offSurface = holds.filter((hold) => {
+    const surface = resolved.byId[hold.faceId]
+    return surface.ownerId === faceId && !holdFitsSurface(surface, hold)
+  })
+  if (offSurface.length) return reject('off-surface', offSurface.map((hold) => hold.id))
+
+  // A front that passes through its original sheet creates inside-out side
+  // panels. A recess must stay behind the sheet; a prow must stay in front.
+  if (Math.abs(shape.depth) >= 1e-6) {
+    const structural = computeFaceTransforms(tree)[faceId]
+    const inverse = structural.quaternion.clone().invert()
+    const front = resolved.byId[faceId]
+    const crossed = front.outline.some(([u, v]) => {
+      const z = faceLocalToWorld(front.transform, u, v).sub(structural.position).applyQuaternion(inverse).z
+      return z * Math.sign(shape.depth) <= 1e-6
+    })
+    if (crossed) return reject('overlap', [], [faceId])
+  }
+
+  const overlaps = findWallOverlaps(candidate, holds).filter(({ a, b }) =>
+    [a, b].some((solid) => {
+      const surfaceId = solid.kind === 'hold' ? solid.faceId : solid.id
+      return surfaceId && (resolved.byId[surfaceId]?.ownerId === faceId || before.byId[surfaceId]?.ownerId === faceId)
+    }),
+  )
+  if (overlaps.length) {
+    const panels = new Set<string>()
+    overlaps.forEach(({ a, b }) => [a, b].forEach((solid) => {
+      if (solid.kind === 'panel' && solid.id) panels.add(solid.id)
+    }))
+    return reject(overlaps.some(({ a, b }) => a.kind === 'floor' || b.kind === 'floor') ? 'floor' : 'overlap', holdsInvolvedIn(overlaps), [...panels])
+  }
+  return { clear: true, reason: null, blockingHoldIds: [], blockingFaceIds: [] }
+}
+
+/** Shrink only joint tests, so shared corners do not become plywood collisions. */
+function panelInterior(surface: ResolvedSurface) {
+  const [cu, cv] = outlineCentroid(surface.outline)
+  const radius = Math.max(...surface.outline.map(([u, v]) => Math.hypot(u - cu, v - cv)))
+  const scale = Math.max(0, 1 - 0.01 / radius)
+  return polygonPrism(surface.outline.map(([u, v]) => [cu + (u - cu) * scale, cv + (v - cv) * scale]), 1e-6, surface.transform)
+}
+
+/** Shared by editing and persistence; geometric overlaps are checked separately. */
+export function panelShapeParametersAreValid(shape: PanelShape): boolean {
+  return [shape.depth, shape.taper, shape.tilt].every(Number.isFinite) &&
+    Math.abs(shape.depth) <= 200 && shape.taper >= 0.2 && shape.taper <= 1.5 && Math.abs(shape.tilt) <= 60 &&
+    (Math.abs(shape.depth) >= 1e-6 || (shape.taper === 1 && shape.tilt === 0))
+}
+
+/** Paint metadata alone does not change a structural panel's geometry. */
+export function panelShapeIsActive(shape?: PanelShape): boolean {
+  return Boolean(shape && (shape.depth !== 0 || shape.taper !== 1 || shape.tilt !== 0))
 }

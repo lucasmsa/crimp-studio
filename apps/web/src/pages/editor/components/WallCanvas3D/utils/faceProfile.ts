@@ -1,8 +1,10 @@
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import type { FaceTransforms, FaceTree } from '@crimp-studio/wall-geometry'
-import { computeSurfaceArea, faceLocalToWorld, listFaces } from '@crimp-studio/wall-geometry'
+import { outlineArea, faceLocalToWorld, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 
 export interface WallProfile {
+  /** Actual resolved surface bounds in structural wall space, cm. */
+  boundsCm: { min: [number, number, number]; max: [number, number, number] }
   /** Floor to the highest point, cm */
   heightCm: number
   /** Floor space the profile occupies, cm. Panels can fold either way from the
@@ -18,24 +20,28 @@ export interface WallProfile {
  * sheet size.
  */
 export function computeWallProfile(tree: FaceTree, transforms: FaceTransforms): WallProfile {
-  let maxY = 0
-  let maxZ = 0
-  let minZ = 0
+  const min: [number, number, number] = [Infinity, Infinity, Infinity]
+  const max: [number, number, number] = [-Infinity, -Infinity, -Infinity]
 
-  for (const face of listFaces(tree)) {
-    const transform = transforms[face.id]
+  const resolved = resolveWallSurfaces(tree, transforms)
+  for (const face of resolved.surfaces) {
+    const transform = resolved.transforms[face.id]
 
     for (const [u, v] of face.outline) {
       const world = faceLocalToWorld(transform, u, v)
-      maxY = Math.max(maxY, world.y)
-      maxZ = Math.max(maxZ, world.z)
-      minZ = Math.min(minZ, world.z)
+      min[0] = Math.min(min[0], world.x / CM_TO_M)
+      min[1] = Math.min(min[1], world.y / CM_TO_M)
+      min[2] = Math.min(min[2], world.z / CM_TO_M)
+      max[0] = Math.max(max[0], world.x / CM_TO_M)
+      max[1] = Math.max(max[1], world.y / CM_TO_M)
+      max[2] = Math.max(max[2], world.z / CM_TO_M)
     }
   }
 
   return {
-    heightCm: maxY / CM_TO_M,
-    depthCm: (maxZ - minZ) / CM_TO_M,
-    surfaceAreaCm2: computeSurfaceArea(tree),
+    boundsCm: { min, max },
+    heightCm: max[1],
+    depthCm: max[2] - min[2],
+    surfaceAreaCm2: resolved.surfaces.reduce((area, face) => area + outlineArea(face.outline), 0),
   }
 }

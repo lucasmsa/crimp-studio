@@ -1,6 +1,7 @@
 import { useStore } from 'zustand'
 import { useWallStore } from './wallStore'
 import { selectionAfterStep } from './utils/selectionAfterStep'
+import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 
 /**
  * Steps the wall back one edit.
@@ -10,16 +11,19 @@ import { selectionAfterStep } from './utils/selectionAfterStep'
  * it (ADR-012).
  */
 export function undo(): void {
+  useWallStore.getState().cancelShape()
   useWallStore.getState().flushPendingDeletes()
   step(() => useWallStore.temporal.getState().undo())
 }
 
 export function redo(): void {
+  useWallStore.getState().cancelShape()
   step(() => useWallStore.temporal.getState().redo())
 }
 
 /** Forgets every step. Loading or starting a wall does this: the stack belonged to the old one */
 export function clearHistory(): void {
+  useWallStore.getState().cancelShape()
   useWallStore.temporal.getState().clear()
 }
 
@@ -35,12 +39,13 @@ function step(move: () => void): void {
   if (after === before) return
 
   const { selectHold, selectFace, showLeaving } = useWallStore.getState()
+  const surfaces = resolveWallSurfaces(after.faces).byId
 
   /* Holds the step took away are drawn popping off, as a delete is, rather
      than vanishing. A hold whose panel also went has nowhere to be drawn */
   showLeaving(
     before.holds.filter(
-      (hold) => !after.holds.some((h) => h.id === hold.id) && hold.faceId in after.faces.byId,
+      (hold) => !after.holds.some((h) => h.id === hold.id) && hold.faceId in surfaces,
     ),
   )
 

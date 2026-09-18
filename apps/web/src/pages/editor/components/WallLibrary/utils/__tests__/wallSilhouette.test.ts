@@ -49,6 +49,23 @@ const draw = (faces: FaceTree, holds: SavedHold[] = []) =>
   wallSilhouette(faces, holds, holdColor, '#F6F4F0')
 
 describe('wallSilhouette', () => {
+  it('draws a shaped front, every connecting triangle and holds on those sides', () => {
+    const faces = createRootFaceTree(300, 400, PANEL)
+    const sideId = `${faces.rootId}:side:1:0`
+    faces.byId[faces.rootId].shape = {
+      depth: 80, taper: 0.8, tilt: 10, sideColors: { [sideId]: '#2874B2' },
+    }
+
+    const drawing = draw(faces, [hold(sideId, 10, 10)])
+
+    expect(drawing.panels).toHaveLength(9)
+    expect(drawing.panels.find((panel) => panel.id === sideId)?.color).toBe('#2874B2')
+    expect(drawing.panels.find((panel) => panel.id === sideId)?.corners).toHaveLength(3)
+    expect(drawing.holds).toHaveLength(1)
+    expect(drawing.holds[0].at.x).toBeGreaterThan(0)
+    expect(Number.isFinite(drawing.holds[0].at.y)).toBe(true)
+  })
+
   it('draws a flat wall as a surface rather than a line', () => {
     const flat = createRootFaceTree(300, 400, PANEL)
 

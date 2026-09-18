@@ -1,6 +1,16 @@
 /** A point in a face's own frame, in cm: u along the seam, v into the face */
 export type Point2 = readonly [number, number]
 
+export interface PanelShape {
+  /** Signed distance from the structural sheet, in centimetres. */
+  depth: number
+  /** Uniform front scale about its centroid; one preserves its original size. */
+  taper: number
+  /** Degrees around the sheet-horizontal axis through the front centroid. */
+  tilt: number
+  sideColors?: Record<string, string>
+}
+
 export interface WallFace {
   id: string
   /** null only for the root face */
@@ -18,6 +28,7 @@ export interface WallFace {
   /** Paint on this panel alone, so a wall can be two tones the way gyms are */
   color: string
   childIds: string[]
+  shape?: PanelShape
 }
 
 export interface FaceTree {

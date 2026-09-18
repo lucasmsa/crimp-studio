@@ -1,14 +1,15 @@
-import type { FaceTree, Point2, WallFace } from '@crimp-studio/wall-geometry'
-import { findEdgeThrough, pointToChild, rectOutline, seamFrame } from '@crimp-studio/wall-geometry'
+import type { FaceTree, PanelShape, Point2, WallFace } from '@crimp-studio/wall-geometry'
+import { findEdgeThrough, isConvexCCW, panelShapeParametersAreValid, pointToChild, rectOutline, resolveWallSurfaces, seamFrame, sideSurfaceId } from '@crimp-studio/wall-geometry'
 import type { Hold, HoldType, Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 
 /**
  * Bumped when the shape below changes in a way an older reader cannot handle.
  * 1: faces were rectangles with a named hinge. 2: faces carry an outline and
- * the index of the parent edge they hinge on (ADR-010).
+ * the index of the parent edge they hinge on (ADR-010). 3: parametric fronts,
+ * painted generated sides, and hold faceIds referencing resolved surfaces.
  */
-export const WALL_DOCUMENT_VERSION = 2
+export const WALL_DOCUMENT_VERSION = 3
 
 /** A hold as it is written down: what was chosen, never what was measured */
 export interface SavedHold {
@@ -103,7 +104,7 @@ export function summarise(document: WallDocument): WallSummary {
     id: document.id,
     name: document.name,
     savedAt: document.savedAt,
-    faceCount: Object.keys(document.wall.faces.byId).length,
+    faceCount: resolveWallSurfaces(document.wall.faces).surfaces.length,
     holdCount: document.wall.holds.length,
   }
 }
@@ -127,13 +128,27 @@ export function parseDocument(raw: string): ParseResult {
   if (!isWallEnvelope(value)) return { ok: false, reason: 'not-a-wall' }
   if (value.version > WALL_DOCUMENT_VERSION) return { ok: false, reason: 'future-version' }
 
-  if (value.version <= 1) {
+  if (value.version === 1) {
     if (!isFaceTreeOf(value.wall.faces, isWallFaceV1)) return { ok: false, reason: 'not-a-wall' }
-    return { ok: true, document: migrateV1toV2(value as WallDocumentV1) }
+    value = migrateV1toV2(value as WallDocumentV1)
   }
 
+  // The envelope survives each migration; only the face representation changes.
+  if (!isWallEnvelope(value)) return { ok: false, reason: 'not-a-wall' }
   if (!isFaceTreeOf(value.wall.faces, isWallFaceV2)) return { ok: false, reason: 'not-a-wall' }
-  return { ok: true, document: value as WallDocument }
+  const document = value.version === 2 ? migrateV2toV3(value as WallDocument) : value as WallDocument
+  if (!Object.values(document.wall.faces.byId).every(isWallFaceV3)) return { ok: false, reason: 'not-a-wall' }
+  const resolved = resolveWallSurfaces(document.wall.faces)
+  if (Object.keys(resolved.byId).length !== resolved.surfaces.length ||
+      !document.wall.holds.every((hold) => Object.hasOwn(resolved.byId, hold.faceId))) {
+    return { ok: false, reason: 'not-a-wall' }
+  }
+  return { ok: true, document }
+}
+
+/** Existing face IDs already name their fronts; no hold coordinates need remapping. */
+function migrateV2toV3(document: WallDocument): WallDocument {
+  return { ...document, version: 3 }
 }
 
 function savedHold(hold: Hold): SavedHold {
@@ -259,7 +274,7 @@ function migrateV1toV2(document: WallDocumentV1): WallDocument {
 
   return {
     ...document,
-    version: WALL_DOCUMENT_VERSION,
+    version: 2,
     wall: {
       ...document.wall,
       faces: { rootId: document.wall.faces.rootId, byId },
@@ -275,13 +290,13 @@ function isWallEnvelope(
   value: unknown,
 ): value is WallDocument & { wall: { faces: { rootId: string; byId: Record<string, unknown> } } } {
   if (!isRecord(value)) return false
-  if (typeof value.version !== 'number') return false
+  if (!Number.isInteger(value.version) || (value.version as number) < 1) return false
   if (typeof value.id !== 'string' || typeof value.name !== 'string') return false
   if (typeof value.savedAt !== 'string') return false
 
   const wall = value.wall
   if (!isRecord(wall)) return false
-  if (typeof wall.width !== 'number' || typeof wall.height !== 'number') return false
+  if (!Number.isFinite(wall.width) || !Number.isFinite(wall.height) || (wall.width as number) <= 0 || (wall.height as number) <= 0) return false
   if (!Array.isArray(wall.holds) || !wall.holds.every(isSavedHold)) return false
 
   const faces = wall.faces
@@ -289,7 +304,7 @@ function isWallEnvelope(
 }
 
 /** A tree, not a bag of faces: every id resolves and every parent is present */
-function isFaceTreeOf<T extends { parentId: string | null }>(
+function isFaceTreeOf<T extends { id: string; parentId: string | null; childIds: string[] }>(
   value: { rootId: string; byId: Record<string, unknown> },
   isFace: (face: unknown, byId: Record<string, unknown>) => face is T,
 ): boolean {
@@ -297,9 +312,21 @@ function isFaceTreeOf<T extends { parentId: string | null }>(
   if (!faces.every((face) => isFace(face, value.byId))) return false
   if (!(value.rootId in value.byId)) return false
 
-  return faces.every(
-    (face) => (face as T).parentId === null || ((face as T).parentId as string) in value.byId,
-  )
+  const byId = value.byId as Record<string, T>
+  if (byId[value.rootId].parentId !== null) return false
+  const visited = new Set<string>()
+  const pending = [value.rootId]
+  while (pending.length) {
+    const id = pending.pop()!
+    const face = byId[id]
+    if (!face || face.id !== id || visited.has(id)) return false
+    visited.add(id)
+    for (const childId of face.childIds) {
+      if (byId[childId]?.parentId !== id) return false
+      pending.push(childId)
+    }
+  }
+  return visited.size === faces.length
 }
 
 function isWallFaceBase(value: unknown): value is Record<string, unknown> & {
@@ -311,7 +338,7 @@ function isWallFaceBase(value: unknown): value is Record<string, unknown> & {
 } {
   if (!isRecord(value)) return false
   if (typeof value.id !== 'string') return false
-  if (typeof value.angle !== 'number' || typeof value.color !== 'string') return false
+  if (!Number.isFinite(value.angle) || typeof value.color !== 'string') return false
   if (!Array.isArray(value.childIds) || !value.childIds.every((id) => typeof id === 'string')) {
     return false
   }
@@ -321,7 +348,7 @@ function isWallFaceBase(value: unknown): value is Record<string, unknown> & {
 
 function isWallFaceV1(value: unknown): value is WallFaceV1 {
   if (!isWallFaceBase(value)) return false
-  if (typeof value.width !== 'number' || typeof value.height !== 'number') return false
+  if (!Number.isFinite(value.width) || !Number.isFinite(value.height) || (value.width as number) <= 0 || (value.height as number) <= 0) return false
 
   return value.hinge === undefined || value.hinge === null || value.hinge === 'bottom' || value.hinge === 'left'
 }
@@ -332,12 +359,27 @@ function isWallFaceV2(value: unknown, byId: Record<string, unknown>): value is W
 
   const outline = value.outline
   if (!Array.isArray(outline) || outline.length < 3 || !outline.every(isPoint)) return false
+  if (!isConvexCCW(outline)) return false
 
   if (value.parentId === null) return value.seamEdge === null
 
   const parent = byId[value.parentId]
   const edges = isRecord(parent) && Array.isArray(parent.outline) ? parent.outline.length : 0
   return Number.isInteger(value.seamEdge) && (value.seamEdge as number) >= 0 && (value.seamEdge as number) < edges
+}
+
+function isWallFaceV3(face: WallFace): boolean {
+  if (face.shape === undefined) return true
+  const shape: unknown = face.shape
+  if (!isRecord(shape) || !Number.isFinite(shape.depth) || !Number.isFinite(shape.taper) ||
+      !Number.isFinite(shape.tilt) || (shape.taper as number) <= 0) return false
+  if (!panelShapeParametersAreValid(shape as unknown as PanelShape)) return false
+  if (shape.sideColors === undefined) return true
+  if (!isRecord(shape.sideColors)) return false
+  const allowed = new Set(face.outline.flatMap((_, edge) => [
+    sideSurfaceId(face.id, edge, 0), sideSurfaceId(face.id, edge, 1),
+  ]))
+  return Object.entries(shape.sideColors).every(([id, color]) => allowed.has(id) && typeof color === 'string')
 }
 
 function isPoint(value: unknown): value is Point2 {
@@ -353,11 +395,14 @@ function isSavedHold(value: unknown): value is SavedHold {
   if (!isRecord(value)) return false
   if (typeof value.id !== 'string' || typeof value.faceId !== 'string') return false
   if (!HOLD_TYPES.includes(value.type as HoldType)) return false
-  if (typeof value.u !== 'number' || typeof value.v !== 'number') return false
+  if (!Number.isFinite(value.u) || !Number.isFinite(value.v)) return false
 
-  return typeof value.size === 'number'
+  return Number.isFinite(value.size) && (value.size as number) > 0 &&
+    (value.rotation === undefined || Number.isFinite(value.rotation)) &&
+    (value.color === undefined || typeof value.color === 'string') &&
+    (value.variant === undefined || typeof value.variant === 'string')
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

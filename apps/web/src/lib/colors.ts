@@ -66,6 +66,7 @@ export const colors = {
       ground: '#6B8EAB',
     },
     hinge: '#87CEFA',
+    selection: '#FFB6C1',
     /* The room the wall stands in, per theme: deep water in the dark one, a
        gym's white wall fading to its floor in the light one. Both the canvas
        gradient and the fade an unfocused panel takes read from here */

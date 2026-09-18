@@ -73,6 +73,39 @@ describe('panel bend interaction', () => {
     vi.restoreAllMocks()
   })
 
+  it.each(['front', 'side'])('selects a shaped %s without arming a bend', (kind) => {
+    const { result, faceId } = mountInteraction()
+    const wall = useWallStore.getState().wall
+    act(() => useWallStore.setState({ wall: {
+      ...wall,
+      faces: { ...wall.faces, byId: { ...wall.faces.byId, [faceId]: {
+        ...wall.faces.byId[faceId], shape: { depth: 100, taper: 1, tilt: 0 },
+      } } },
+    } }))
+    const target = kind === 'front' ? faceId : `${faceId}:side:1:0`
+    result.current.registerFaceMesh(target)(new THREE.Mesh())
+
+    act(() => result.current.handleFacePointerDown(target)(press()))
+    act(() => window.dispatchEvent(new MouseEvent('pointerup', { clientX: 200, clientY: 200 })))
+
+    expect(scene.controls.enabled).toBe(true)
+    expect(useWallStore.getState().selectedFaceId).toBe(target)
+    expect(useWallStore.getState().wall.faces.byId[faceId].angle).toBe(0)
+  })
+
+  it('does not arm a blade on a derived side', () => {
+    const { result, faceId } = mountInteraction()
+    useWallStore.getState().setEditorMode('blade')
+    const sideId = `${faceId}:side:1:0`
+    result.current.registerFaceMesh(sideId)(new THREE.Mesh())
+
+    act(() => result.current.handleFacePointerDown(sideId)(press()))
+    move(160)
+
+    expect(useWallStore.getState().drawnSeam).toBeNull()
+    expect(result.current.isDragging.current).toBe(false)
+  })
+
   it('locks orbit on the press, preserves taps, and restores orbit on release', () => {
     const { result, faceId } = mountInteraction()
 

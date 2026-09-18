@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Hold } from '@/stores/wallStore'
 import type { FaceTransforms, FaceTree, Point2 } from '@crimp-studio/wall-geometry'
-import { CM_TO_M, edgeOf, faceLocalToWorld, getFace, outlineBounds } from '@crimp-studio/wall-geometry'
+import { CM_TO_M, edgeOf, faceLocalToWorld, resolveWallSurfaces, outlineBounds } from '@crimp-studio/wall-geometry'
 
 /** How far off the surface an anchor floats, in metres, so the line clears it */
 const ANCHOR_LIFT = 0.12
@@ -21,7 +21,7 @@ export function faceSelectionAnchor(
   transforms: FaceTransforms,
   faceId: string,
 ): THREE.Vector3 {
-  const { outline } = getFace(tree, faceId)
+  const { outline } = resolveWallSurfaces(tree).byId[faceId]
   const { uMax, vMin, vMax } = outlineBounds(outline)
   const [u, v] = closestOnBorder(outline, [uMax, (vMin + vMax) / 2])
   return faceLocalToWorld(transforms[faceId], u, v, ANCHOR_LIFT)

@@ -1,32 +1,20 @@
-import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { Line } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
-import { animated, useSpring } from '@react-spring/three'
+import { animated } from '@react-spring/three'
 import type { DrawnSeam, Hold, LeavingPanel } from '@/stores/wallStore'
 import { colors } from '@/lib/colors'
-import { useSceneRoom } from '../hooks/useSceneRoom'
 import { Hold3D } from './Hold3D'
 import { LeavingPanel3D } from './LeavingPanel3D'
 import { SeamOverlay } from './SeamOverlay'
 import { HingeAxis } from './HingeAxis'
 import { BEND_AFFORDANCES } from '../../../config/bendAffordances'
-import { CM_TO_M, hingeSegment } from '@crimp-studio/wall-geometry'
+import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import type { WallFace } from '@crimp-studio/wall-geometry'
-import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
-import { SEAM_FLASH_MS, SEAM_LIFT, SEAM_WIDTH } from '../config/seamStyle'
-import { getBlurredPlywoodTexture, getPlywoodTexture } from '../utils/wallTexture'
-import { getToonGradientMap } from '@/lib/three/toon'
-import { createOutlineGeometry } from '@/lib/three/outline'
-import { applyFaceUvTransform, PLYWOOD_UV } from '../utils/faceUv'
-import { panelGeometry } from '../utils/panelGeometry'
+import { SCENE_STYLE } from '../config/sceneStyleConfig'
+import { SEAM_LIFT, SEAM_WIDTH } from '../config/seamStyle'
 
-/** How far an unfocused panel fades toward the background */
-const DIM_AMOUNT = 0.45
-/** How far a panel about to be trimmed off fades toward red */
-const DOOM_AMOUNT = 0.5
-
-const INK = new THREE.Color(colors.scene.outline)
-const BRIGHT = new THREE.Color(colors.wall.surface)
+import { useWallFaceAppearance } from '../hooks/useWallFaceAppearance'
 
 interface WallFace3DProps {
   face: WallFace
@@ -42,6 +30,8 @@ interface WallFace3DProps {
   selectedHoldId: string | null
   /** This panel has the focus, so its hinge is drawn */
   isSelected: boolean
+  canBend: boolean
+  depthCue: [THREE.Vector3, THREE.Vector3] | null
   blockingHoldIds: string[]
   deletingHoldIds: string[]
   isDraggingAny: React.RefObject<boolean>
@@ -80,6 +70,8 @@ export function WallFace3D({
   cutAt,
   selectedHoldId,
   isSelected,
+  canBend,
+  depthCue,
   blockingHoldIds,
   deletingHoldIds,
   isDraggingAny,
@@ -94,51 +86,8 @@ export function WallFace3D({
   onHoldLeft,
   onPanelLeft,
 }: WallFace3DProps) {
-  const room = useSceneRoom()
-
-  /* Unfocused panels lose their detail rather than their colour: a soft
-     surface reads as out of focus, and swapping a prebuilt texture costs
-     nothing per frame the way a blur pass would */
-  const texture = isDimmed ? getBlurredPlywoodTexture() : getPlywoodTexture()
-
-  /* The slab carries metre-space UVs from its extrusion; the plywood tile is
-     laid over them one tile per panel width, from this panel's own corner */
-  const slab = useMemo(() => {
-    const geometry = panelGeometry(face.outline)
-    applyFaceUvTransform(geometry, PLYWOOD_UV)
-    return geometry
-  }, [face.outline])
-
-  useEffect(() => () => slab.dispose(), [slab])
-
-  const outlineGeometry = useMemo(() => {
-    if (SCENE_STYLE !== 'toon') return null
-    const source = panelGeometry(face.outline)
-    const outline = createOutlineGeometry(source, toonConfig.wallOutline)
-    source.dispose()
-    return outline
-  }, [face.outline])
-
-  /* Focus reads by dimming the rest of the wall rather than by thickening this
-     panel's rim: a hull stroke is geometry, so it juts out flat wherever the
-     panel is seen edge-on, which is exactly where focus matters most. A panel a
-     trim would take turns red the same way */
-  const surfaceColor = useMemo(() => {
-    const color = new THREE.Color(face.color)
-    if (isDoomed) return color.lerp(new THREE.Color(colors.error), DOOM_AMOUNT)
-    return isDimmed ? color.lerp(new THREE.Color(room.bottom), DIM_AMOUNT) : color
-  }, [face.color, isDimmed, isDoomed, room.bottom])
-
-  const seam = face.parentId ? hingeSegment(face) : null
-
-  /* A seam a blade just made flashes bright, then is ink like the others */
-  const { glow } = useSpring({
-    from: { glow: cutAt ? 1 : 0 },
-    to: { glow: 0 },
-    reset: true,
-    config: { duration: SEAM_FLASH_MS },
-  })
-  const seamColor = glow.to((k) => `#${INK.clone().lerp(BRIGHT, k).getHexString()}`)
+  const { texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap, outlineColor } =
+    useWallFaceAppearance(face, isDimmed, isDoomed, cutAt, canBend, isSelected)
 
   return (
     <group ref={groupRef}>
@@ -181,7 +130,9 @@ export function WallFace3D({
 
       {drawnSeam && <SeamOverlay drawn={drawnSeam} />}
 
-      {isSelected && BEND_AFFORDANCES.hinge && <HingeAxis face={face} />}
+      {depthCue && <Line points={depthCue} color={colors.scene.hinge} lineWidth={2} depthTest={false} raycast={() => null} />}
+
+      {isSelected && canBend && BEND_AFFORDANCES.hinge && <HingeAxis face={face} />}
 
       {/* Ink line along the hinge, which every face keeps at v = 0. Two panels
           folded flat leave only a hairline between their rims, which reads as
@@ -212,12 +163,12 @@ export function WallFace3D({
             <meshToonMaterial
               color={surfaceColor}
               map={texture}
-              gradientMap={getToonGradientMap(toonConfig.gradientSteps)}
+              gradientMap={gradientMap}
               shadowSide={THREE.BackSide}
             />
             {/* Inverted hull rim around the panel */}
             <mesh geometry={outlineGeometry!} raycast={() => null}>
-              <meshBasicMaterial color={colors.scene.outline} side={THREE.BackSide} />
+              <meshBasicMaterial color={outlineColor} side={THREE.BackSide} />
             </mesh>
           </>
         ) : (

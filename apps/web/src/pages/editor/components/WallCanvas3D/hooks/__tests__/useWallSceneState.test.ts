@@ -1,0 +1,97 @@
+import { act, cleanup, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import * as THREE from 'three'
+import { createDefaultWall, useWallStore } from '@/stores/wallStore'
+import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
+import { useWallSceneState } from '../useWallSceneState'
+
+const scene = vi.hoisted(() => ({
+  canvas: null as HTMLCanvasElement | null,
+  frames: [] as ((state: unknown, delta: number) => void)[],
+}))
+vi.mock('@react-three/fiber', () => ({
+  useThree: () => ({ gl: { domElement: scene.canvas }, get: () => ({}) }),
+  useFrame: (frame: (state: unknown, delta: number) => void) => { scene.frames.push(frame) },
+}))
+
+beforeEach(() => {
+  scene.canvas = document.createElement('canvas')
+  scene.frames = []
+  useWallStore.getState().replaceWall(createDefaultWall())
+})
+afterEach(cleanup)
+
+it('renders front and sides from the preview while keeping the document unchanged', () => {
+  const original = useWallStore.getState().wall
+  const faceId = original.faces.rootId
+  const { result } = renderHook(() => useWallSceneState(vi.fn()))
+
+  act(() => {
+    useWallStore.getState().beginShape(faceId)
+    useWallStore.getState().previewShape({ depth: 100, taper: 1, tilt: 0 })
+  })
+
+  expect(result.current.panels.length).toBeGreaterThan(1)
+  expect(useWallStore.getState().wall).toBe(original)
+  const side = result.current.panels.find((panel) => panel.face.kind === 'side')!
+  expect(side.canBend).toBe(false)
+  expect(result.current.panels.find((panel) => panel.face.kind === 'front')!.canBend).toBe(false)
+
+  const group = new THREE.Group()
+  side.groupRef(group)
+  act(() => scene.frames.forEach((frame) => frame({}, 1 / 60)))
+  expect(group.position.distanceTo(side.face.transform.position)).toBeLessThan(1e-8)
+  expect(group.quaternion.angleTo(side.face.transform.quaternion)).toBeLessThan(1e-8)
+
+  act(() => useWallStore.getState().cancelShape())
+  expect(result.current.panels).toHaveLength(1)
+})
+
+it('keeps side hold identity and paint on the matching render surface', () => {
+  const wall = useWallStore.getState().wall
+  const faceId = wall.faces.rootId
+  const sideId = `${faceId}:side:1:0`
+  const shape = { depth: 100, taper: 1, tilt: 0, sideColors: { [sideId]: '#123456' } }
+  const faces = { ...wall.faces, byId: { ...wall.faces.byId, [faceId]: { ...wall.faces.byId[faceId], shape } } }
+  const side = resolveWallSurfaces(faces).byId[sideId]
+  useWallStore.setState({ wall: { ...wall, faces, holds: [{
+    id: 'side-hold', faceId: sideId, type: 'crimp', size: 1, u: 100, v: 20,
+  }] } })
+
+  const { result } = renderHook(() => useWallSceneState(vi.fn()))
+  const rendered = result.current.panels.find((panel) => panel.face.id === sideId)!
+
+  expect(rendered.face.color).toBe(side.color)
+  expect(rendered.holds.map((hold) => hold.id)).toEqual(['side-hold'])
+  expect(result.current.panels.find((panel) => panel.face.id === faceId)!.holds).toEqual([])
+})
+
+it('keeps a collapsed occupied side visible as a conflict without moving its hold', () => {
+  const wall = useWallStore.getState().wall
+  const faceId = wall.faces.rootId
+  const sideId = `${faceId}:side:1:0`
+  const faces = { ...wall.faces, byId: { ...wall.faces.byId, [faceId]: {
+    ...wall.faces.byId[faceId], shape: { depth: 100, taper: 1, tilt: 0 },
+  } } }
+  useWallStore.setState({ wall: { ...wall, faces, holds: [{
+    id: 'side-hold', faceId: sideId, type: 'crimp', size: 1, u: 250, v: 20,
+    collisionBox: { halfW: 3, halfH: 3, depth: 3 },
+  }] } })
+  const before = useWallStore.getState().wall
+  const { result } = renderHook(() => useWallSceneState(vi.fn()))
+
+  act(() => {
+    useWallStore.getState().beginShape(faceId)
+    useWallStore.getState().previewShape({ depth: 0, taper: 1, tilt: 0 })
+  })
+
+  const ghost = result.current.panels.find((panel) => panel.face.id === sideId)!
+  expect(ghost.isDoomed).toBe(true)
+  expect(ghost.holds[0].id).toBe('side-hold')
+  expect(ghost.blockingHoldIds).toContain('side-hold')
+  const group = new THREE.Group()
+  ghost.groupRef(group)
+  act(() => scene.frames.forEach((frame) => frame({}, 1 / 60)))
+  expect(group.position.distanceTo(ghost.face.transform.position)).toBeLessThan(1e-8)
+  expect(useWallStore.getState().wall).toBe(before)
+})

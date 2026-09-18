@@ -18,7 +18,8 @@ changes, update this doc in the same PR.
 - Each face carries its own `color`, so neighbouring panels can be painted differently.
   A cut gives both halves the paint the panel had. Defaults come from `colors.ts`.
 - Store model: one `Wall` with `id`, `name`, `width`, `height`, `faces`, `holds[]`.
-  Holds are face-local (`faceId`, `u`, `v`).
+  Holds use resolved climbing-surface coordinates (`faceId`, `u`, `v`), including
+  generated side triangles.
 - Wall resizing is a backlog item. Panel angles are per-face and animate as springs on
   the angles, rebuilding the tree each frame so no seam cracks mid-animation.
 - A panel is 24cm thick (`WALL_DEPTH`): the plywood plus the frame behind it, which is
@@ -89,7 +90,8 @@ changes, update this doc in the same PR.
   all hatched and tinted red during the drag; the offcut falls away on release and undo
   brings everything back.
 - Status strip: hold count, panel count, and the profile readout (height, reach, plywood).
-  The readout comes from the settled tree, not the animating one.
+  The readout comes from settled resolved surfaces, including generated sides,
+  rather than the animating geometry.
 - The selection's controls sit in a card parked in the canvas's top right corner, with a
   cord hanging from it to whatever is selected. A card that follows its subject ends up
   over the wall it is editing; the cord keeps them connected instead. It is a verlet rope
@@ -103,7 +105,7 @@ changes, update this doc in the same PR.
 ## Interactions
 
 - Click wall (holds tool): place hold of selected type at click position. Positions stored
-  in cm from the panel's bottom-left corner.
+  in cm in the selected climbing surface's local frame.
 - Click wall (panels tool): select the panel and fill the card: angle presets, a degree
   stepper, panel colour, merge down. Selecting also draws the hinge on the panel, and
   dragging a panel turns it about that hinge (ADR-013). Both are behind `?bend=` on the
@@ -145,6 +147,27 @@ changes, update this doc in the same PR.
   A pointer down on the canvas cancels the swing for good, and deselecting hands back the
   direction the camera had before it. It fires on selection, not on bending.
 
+## Local prows and recesses
+
+- Selecting a front in Shape Panels exposes depth, Front size and tilt. Positive
+  depth pulls outward; negative depth makes a recess. Front size preserves the
+  outline's proportions. The surrounding structural anchors stay fixed (ADR-014).
+- Connecting sides are triangular climbing surfaces. Each accepts paint and holds,
+  but a hold must fit entirely inside its triangle. Selecting a side shows its paint
+  and Edit front, which selects the owning front's controls.
+- While a control is held, the candidate appears without changing the saved wall.
+  Off-surface holds, overlaps, floor penetration and collapsing occupied sides show
+  a conflict and red affected surfaces or holds. Release rejects that candidate;
+  valid release creates one undo step. Escape, focus loss, pointer cancellation and
+  leaving the editor discard the preview.
+- Flattening resets front size and tilt and retains side paint for later extension.
+  Remove side holds before flattening or reversing depth. Active shapes lock hinge
+  bending; stored shape recipes also lock structural cutting and merging through
+  their branch. Generated sides cannot be independently shaped, cut or bent.
+- Panel contours are thin dark lines, the selected edge is pink, and a sky line
+  connects the original section center to its moved front. Camera framing uses
+  signed resolved bounds so recesses and wider fronts remain centered.
+
 ## Hold collision
 
 - Panels, holds and the floor are oriented boxes in one world space, tested by separating
@@ -177,11 +200,13 @@ changes, update this doc in the same PR.
   chrome. SAVE writes into an existing slot or a new named one, LOAD opens one, and both
   list every wall with its name, when it was saved, its panel and hold counts, a delete
   behind a confirm, and a drawing of the wall.
-- The drawing is the wall itself, three quarters on, generated from the face tree when the
+- The drawing is the wall itself, three quarters on, generated from resolved surfaces when the
   row renders (`WallLibrary/utils/wallSilhouette.ts`): every panel as its outline, far ones
   first, with holds as dots in the colours they are painted, over the same room grey the
   scene uses. Nothing is captured or stored. Straight from the side was tried first and
   cut: a flat wall, which is most of them, came out as a line.
+- Document version 3 saves the shape recipe, side colors and resolved hold attachments.
+  Versions 1 and 2 migrate on load. Generated surfaces and shape previews are omitted.
 - A save carries a version and what was chosen. Collision boxes are not saved: they are
   measured from the model, so they are measured again on load and a rescaled model does
   not leave a wall carrying stale geometry.
@@ -207,4 +232,6 @@ changes, update this doc in the same PR.
   code). The face tree, its transforms and every legality query are tested in
   `packages/wall-geometry`.
 - E2E flows exercised via Playwright MCP: place, select, delete, keyboard shortcuts, drag.
+- Native Playwright with software WebGL also exercises prow controls, side holds and
+  paint, rejected collapse, undo/redo, named save/load and reload.
 - Conventions in CLAUDE.md apply: every store action, hook, and utility gets tests before a feature is done.

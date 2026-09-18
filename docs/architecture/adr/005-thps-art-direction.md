@@ -39,10 +39,9 @@ Browser validation covered saved theme choice, mobile file-menu keyboard access,
 wall save/reload and failed-save retry, plus bend undo/redo and reload.
 This palette supersedes the earlier dark-first chrome decisions below.
 
-Wall study B is the accepted rendering target: thin contours, a pink selected edge
-and a sky pull cue. Carry that same wall treatment through every app layout study.
-This is a visual decision for the next implementation, not a claim that the current
-renderer or the prow interaction already matches the study.
+Wall study B now supplies thin dark panel contours, a pink selected edge and a
+sky depth cue from the original section to its shaped front. This treatment is
+implemented alongside local prows and recesses (ADR-014).
 
 ## Context
 

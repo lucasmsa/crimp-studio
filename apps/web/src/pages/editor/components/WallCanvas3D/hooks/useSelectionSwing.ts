@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { computeFaceTransforms, faceNormal } from '@crimp-studio/wall-geometry'
+import { resolveWallSurfaces, faceNormal } from '@crimp-studio/wall-geometry'
 import { useWallStore } from '@/stores/wallStore'
 import { CAMERA_EASE } from '../constants/editor3d'
 import { swungDirection } from '../utils/cameraFocus'
@@ -49,7 +49,7 @@ export function useSelectionSwing(target: THREE.Vector3) {
       return
     }
 
-    const transform = computeFaceTransforms(useWallStore.getState().wall.faces)[selectedFaceId]
+    const transform = resolveWallSurfaces(useWallStore.getState().wall.faces).transforms[selectedFaceId]
     if (!transform) return
 
     const toCamera = camera.position.clone().sub(target).normalize()

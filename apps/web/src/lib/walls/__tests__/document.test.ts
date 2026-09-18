@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createRootFaceTree } from '@crimp-studio/wall-geometry'
+import { createRootFaceTree, outlineCentroid, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import type { Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import {
@@ -146,6 +146,20 @@ describe('parseDocument', () => {
 
     expect(parsed.ok).toBe(true)
   })
+
+  it.each(['missing-side', 'toString', 'constructor', '__proto__'])('refuses a hold naming missing surface %s', (surfaceId) => {
+    const document = toDocument(wall(), 'Cave Project', SAVED_AT)
+    document.wall.holds[0].faceId = surfaceId
+    expect(parseDocument(JSON.stringify(document))).toEqual({ ok: false, reason: 'not-a-wall' })
+  })
+
+  it('refuses invalid shape parameters instead of silently flattening a prow', () => {
+    const document = toDocument(wall(), 'Cave Project', SAVED_AT)
+    Object.assign(document.wall.faces.byId[document.wall.faces.rootId], {
+      shape: { depth: 50, taper: -1, tilt: 0 },
+    })
+    expect(parseDocument(JSON.stringify(document))).toEqual({ ok: false, reason: 'not-a-wall' })
+  })
 })
 
 describe('summarise', () => {
@@ -159,5 +173,72 @@ describe('summarise', () => {
       faceCount: 1,
       holdCount: 1,
     })
+  })
+})
+
+describe('version 3 shaped surfaces', () => {
+  it('round trips shape parameters, side paint and side holds without resolved geometry or measurements', () => {
+    const source = wall()
+    const face = source.faces.byId[source.faces.rootId]
+    const sideId = `${face.id}:side:1:0`
+    face.shape = { depth: 70, taper: 0.8, tilt: 5, sideColors: { [sideId]: '#123456' } }
+    const side = resolveWallSurfaces(source.faces).byId[sideId]
+    const [u, v] = outlineCentroid(side.outline)
+    source.holds[0] = { ...source.holds[0], faceId: side.id, u, v }
+
+    const document = toDocument(source, source.name, SAVED_AT)
+    const json = JSON.stringify(document)
+    const parsed = parseDocument(json)
+    expect(parsed.ok).toBe(true)
+    if (!parsed.ok) throw new Error(parsed.reason)
+    const restored = fromDocument(parsed.document)
+    expect(restored.faces).toEqual(source.faces)
+    expect(restored.holds[0]).toMatchObject({ faceId: sideId, u, v })
+    expect(resolveWallSurfaces(restored.faces).byId[sideId].color).toBe('#123456')
+    expect(json).not.toContain('collisionBox')
+    expect(json).not.toContain('transform')
+    expect(json).not.toContain('shapePreview')
+    expect(Object.keys(document.wall.faces.byId)).toEqual([face.id])
+  })
+
+  it('migrates version 2 without moving or renaming existing front holds', () => {
+    const document = { ...toDocument(wall(), 'Legacy', SAVED_AT), version: 2 }
+    const parsed = parseDocument(JSON.stringify(document))
+    expect(parsed).toEqual({ ok: true, document: { ...document, version: 3 } })
+  })
+
+  it('retains cached side paint on a flattened section, but refuses holds on its absent sides', () => {
+    const source = wall()
+    const face = source.faces.byId[source.faces.rootId]
+    const sideId = `${face.id}:side:1:0`
+    face.shape = { depth: 0, taper: 1, tilt: 0, sideColors: { [sideId]: '#123456' } }
+    expect(roundTrip(source).ok).toBe(true)
+    source.holds[0].faceId = sideId
+    expect(roundTrip(source)).toEqual({ ok: false, reason: 'not-a-wall' })
+  })
+
+  it.each([
+    { depth: 201, taper: 1, tilt: 0 },
+    { depth: 30, taper: 1, tilt: 61 },
+    { depth: 0, taper: 0.8, tilt: 0 },
+    { depth: 30, taper: 1, tilt: 0, sideColors: { foreign: '#123456' } },
+  ])('refuses invalid shape metadata %j', (shape) => {
+    const source = wall()
+    source.faces.byId[source.faces.rootId].shape = shape
+    expect(roundTrip(source)).toEqual({ ok: false, reason: 'not-a-wall' })
+  })
+
+  it('refuses a cyclic child reference before resolving surfaces', () => {
+    const source = wall()
+    source.faces.byId[source.faces.rootId].childIds = [source.faces.rootId]
+    expect(roundTrip(source)).toEqual({ ok: false, reason: 'not-a-wall' })
+  })
+
+  it('refuses an array masquerading as the side paint map', () => {
+    const source = wall()
+    Object.assign(source.faces.byId[source.faces.rootId], {
+      shape: { depth: 30, taper: 1, tilt: 0, sideColors: [] },
+    })
+    expect(roundTrip(source)).toEqual({ ok: false, reason: 'not-a-wall' })
   })
 })

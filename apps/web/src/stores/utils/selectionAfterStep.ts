@@ -1,4 +1,5 @@
 import type { Wall } from '@/stores/wallStore'
+import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 
 export type StepSelection = { holdId: string } | { faceId: string } | null
 
@@ -28,6 +29,21 @@ export function selectionAfterStep(before: Wall, after: Wall): StepSelection {
   const faces = diffById(before.faces.byId, after.faces.byId)
   if (touchedAnything(faces)) {
     const id = theOneTouched(faces)
+    if (id && before.faces.byId[id] && after.faces.byId[id]) {
+      const previous = before.faces.byId[id]
+      const next = after.faces.byId[id]
+      if (previous.shape && next.shape && previous.color === next.color &&
+          previous.shape.depth === next.shape.depth && previous.shape.taper === next.shape.taper &&
+          previous.shape.tilt === next.shape.tilt) {
+        const colorsBefore = previous.shape.sideColors ?? {}
+        const colorsAfter = next.shape.sideColors ?? {}
+        const changed = [...new Set([...Object.keys(colorsBefore), ...Object.keys(colorsAfter)])]
+          .filter((surfaceId) => colorsBefore[surfaceId] !== colorsAfter[surfaceId])
+        if (changed.length === 1 && resolveWallSurfaces(after.faces).byId[changed[0]]) {
+          return { faceId: changed[0] }
+        }
+      }
+    }
     return id ? { faceId: id } : null
   }
 

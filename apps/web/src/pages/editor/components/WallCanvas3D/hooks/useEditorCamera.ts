@@ -6,6 +6,7 @@ import { CAMERA, CAMERA_EASE } from '../constants/editor3d'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import { computeFaceTransforms } from '@crimp-studio/wall-geometry'
 import { computeWallProfile } from '../utils/faceProfile'
+import { wallCenteringOffset } from '../utils/wallCentering'
 import { useSelectionSwing } from './useSelectionSwing'
 
 /** Room to leave around the profile once it is framed */
@@ -54,13 +55,15 @@ function useProfileFraming(): THREE.Vector3 {
   useFrame((_, delta) => {
     const profile = computeWallProfile(wall.faces, computeFaceTransforms(wall.faces))
 
-    const heightM = profile.heightCm * CM_TO_M
-    const depthM = profile.depthCm * CM_TO_M
-    const widthM = wall.width * CM_TO_M
-    /* Wall3D re-centers the plywood on screen, so the floor sits at -height/2 */
-    const floorY = (-wall.height * CM_TO_M) / 2
-
-    const center = new THREE.Vector3(0, floorY + heightM / 2, depthM / 2)
+    const { min, max } = profile.boundsCm
+    const heightM = (max[1] - min[1]) * CM_TO_M
+    const depthM = (max[2] - min[2]) * CM_TO_M
+    const widthM = (max[0] - min[0]) * CM_TO_M
+    const center = new THREE.Vector3(
+      (min[0] + max[0]) * CM_TO_M / 2,
+      (min[1] + max[1]) * CM_TO_M / 2,
+      (min[2] + max[2]) * CM_TO_M / 2,
+    ).add(wallCenteringOffset(wall.width, wall.height))
     const fovRad = THREE.MathUtils.degToRad(CAMERA.FOV)
     const span = Math.max(widthM, heightM, depthM)
     const distance = (span / (2 * Math.tan(fovRad / 2))) * FIT_MARGIN + depthM / 2
@@ -69,7 +72,7 @@ function useProfileFraming(): THREE.Vector3 {
        angle step slid the whole scene under the pointer, and the zoom you set by
        hand is yours to keep: the camera moves when the wall would be cropped or
        has wandered off centre, not because it changed. */
-    const shape = `${quantise(profile.heightCm)}x${quantise(profile.depthCm)}`
+    const shape = [...min, ...max].map(quantise).join(',')
     if (shape !== lastShape.current) {
       lastShape.current = shape
       const cropped = camera.position.distanceTo(target) < distance * (1 - DISTANCE_SLACK)

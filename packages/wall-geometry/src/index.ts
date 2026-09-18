@@ -1,5 +1,6 @@
 export type {
   FaceTree,
+  PanelShape,
   HingeSegment,
   OutlineBounds,
   Point2,
@@ -44,7 +45,7 @@ export { boxPrism, polygonPrism, prismsIntersect } from './prism'
 export type { HoldBox, HoldPlacement, WallSolid } from './wallSolids'
 export { collectWallSolids, floorSolid, holdSolid, panelSolid } from './wallSolids'
 
-export type { AngleLimit, HoldObstruction, HoldPosition, SolidPair } from './wallLegality'
+export type { AngleLimit, HoldObstruction, HoldPosition, SolidPair, PanelShapeValidation } from './wallLegality'
 export {
   ANGLE_PRECISION,
   BUILD_GAP,
@@ -56,6 +57,12 @@ export {
   findWallOverlaps,
   holdPlacementIsClear,
   wallIsClear,
+  validatePanelShape,
+  panelShapeParametersAreValid,
+  panelShapeIsActive,
 } from './wallLegality'
 
 export { CM_TO_M, HOLD_EMBED_DEPTH, WALL_DEPTH } from './units'
+
+export type { ResolvedSurface, ResolvedWallSurfaces } from './resolvedSurfaces'
+export { resolveWallSurfaces, getSurface, holdFitsSurface, sideSurfaceId } from './resolvedSurfaces'

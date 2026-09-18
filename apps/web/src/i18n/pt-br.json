@@ -199,6 +199,28 @@
     },
     "selection": {
       "close": "Fechar controles da seleção"
+    },
+    "shape": {
+      "label": "Forma local",
+      "hint": "Profundidade positiva puxa para fora; negativa cria um recuo.",
+      "depth": "Profundidade",
+      "taper": "Tamanho da frente",
+      "tilt": "Inclinação da frente",
+      "units": {
+        "cm": "{{value}} cm",
+        "percent": "{{value}}%",
+        "degrees": "{{value}} graus"
+      },
+      "side": "Triângulo de conexão — sua forma acompanha a frente. As agarras devem caber dentro deste triângulo.",
+      "editFront": "Editar frente",
+      "locked": "Seções com forma local mantêm suas emendas. Aplane a seção para dobrá-la pela dobradiça.",
+      "refusal": {
+        "off-surface": "Uma agarra sairia do painel. Solte para restaurar a forma anterior.",
+        "overlap": "Esta forma cruza um painel ou uma agarra. Solte para restaurar a forma anterior.",
+        "floor": "Esta forma atravessaria o chão. Solte para restaurar a forma anterior.",
+        "degenerate": "Estes valores dobrariam ou colapsariam uma lateral. Solte para restaurar a forma anterior.",
+        "occupied-side": "Uma lateral com agarras não pode colapsar nem se inverter. Mova ou remova essas agarras primeiro."
+      }
     }
   },
   "about": {
@@ -222,7 +244,7 @@
     "roadmap": {
       "title": "Roadmap",
       "done": "Editor de parede: agarras reais, detecção de colisão, visual cel shading",
-      "now": "Próxima etapa: dar forma a painéis individuais e proas de academia",
+      "now": "Molde painéis individuais em proas e recessos",
       "next": "Scan: detecção de agarras em fotos e playback da beta"
     },
     "credits": {

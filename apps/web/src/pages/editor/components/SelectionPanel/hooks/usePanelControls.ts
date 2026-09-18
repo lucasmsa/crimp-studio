@@ -1,10 +1,13 @@
 import { useMemo } from 'react'
+import type { MouseEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { faceBendIsLocked, faceStructureIsLocked } from '@/stores/utils/faceStructureIsLocked'
 import { useWallStore } from '@/stores/wallStore'
 import {
   computeFaceTransforms,
   faceAngleIsClear,
   faceSteepness,
-  getFace,
+  resolveWallSurfaces,
   seamOrientation,
 } from '@crimp-studio/wall-geometry'
 import { canMergeIntoParent } from '../../WallCanvas3D/utils/faceCut'
@@ -27,25 +30,30 @@ const toHalfDegrees = (degrees: number) => Math.round(degrees * 2) / 2
  * not a button here (ADR-011).
  */
 export function usePanelControls() {
+  const { t } = useTranslation()
   const wall = useWallStore((state) => state.wall)
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
   const setFaceAngle = useWallStore((state) => state.setFaceAngle)
   const setFaceColor = useWallStore((state) => state.setFaceColor)
   const removeFace = useWallStore((state) => state.removeFace)
 
-  const face = selectedFaceId ? getFace(wall.faces, selectedFaceId) : null
+  const resolved = useMemo(() => resolveWallSurfaces(wall.faces), [wall.faces])
+  const face = selectedFaceId ? resolved.byId[selectedFaceId] : null
+  const owner = face ? wall.faces.byId[face.ownerId] : null
+  const isFront = face?.kind === 'front'
+  const canBend = Boolean(face && isFront && !faceBendIsLocked(wall.faces, face.id))
 
   const measured = useMemo(() => {
     if (!face) return { bend: 0, steepness: 0, parentSteepness: 0 }
     const transforms = computeFaceTransforms(wall.faces)
     return {
       bend: toHalfDegrees(face.angle),
-      steepness: toHalfDegrees(faceSteepness(transforms[face.id])),
+      steepness: toHalfDegrees(faceSteepness(face.transform)),
       parentSteepness: face.parentId ? faceSteepness(transforms[face.parentId]) : 0,
     }
   }, [wall.faces, face])
 
-  const orientation = face ? seamOrientation(wall.faces, face.id) : 'floor'
+  const orientation = owner ? seamOrientation(wall.faces, owner.id) : 'floor'
   const inSteepness = speaksSteepness(orientation)
   const limits = getAngleLimits(face?.parentId === null)
 
@@ -62,27 +70,35 @@ export function usePanelControls() {
     ...preset,
     selected: spoken === preset.angle,
     reachable:
-      Boolean(face) &&
+      canBend &&
       preset.angle >= limits.min &&
       preset.angle <= limits.max &&
       faceAngleIsClear(wall.faces, wall.holds, face!.id, toBend(preset.angle)),
+  })).map((preset) => ({
+    ...preset,
+    title: preset.reachable ? undefined : t('editor.face.refusal.would-clip'),
+    choose: () => face && setFaceAngle(face.id, toBend(preset.angle)),
   }))
 
   return {
     face,
+    isFront,
+    canBend,
+    editFront: () => owner && useWallStore.getState().selectFace(owner.id),
     bend: measured.bend,
     steepness: measured.steepness,
     presets,
     /* One face owns one hinge, so the seam its angle drives is a readout and
        not a choice: the popover says which one is moving */
     seamLabelKey: getSeamLabelKey(orientation),
-    canRemove: Boolean(face?.parentId),
+    canRemove: Boolean(isFront && face?.parentId),
     /* A piece that no longer spans the edge it hinges on would merge into an L,
        which is not a panel (ADR-010) */
-    canMerge: Boolean(face?.parentId) && canMergeIntoParent(wall.faces, face!.id),
-    setAngle: (angle: number) => face && setFaceAngle(face.id, toBend(angle)),
-    stepAngle: (direction: 1 | -1, coarse: boolean) =>
-      face && setFaceAngle(face.id, toBend(stepFaceAngle(spoken, direction, coarse, limits))),
+    canMerge: Boolean(isFront && face?.parentId) && !faceStructureIsLocked(wall.faces, face!.id) && canMergeIntoParent(wall.faces, face!.id),
+    decreaseAngle: (event: MouseEvent<HTMLButtonElement>) =>
+      face && setFaceAngle(face.id, toBend(stepFaceAngle(spoken, -1, event.shiftKey, limits))),
+    increaseAngle: (event: MouseEvent<HTMLButtonElement>) =>
+      face && setFaceAngle(face.id, toBend(stepFaceAngle(spoken, 1, event.shiftKey, limits))),
     setColor: (color: string) => face && setFaceColor(face.id, color),
     remove: () => face && removeFace(face.id),
   }

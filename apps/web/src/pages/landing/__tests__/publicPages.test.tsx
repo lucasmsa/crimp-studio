@@ -46,7 +46,7 @@ describe('Public studio pages', () => {
 
     expect(screen.getByTestId('about-title')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Roadmap' })).toBeInTheDocument()
-    expect(screen.getByText('Next increment: shape individual panels and gym-style prows')).toBeInTheDocument()
+    expect(screen.getByText('Shape individual panels into prows and recesses')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Jérémy LAFAYE' })).toHaveAttribute('href', 'https://www.printables.com/@JeremyLAFAYE_2080610')
     expect(screen.getByRole('link', { name: 'BHToolset' })).toHaveAttribute('href', 'https://github.com/JeremSparte/BHToolset')
     expect(screen.getByRole('link', { name: 'EFX on Sketchfab' })).toHaveAttribute('href', 'https://sketchfab.com/evan4129')

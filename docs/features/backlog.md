@@ -60,16 +60,15 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   on the selected panel with a knuckle at each end and an arc showing which way a positive
   bend goes, and dragging a panel to turn it about that hinge. Drag now reads vertical
   screen travel independently of camera view, with orbit locked on press and one undo
-  per gesture, including pauses. Wall study B is the next rendering target: thin
-  contours, a pink selected edge and a sky pull cue (ADR-005).
-- [ ] Bend a section of a wall rather than the whole tree, and pull a panel out or push it
-  in (raised 2026-09-04, with the Adamanta prow as the reference). Shaping decisions:
-  keep the surrounding wall fixed and generate connecting side panels; support outward
-  prows and inward recesses with depth, taper and front tilt. Sides accept holds and paint
-  but stay tied to the front's shape. Show invalid edits during the gesture and reject
-  them on release, without relocating holds. Wall study B is selected; app-wide design
-  and remaining geometry boundaries are under discussion. Success criteria are in
-  `docs/prd/wall-sections.md`; implementation has not started.
+  per gesture, including pauses. Wall study B now supplies thin
+  contours, a pink selected edge and a sky depth cue (ADR-005).
+- [x] Local panel shaping: outward prows and inward recesses with depth, front size
+  and tilt controls (ADR-014). Surrounding structural anchors remain fixed. The front
+  preserves its proportions and connecting sides split into triangles, each accepting
+  holds and paint. Invalid previews show their conflict and are rejected on release;
+  valid gestures make one undo step. Shapes, side paint and hold attachments persist.
+  Generated sides stay tied to the front; independent side shaping and structural
+  cutting of shaped sections are outside this increment. See `docs/prd/wall-sections.md`.
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).
   `computeWallProfile` measures the face outlines at the climbing surface only, so a flat
   wall reads 0.00m deep while standing 24cm off the room. Measuring the back corners too

@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import type { FaceTree } from '@crimp-studio/wall-geometry'
-import { computeFaceTransforms, listFaces } from '@crimp-studio/wall-geometry'
+import { computeFaceTransforms, listFaces, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 
 /** Stiff enough to feel like plywood swinging, damped enough not to wobble */
 const STIFFNESS = 90
@@ -38,6 +38,7 @@ export function useFaceAngleSprings(
   faces: FaceTree,
   faceGroups: React.RefObject<Map<string, THREE.Group>>,
   justCutFaceId: string | null,
+  fallbackFaces: FaceTree = faces,
 ) {
   const springs = useRef(new Map<string, AngleSpring>())
   const writtenFaces = useRef<FaceTree | null>(null)
@@ -80,10 +81,12 @@ export function useFaceAngleSprings(
     if (!moving && !treeChanged) return
     writtenFaces.current = faces
 
-    const transforms = computeFaceTransforms(withSprungAngles(faces, springs.current))
+    const structural = computeFaceTransforms(withSprungAngles(faces, springs.current))
+    const { transforms } = resolveWallSurfaces(faces, structural)
 
+    const fallback = resolveWallSurfaces(fallbackFaces, structural).transforms
     for (const [faceId, group] of faceGroups.current) {
-      const transform = transforms[faceId]
+      const transform = transforms[faceId] ?? fallback[faceId]
       if (!transform) continue
       group.position.copy(transform.position)
       group.quaternion.copy(transform.quaternion)
