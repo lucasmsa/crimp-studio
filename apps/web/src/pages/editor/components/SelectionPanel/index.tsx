@@ -14,7 +14,7 @@ import { ROPE_INK_WIDTH, ROPE_LINE_WIDTH } from './config/ropeStyle'
  * you watch rather than something you work out.
  */
 export function SelectionPanel() {
-  const { overlayRef, cardRef, ropeRef, hold, showsCard } = useSelectionPanel()
+  const { overlayRef, cardRef, ropeRef, holds, hasHolds, showsCard } = useSelectionPanel()
 
   return (
     <div ref={overlayRef} className="pointer-events-none absolute inset-3 z-20 md:inset-4">
@@ -41,8 +41,8 @@ export function SelectionPanel() {
 
       {showsCard && (
         <div className="absolute bottom-10 left-0 right-0 md:bottom-auto md:left-auto md:right-4 md:top-4">
-          {hold ? (
-            <HoldControls hold={hold} cardRef={cardRef} />
+          {hasHolds ? (
+            <HoldControls holds={holds} cardRef={cardRef} />
           ) : (
             <PanelControls cardRef={cardRef} />
           )}

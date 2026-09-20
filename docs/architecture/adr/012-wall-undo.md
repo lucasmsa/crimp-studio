@@ -29,8 +29,8 @@ store in a state autosave would not have written.
 
 **After a step, the thing that changed is selected.** The selection is computed by diffing
 the two wall values: one hold differs and that hold is selected, one face differs and that
-face is, a hold appeared or vanished and it is selected or the selection cleared, more than
-one thing changed and the selection clears. The camera-focus swing then does what it already
+face is, and holds that changed or reappeared are selected together. A deletion clears
+selection when none of its affected holds survive. The camera-focus swing then does what it already
 does for a selection, so an undone edit off screen turns the camera toward it.
 
 **Edits declare themselves; measurements stay silent.** Every user edit writes a
@@ -94,3 +94,16 @@ before LOAD, disabled when their stack is empty. Strings land in en-us, pt-br an
 - Undoing a `setFaceAngle` restores the stored angle exactly, including one that a bend
   stopped short of. Redo re-applies the stored value rather than re-running the search, which
   is correct: the wall it lands on is the wall it was measured against.
+
+## Multi-hold selection amendment
+
+The editor keeps one `selectedHoldIds` list outside the wall document. Group paint
+and delete each write the wall once with a distinct edit marker; successive group
+actions do not merge merely because they happen close together. Painting a group
+that already has the effective color changes neither history nor redo.
+
+Group deletion reuses `leavingHolds` for animation after the atomic document edit.
+It does not schedule a separate history entry for each hold's animation callback.
+Undo during that animation restores the whole group. Selection changes alone do
+not enter history or storage; history selects the surviving holds its wall diff
+affected, which may be fewer than the original selection for a partly no-op paint.

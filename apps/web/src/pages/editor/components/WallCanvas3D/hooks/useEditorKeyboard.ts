@@ -26,9 +26,10 @@ function isTyping(target: EventTarget | null): boolean {
  */
 export function useEditorKeyboard() {
   const wall = useWallStore((state) => state.wall)
-  const selectedHoldId = useWallStore((state) => state.selectedHoldId)
+  const selectedHoldIds = useWallStore((state) => state.selectedHoldIds)
+  const editorMode = useWallStore((state) => state.editorMode)
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
-  const markHoldDeleting = useWallStore((state) => state.markHoldDeleting)
+  const removeHolds = useWallStore((state) => state.removeHolds)
   const moveHold = useWallStore((state) => state.moveHold)
   const rotateHold = useWallStore((state) => state.rotateHold)
   const selectHold = useWallStore((state) => state.selectHold)
@@ -60,20 +61,23 @@ export function useEditorKeyboard() {
 
       /* Escape closes whatever popover is open, which is the keyboard's version
          of clicking empty canvas */
-      if (KEYBOARD_SHORTCUTS.DESELECT.includes(e.key) && (selectedHoldId || selectedFaceId)) {
+      if (KEYBOARD_SHORTCUTS.DESELECT.includes(e.key) && (selectedHoldIds.length || selectedFaceId)) {
         e.preventDefault()
         selectHold(null)
         selectFace(null)
         return
       }
 
-      if (!selectedHoldId) return
+      if (!selectedHoldIds.length) return
 
       if (KEYBOARD_SHORTCUTS.DELETE_HOLD.includes(e.key)) {
         e.preventDefault()
-        markHoldDeleting(selectedHoldId)
+        removeHolds(selectedHoldIds)
         return
       }
+
+      if (selectedHoldIds.length !== 1 || editorMode === 'select') return
+      const selectedHoldId = selectedHoldIds[0]
 
       if (KEYBOARD_SHORTCUTS.ROTATE_HOLD.includes(e.key)) {
         e.preventDefault()
@@ -100,9 +104,10 @@ export function useEditorKeyboard() {
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
   }, [
-    selectedHoldId,
+    selectedHoldIds,
+    editorMode,
     selectedFaceId,
-    markHoldDeleting,
+    removeHolds,
     moveHold,
     rotateHold,
     selectHold,

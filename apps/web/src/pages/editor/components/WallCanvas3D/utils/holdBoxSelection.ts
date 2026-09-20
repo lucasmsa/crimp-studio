@@ -1,0 +1,148 @@
+import * as THREE from 'three'
+
+export interface SelectionRectangle {
+  start: { x: number; y: number }
+  end: { x: number; y: number }
+}
+
+interface HoldBoxSelectionOptions {
+  rectangle: SelectionRectangle
+  camera: THREE.Camera
+  canvasSize: { width: number; height: number }
+  holdMeshes: ReadonlyMap<string, THREE.Mesh>
+  panelMeshes: Iterable<THREE.Mesh>
+}
+
+type HoldPointSelectionOptions = Omit<HoldBoxSelectionOptions, 'rectangle'> & {
+  point: { x: number; y: number }
+}
+
+const EPSILON = 1e-7
+
+export function normalizeSelectionRectangle({ start, end }: SelectionRectangle) {
+  return {
+    left: Math.min(start.x, end.x),
+    top: Math.min(start.y, end.y),
+    width: Math.abs(end.x - start.x),
+    height: Math.abs(end.y - start.y),
+  }
+}
+
+/** Canvas-local CSS pixels; registries contain rendered meshes, without leaving holds or hit areas. */
+export function selectVisibleHoldCenters({
+  rectangle, camera, canvasSize, holdMeshes, panelMeshes,
+}: HoldBoxSelectionOptions): string[] {
+  if (canvasSize.width <= 0 || canvasSize.height <= 0) return []
+
+  camera.updateWorldMatrix(true, false)
+  const bounds = normalizeSelectionRectangle(rectangle)
+  const holds = [...holdMeshes].filter(([, mesh]) => isRendered(mesh, camera))
+  const occluders = [...panelMeshes, ...holds.map(([, mesh]) => mesh)]
+    .filter((mesh) => isRendered(mesh, camera))
+
+  const raycaster = new THREE.Raycaster()
+  const selected: string[] = []
+
+  for (const [id, mesh] of holds) {
+    const center = worldGeometryCenter(mesh)
+    if (!center) continue
+    const projected = center.clone().project(camera)
+    if (!insideCamera(projected)) continue
+
+    const x = (projected.x + 1) * canvasSize.width / 2
+    const y = (1 - projected.y) * canvasSize.height / 2
+    if (x < bounds.left - EPSILON || x > bounds.left + bounds.width + EPSILON ||
+      y < bounds.top - EPSILON || y > bounds.top + bounds.height + EPSILON) continue
+
+    raycaster.setFromCamera(new THREE.Vector2(projected.x, projected.y), camera)
+    // A center is usually inside the solid. Its front surface, not its center,
+    // determines whether another hold or a wall actually covers it.
+    const ownDistance = firstVisibleHit(mesh, raycaster, camera) ?? raycaster.ray.origin.distanceTo(center)
+    const occluded = occluders.some((other) => other !== mesh &&
+      (firstVisibleHit(other, raycaster, camera) ?? Infinity) < ownDistance - EPSILON)
+    if (!occluded) selected.push(id)
+  }
+
+  return selected
+}
+
+/** Tap picking uses the visible silhouette, while drag selection uses centers. */
+export function selectVisibleHoldAtPoint({
+  point, camera, canvasSize, holdMeshes, panelMeshes,
+}: HoldPointSelectionOptions): string | null {
+  if (canvasSize.width <= 0 || canvasSize.height <= 0 ||
+    point.x < 0 || point.x > canvasSize.width || point.y < 0 || point.y > canvasSize.height) return null
+
+  camera.updateWorldMatrix(true, false)
+  const raycaster = new THREE.Raycaster()
+  raycaster.setFromCamera(new THREE.Vector2(
+    point.x / canvasSize.width * 2 - 1,
+    1 - point.y / canvasSize.height * 2,
+  ), camera)
+
+  let selected: string | null = null
+  let closest = Infinity
+  for (const [id, mesh] of holdMeshes) {
+    if (!isRendered(mesh, camera)) continue
+    const distance = firstVisibleHit(mesh, raycaster, camera)
+    if (distance !== undefined && distance < closest) {
+      closest = distance
+      selected = id
+    }
+  }
+  if (selected === null) return null
+
+  for (const mesh of panelMeshes) {
+    if (!isRendered(mesh, camera)) continue
+    if ((firstVisibleHit(mesh, raycaster, camera) ?? Infinity) < closest - EPSILON) return null
+  }
+  return selected
+}
+
+function isRendered(mesh: THREE.Mesh, camera: THREE.Camera): boolean {
+  if (!mesh.layers.test(camera.layers)) return false
+  for (let object: THREE.Object3D | null = mesh; object; object = object.parent) {
+    if (!object.visible) return false
+  }
+  mesh.updateWorldMatrix(true, false)
+  // Entering holds start at zero scale; the ring-center fallback must not
+  // select geometry that has not yet appeared, including a collapsed parent.
+  const determinant = mesh.matrixWorld.determinant()
+  if (!Number.isFinite(determinant) || determinant === 0) return false
+  const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+  return materials.some(materialIsVisible)
+}
+
+function materialIsVisible(material: THREE.Material): boolean {
+  return material.visible && (!material.transparent || material.opacity > 0)
+}
+
+function worldGeometryCenter(mesh: THREE.Mesh): THREE.Vector3 | null {
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+  const box = mesh.geometry.boundingBox
+  if (!box || box.isEmpty()) return null
+  const center = box.getCenter(new THREE.Vector3()).applyMatrix4(mesh.matrixWorld)
+  return center.toArray().every(Number.isFinite) ? center : null
+}
+
+function insideCamera(point: THREE.Vector3): boolean {
+  return point.toArray().every((coordinate) => Number.isFinite(coordinate) &&
+    coordinate >= -1 - EPSILON && coordinate <= 1 + EPSILON)
+}
+
+function firstVisibleHit(mesh: THREE.Mesh, raycaster: THREE.Raycaster, camera: THREE.Camera): number | undefined {
+  const hits: THREE.Intersection[] = []
+  // Hold meshes disable event raycasts in favor of padded hit areas. Selection
+  // must inspect the actual geometry, including gaps between neighboring holds.
+  THREE.Mesh.prototype.raycast.call(mesh, raycaster, hits)
+  let closest = Infinity
+  for (const hit of hits) {
+    const material = Array.isArray(mesh.material)
+      ? mesh.material[hit.face?.materialIndex ?? 0]
+      : mesh.material
+    if (material && materialIsVisible(material) && insideCamera(hit.point.clone().project(camera))) {
+      closest = Math.min(closest, hit.distance)
+    }
+  }
+  return Number.isFinite(closest) ? closest : undefined
+}

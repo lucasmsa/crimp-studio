@@ -22,7 +22,7 @@ function resetStore() {
       faces: createRootFaceTree(WIDTH, HEIGHT, PANEL),
       holds: [],
     },
-    selectedHoldId: null,
+    selectedHoldIds: [],
     selectedFaceId: null,
     selectedHoldType: 'jug',
     variantByType: {},
@@ -172,7 +172,7 @@ describe('wallStore', () => {
       useWallStore.getState().markHoldDeleting(id)
 
       expect(useWallStore.getState().deletingHoldIds).toContain(id)
-      expect(useWallStore.getState().selectedHoldId).toBeNull()
+      expect(useWallStore.getState().selectedHoldIds).toEqual([])
 
       useWallStore.getState().removeHold(id)
 
@@ -403,7 +403,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().removeHold(holdId)
 
-      expect(useWallStore.getState().selectedHoldId).toBeNull()
+      expect(useWallStore.getState().selectedHoldIds).toEqual([])
     })
 
     it('keeps selection if a different hold is removed', () => {
@@ -414,7 +414,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().removeHold(hold2.id)
 
-      expect(useWallStore.getState().selectedHoldId).toBe(hold1.id)
+      expect(useWallStore.getState().selectedHoldIds).toEqual([hold1.id])
     })
   })
 
@@ -453,7 +453,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().selectHold(holdId)
 
-      expect(useWallStore.getState().selectedHoldId).toBe(holdId)
+      expect(useWallStore.getState().selectedHoldIds).toEqual([holdId])
     })
 
     it('deselects when null is passed', () => {
@@ -463,7 +463,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().selectHold(null)
 
-      expect(useWallStore.getState().selectedHoldId).toBeNull()
+      expect(useWallStore.getState().selectedHoldIds).toEqual([])
     })
   })
 
@@ -483,7 +483,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().clearHolds()
 
-      expect(useWallStore.getState().selectedHoldId).toBeNull()
+      expect(useWallStore.getState().selectedHoldIds).toEqual([])
     })
   })
 

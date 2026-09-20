@@ -4,6 +4,9 @@ import '@/i18n'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { ToolRail } from '../components/ToolRail'
 import { SelectionPanel } from '../components/SelectionPanel'
+import { undo as undoWall, redo as redoWall } from '@/stores/wallHistory'
+import { HOLD_SWATCHES } from '../config/holdSwatches'
+import { holdSelectionAppearance } from '../components/SelectionPanel/utils/holdSelection'
 
 describe('editor chrome controls', () => {
   beforeEach(() => {
@@ -59,7 +62,86 @@ describe('editor chrome controls', () => {
     expect(screen.getByTestId('hold-popover')).toBeInTheDocument()
     fireEvent.click(screen.getByTestId('close-selection'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(useWallStore.getState().selectedHoldId).toBeNull()
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
     expect(useWallStore.getState().wall.holds).toHaveLength(1)
+  })
+
+  it('offers the Select tool and explains its gesture in phone options', () => {
+    render(<ToolRail />)
+
+    fireEvent.click(screen.getByTestId('tool-select'))
+    fireEvent.click(screen.getByTestId('mobile-rail-toggle'))
+
+    expect(useWallStore.getState().editorMode).toBe('select')
+    expect(screen.getByTestId('tool-select')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('select-tool-hint')).toHaveTextContent('Drag a box to select visible holds.')
+    expect(screen.queryByTestId('placement-options')).not.toBeInTheDocument()
+  })
+
+  it('paints a mixed selection together and restores both colors on undo', () => {
+    const state = useWallStore.getState()
+    state.addHold(state.wall.faces.rootId, 100, 150)
+    state.addHold(state.wall.faces.rootId, 250, 350)
+    state.addHold(state.wall.faces.rootId, 350, 100)
+    const holds = useWallStore.getState().wall.holds
+    state.setHoldColor(holds[0].id, '#ffffff')
+    state.setEditorMode('select')
+    state.selectHolds(holds.slice(0, 2).map((hold) => hold.id))
+    const before = useWallStore.getState().wall
+    useWallStore.temporal.getState().clear()
+    render(<SelectionPanel />)
+
+    expect(screen.getByTestId('selected-hold-count')).toHaveTextContent('2 holds selected')
+    expect(screen.getByTestId('mixed-hold-colors')).toHaveTextContent('Mixed colors')
+    expect(screen.queryByTestId('hold-rotate')).not.toBeInTheDocument()
+    expect(screen.getByTestId('hold-swatches').querySelector('[aria-pressed="true"]')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('hold-swatches-blue'))
+
+    const blue = HOLD_SWATCHES.find((swatch) => swatch.key === 'blue')!.hex
+    expect(useWallStore.getState().wall.holds.slice(0, 2).every((hold) => hold.color === blue)).toBe(true)
+    expect(useWallStore.getState().wall.holds[2]).toEqual(before.holds[2])
+    expect(screen.queryByTestId('mixed-hold-colors')).not.toBeInTheDocument()
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+
+    act(() => undoWall())
+    expect(useWallStore.getState().wall).toEqual(before)
+    expect(screen.getByTestId('mixed-hold-colors')).toBeInTheDocument()
+    act(() => redoWall())
+    expect(screen.getByTestId('hold-swatches-blue')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('deletes a group with one undo and dismisses selection without editing', () => {
+    const state = useWallStore.getState()
+    state.addHold(state.wall.faces.rootId, 100, 150)
+    state.addHold(state.wall.faces.rootId, 250, 350)
+    const before = useWallStore.getState().wall
+    state.setEditorMode('select')
+    state.selectHolds(before.holds.map((hold) => hold.id))
+    useWallStore.temporal.getState().clear()
+    render(<SelectionPanel />)
+
+    fireEvent.click(screen.getByTestId('hold-delete'))
+
+    expect(useWallStore.getState().wall.holds).toHaveLength(0)
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    act(() => undoWall())
+    expect(useWallStore.getState().wall).toEqual(before)
+    expect(screen.getByTestId('selected-hold-count')).toHaveTextContent('2 holds selected')
+    fireEvent.click(screen.getByTestId('close-selection'))
+    expect(useWallStore.getState().wall).toEqual(before)
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
+  })
+
+  it('summarizes empty and matching explicit/default hold colors', () => {
+    const state = useWallStore.getState()
+    state.addHold(state.wall.faces.rootId, 100, 150)
+    const hold = useWallStore.getState().wall.holds[0]
+    const single = holdSelectionAppearance([hold])
+
+    expect(holdSelectionAppearance([])).toEqual({ color: undefined, mixed: false, single: undefined })
+    expect(single.single).toBe(hold)
+    expect(holdSelectionAppearance([hold, { ...hold, id: 'matching', color: single.color!.toLowerCase() }])).toEqual({ color: single.color, mixed: false, single: undefined })
   })
 })

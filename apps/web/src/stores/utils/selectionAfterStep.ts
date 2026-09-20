@@ -1,7 +1,7 @@
 import type { Wall } from '@/stores/wallStore'
 import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 
-export type StepSelection = { holdId: string } | { faceId: string } | null
+export type StepSelection = { holdIds: string[] } | { faceId: string } | null
 
 interface Diff {
   /** Present on both sides as different objects. Snapshots share what did not change */
@@ -11,9 +11,8 @@ interface Diff {
 }
 
 /**
- * What an undo or redo should leave selected: the one thing it touched, so the
- * camera turns to it and the popover shows it. A step that touched several
- * things, or removed the one it touched, selects nothing (ADR-012).
+ * Select changed or restored holds after a history step. Removed holds cannot
+ * remain selected; panel-only edits keep their existing single-panel focus.
  */
 export function selectionAfterStep(before: Wall, after: Wall): StepSelection {
   const holds = diffById(
@@ -22,8 +21,8 @@ export function selectionAfterStep(before: Wall, after: Wall): StepSelection {
   )
 
   if (touchedAnything(holds)) {
-    const id = theOneTouched(holds)
-    return id ? { holdId: id } : null
+    const holdIds = [...holds.changed, ...holds.added]
+    return holdIds.length ? { holdIds } : null
   }
 
   const faces = diffById(before.faces.byId, after.faces.byId)

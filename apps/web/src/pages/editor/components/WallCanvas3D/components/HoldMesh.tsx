@@ -29,6 +29,7 @@ function getGripTexture(): THREE.CanvasTexture {
 
 export interface HoldMeshProps {
   hold: Hold
+  meshRef?: React.Ref<import('three').Mesh>
   geometry: THREE.BufferGeometry
   flatShading: boolean
   isSelected: boolean
@@ -54,6 +55,7 @@ export interface HoldMeshProps {
  */
 export function HoldMesh({
   hold,
+  meshRef,
   geometry,
   flatShading,
   isSelected,
@@ -154,6 +156,7 @@ export function HoldMesh({
 
       {/* Visible hold mesh */}
       <animated.mesh
+        ref={isDeleting ? undefined : meshRef}
         geometry={geometry}
         rotation-z={rz}
         scale={scale}

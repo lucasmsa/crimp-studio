@@ -150,7 +150,8 @@
         "holds": "Colocar Presas",
         "shape": "Moldar Paineis",
         "blade": "Lamina",
-        "trim": "Aparar"
+        "trim": "Aparar",
+        "select": "Selecionar"
       }
     },
     "readout": {
@@ -198,7 +199,11 @@
       }
     },
     "selection": {
-      "close": "Fechar controles da seleção"
+      "close": "Fechar controles da seleção",
+      "holds_one": "{{count}} agarra selecionada",
+      "holds": "{{count}} agarras selecionadas",
+      "mixedColors": "Cores diferentes",
+      "hint": "Arraste uma caixa para selecionar agarras visíveis. Toque em uma agarra para selecioná-la."
     },
     "shape": {
       "label": "Forma local",

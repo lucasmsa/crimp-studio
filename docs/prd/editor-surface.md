@@ -152,3 +152,49 @@ share a tone.
   clears the selection for clicks that land on the canvas itself.
 - The status strip's chips were muted text straight on the scene blue, under 2:1.
   They carry a card fill now.
+
+## Multi-hold selection increment
+
+Status: implemented.
+
+Add a Select tool to draw a rectangle with mouse or touch. Select holds whose
+centers lie inside the screen rectangle across any panel, excluding holds hidden
+behind the wall or another hold. Reuse the editor's existing tool and selection
+card styling. This increment supports group paint and delete; group movement,
+rotation and type/model changes remain outside its scope.
+
+### Success criteria
+
+- Dragging in Select previews a rectangle without placing or moving holds or
+  orbiting the camera. Release replaces the selection with the matching holds.
+- A tap selects the visible hold under it; a tap on empty space clears selection.
+  Escape, pointer cancellation, focus loss or switching tools cancels a pending box.
+- Every selected hold is highlighted. The selection card reports the selected
+  count and offers color and delete. Mixed colors do not show a misleading active
+  swatch; painting applies the chosen color to the entire selection.
+- Each group paint or delete is one undo step. Undo/redo restores all affected
+  holds together, including their surface attachments and colors.
+- Selecting does not change the saved wall or discard redo. Selection itself is
+  temporary; paint and deletion survive autosave, named save/load and reload.
+- Existing placement, single-hold editing, panel shaping and camera controls
+  continue to work after switching away from Select.
+- The Select tool and its controls remain usable on narrow touch screens. A second
+  touch cancels the current selection gesture rather than selecting accidentally.
+- Verify visible and occluded holds, different camera views, panel seams,
+  empty selections, interrupted gestures, group undo and saved-wall readback.
+
+### Implementation decisions
+
+Selection uses one canonical `selectedHoldIds` list. Single-hold controls derive
+whether exactly one hold is selected; there is no second selection field to keep
+in sync. The existing hold card renders the count, common color or mixed-color
+state, and group actions.
+
+Selection projects the center of each rendered hold's geometry into the screen.
+Visibility tests use actual hold and panel meshes rather than padded pointer hit
+areas. Group edits reuse the wall's history and storage paths. Group deletion
+removes the holds in one write and reuses the existing leaving-hold animation.
+
+Mouse and native touch checks cover selection across a prow, group painting and
+deletion, undo/redo, interrupted selection, named save/load and reload. Selection
+is temporary; saved documents retain the edited colors and surface attachments.

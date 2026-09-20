@@ -150,7 +150,8 @@
         "holds": "Place Holds",
         "shape": "Shape Panels",
         "blade": "Blade",
-        "trim": "Trim"
+        "trim": "Trim",
+        "select": "Select"
       }
     },
     "readout": {
@@ -198,7 +199,11 @@
       }
     },
     "selection": {
-      "close": "Close selection controls"
+      "close": "Close selection controls",
+      "holds_one": "{{count}} hold selected",
+      "holds": "{{count}} holds selected",
+      "mixedColors": "Mixed colors",
+      "hint": "Drag a box to select visible holds. Tap a hold to select it."
     },
     "shape": {
       "label": "Local shape",

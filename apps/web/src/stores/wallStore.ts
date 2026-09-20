@@ -96,7 +96,7 @@ export interface Wall {
 }
 
 /** What a click on the canvas is aiming at: placing holds, or shaping, cutting, trimming panels */
-export type EditorMode = 'holds' | 'shape' | 'blade' | 'trim'
+export type EditorMode = 'holds' | 'select' | 'shape' | 'blade' | 'trim'
 
 export type SeamTool = 'blade' | 'trim'
 
@@ -146,7 +146,7 @@ export interface LeavingPanel {
 interface WallState {
   wall: Wall
   editorMode: EditorMode
-  selectedHoldId: string | null
+  selectedHoldIds: string[]
   /** The face being shaped; clicks inside it place holds */
   selectedFaceId: string | null
   /** A seam under the pointer, before the drag lands. Null when none is being drawn */
@@ -184,6 +184,7 @@ interface WallState {
   /** Places a hold at (u, v) on the given face */
   addHold: (faceId: string, u: number, v: number) => void
   setHoldColor: (id: string, color: string) => void
+  setHoldsColor: (ids: string[], color: string) => void
   /** Records the box measured from the hold's geometry. Not an edit */
   reportCollisionBox: (id: string, collisionBox: CollisionBox) => void
   /**
@@ -196,6 +197,7 @@ interface WallState {
   /** Starts the exit animation; HoldMesh calls removeHold when it rests */
   markHoldDeleting: (id: string) => void
   removeHold: (id: string) => void
+  removeHolds: (ids: string[]) => void
   /** Removes every hold still popping off, at once, as one edit */
   flushPendingDeletes: () => void
   /** Holds a history step removed, to be drawn leaving. Any that came back are dropped */
@@ -203,6 +205,7 @@ interface WallState {
   /** A leaving hold has finished popping off */
   dismissLeaving: (id: string) => void
   selectHold: (id: string | null) => void
+  selectHolds: (ids: string[]) => void
   setEditorMode: (mode: EditorMode) => void
   selectFace: (faceId: string | null) => void
   /** Starts drawing a seam where a panel was pressed. The wall does not change yet */
@@ -245,7 +248,7 @@ interface WallState {
 }
 
 const createId = () => Math.random().toString(36).substring(2, 9)
-let shapeGesture = 0
+let editGesture = 0
 const DEFAULT_SHAPE: PanelShape = { depth: 0, taper: 1, tilt: 0 }
 
 /**
@@ -327,10 +330,10 @@ export function createDefaultWall(): Wall {
 
 export const useWallStore = create<WallState>()(
   temporal(
-    (set) => ({
+    (set, get) => ({
   wall: createDefaultWall(),
   editorMode: 'holds',
-  selectedHoldId: null,
+  selectedHoldIds: [],
   /* The wall opens with nothing selected: controls come to a selection, so an
      editor that opens with a popover already up has nothing to show it about */
   selectedFaceId: null,
@@ -384,16 +387,19 @@ export const useWallStore = create<WallState>()(
       )
     }),
 
-  setHoldColor: (id, color) =>
-    set((state) =>
-      edit(
-        {
-          ...state.wall,
-          holds: state.wall.holds.map((h) => (h.id === id ? { ...h, color } : h)),
-        },
-        `setHoldColor:${id}`,
-      ),
-    ),
+  setHoldColor: (id, color) => get().setHoldsColor([id], color),
+
+  setHoldsColor: (ids, color) =>
+    set((state) => {
+      const targets = new Set(ids.filter((id) => !state.deletingHoldIds.includes(id)))
+      const holds = state.wall.holds.map((hold) =>
+        targets.has(hold.id) && (hold.color ?? colors.holds[hold.type]).toUpperCase() !== color.toUpperCase()
+          ? { ...hold, color }
+          : hold,
+      )
+      if (holds.every((hold, index) => hold === state.wall.holds[index])) return state
+      return edit({ ...state.wall, holds }, 'setHoldsColor', `paint:${++editGesture}`)
+    }),
 
   reportCollisionBox: (id, collisionBox) =>
     set((state) => {
@@ -465,7 +471,7 @@ export const useWallStore = create<WallState>()(
       deletingHoldIds: state.deletingHoldIds.includes(id)
         ? state.deletingHoldIds
         : [...state.deletingHoldIds, id],
-      selectedHoldId: state.selectedHoldId === id ? null : state.selectedHoldId,
+      selectedHoldIds: state.selectedHoldIds.filter((selected) => selected !== id),
     })),
 
   removeHold: (id) =>
@@ -481,7 +487,26 @@ export const useWallStore = create<WallState>()(
           `removeHold:${id}`,
         ),
         deletingHoldIds,
-        selectedHoldId: state.selectedHoldId === id ? null : state.selectedHoldId,
+        selectedHoldIds: state.selectedHoldIds.filter((selected) => selected !== id),
+      }
+    }),
+
+  removeHolds: (ids) =>
+    set((state) => {
+      const targets = new Set(ids)
+      const removed = state.wall.holds.filter((hold) => targets.has(hold.id))
+      if (removed.length === 0) return state
+      return {
+        ...edit(
+          { ...state.wall, holds: state.wall.holds.filter((hold) => !targets.has(hold.id)) },
+          'removeHolds',
+          `delete:${++editGesture}`,
+        ),
+        leavingHolds: [...state.leavingHolds.filter((hold) => !targets.has(hold.id)), ...removed],
+        deletingHoldIds: state.deletingHoldIds.filter((id) => !targets.has(id)),
+        selectedHoldIds: state.selectedHoldIds.filter((id) => !targets.has(id)),
+        blockingHoldIds: state.blockingHoldIds.filter((id) => !targets.has(id)),
+        heldHold: state.heldHold && targets.has(state.heldHold.id) ? null : state.heldHold,
       }
     }),
 
@@ -508,8 +533,7 @@ export const useWallStore = create<WallState>()(
           'removeHold:flush',
         ),
         deletingHoldIds: [],
-        selectedHoldId:
-          state.selectedHoldId && leaving.has(state.selectedHoldId) ? null : state.selectedHoldId,
+        selectedHoldIds: state.selectedHoldIds.filter((id) => !leaving.has(id)),
       }
     }),
 
@@ -519,22 +543,28 @@ export const useWallStore = create<WallState>()(
      Selecting also arms what the hold is: the rail reads as the current hold
      type whether or not anything is selected, so letting go of a hold leaves the
      rail where the hold left it rather than jumping back (ADR-008) */
-  selectHold: (id) =>
-    set((state) => {
-      const hold = id ? state.wall.holds.find((h) => h.id === id) : null
-      if (!hold) return { selectedHoldId: id, selectedFaceId: id ? null : state.selectedFaceId }
+  selectHold: (id) => get().selectHolds(id ? [id] : []),
 
+  selectHolds: (ids) =>
+    set((state) => {
+      const available = new Map(state.wall.holds
+        .filter((hold) => !state.deletingHoldIds.includes(hold.id))
+        .map((hold) => [hold.id, hold]))
+      const selectedHoldIds = [...new Set(ids)].filter((id) => available.has(id))
+      const hold = selectedHoldIds.length === 1 ? available.get(selectedHoldIds[0]) : null
       return {
-        selectedHoldId: id,
-        selectedFaceId: null,
-        selectedHoldType: hold.type,
-        variantByType: { ...state.variantByType, [hold.type]: hold.variant ?? null },
+        selectedHoldIds,
+        selectedFaceId: selectedHoldIds.length ? null : state.selectedFaceId,
+        ...(hold ? {
+          selectedHoldType: hold.type,
+          variantByType: { ...state.variantByType, [hold.type]: hold.variant ?? null },
+        } : {}),
       }
     }),
 
-  setEditorMode: (mode) => set({ editorMode: mode, selectedHoldId: null }),
+  setEditorMode: (mode) => set({ editorMode: mode, selectedHoldIds: [] }),
 
-  selectFace: (faceId) => set({ selectedFaceId: faceId, selectedHoldId: null }),
+  selectFace: (faceId) => set({ selectedFaceId: faceId, selectedHoldIds: [] }),
 
   beginSeam: (tool, faceId, anchor) =>
     set((state) => faceStructureIsLocked(state.wall.faces, faceId) ? state : ({
@@ -615,7 +645,7 @@ export const useWallStore = create<WallState>()(
           drawnSeam: null,
           ...edit({ ...state.wall, faces: cut.tree, holds: cut.holds }, `cutFace:${cut.newFaceId}`),
           selectedFaceId: cut.newFaceId,
-          selectedHoldId: null,
+          selectedHoldIds: [],
           justCut: { faceId: cut.newFaceId, at: Date.now() },
         }
       }
@@ -629,7 +659,7 @@ export const useWallStore = create<WallState>()(
         ...edit({ ...state.wall, faces: trimmed.tree, holds: trimmed.holds }, `trimFace:${drawn.faceId}`),
         selectedFaceId:
           state.selectedFaceId && state.selectedFaceId in trimmed.tree.byId ? state.selectedFaceId : null,
-        selectedHoldId: survivingHold(state.selectedHoldId),
+        selectedHoldIds: state.selectedHoldIds.filter((id) => survivingHold(id)),
         blockingHoldIds: state.blockingHoldIds.filter((id) => survivingHold(id)),
         leavingPanels: [
           ...state.leavingPanels,
@@ -652,7 +682,7 @@ export const useWallStore = create<WallState>()(
     if (!face || state.shapePreview?.faceId === faceId) return state
     const shape = { ...(face.shape ?? DEFAULT_SHAPE) }
     return { shapePreview: {
-      faceId, shape, gestureId: `shape:${++shapeGesture}`,
+      faceId, shape, gestureId: `shape:${++editGesture}`,
       ...validatePanelShape(state.wall.faces, state.wall.holds, faceId, shape),
     } }
   }),
@@ -685,7 +715,7 @@ export const useWallStore = create<WallState>()(
       shapePreview: null,
       ...edit({ ...state.wall, faces }, `shapeFace:${owner.id}`, preview.gestureId),
       selectedFaceId: owner.id,
-      selectedHoldId: null,
+      selectedHoldIds: [],
     }
   }),
 
@@ -737,6 +767,7 @@ export const useWallStore = create<WallState>()(
           `removeFace:${faceId}`,
         ),
         selectedFaceId: state.selectedFaceId === faceId ? null : state.selectedFaceId,
+        selectedHoldIds: state.selectedHoldIds.filter((id) => merged.holds.some((hold) => hold.id === id)),
       }
     }),
 
@@ -877,7 +908,7 @@ export const useWallStore = create<WallState>()(
   replaceWall: (wall) =>
     set({
       wall,
-      selectedHoldId: null,
+      selectedHoldIds: [],
       selectedFaceId: null,
       drawnSeam: null,
       shapePreview: null,
@@ -896,7 +927,7 @@ export const useWallStore = create<WallState>()(
       return {
         ...edit({ ...state.wall, holds: [] }, 'clearHolds'),
         deletingHoldIds: [],
-        selectedHoldId: null,
+        selectedHoldIds: [],
       }
     }),
     }),

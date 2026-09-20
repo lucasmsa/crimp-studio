@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
 import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
-import { faceSelectionAnchor, holdSelectionAnchor } from '../utils/selectionAnchorPoint'
+import { faceSelectionAnchor, holdSelectionAnchor, holdsSelectionAnchor } from '../utils/selectionAnchorPoint'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { publishSelectionAnchor } from '../utils/selectionAnchor'
@@ -21,7 +21,7 @@ export function useSelectionAnchorProbe() {
   const size = useThree((state) => state.size)
   const wall = useWallStore((state) => state.wall)
   const shapePreview = useWallStore((state) => state.shapePreview)
-  const selectedHoldId = useWallStore((state) => state.selectedHoldId)
+  const selectedHoldIds = useWallStore((state) => state.selectedHoldIds)
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
   const heldHold = useWallStore((state) => state.heldHold)
 
@@ -30,7 +30,12 @@ export function useSelectionAnchorProbe() {
   const anchor = useMemo(() => {
     const faces = previewFaceTree(wall.faces, shapePreview)
     const { transforms, byId } = resolveWallSurfaces(faces)
-    const hold = selectedHoldId ? wall.holds.find((h) => h.id === selectedHoldId) : null
+    const selectedHolds = wall.holds.filter((hold) => selectedHoldIds.includes(hold.id))
+    if (selectedHolds.length > 1) {
+      const groupAnchor = holdsSelectionAnchor(transforms, selectedHolds)
+      if (groupAnchor) return groupAnchor
+    }
+    const hold = selectedHolds[0]
 
     /* The cord runs to the hold you can see, which during a drag is the one in
        your hand rather than the one the wall still has */
@@ -42,7 +47,7 @@ export function useSelectionAnchorProbe() {
     if (carried && transforms[carried.faceId]) return holdSelectionAnchor(transforms, carried)
     if (selectedFaceId && byId[selectedFaceId]) return faceSelectionAnchor(faces, transforms, selectedFaceId)
     return null
-  }, [wall.faces, wall.holds, selectedHoldId, selectedFaceId, heldHold, shapePreview])
+  }, [wall.faces, wall.holds, selectedHoldIds, selectedFaceId, heldHold, shapePreview])
 
   const centering = useMemo(
     () => wallCenteringOffset(wall.width, wall.height),

@@ -150,7 +150,8 @@
         "holds": "Poner Presas",
         "shape": "Moldear Paneles",
         "blade": "Cuchilla",
-        "trim": "Recortar"
+        "trim": "Recortar",
+        "select": "Seleccionar"
       }
     },
     "readout": {
@@ -198,7 +199,11 @@
       }
     },
     "selection": {
-      "close": "Cerrar controles de la selección"
+      "close": "Cerrar controles de la selección",
+      "holds_one": "{{count}} presa seleccionada",
+      "holds": "{{count}} presas seleccionadas",
+      "mixedColors": "Colores diferentes",
+      "hint": "Arrastra un recuadro para seleccionar presas visibles. Toca una presa para seleccionarla."
     },
     "shape": {
       "label": "Forma local",

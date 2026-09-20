@@ -14,6 +14,7 @@ getAllModelPaths().forEach((path) => useGLTF.preload(path))
 
 interface Hold3DProps {
   hold: Hold
+  meshRef?: React.Ref<import('three').Mesh>
   isSelected: boolean
   /** Its panel is not the focused one, so the hold steps back with it */
   isDimmed?: boolean

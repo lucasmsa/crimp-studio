@@ -27,7 +27,8 @@ interface WallFace3DProps {
   drawnSeam: DrawnSeam | null
   /** When this panel was made by a blade, so its seam flashes and it opens and settles */
   cutAt: number | null
-  selectedHoldId: string | null
+  selectedHoldIds: string[]
+  registerHoldMesh: (id: string) => (mesh: THREE.Mesh | null) => void
   /** This panel has the focus, so its hinge is drawn */
   isSelected: boolean
   canBend: boolean
@@ -68,7 +69,8 @@ export function WallFace3D({
   leavingPanels,
   drawnSeam,
   cutAt,
-  selectedHoldId,
+  selectedHoldIds,
+  registerHoldMesh,
   isSelected,
   canBend,
   depthCue,
@@ -95,7 +97,8 @@ export function WallFace3D({
         <Hold3D
           key={hold.id}
           hold={hold}
-          isSelected={hold.id === selectedHoldId}
+          isSelected={selectedHoldIds.includes(hold.id)}
+          meshRef={registerHoldMesh(hold.id)}
           isBlocking={blockingHoldIds.includes(hold.id)}
           isDeleting={deletingHoldIds.includes(hold.id)}
           isDimmed={isDimmed}

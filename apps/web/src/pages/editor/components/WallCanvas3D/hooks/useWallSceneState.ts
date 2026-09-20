@@ -1,3 +1,4 @@
+import type { HoldSelectionRectangle } from './useHoldBoxSelection'
 import { useRef, useMemo, useCallback } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -11,11 +12,11 @@ import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { heldHoldsOnFace, heldHoldWarnings } from '../utils/heldHold'
 
-export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void) {
+export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void, onSelectionRectangleChange?: (rectangle: HoldSelectionRectangle | null) => void) {
   const {
     wall,
     shapePreview,
-    selectedHoldId,
+    selectedHoldIds,
     selectedFaceId,
     deletingHoldIds,
     blockingHoldIds,
@@ -67,12 +68,13 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
 
   const {
     registerFaceMesh,
+    registerHoldMesh,
     isDragging,
     handleFacePointerDown,
     handleFacePointerEnter,
     handleFacePointerLeave,
     handleHoldPointerDown,
-  } = useWallInteraction()
+  } = useWallInteraction(onSelectionRectangleChange)
 
   /* Sync isDragging ref to callback so OrbitControls toggle stays responsive */
   const prevDraggingRef = useRef(false)
@@ -96,7 +98,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     leavingPanels: leavingPanels.filter((panel) => panel.faceId === face.id),
     drawnSeam: drawnSeam?.faceId === face.id ? drawnSeam : null,
     cutAt: justCut?.faceId === face.id ? justCut.at : null,
-    selectedHoldId,
+    selectedHoldIds,
     isSelected: face.id === selectedFaceId,
     depthCue: face.id === selectedFaceId && face.kind === 'front'
       ? panelDepthCue(previewFaces.byId[face.ownerId], structural[face.ownerId], face.transform)
@@ -110,6 +112,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       (shapePreview !== null && !shapePreview.clear &&
         (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id))),
     meshRef: registerFaceMesh(face.id),
+    registerHoldMesh,
     onPointerDown: handleFacePointerDown(face.id),
     onPointerEnter: handleFacePointerEnter(face.id),
     onPointerLeave: handleFacePointerLeave,

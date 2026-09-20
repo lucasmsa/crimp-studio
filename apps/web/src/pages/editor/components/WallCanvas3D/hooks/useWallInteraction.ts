@@ -9,6 +9,7 @@ import { resolveWallTap } from '../utils/wallGesture'
 import { BEND_AFFORDANCES } from '../../../config/bendAffordances'
 import type { BendDrag } from '../utils/bendDrag'
 import { beginBendDrag, bendDragAngle } from '../utils/bendDrag'
+import { useHoldBoxSelection, type HoldSelectionRectangle } from './useHoldBoxSelection'
 import { KEYBOARD_SHORTCUTS } from '../constants/editor3d'
 
 /** A press that moves further or lasts longer than this is a drag, not a tap */
@@ -38,8 +39,9 @@ interface PointerDown {
  * plus a window-level pointerup so the drag ends even if the mouse
  * leaves the canvas entirely.
  */
-export function useWallInteraction() {
+export function useWallInteraction(onSelectionRectangleChange?: (rectangle: HoldSelectionRectangle | null) => void) {
   const faceMeshes = useRef(new Map<string, THREE.Mesh>())
+  const selection = useHoldBoxSelection(faceMeshes, onSelectionRectangleChange)
   const dragPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0))
   const draggingHoldIdRef = useRef<string | null>(null)
   /** The face a seam is being drawn on, while a blade or trim drag is in progress */
@@ -321,6 +323,7 @@ export function useWallInteraction() {
   const handleFacePointerDown = useCallback(
     (faceId: string) => (e: ThreeEvent<PointerEvent>) => {
       e.stopPropagation()
+      if (useWallStore.getState().editorMode === 'select') return
       if (activePointerIdRef.current !== null || e.nativeEvent.isPrimary === false || e.nativeEvent.button !== 0) return
 
       if (useWallStore.getState().shapePreview) return
@@ -364,7 +367,7 @@ export function useWallInteraction() {
      the event before it reaches here */
   const handleFacePointerEnter = useCallback((faceId: string) => (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation()
-    if (isDraggingRef.current) return
+    if (isDraggingRef.current || useWallStore.getState().editorMode === 'select') return
 
     const state = useWallStore.getState()
     const turnable = BEND_AFFORDANCES.drag && state.editorMode === 'shape' && !faceBendIsLocked(state.wall.faces, faceId)
@@ -398,6 +401,7 @@ export function useWallInteraction() {
 
   return {
     registerFaceMesh,
+    ...selection,
     isDragging: isDraggingRef,
     handleFacePointerDown,
     handleFacePointerEnter,
@@ -412,9 +416,9 @@ function isTap(down: PointerDown, up: PointerEvent): boolean {
 }
 
 function resolveTap(down: PointerDown) {
-  const { editorMode, selectedHoldId, selectHold, selectFace, addHold } = useWallStore.getState()
+  const { editorMode, selectedHoldIds, selectHold, selectFace, addHold } = useWallStore.getState()
 
-  const action = resolveWallTap({ mode: editorMode, selectedHoldId, hitFaceId: down.faceId })
+  const action = resolveWallTap({ mode: editorMode, selectedHoldIds, hitFaceId: down.faceId })
 
   if (action === 'deselectHold') selectHold(null)
   else if (action === 'selectFace') selectFace(down.faceId)

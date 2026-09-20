@@ -98,11 +98,13 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [ ] Custom colour picker behind a "custom" swatch, for the colour the curated sets do not have
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
-- [ ] Rectangle selection of holds (noted 2026-09-06): drag a box over the wall to pick
-  every hold inside it, then move, paint, retype or delete them as one. Selection is one
-  hold today, so repainting a circuit is one hold at a time. Needs a decision on what the
-  box means across a seam (a screen rectangle over the projected wall, or a rectangle in
-  one panel's frame) and on what the rail offers for a mixed selection.
+- [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle
+  with mouse or touch, including visible hold centers across panel seams. Group paint
+  and delete are atomic undoable edits; hidden holds stay unselected. Selection is
+  temporary, while colors and deletions use existing save/load. See the multi-hold
+  increment in `docs/prd/editor-surface.md`.
+- [ ] Extend hold groups with movement and type/model changes. The first selection
+  increment supports paint and delete only.
 - [x] Wall surface realism (2026-08-12): T-nut grid + plywood seams via procedural canvas texture
 - [x] Triangular volumes (2026-08-12): the volume type IS now a plywood wedge prism; the icosahedron is gone
 - [x] Hold re-parenting across a seam (2026-08-20): a drag reads the panel under the

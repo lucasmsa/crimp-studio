@@ -37,3 +37,19 @@ it('projects a side selection and hides its anchor when a preview collapses that
   act(() => scene.frame())
   expect(selectionAnchor.onScreen).toBe(false)
 })
+
+it('projects a group anchor between its selected holds', () => {
+  const wall = useWallStore.getState().wall
+  const holds = [100, 300].map((u, index) => ({ id: `hold-${index}`, faceId: wall.faces.rootId, type: 'crimp' as const, u, v: 200, size: 10 }))
+  useWallStore.setState({ wall: { ...wall, holds }, selectedHoldIds: [holds[0].id] })
+  renderHook(() => useSelectionAnchorProbe())
+  act(() => scene.frame())
+  const left = selectionAnchor.x
+  act(() => useWallStore.getState().selectHold(holds[1].id))
+  act(() => scene.frame())
+  const right = selectionAnchor.x
+  act(() => useWallStore.getState().selectHolds(holds.map((hold) => hold.id)))
+  act(() => scene.frame())
+  expect(selectionAnchor.x).toBeCloseTo((left + right) / 2)
+  expect(selectionAnchor.onScreen).toBe(true)
+})

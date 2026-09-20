@@ -4,7 +4,7 @@ export type WallTapAction = 'deselectHold' | 'selectFace' | 'place'
 
 interface WallTapOptions {
   mode: EditorMode
-  selectedHoldId: string | null
+  selectedHoldIds: string[]
   /** The face under the pointer */
   hitFaceId: string
 }
@@ -17,8 +17,8 @@ interface WallTapOptions {
  * trim armed a tap that drew no seam still picks the panel, so the bend
  * controls stay one tap away.
  */
-export function resolveWallTap({ mode, selectedHoldId }: WallTapOptions): WallTapAction {
+export function resolveWallTap({ mode, selectedHoldIds }: WallTapOptions): WallTapAction {
   if (mode !== 'holds') return 'selectFace'
-  if (selectedHoldId) return 'deselectHold'
+  if (selectedHoldIds.length) return 'deselectHold'
   return 'place'
 }

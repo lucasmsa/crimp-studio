@@ -31,7 +31,7 @@ export interface ModelOption extends RailOption {
  */
 export function usePlacementOptions() {
   const wall = useWallStore((state) => state.wall)
-  const selectedHoldId = useWallStore((state) => state.selectedHoldId)
+  const selectedHoldId = useWallStore((state) => state.selectedHoldIds.length === 1 ? state.selectedHoldIds[0] : null)
   const selectedHoldType = useWallStore((state) => state.selectedHoldType)
   const variantByType = useWallStore((state) => state.variantByType)
   const setSelectedHoldType = useWallStore((state) => state.setSelectedHoldType)

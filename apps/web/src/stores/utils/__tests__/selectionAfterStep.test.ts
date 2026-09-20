@@ -24,14 +24,14 @@ describe('selectionAfterStep', () => {
     const a = hold('a', before.faces.rootId)
     const moved = { ...a, u: 150 }
     expect(selectionAfterStep({ ...before, holds: [a] }, { ...before, holds: [moved] })).toEqual({
-      holdId: 'a',
+      holdIds: ['a'],
     })
   })
 
   it('selects the one hold that appeared', () => {
     const before = wall()
     const a = hold('a', before.faces.rootId)
-    expect(selectionAfterStep(before, { ...before, holds: [a] })).toEqual({ holdId: 'a' })
+    expect(selectionAfterStep(before, { ...before, holds: [a] })).toEqual({ holdIds: ['a'] })
   })
 
   it('selects nothing when the one hold vanished', () => {
@@ -40,12 +40,12 @@ describe('selectionAfterStep', () => {
     expect(selectionAfterStep({ ...before, holds: [a] }, before)).toBeNull()
   })
 
-  it('selects nothing when several holds changed', () => {
+  it('selects all changed holds', () => {
     const before = wall()
     const a = hold('a', before.faces.rootId)
     const b = hold('b', before.faces.rootId, 200, 200)
     const after = { ...before, holds: [{ ...a, u: 120 }, { ...b, u: 220 }] }
-    expect(selectionAfterStep({ ...before, holds: [a, b] }, after)).toBeNull()
+    expect(selectionAfterStep({ ...before, holds: [a, b] }, after)).toEqual({ holdIds: ['a', 'b'] })
   })
 
   it('leaves an unchanged hold alone: shared objects are not a change', () => {
@@ -53,7 +53,7 @@ describe('selectionAfterStep', () => {
     const a = hold('a', before.faces.rootId)
     const b = hold('b', before.faces.rootId, 200, 200)
     const after = { ...before, holds: [a, { ...b, u: 220 }] }
-    expect(selectionAfterStep({ ...before, holds: [a, b] }, after)).toEqual({ holdId: 'b' })
+    expect(selectionAfterStep({ ...before, holds: [a, b] }, after)).toEqual({ holdIds: ['b'] })
   })
 
   it('selects the one face that changed when no hold did', () => {
@@ -98,7 +98,7 @@ describe('selectionAfterStep', () => {
       holds: [{ ...a, v: 300 }],
       faces: { ...before.faces, byId: { [root.id]: { ...root, angle: 20 } } },
     }
-    expect(selectionAfterStep({ ...before, holds: [a] }, after)).toEqual({ holdId: 'a' })
+    expect(selectionAfterStep({ ...before, holds: [a] }, after)).toEqual({ holdIds: ['a'] })
   })
 
   it('selects nothing when nothing changed', () => {

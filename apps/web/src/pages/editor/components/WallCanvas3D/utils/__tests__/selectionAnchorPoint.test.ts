@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import type { Hold } from '@/stores/wallStore'
 import { computeFaceTransforms, createRootFaceTree, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { cutFaceAlong } from '../faceCut'
-import { faceSelectionAnchor, holdSelectionAnchor } from '../selectionAnchorPoint'
+import { faceSelectionAnchor, holdSelectionAnchor, holdsSelectionAnchor } from '../selectionAnchorPoint'
 
 const PANEL = '#E8D5B7'
 
@@ -97,4 +97,19 @@ describe('holdSelectionAnchor', () => {
     expect(anchor.x).toBeCloseTo(1.2)
     expect(anchor.z).toBeGreaterThan(0)
   })
+})
+
+
+it('centers a hold group across front and connecting side frames', () => {
+  const tree = createRootFaceTree(400, 500, PANEL)
+  tree.byId[tree.rootId].shape = { depth: 100, taper: 1, tilt: 0 }
+  const { transforms } = resolveWallSurfaces(tree)
+  const holds: Hold[] = [
+    { id: 'front', faceId: tree.rootId, type: 'crimp', size: 10, u: 100, v: 200 },
+    { id: 'side', faceId: `${tree.rootId}:side:1:0`, type: 'crimp', size: 10, u: 50, v: 30 },
+  ]
+  const expected = holdSelectionAnchor(transforms, holds[0]).add(holdSelectionAnchor(transforms, holds[1])).divideScalar(2)
+  expect(holdsSelectionAnchor(transforms, holds)?.distanceTo(expected)).toBeCloseTo(0)
+  expect(holdsSelectionAnchor(transforms, [])).toBeNull()
+  expect(holdsSelectionAnchor({}, holds)).toBeNull()
 })

@@ -75,7 +75,7 @@ changes, update this doc in the same PR.
 - The canvas owns the screen. Chrome is the header, a tool rail down the left, a status
   strip along the bottom, and whichever popover the selection calls for (PRD
   `docs/prd/editor-surface.md`).
-- Tool rail: place holds, shape panels, blade, or trim, which is what a click on the wall
+- Tool rail: place holds, select holds, shape panels, blade, or trim, which is what a click on the wall
   aims at. It collapses to icons and remembers that across sessions. The armed tool's own
   settings sit under it, so hold type and model appear with the holds tool, where they
   double as the selected hold's controls.
@@ -117,7 +117,7 @@ changes, update this doc in the same PR.
   (slab, vertical, overhang, roof); on an upright one they are bends (corner in, flush,
   prow, side wall); a slanted seam offers none. Merge down is disabled, with the reason,
   when the piece no longer spans the whole edge it hinges on: the union would be an L.
-- Click hold: select (single selection). Selected hold gets emissive glow, slight scale-up,
+- Click hold outside Select: select that hold. Selected holds get emissive glow, slight scale-up,
   and the card shows its colour, rotate and delete. A hold that stopped a bend flashes red
   for a moment.
 - Drag (panels tool): dragging up increases the bend and down decreases it, regardless
@@ -146,6 +146,24 @@ changes, update this doc in the same PR.
   as far as it takes and no further, stopping at the orbit limits for a roof or an arete.
   A pointer down on the canvas cancels the swing for good, and deselecting hands back the
   direction the camera had before it. It fires on selection, not on bending.
+
+## Selecting several holds
+
+- Select in the tool rail makes a mouse or touch drag draw a screen rectangle.
+  On release it replaces the selection with visible holds whose centers are inside
+  the box, including across panel seams. A hold partly inside counts when its center
+  is inside. Occlusion uses actual rendered geometry; hidden holds and holds outside
+  the camera view are excluded.
+- A tap selects the visible hold under the pointer; an empty tap clears selection.
+  The gesture does not place or move holds or orbit the camera. Escape, focus loss,
+  pointer cancellation or a second touch cancels an unfinished rectangle. Switching
+  tools or changing the wall also cancels it; switching tools clears selection.
+- The existing hold card shows the count, color swatches and Delete. Mixed colors
+  show no active swatch. Painting affects the selected group, and Delete removes it
+  together. Each action is one undo step; undo/redo selects surviving affected holds.
+- Group movement, rotation and type/model editing are outside this increment. Switch
+  to Place Holds for the existing single-hold controls. Selection uses one canonical
+  ID list and is not saved; paint and deletion persist through the usual wall storage.
 
 ## Local prows and recesses
 
@@ -234,4 +252,6 @@ changes, update this doc in the same PR.
 - E2E flows exercised via Playwright MCP: place, select, delete, keyboard shortcuts, drag.
 - Native Playwright with software WebGL also exercises prow controls, side holds and
   paint, rejected collapse, undo/redo, named save/load and reload.
+- Playwright MCP also covers rectangle selection across prow surfaces, group edits,
+  cancellation and persistence, plus native touch input and second-touch cancellation.
 - Conventions in CLAUDE.md apply: every store action, hook, and utility gets tests before a feature is done.

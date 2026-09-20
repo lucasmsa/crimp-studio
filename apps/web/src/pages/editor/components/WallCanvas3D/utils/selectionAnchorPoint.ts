@@ -70,3 +70,10 @@ export function holdSelectionAnchor(transforms: FaceTransforms, hold: Hold): THR
   const depth = (hold.collisionBox?.depth ?? UNMEASURED_DEPTH) * CM_TO_M
   return faceLocalToWorld(transforms[hold.faceId], hold.u, hold.v, depth + HOLD_CLEARANCE)
 }
+
+/** One cord targets the group's world-space center even across different panels. */
+export function holdsSelectionAnchor(transforms: FaceTransforms, holds: Hold[]): THREE.Vector3 | null {
+  const anchors = holds.filter((hold) => transforms[hold.faceId]).map((hold) => holdSelectionAnchor(transforms, hold))
+  if (!anchors.length) return null
+  return anchors.reduce((sum, point) => sum.add(point), new THREE.Vector3()).divideScalar(anchors.length)
+}

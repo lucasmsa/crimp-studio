@@ -1,0 +1,197 @@
+import { describe, expect, it } from 'vitest'
+import * as THREE from 'three'
+import { normalizeSelectionRectangle, selectVisibleHoldAtPoint, selectVisibleHoldCenters } from '../holdBoxSelection'
+
+const canvasSize = { width: 800, height: 600 }
+const fullRectangle = { start: { x: 0, y: 0 }, end: { x: 800, y: 600 } }
+
+function cameraFrom(z = 10) {
+  const camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.1, 100)
+  camera.position.z = z
+  camera.lookAt(0, 0, 0)
+  return camera
+}
+
+function hold(x = 0, y = 0, z = 0) {
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), new THREE.MeshBasicMaterial())
+  mesh.position.set(x, y, z)
+  mesh.raycast = () => undefined
+  return mesh
+}
+
+function select(
+  holdMeshes: ReadonlyMap<string, THREE.Mesh>,
+  panelMeshes: Iterable<THREE.Mesh> = [],
+  rectangle = fullRectangle,
+  camera: THREE.Camera = cameraFrom(),
+) {
+  return selectVisibleHoldCenters({ rectangle, camera, canvasSize, holdMeshes, panelMeshes })
+}
+
+describe('screen rectangle hold selection', () => {
+  it('normalizes a reverse drag for the selection overlay', () => {
+    expect(normalizeSelectionRectangle({ start: { x: 450, y: 350 }, end: { x: 100, y: 120 } }))
+      .toEqual({ left: 100, top: 120, width: 350, height: 230 })
+  })
+
+  it('includes a center on the boundary even when the hold extends outside', () => {
+    const meshes = new Map([['center', hold()], ['left', hold(-2)], ['right', hold(2)]])
+
+    expect(select(meshes, [], { start: { x: 400, y: 300 }, end: { x: 400, y: 300 } }))
+      .toEqual(['center'])
+    expect(select(meshes, [], { start: { x: 500, y: 400 }, end: { x: 300, y: 200 } }))
+      .toEqual(['center'])
+  })
+
+  it('excludes a hold whose edge enters the box but whose center stays outside', () => {
+    expect(select(new Map([['outside', hold(0.3)]]), [], {
+      start: { x: 380, y: 280 }, end: { x: 410, y: 320 },
+    })).toEqual([])
+  })
+
+  it('rejects centers outside the viewport, behind the camera, or outside its clip planes', () => {
+    const near = hold(0, 0, 9.95)
+    near.scale.setScalar(0.01)
+    const meshes = new Map([
+      ['visible', hold()], ['offscreen', hold(20)], ['behind', hold(0, 0, 11)],
+      ['near', near], ['far', hold(0, 0, -100)],
+    ])
+
+    expect(select(meshes, [], { start: { x: -10000, y: -10000 }, end: { x: 10000, y: 10000 } }))
+      .toEqual(['visible'])
+  })
+
+  it('selects the front hold but excludes a hold hidden by the actual wall slab', () => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 0.2), new THREE.MeshBasicMaterial())
+
+    expect(select(new Map([['front', hold(-1, 0, 0.4)], ['back', hold(1, 0, -0.4)]]), [wall]))
+      .toEqual(['front'])
+    expect(select(new Map([['front', hold(-1, 0, 0.4)], ['back', hold(1, 0, -0.4)]]), [wall], fullRectangle, cameraFrom(-10)))
+      .toEqual(['back'])
+  })
+
+  it('uses real hold geometry for occlusion even when event raycasting is disabled', () => {
+    expect(select(new Map([['back', hold()], ['front', hold(0, 0, 1)]]))).toEqual(['front'])
+  })
+
+  it('does not let padded hit-area children occlude other holds', () => {
+    const left = hold(-1)
+    left.add(new THREE.Mesh(new THREE.SphereGeometry(2), new THREE.MeshBasicMaterial()))
+
+    expect(select(new Map([['left', left], ['right', hold(1)]]))).toEqual(['left', 'right'])
+  })
+
+  it('selects a ring when its center ray misses its mesh, unless a nearer surface covers it', () => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.1, 12, 24), new THREE.MeshBasicMaterial())
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 0.1), new THREE.MeshBasicMaterial())
+    wall.position.z = -0.2
+
+    expect(select(new Map([['ring', ring]]), [wall])).toEqual(['ring'])
+    wall.position.z = 0.2
+    expect(select(new Map([['ring', ring]]), [wall])).toEqual([])
+  })
+
+  it('uses geometry centers and current parent transforms, rotation, and scale', () => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.6, 0.2), new THREE.MeshBasicMaterial())
+    mesh.geometry.translate(1, 0, 0)
+    mesh.scale.set(2, 1, 0.5)
+    const parent = new THREE.Group()
+    parent.position.set(0, -2, 0)
+    parent.rotation.z = Math.PI / 2
+    parent.add(mesh)
+
+    expect(select(new Map([['transformed', mesh]]), [], {
+      start: { x: 395, y: 295 }, end: { x: 405, y: 305 },
+    })).toEqual(['transformed'])
+  })
+
+  it('selects a hold rotated onto a side panel from an oblique camera', () => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.2), new THREE.MeshBasicMaterial())
+    mesh.rotation.y = Math.PI / 2
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(0.1, 8, 8), new THREE.MeshBasicMaterial())
+    wall.position.x = -0.2
+    const camera = cameraFrom()
+    camera.position.set(8, 2, 3)
+    camera.lookAt(0, 0, 0)
+
+    expect(select(new Map([['side', mesh]]), [wall], fullRectangle, camera)).toEqual(['side'])
+  })
+
+  it('ignores invisible meshes and invisible parents as selections or occluders', () => {
+    const hidden = hold(0, 0, 1)
+    const parent = new THREE.Group()
+    parent.visible = false
+    parent.add(hidden)
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 0.2), new THREE.MeshBasicMaterial())
+    wall.position.z = 2
+    wall.visible = false
+
+    expect(select(new Map([['hidden', hidden], ['visible', hold()]]), [wall])).toEqual(['visible'])
+  })
+
+  it('does not select zero-scale entering holds or holds under a zero-scale parent', () => {
+    const entering = hold(-1)
+    entering.scale.setScalar(0)
+    const child = hold()
+    const parent = new THREE.Group()
+    parent.position.x = 1
+    parent.scale.setScalar(0)
+    parent.add(child)
+    const holdMeshes = new Map([['entering', entering], ['child', child]])
+
+    expect(select(holdMeshes)).toEqual([])
+    expect(selectVisibleHoldAtPoint({ point: { x: 400, y: 300 }, camera: cameraFrom(),
+      canvasSize, holdMeshes, panelMeshes: [],
+    })).toBeNull()
+
+    entering.scale.setScalar(1)
+    parent.scale.setScalar(1)
+    expect(select(holdMeshes)).toEqual(['entering', 'child'])
+  })
+
+  it('supports orthographic cameras', () => {
+    const camera = new THREE.OrthographicCamera(-4, 4, 3, -3, 0.1, 100)
+    camera.position.z = 10
+    camera.lookAt(0, 0, 0)
+
+    expect(select(new Map([['center', hold()], ['outside', hold(2)]]), [], {
+      start: { x: 390, y: 290 }, end: { x: 410, y: 310 },
+    }, camera)).toEqual(['center'])
+  })
+
+  it('returns no selection for an unmeasured canvas or empty geometry', () => {
+    expect(select(new Map([['empty', new THREE.Mesh(new THREE.BufferGeometry())]]))).toEqual([])
+    expect(selectVisibleHoldCenters({ rectangle: fullRectangle, camera: cameraFrom(),
+      canvasSize: { width: 0, height: 0 }, holdMeshes: new Map([['center', hold()]]), panelMeshes: [],
+    })).toEqual([])
+  })
+})
+
+describe('screen point hold selection', () => {
+  it('selects the actual hold edge without requiring the center under the pointer', () => {
+    expect(selectVisibleHoldAtPoint({ point: { x: 412, y: 300 }, camera: cameraFrom(), canvasSize,
+      holdMeshes: new Map([['hold', hold()]]), panelMeshes: [],
+    })).toBe('hold')
+  })
+
+  it('returns the nearest hold and refuses a hold behind a wall', () => {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(8, 8, 0.1), new THREE.MeshBasicMaterial())
+    wall.position.z = 2
+    const options = { point: { x: 400, y: 300 }, camera: cameraFrom(), canvasSize,
+      holdMeshes: new Map([['back', hold()], ['front', hold(0, 0, 1)]]), panelMeshes: [],
+    }
+
+    expect(selectVisibleHoldAtPoint(options)).toBe('front')
+    expect(selectVisibleHoldAtPoint({ ...options, panelMeshes: [wall] })).toBeNull()
+  })
+
+  it('does not select empty space, padded hit areas, or points outside the canvas', () => {
+    const mesh = hold()
+    mesh.add(new THREE.Mesh(new THREE.SphereGeometry(2), new THREE.MeshBasicMaterial()))
+    const options = { camera: cameraFrom(), canvasSize, holdMeshes: new Map([['hold', mesh]]), panelMeshes: [] }
+
+    expect(selectVisibleHoldAtPoint({ ...options, point: { x: 450, y: 300 } })).toBeNull()
+    expect(selectVisibleHoldAtPoint({ ...options, point: { x: -1, y: 300 } })).toBeNull()
+    expect(selectVisibleHoldAtPoint({ ...options, point: { x: 400, y: 300 }, canvasSize: { width: 0, height: 0 } })).toBeNull()
+  })
+})

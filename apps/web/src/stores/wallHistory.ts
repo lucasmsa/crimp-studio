@@ -38,7 +38,7 @@ function step(move: () => void): void {
   const after = useWallStore.getState().wall
   if (after === before) return
 
-  const { selectHold, selectFace, showLeaving } = useWallStore.getState()
+  const { selectHolds, selectFace, showLeaving } = useWallStore.getState()
   const surfaces = resolveWallSurfaces(after.faces).byId
 
   /* Holds the step took away are drawn popping off, as a delete is, rather
@@ -52,10 +52,10 @@ function step(move: () => void): void {
   const selection = selectionAfterStep(before, after)
 
   if (!selection) {
-    selectHold(null)
+    selectHolds([])
     selectFace(null)
-  } else if ('holdId' in selection) {
-    selectHold(selection.holdId)
+  } else if ('holdIds' in selection) {
+    selectHolds(selection.holdIds)
   } else {
     selectFace(selection.faceId)
   }

@@ -15,6 +15,7 @@ export function useCanvasDeselect() {
 
   return useCallback(
     (event: MouseEvent) => {
+      if (useWallStore.getState().editorMode === 'select') return
       if (!(event.target instanceof HTMLCanvasElement)) return
 
       selectHold(null)

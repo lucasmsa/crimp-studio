@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRootFaceTree } from '@crimp-studio/wall-geometry'
 import { useWallStore } from '../wallStore'
 import { clearHistory, redo, undo } from '../wallHistory'
+import { colors } from '@/lib/colors'
 import { COALESCE_MS } from '../utils/historyEquality'
 
 const PANEL = '#E8D5B7'
@@ -19,7 +20,7 @@ function resetStore() {
       faces: createRootFaceTree(WIDTH, HEIGHT, PANEL),
       holds: [],
     },
-    selectedHoldId: null,
+    selectedHoldIds: [],
     selectedFaceId: null,
     selectedHoldType: 'jug',
     variantByType: {},
@@ -226,19 +227,19 @@ describe('wall history', () => {
     useWallStore.getState().selectHold('hold_0')
 
     undo()
-    expect(useWallStore.getState().selectedHoldId).toBe('hold_1')
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_1'])
 
     useWallStore.getState().setFaceAngle(rootFaceId(), 15)
     undo()
     expect(useWallStore.getState().selectedFaceId).toBe(rootFaceId())
-    expect(useWallStore.getState().selectedHoldId).toBeNull()
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
   })
 
   it('leaves the selection alone when there is nothing to undo', () => {
     seedHolds({ u: 100, v: 100 })
     useWallStore.getState().selectHold('hold_0')
     undo()
-    expect(useWallStore.getState().selectedHoldId).toBe('hold_0')
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_0'])
   })
 
   it('lets an undone placement animate out instead of vanishing', () => {
@@ -294,4 +295,122 @@ describe('wall history', () => {
     expect(holds()).toHaveLength(1)
     expect(holds()[0].faceId).toBe(upperId)
   })
+})
+
+
+describe('hold group edits', () => {
+  beforeEach(resetStore)
+
+  it('filters selection without changing the wall or history and only arms a singleton', () => {
+    seedHolds({ u: 60, v: 100 }, { u: 180, v: 100 })
+    const wall = useWallStore.getState().wall
+    useWallStore.getState().setSelectedHoldType('crimp')
+    useWallStore.getState().selectHolds(['hold_0', 'missing', 'hold_0', 'hold_1'])
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_0', 'hold_1'])
+    expect(useWallStore.getState().selectedHoldType).toBe('crimp')
+    expect(useWallStore.getState().wall).toBe(wall)
+    expect(past()).toBe(0)
+    useWallStore.getState().markHoldDeleting('hold_0')
+    useWallStore.getState().selectHolds(['hold_0', 'hold_1'])
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_1'])
+    expect(useWallStore.getState().selectedHoldType).toBe('jug')
+  })
+
+  it('paints a group in one step and restores the group on undo and redo', () => {
+    seedHolds({ u: 60, v: 100 }, { u: 180, v: 100 }, { u: 240, v: 250 })
+    useWallStore.getState().setHoldsColor(['hold_0', 'hold_1'], '#123456')
+    expect(past()).toBe(1)
+    expect(holds().map(h => h.color)).toEqual(['#123456', '#123456', undefined])
+    undo()
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_0', 'hold_1'])
+    redo()
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_0', 'hold_1'])
+    expect(holds().map(h => h.color)).toEqual(['#123456', '#123456', undefined])
+  })
+
+  it('keeps separate paint actions separate and no-op paint preserves redo', () => {
+    seedHolds({ u: 60, v: 100 }, { u: 180, v: 100 })
+    useWallStore.getState().setHoldsColor(['hold_0', 'hold_1'], '#123456')
+    useWallStore.getState().setHoldsColor(['hold_0', 'hold_1'], '#654321')
+    expect(past()).toBe(2)
+    undo()
+    const wall = useWallStore.getState().wall
+    useWallStore.getState().selectHolds(['hold_1'])
+    useWallStore.getState().setHoldsColor(['hold_0', 'hold_1', 'missing'], '#123456')
+    expect(useWallStore.getState().wall).toBe(wall)
+    expect(future()).toBe(1)
+  })
+
+  it('removes a group atomically and can undo while the exit animation runs', () => {
+    seedHolds({ u: 60, v: 100 }, { u: 180, v: 100 }, { u: 240, v: 250 })
+    useWallStore.getState().selectHolds(['hold_0', 'hold_1'])
+    useWallStore.getState().removeHolds(['hold_0', 'hold_1', 'hold_0'])
+    expect(holds().map(h => h.id)).toEqual(['hold_2'])
+    expect(useWallStore.getState().leavingHolds.map(h => h.id)).toEqual(['hold_0', 'hold_1'])
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
+    expect(useWallStore.getState().deletingHoldIds).toEqual([])
+    expect(past()).toBe(1)
+    undo()
+    expect(holds()).toHaveLength(3)
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_0', 'hold_1'])
+    expect(useWallStore.getState().leavingHolds).toEqual([])
+    useWallStore.getState().dismissLeaving('hold_0')
+    expect(holds()).toHaveLength(3)
+    redo()
+    expect(holds().map(h => h.id)).toEqual(['hold_2'])
+    expect(useWallStore.getState().leavingHolds.map(h => h.id)).toEqual(['hold_0', 'hold_1'])
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
+  })
+})
+
+
+describe('hold group no-ops and transient state', () => {
+  beforeEach(resetStore)
+
+  it('does not record painting the existing type color or missing targets', () => {
+    seedHolds({ u: 60, v: 100 })
+    const wall = useWallStore.getState().wall
+    useWallStore.getState().setHoldsColor(['hold_0'], colors.holds.jug)
+    useWallStore.getState().setHoldsColor(['missing'], '#123456')
+    useWallStore.getState().removeHolds(['missing'])
+    expect(useWallStore.getState().wall).toBe(wall)
+    expect(past()).toBe(0)
+  })
+
+  it('keeps selection out of wall snapshots and resets it on tool changes and loads', () => {
+    seedHolds({ u: 60, v: 100 }, { u: 180, v: 100 })
+    useWallStore.getState().selectHolds(['hold_0', 'hold_1'])
+    useWallStore.getState().setHoldsColor(['hold_0', 'hold_1'], '#123456')
+    const snapshot = useWallStore.temporal.getState().pastStates[0]
+    expect(snapshot).not.toHaveProperty('selectedHoldIds')
+    expect(snapshot.wall).not.toHaveProperty('selectedHoldIds')
+    useWallStore.getState().setEditorMode('select')
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
+    useWallStore.getState().selectHolds(['hold_0', 'hold_1'])
+    useWallStore.getState().replaceWall(useWallStore.getState().wall)
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
+  })
+
+  it('preserves unremoved selections and keeps individual group deletes separate', () => {
+    seedHolds({ u: 60, v: 100 }, { u: 180, v: 100 }, { u: 240, v: 250 })
+    useWallStore.getState().selectHolds(['hold_0', 'hold_1', 'hold_2'])
+    useWallStore.getState().removeHolds(['hold_0'])
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_1', 'hold_2'])
+    useWallStore.getState().removeHolds(['hold_1'])
+    expect(past()).toBe(2)
+    undo()
+    expect(holds().map(h => h.id)).toEqual(['hold_1', 'hold_2'])
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_1'])
+  })
+})
+
+
+it('does not create history for the same custom color with different hex casing', () => {
+  resetStore()
+  seedHolds({ u: 60, v: 100 })
+  useWallStore.getState().setHoldsColor(['hold_0'], '#aabbcc')
+  const wall = useWallStore.getState().wall
+  useWallStore.getState().setHoldsColor(['hold_0'], '#AABBCC')
+  expect(useWallStore.getState().wall).toBe(wall)
+  expect(past()).toBe(1)
 })

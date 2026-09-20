@@ -8,7 +8,7 @@ import { useHoldControls } from '../hooks/useHoldControls'
 import { SelectionCard } from './SelectionCard'
 
 interface HoldControlsProps {
-  hold: Hold
+  holds: Hold[]
   cardRef: React.RefObject<HTMLDivElement | null>
 }
 
@@ -17,13 +17,15 @@ interface HoldControlsProps {
  * that is already on the wall. Type and model belong to the next placement, so
  * they stay in the rail rather than being repeated here.
  */
-export function HoldControls({ hold, cardRef }: HoldControlsProps) {
+export function HoldControls({ holds, cardRef }: HoldControlsProps) {
   const { t } = useTranslation()
-  const { color, setColor, rotate, remove } = useHoldControls(hold)
+  const { color, mixed, label, groupControls, showRotate, setColor, rotate, remove } = useHoldControls(holds)
 
   return (
-    <SelectionCard label={t('editor.hold.label')} testId="hold-popover" cardRef={cardRef}>
+    <SelectionCard label={label} testId="hold-popover" cardRef={cardRef}>
+      {groupControls && <h2 className={sectionLabel} data-testid="selected-hold-count">{label}</h2>}
       <h2 className={sectionLabel}>{t('editor.colors.holdColor')}</h2>
+      {mixed && <p className="text-xs text-muted-foreground" data-testid="mixed-hold-colors">{t('editor.selection.mixedColors')}</p>}
       <ColorSwatches
         swatches={HOLD_SWATCHES}
         value={color}
@@ -32,10 +34,10 @@ export function HoldControls({ hold, cardRef }: HoldControlsProps) {
         onPick={setColor}
       />
 
-      <div className="grid grid-cols-2 gap-1.5">
-        <Button variant="outline" size="sm" onClick={rotate} data-testid="hold-rotate">
+      <div className="flex gap-1.5 [&>button]:flex-1">
+        {showRotate && <Button variant="outline" size="sm" onClick={rotate} data-testid="hold-rotate">
           {t('editor.actions.rotate')}
-        </Button>
+        </Button>}
         <Button variant="outline" size="sm" onClick={remove} data-testid="hold-delete">
           {t('editor.actions.delete')}
         </Button>
