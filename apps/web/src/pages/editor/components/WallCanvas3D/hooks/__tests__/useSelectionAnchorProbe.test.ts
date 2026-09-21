@@ -53,3 +53,18 @@ it('projects a group anchor between its selected holds', () => {
   expect(selectionAnchor.x).toBeCloseTo((left + right) / 2)
   expect(selectionAnchor.onScreen).toBe(true)
 })
+
+it('follows all preview members and restores the cord when movement is cancelled', () => {
+  const wall = useWallStore.getState().wall
+  const holds = [100, 200].map((u, index) => ({ id: `hold-${index}`, faceId: wall.faces.rootId, type: 'crimp' as const, u, v: 200, size: 10 }))
+  useWallStore.setState({ wall: { ...wall, holds }, selectedHoldIds: holds.map((hold) => hold.id) })
+  renderHook(() => useSelectionAnchorProbe())
+  act(() => scene.frame())
+  const original = selectionAnchor.x
+  act(() => useWallStore.getState().holdGroup(holds.map((hold) => ({ ...hold, u: hold.u + 50, onWall: true }))))
+  act(() => scene.frame())
+  expect(selectionAnchor.x).toBeGreaterThan(original)
+  act(() => useWallStore.getState().cancelHoldDrag())
+  act(() => scene.frame())
+  expect(selectionAnchor.x).toBeCloseTo(original)
+})

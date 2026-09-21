@@ -28,7 +28,7 @@ function resetStore() {
     variantByType: {},
     deletingHoldIds: [],
     blockingHoldIds: [],
-    heldHold: null,
+    heldHolds: [],
     leavingHolds: [],
     drawnSeam: null,
     justCut: null,
@@ -217,6 +217,56 @@ describe('wallStore', () => {
     })
   })
 
+  describe('carrying a selected group', () => {
+    it('replaces all old positions before collision checks and commits one undo step', () => {
+      seedHolds({ u: 100, v: 150 }, { u: 150, v: 150 })
+      useWallStore.temporal.getState().clear()
+      const original = useWallStore.getState().wall
+      const positions = original.holds.map((hold) => ({ ...hold, u: hold.u + 50, onWall: true }))
+      useWallStore.getState().holdGroup(positions)
+      expect(useWallStore.getState().heldHolds.every((hold) => hold.clear)).toBe(true)
+      expect(useWallStore.getState().wall).toBe(original)
+      expect(useWallStore.temporal.getState().pastStates).toHaveLength(0)
+      useWallStore.getState().dropHold()
+      expect(holdsNow().map((hold) => hold.u)).toEqual([150, 200])
+      expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+      useWallStore.temporal.getState().undo()
+      expect(useWallStore.getState().wall).toBe(original)
+    })
+
+    it.each(['edge', 'collision', 'missing-target', 'member-overlap'])('rejects the entire group for %s without clamping or history changes', (reason) => {
+      seedHolds({ u: 100, v: 150 }, { u: 150, v: 150 }, { u: 200, v: 250 })
+      useWallStore.temporal.getState().clear()
+      const original = useWallStore.getState().wall
+      const positions = original.holds.slice(0, 2).map((hold) => ({ ...hold, v: 250, onWall: true }))
+      if (reason === 'edge') positions[0].u = -30
+      if (reason === 'collision') positions[0].u = 200
+      if (reason === 'missing-target') positions[0].onWall = false
+      if (reason === 'member-overlap') positions[0].u = positions[1].u
+      useWallStore.getState().holdGroup(positions)
+      expect(useWallStore.getState().heldHolds.some((hold) => !hold.clear)).toBe(true)
+      expect(useWallStore.getState().heldHolds[0].u).toBe(positions[0].u)
+      useWallStore.getState().dropHold()
+      expect(useWallStore.getState().wall).toBe(original)
+      expect(useWallStore.temporal.getState().pastStates).toHaveLength(0)
+    })
+
+    it('revalidates on release and cancels without editing', () => {
+      seedHolds({ u: 100, v: 150 }, { u: 150, v: 150 }, { u: 200, v: 250 })
+      const positions = holdsNow().slice(0, 2).map((hold) => ({ ...hold, v: 250, onWall: true }))
+      useWallStore.getState().holdGroup(positions)
+      expect(useWallStore.getState().heldHolds.every((hold) => hold.clear)).toBe(true)
+      useWallStore.setState((state) => ({ wall: { ...state.wall, holds: state.wall.holds.map((hold, i) => i === 2 ? { ...hold, u: 100 } : hold) } }))
+      const original = useWallStore.getState().wall
+      useWallStore.getState().dropHold()
+      expect(useWallStore.getState().wall).toBe(original)
+      useWallStore.getState().holdGroup(positions)
+      useWallStore.getState().cancelHoldDrag()
+      expect(useWallStore.getState().heldHolds).toEqual([])
+      expect(useWallStore.getState().wall).toBe(original)
+    })
+  })
+
   describe('carrying a hold with the pointer', () => {
     it('moves the preview without moving the wall', () => {
       seedHolds({ u: 100, v: 250 })
@@ -224,7 +274,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().holdHold(hold.id, 200, 300)
 
-      expect(useWallStore.getState().heldHold).toMatchObject({ u: 200, v: 300, clear: true })
+      expect(useWallStore.getState().heldHolds[0]).toMatchObject({ u: 200, v: 300, clear: true })
       expect(holdsNow()[0]).toMatchObject({ u: 100, v: 250 })
     })
 
@@ -236,7 +286,7 @@ describe('wallStore', () => {
       useWallStore.getState().dropHold()
 
       expect(holdsNow()[0]).toMatchObject({ u: 200, v: 300 })
-      expect(useWallStore.getState().heldHold).toBeNull()
+      expect(useWallStore.getState().heldHolds).toEqual([])
     })
 
     it('goes where the pointer goes, even onto a neighbour, and says whose spot it is', () => {
@@ -245,7 +295,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().holdHold(moving.id, 200, 250)
 
-      expect(useWallStore.getState().heldHold).toMatchObject({
+      expect(useWallStore.getState().heldHolds[0]).toMatchObject({
         u: 200,
         v: 250,
         clear: false,
@@ -261,7 +311,7 @@ describe('wallStore', () => {
       useWallStore.getState().dropHold()
 
       expect(holdsNow()[0]).toMatchObject({ u: 100, v: 250 })
-      expect(useWallStore.getState().heldHold).toBeNull()
+      expect(useWallStore.getState().heldHolds).toEqual([])
       expect(wallOverlaps()).toHaveLength(0)
     })
 
@@ -271,7 +321,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().holdHold(hold.id, 5000, 5000)
 
-      const held = useWallStore.getState().heldHold!
+      const held = useWallStore.getState().heldHolds[0]!
       expect(held.u).toBeLessThanOrEqual(WIDTH)
       expect(held.v).toBeLessThanOrEqual(HEIGHT)
       expect(held.clear).toBe(true)
@@ -430,6 +480,14 @@ describe('wallStore', () => {
   })
 
   describe('reportCollisionBox', () => {
+    it('does not rewrite the wall when a hold remounts on a different preview panel', () => {
+      seedHolds({ u: 100, v: 150 })
+      const original = useWallStore.getState().wall
+      const hold = original.holds[0]
+      useWallStore.getState().reportCollisionBox(hold.id, { ...hold.collisionBox! })
+      expect(useWallStore.getState().wall).toBe(original)
+    })
+
     it('replaces the measured box and touches nothing else', () => {
       place(100, 100)
       const before = useWallStore.getState().wall.holds[0]

@@ -203,7 +203,7 @@
       "holds_one": "{{count}} hold selected",
       "holds": "{{count}} holds selected",
       "mixedColors": "Mixed colors",
-      "hint": "Drag a box to select visible holds. Tap a hold to select it."
+      "hint": "Drag a box to select visible holds. Drag a selected hold to move the group."
     },
     "shape": {
       "label": "Local shape",

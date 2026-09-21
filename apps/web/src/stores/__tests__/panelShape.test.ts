@@ -224,7 +224,7 @@ describe('panel shape transactions', () => {
     const [u, v] = outlineCentroid(side.outline)
     const wall = state().wall
     state().holdHold(hold.id, u, v, side.id)
-    expect(state().heldHold?.clear).toBe(true)
+    expect(state().heldHolds[0]?.clear).toBe(true)
     expect(state().wall).toBe(wall)
     state().dropHold()
     expect(state().wall.holds[0]).toMatchObject({ faceId: side.id, u, v })

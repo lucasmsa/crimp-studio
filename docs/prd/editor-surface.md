@@ -198,3 +198,30 @@ removes the holds in one write and reuses the existing leaving-hold animation.
 Mouse and native touch checks cover selection across a prow, group painting and
 deletion, undo/redo, interrupted selection, named save/load and reload. Selection
 is temporary; saved documents retain the edited colors and surface attachments.
+
+## Moving a selected group
+
+Status: implemented.
+
+Success criteria for this increment:
+
+- Grabbing a selected hold moves the entire selection. Hover uses a grab cursor;
+  dragging uses grabbing. Empty space still starts a selection rectangle.
+- Every hold keeps its initial screen offset from the pointer. Rays through those
+  translated anchors find the panel beneath each hold, including prow sides.
+- Preview positions stay outside the saved wall. Each candidate must fit its
+  target panel and clear other holds and wall solids. No member is clamped alone.
+- An invalid member marks the preview as blocked; release restores the whole
+  group. A valid release commits every member in one undo step.
+- Selected taps preserve the group. Escape, blur, cancellation, another touch,
+  tool changes and history discard the preview and restore camera controls.
+- Mouse and touch movement, seam transfers, rejection, undo and saved-wall
+  readback are verified. Existing single-hold placement dragging still works.
+
+The carried preview is one `heldHolds` list for ordinary dragging and selection
+movement. Group candidates replace all selected originals before collision checks;
+release validates again and writes one edit. Bolt positions are projected once at
+press, translated in canvas pixels, then raycast independently against rendered
+panels. Missing targets retain a blocked preview on the original panel plane.
+Repeated identical geometry measurements do not rewrite the wall when a preview
+hold remounts on a different panel.

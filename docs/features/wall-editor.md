@@ -149,21 +149,33 @@ changes, update this doc in the same PR.
 
 ## Selecting several holds
 
-- Select in the tool rail makes a mouse or touch drag draw a screen rectangle.
+- Select in the tool rail makes a mouse or touch drag on empty space or an
+  unselected hold draw a screen rectangle.
   On release it replaces the selection with visible holds whose centers are inside
   the box, including across panel seams. A hold partly inside counts when its center
   is inside. Occlusion uses actual rendered geometry; hidden holds and holds outside
   the camera view are excluded.
 - A tap selects the visible hold under the pointer; an empty tap clears selection.
-  The gesture does not place or move holds or orbit the camera. Escape, focus loss,
+  Tapping a selected hold preserves the group. Box selection does not place or move
+  holds or orbit the camera. Escape, focus loss,
   pointer cancellation or a second touch cancels an unfinished rectangle. Switching
   tools or changing the wall also cancels it; switching tools clears selection.
 - The existing hold card shows the count, color swatches and Delete. Mixed colors
   show no active swatch. Painting affects the selected group, and Delete removes it
   together. Each action is one undo step; undo/redo selects surviving affected holds.
-- Group movement, rotation and type/model editing are outside this increment. Switch
-  to Place Holds for the existing single-hold controls. Selection uses one canonical
-  ID list and is not saved; paint and deletion persist through the usual wall storage.
+- Hovering a selected hold shows grab; dragging it shows grabbing and moves the
+  entire group. Each hold keeps its screen offset and follows the wall beneath it,
+  including transfers onto triangular prow sides. Empty space keeps the crosshair.
+- Group movement does not clamp members independently. If any hold cannot fit on
+  its target panel, overlaps a hold or wall solid, or has no wall beneath it, the
+  whole group turns red. Releasing rejects the move and restores every member.
+- A valid release commits one undo step. Previews never enter the saved document;
+  movement, paint and deletion persist through the usual wall storage. Escape,
+  focus loss, pointer cancellation, lost capture, another touch, a tool change or
+  history cancels a pending drag and restores camera controls.
+- Group rotation and type/model editing remain outside this increment. Switch to
+  Place Holds for existing single-hold controls. Selection uses one canonical ID
+  list; single and group drag previews use one carried-holds list. Neither is saved.
 
 ## Local prows and recesses
 

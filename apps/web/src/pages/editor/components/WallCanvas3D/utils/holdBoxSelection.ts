@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { CM_TO_M } from '@crimp-studio/wall-geometry'
 
 export interface SelectionRectangle {
   start: { x: number; y: number }
@@ -145,4 +146,73 @@ function firstVisibleHit(mesh: THREE.Mesh, raycaster: THREE.Raycaster, camera: T
     }
   }
   return Number.isFinite(closest) ? closest : undefined
+}
+
+export interface HoldDragAnchor {
+  id: string
+  faceId: string
+  u: number
+  v: number
+  screen: { x: number; y: number }
+  surfaceMatrix: THREE.Matrix4
+}
+
+/** Snapshot bolt positions once so preview renders cannot accumulate drag error. */
+export function holdDragAnchors(
+  holds: Array<{ id: string; faceId: string; u: number; v: number }>,
+  panelMeshes: ReadonlyMap<string, THREE.Mesh>,
+  camera: THREE.Camera,
+  canvasSize: { width: number; height: number },
+): HoldDragAnchor[] {
+  camera.updateWorldMatrix(true, false)
+  return holds.flatMap((hold) => {
+    const panel = panelMeshes.get(hold.faceId)
+    if (!panel) return []
+    panel.updateWorldMatrix(true, false)
+    const projected = new THREE.Vector3(hold.u * CM_TO_M, hold.v * CM_TO_M, 0)
+      .applyMatrix4(panel.matrixWorld).project(camera)
+    return [{ ...hold, surfaceMatrix: panel.matrixWorld.clone(), screen: {
+      x: (projected.x + 1) * canvasSize.width / 2,
+      y: (1 - projected.y) * canvasSize.height / 2,
+    } }]
+  })
+}
+
+/** Translate screen anchors together, then drape each one onto the nearest panel. */
+export function projectHoldDrag(
+  anchors: HoldDragAnchor[],
+  delta: { x: number; y: number },
+  panelMeshes: ReadonlyMap<string, THREE.Mesh>,
+  camera: THREE.Camera,
+  canvasSize: { width: number; height: number },
+) {
+  const raycaster = new THREE.Raycaster()
+  camera.updateWorldMatrix(true, false)
+  const panels = [...panelMeshes].filter(([, mesh]) => isRendered(mesh, camera))
+  return anchors.map((anchor) => {
+    const screen = { x: anchor.screen.x + delta.x, y: anchor.screen.y + delta.y }
+    raycaster.setFromCamera(new THREE.Vector2(
+      screen.x / canvasSize.width * 2 - 1, 1 - screen.y / canvasSize.height * 2,
+    ), camera)
+    let closest: { faceId: string; mesh: THREE.Mesh; hit: THREE.Intersection } | undefined
+    for (const [faceId, mesh] of panels) {
+      const hits: THREE.Intersection[] = []
+      THREE.Mesh.prototype.raycast.call(mesh, raycaster, hits)
+      for (const hit of hits) {
+        if (!closest || hit.distance < closest.hit.distance) closest = { faceId, mesh, hit }
+      }
+    }
+    // Slab edges and backs are not mounting surfaces. Keep a red ghost on the
+    // original panel plane when there is no plywood beneath an anchor.
+    if (closest && closest.hit.face && closest.hit.face.normal.z > 0.9 &&
+      insideCamera(closest.hit.point.clone().project(camera))) {
+      const local = closest.mesh.worldToLocal(closest.hit.point.clone())
+      return { id: anchor.id, faceId: closest.faceId, u: local.x / CM_TO_M, v: local.y / CM_TO_M, onWall: true }
+    }
+    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0).applyMatrix4(anchor.surfaceMatrix)
+    const world = raycaster.ray.intersectPlane(plane, new THREE.Vector3())
+    const local = world?.applyMatrix4(anchor.surfaceMatrix.clone().invert())
+    return { id: anchor.id, faceId: anchor.faceId, u: local ? local.x / CM_TO_M : anchor.u,
+      v: local ? local.y / CM_TO_M : anchor.v, onWall: false }
+  })
 }

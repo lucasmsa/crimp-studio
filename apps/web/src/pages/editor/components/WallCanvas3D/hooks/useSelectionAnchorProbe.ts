@@ -23,31 +23,27 @@ export function useSelectionAnchorProbe() {
   const shapePreview = useWallStore((state) => state.shapePreview)
   const selectedHoldIds = useWallStore((state) => state.selectedHoldIds)
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
-  const heldHold = useWallStore((state) => state.heldHold)
+  const heldHolds = useWallStore((state) => state.heldHolds)
 
   const projected = useRef(new THREE.Vector3())
 
   const anchor = useMemo(() => {
     const faces = previewFaceTree(wall.faces, shapePreview)
     const { transforms, byId } = resolveWallSurfaces(faces)
-    const selectedHolds = wall.holds.filter((hold) => selectedHoldIds.includes(hold.id))
+    const selectedHolds = wall.holds.filter((hold) => selectedHoldIds.includes(hold.id)).map((hold) => {
+      const preview = heldHolds.find((candidate) => candidate.id === hold.id)
+      return preview ? { ...hold, faceId: preview.faceId, u: preview.u, v: preview.v } : hold
+    })
     if (selectedHolds.length > 1) {
       const groupAnchor = holdsSelectionAnchor(transforms, selectedHolds)
       if (groupAnchor) return groupAnchor
     }
     const hold = selectedHolds[0]
 
-    /* The cord runs to the hold you can see, which during a drag is the one in
-       your hand rather than the one the wall still has */
-    const carried =
-      hold && heldHold?.id === hold.id
-        ? { ...hold, faceId: heldHold.faceId, u: heldHold.u, v: heldHold.v }
-        : hold
-
-    if (carried && transforms[carried.faceId]) return holdSelectionAnchor(transforms, carried)
+    if (hold && transforms[hold.faceId]) return holdSelectionAnchor(transforms, hold)
     if (selectedFaceId && byId[selectedFaceId]) return faceSelectionAnchor(faces, transforms, selectedFaceId)
     return null
-  }, [wall.faces, wall.holds, selectedHoldIds, selectedFaceId, heldHold, shapePreview])
+  }, [wall.faces, wall.holds, selectedHoldIds, selectedFaceId, heldHolds, shapePreview])
 
   const centering = useMemo(
     () => wallCenteringOffset(wall.width, wall.height),

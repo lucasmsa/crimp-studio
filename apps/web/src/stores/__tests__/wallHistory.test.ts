@@ -26,7 +26,7 @@ function resetStore() {
     variantByType: {},
     deletingHoldIds: [],
     blockingHoldIds: [],
-    heldHold: null,
+    heldHolds: [],
     leavingHolds: [],
     drawnSeam: null,
     justCut: null,

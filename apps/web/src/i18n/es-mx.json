@@ -203,7 +203,7 @@
       "holds_one": "{{count}} presa seleccionada",
       "holds": "{{count}} presas seleccionadas",
       "mixedColors": "Colores diferentes",
-      "hint": "Arrastra un recuadro para seleccionar presas visibles. Toca una presa para seleccionarla."
+      "hint": "Arrastra un cuadro para seleccionar presas visibles. Arrastra una presa seleccionada para mover el grupo."
     },
     "shape": {
       "label": "Forma local",

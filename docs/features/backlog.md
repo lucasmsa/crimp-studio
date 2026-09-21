@@ -103,8 +103,10 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   and delete are atomic undoable edits; hidden holds stay unselected. Selection is
   temporary, while colors and deletions use existing save/load. See the multi-hold
   increment in `docs/prd/editor-surface.md`.
-- [ ] Extend hold groups with movement and type/model changes. The first selection
-  increment supports paint and delete only.
+- [x] Move selected hold groups with mouse or touch. Grab/grabbing cursors identify
+  the gesture; holds follow the wall across seams while retaining screen spacing.
+  Invalid moves reject the whole group; valid releases commit one undo step.
+- [ ] Extend hold groups with rotation and type/model changes.
 - [x] Wall surface realism (2026-08-12): T-nut grid + plywood seams via procedural canvas texture
 - [x] Triangular volumes (2026-08-12): the volume type IS now a plywood wedge prism; the icosahedron is gone
 - [x] Hold re-parenting across a seam (2026-08-20): a drag reads the panel under the

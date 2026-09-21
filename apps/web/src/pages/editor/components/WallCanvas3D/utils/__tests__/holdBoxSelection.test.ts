@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { normalizeSelectionRectangle, selectVisibleHoldAtPoint, selectVisibleHoldCenters } from '../holdBoxSelection'
+import { holdDragAnchors, projectHoldDrag, normalizeSelectionRectangle, selectVisibleHoldAtPoint, selectVisibleHoldCenters } from '../holdBoxSelection'
 
 const canvasSize = { width: 800, height: 600 }
 const fullRectangle = { start: { x: 0, y: 0 }, end: { x: 800, y: 600 } }
@@ -193,5 +193,52 @@ describe('screen point hold selection', () => {
     expect(selectVisibleHoldAtPoint({ ...options, point: { x: 450, y: 300 } })).toBeNull()
     expect(selectVisibleHoldAtPoint({ ...options, point: { x: -1, y: 300 } })).toBeNull()
     expect(selectVisibleHoldAtPoint({ ...options, point: { x: 400, y: 300 }, canvasSize: { width: 0, height: 0 } })).toBeNull()
+  })
+})
+
+describe('screen-space group movement', () => {
+  it('transfers each anchor independently to an angled panel while keeping screen spacing', () => {
+    const camera = cameraFrom()
+    const left = new THREE.Mesh(new THREE.PlaneGeometry(2, 4), new THREE.MeshBasicMaterial())
+    left.position.x = -1
+    const right = new THREE.Mesh(new THREE.PlaneGeometry(3, 4), new THREE.MeshBasicMaterial())
+    right.position.set(1.4, 0, 0.5)
+    right.rotation.y = -0.3
+    const panels = new Map([['left', left], ['right', right]])
+    const originals = [{ id: 'a', faceId: 'left', u: -50, v: -50 }, { id: 'b', faceId: 'left', u: 60, v: 50 }]
+    const anchors = holdDragAnchors(originals, panels, camera, canvasSize)
+    const candidates = projectHoldDrag(anchors, { x: 60, y: -10 }, panels, camera, canvasSize)
+    expect(candidates.map((candidate) => candidate.faceId)).toEqual(['left', 'right'])
+    expect(candidates.every((candidate) => candidate.onWall)).toBe(true)
+    for (let i = 0; i < candidates.length; i++) {
+      const candidate = candidates[i]
+      const projected = new THREE.Vector3(candidate.u * 0.01, candidate.v * 0.01, 0)
+        .applyMatrix4(panels.get(candidate.faceId)!.matrixWorld).project(camera)
+      expect((projected.x + 1) * canvasSize.width / 2).toBeCloseTo(anchors[i].screen.x + 60)
+      expect((1 - projected.y) * canvasSize.height / 2).toBeCloseTo(anchors[i].screen.y - 10)
+    }
+  })
+
+  it('keeps an off-wall preview on its original plane without clamping it', () => {
+    const camera = cameraFrom()
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial())
+    const panels = new Map([['panel', panel]])
+    const anchors = holdDragAnchors([{ id: 'a', faceId: 'panel', u: 0, v: 0 }], panels, camera, canvasSize)
+    const [candidate] = projectHoldDrag(anchors, { x: 200, y: 0 }, panels, camera, canvasSize)
+    expect(candidate.onWall).toBe(false)
+    expect(candidate.u).toBeGreaterThan(100)
+    expect(candidate.v).toBeCloseTo(0)
+    expect(projectHoldDrag(anchors, { x: 0, y: 0 }, panels, camera, canvasSize)[0]).toMatchObject({ u: 0, v: 0, onWall: true })
+  })
+
+  it('uses the nearest front and refuses to mount on a slab edge', () => {
+    const camera = cameraFrom()
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshBasicMaterial())
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 0.2), new THREE.MeshBasicMaterial())
+    slab.rotation.y = Math.PI / 2
+    slab.position.z = 1
+    const panels = new Map([['back', back], ['slab', slab]])
+    const anchors = holdDragAnchors([{ id: 'a', faceId: 'back', u: 0, v: 0 }], panels, camera, canvasSize)
+    expect(projectHoldDrag(anchors, { x: 0, y: 0 }, panels, camera, canvasSize)[0].onWall).toBe(false)
   })
 })

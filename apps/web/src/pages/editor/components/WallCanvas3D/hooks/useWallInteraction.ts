@@ -293,7 +293,7 @@ export function useWallInteraction(onSelectionRectangleChange?: (rectangle: Hold
     const state = useWallStore.getState()
     const hold = state.wall.holds.find((h) => h.id === holdId)
     if (!hold) return
-    const heldFaceId = state.heldHold?.faceId ?? hold.faceId
+    const heldFaceId = state.heldHolds[0]?.faceId ?? hold.faceId
 
     raycaster.current.setFromCamera(pointerNDC.current, camera)
 

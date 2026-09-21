@@ -16,6 +16,31 @@ describe('shaped wall autosave', () => {
     localStorage.clear()
   })
 
+  it('saves group movement only after release and restores all positions on remount', async () => {
+    const { unmount } = renderHook(useWallPersistence)
+    await act(async () => {})
+    const store = useWallStore.getState()
+    const faceId = store.wall.faces.rootId
+    act(() => { store.addHold(faceId, 100, 200); store.addHold(faceId, 200, 200) })
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    const before = localStorage.getItem('crimp.wall.current')
+    const positions = useWallStore.getState().wall.holds.map((hold) => ({ ...hold, v: 250, onWall: true }))
+    act(() => store.holdGroup(positions))
+    await act(async () => vi.advanceTimersByTimeAsync(600))
+    expect(localStorage.getItem('crimp.wall.current')).toBe(before)
+    act(() => store.dropHold())
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    const saved = JSON.parse(localStorage.getItem('crimp.wall.current')!)
+    expect(saved.wall.holds.map((hold: { v: number }) => hold.v)).toEqual([250, 250])
+    expect(saved).not.toHaveProperty('heldHolds')
+    expect(saved.wall).not.toHaveProperty('heldHolds')
+    unmount()
+    useWallStore.getState().replaceWall(createDefaultWall())
+    renderHook(useWallPersistence)
+    await act(async () => {})
+    expect(useWallStore.getState().wall.holds.map((hold) => hold.v)).toEqual([250, 250])
+  })
+
   it('writes the committed shape after settling and restores it on remount', async () => {
     const { unmount } = renderHook(useWallPersistence)
     await act(async () => {})

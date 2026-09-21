@@ -11,18 +11,21 @@ import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
  * it (ADR-012).
  */
 export function undo(): void {
+  useWallStore.getState().cancelHoldDrag()
   useWallStore.getState().cancelShape()
   useWallStore.getState().flushPendingDeletes()
   step(() => useWallStore.temporal.getState().undo())
 }
 
 export function redo(): void {
+  useWallStore.getState().cancelHoldDrag()
   useWallStore.getState().cancelShape()
   step(() => useWallStore.temporal.getState().redo())
 }
 
 /** Forgets every step. Loading or starting a wall does this: the stack belonged to the old one */
 export function clearHistory(): void {
+  useWallStore.getState().cancelHoldDrag()
   useWallStore.getState().cancelShape()
   useWallStore.temporal.getState().clear()
 }

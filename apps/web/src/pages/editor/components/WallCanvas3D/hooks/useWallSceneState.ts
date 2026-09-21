@@ -20,7 +20,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     selectedFaceId,
     deletingHoldIds,
     blockingHoldIds,
-    heldHold,
+    heldHolds,
     leavingHolds,
     dismissLeaving,
     drawnSeam,
@@ -36,11 +36,11 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     () => [
       ...blockingHoldIds,
       ...(shapePreview?.blockingHoldIds ?? []),
-      ...heldHoldWarnings(heldHold),
+      ...heldHoldWarnings(heldHolds),
       ...(drawnSeam?.blockedHoldIds ?? []),
       ...(drawnSeam?.leavingHoldIds ?? []),
     ],
-    [blockingHoldIds, heldHold, drawnSeam, shapePreview],
+    [blockingHoldIds, heldHolds, drawnSeam, shapePreview],
   )
 
   const previewFaces = useMemo(() => previewFaceTree(wall.faces, shapePreview), [wall.faces, shapePreview])
@@ -93,7 +93,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
   const panels = faces.map((face) => ({
     face,
     groupRef: registerFaceGroup(face.id),
-    holds: heldHoldsOnFace(wall.holds, heldHold, face.id),
+    holds: heldHoldsOnFace(wall.holds, heldHolds, face.id),
     leavingHolds: leavingHolds.filter((hold) => hold.faceId === face.id),
     leavingPanels: leavingPanels.filter((panel) => panel.faceId === face.id),
     drawnSeam: drawnSeam?.faceId === face.id ? drawnSeam : null,

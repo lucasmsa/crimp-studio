@@ -167,8 +167,8 @@ interface WallState {
   deletingHoldIds: string[]
   /** Holds that stopped the last bend, so the editor can point at them */
   blockingHoldIds: string[]
-  /** A hold under the pointer, before the drag lands. Null when none is moving */
-  heldHold: HeldHold | null
+  /** Carried holds before the drag lands. Empty when none are moving. */
+  heldHolds: HeldHold[]
   /**
    * Holds an undo or redo took off the wall, still drawn while they pop off.
    * The wall itself changed at once; these are what the renderer shows in the
@@ -245,6 +245,9 @@ interface WallState {
   holdHold: (id: string, u: number, v: number, faceId?: string) => void
   /** Lets go: the hold lands where it is if it fits, and goes home if it does not */
   dropHold: () => void
+  /** Carries a whole group without clamping individual members. */
+  holdGroup: (positions: Array<Pick<HeldHold, 'id' | 'faceId' | 'u' | 'v'> & { onWall: boolean }>) => void
+  cancelHoldDrag: () => void
 }
 
 const createId = () => Math.random().toString(36).substring(2, 9)
@@ -345,7 +348,7 @@ export const useWallStore = create<WallState>()(
   variantByType: {},
   deletingHoldIds: [],
   blockingHoldIds: [],
-  heldHold: null,
+  heldHolds: [],
   leavingHolds: [],
   lastEdit: null,
 
@@ -404,7 +407,11 @@ export const useWallStore = create<WallState>()(
   reportCollisionBox: (id, collisionBox) =>
     set((state) => {
       /* A hold drawn leaving measures itself too, and has no wall to write to */
-      if (!state.wall.holds.some((h) => h.id === id)) return state
+      const hold = state.wall.holds.find((h) => h.id === id)
+      if (!hold) return state
+      const previous = hold.collisionBox
+      if (previous && previous.halfW === collisionBox.halfW &&
+        previous.halfH === collisionBox.halfH && previous.depth === collisionBox.depth) return state
 
       return {
         wall: {
@@ -506,7 +513,7 @@ export const useWallStore = create<WallState>()(
         deletingHoldIds: state.deletingHoldIds.filter((id) => !targets.has(id)),
         selectedHoldIds: state.selectedHoldIds.filter((id) => !targets.has(id)),
         blockingHoldIds: state.blockingHoldIds.filter((id) => !targets.has(id)),
-        heldHold: state.heldHold && targets.has(state.heldHold.id) ? null : state.heldHold,
+        heldHolds: state.heldHolds.some((hold) => targets.has(hold.id)) ? [] : state.heldHolds,
       }
     }),
 
@@ -849,8 +856,8 @@ export const useWallStore = create<WallState>()(
       const hold = state.wall.holds.find((h) => h.id === id)
       if (!hold) return state
 
-      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? state.heldHold?.faceId ?? hold.faceId]
-      if (!face) return { heldHold: null }
+      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? state.heldHolds[0]?.faceId ?? hold.faceId]
+      if (!face) return { heldHolds: [] }
       /* The panel edge stays a wall: a hold off the plywood is bolted to
          nothing, which is a different thing from one too close to a neighbour */
       const clamped = clampHoldToFace(u, v, hold.collisionBox, face.outline)
@@ -859,46 +866,69 @@ export const useWallStore = create<WallState>()(
       const obstruction = findHoldObstruction(state.wall.faces, state.wall.holds, candidate)
 
       return {
-        heldHold: {
+        heldHolds: [{
           id,
           faceId: face.id,
           u: clamped.u,
           v: clamped.v,
           clear: obstruction.clear && holdFitsSurface(face, candidate),
           blockedHoldIds: obstruction.holdIds,
-        },
+        }],
       }
     }),
 
+  holdGroup: (positions) =>
+    set((state) => {
+      const byId = new Map(positions.map((position) => [position.id, position]))
+      const candidates = state.wall.holds.map((hold) => {
+        const position = byId.get(hold.id)
+        return position ? { ...hold, faceId: position.faceId, u: position.u, v: position.v } : hold
+      })
+      const surfaces = resolveWallSurfaces(state.wall.faces).byId
+      const heldHolds = positions.map((position) => {
+        const candidate = candidates.find((hold) => hold.id === position.id)
+        const surface = surfaces[position.faceId]
+        const finite = Number.isFinite(position.u) && Number.isFinite(position.v)
+        const obstruction = candidate && finite
+          ? findHoldObstruction(state.wall.faces, candidates, candidate)
+          : { clear: false, holdIds: [] }
+        return {
+          id: position.id, faceId: position.faceId, u: position.u, v: position.v,
+          clear: Boolean(position.onWall && finite && candidate && surface &&
+            holdFitsSurface(surface, candidate) && obstruction.clear),
+          blockedHoldIds: obstruction.holdIds,
+        }
+      })
+      return { heldHolds }
+    }),
+
+  cancelHoldDrag: () => set((state) => state.heldHolds.length ? { heldHolds: [] } : state),
+
   dropHold: () =>
     set((state) => {
-      const held = state.heldHold
-      if (!held) return state
-      /* Nowhere to land: the hold springs back to where it was picked up */
-      if (!held.clear) return { heldHold: null }
-
-      const hold = state.wall.holds.find((h) => h.id === held.id)
-      /* Put down where it was picked up: the wall did not change */
-      if (!hold || (hold.faceId === held.faceId && hold.u === held.u && hold.v === held.v)) {
-        return { heldHold: null }
+      const held = state.heldHolds
+      if (!held.length) return state
+      if (held.some((hold) => !hold.clear)) return { heldHolds: [] }
+      const positions = new Map(held.map((hold) => [hold.id, hold]))
+      const holds = state.wall.holds.map((hold) => {
+        const position = positions.get(hold.id)
+        return position ? { ...hold, faceId: position.faceId, u: position.u, v: position.v } : hold
+      })
+      const surfaces = resolveWallSurfaces(state.wall.faces).byId
+      for (const position of held) {
+        const candidate = holds.find((hold) => hold.id === position.id)
+        const surface = surfaces[position.faceId]
+        if (!candidate || !surface || !holdFitsSurface(surface, candidate) ||
+          !holdPlacementIsClear(state.wall.faces, holds, candidate)) return { heldHolds: [] }
       }
-
-      const candidate = { ...hold, faceId: held.faceId, u: held.u, v: held.v }
-      const surface = resolveWallSurfaces(state.wall.faces).byId[held.faceId]
-      if (!surface || !holdFitsSurface(surface, candidate) ||
-          !holdPlacementIsClear(state.wall.faces, state.wall.holds, candidate)) return { heldHold: null }
-
+      const changed = holds.some((hold, index) => {
+        const previous = state.wall.holds[index]
+        return hold.faceId !== previous.faceId || hold.u !== previous.u || hold.v !== previous.v
+      })
+      if (!changed) return { heldHolds: [] }
       return {
-        heldHold: null,
-        ...edit(
-          {
-            ...state.wall,
-            holds: state.wall.holds.map((h) =>
-              h.id === held.id ? { ...h, faceId: held.faceId, u: held.u, v: held.v } : h,
-            ),
-          },
-          `dropHold:${held.id}`,
-        ),
+        heldHolds: [],
+        ...edit({ ...state.wall, holds }, 'dropHold', `move:${++editGesture}`),
       }
     }),
 
@@ -912,7 +942,7 @@ export const useWallStore = create<WallState>()(
       selectedFaceId: null,
       drawnSeam: null,
       shapePreview: null,
-      heldHold: null,
+      heldHolds: [],
       justCut: null,
       leavingPanels: [],
       deletingHoldIds: [],

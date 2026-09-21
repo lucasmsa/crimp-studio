@@ -203,7 +203,7 @@
       "holds_one": "{{count}} agarra selecionada",
       "holds": "{{count}} agarras selecionadas",
       "mixedColors": "Cores diferentes",
-      "hint": "Arraste uma caixa para selecionar agarras visíveis. Toque em uma agarra para selecioná-la."
+      "hint": "Arraste uma caixa para selecionar agarras visíveis. Arraste uma agarra selecionada para mover o grupo."
     },
     "shape": {
       "label": "Forma local",

@@ -107,3 +107,11 @@ It does not schedule a separate history entry for each hold's animation callback
 Undo during that animation restores the whole group. Selection changes alone do
 not enter history or storage; history selects the surviving holds its wall diff
 affected, which may be fewer than the original selection for a partly no-op paint.
+
+### Selected-group movement
+
+Selected-group dragging shares the carried-holds preview with ordinary dragging.
+The preview is excluded from wall storage and history. Release replaces every
+member together, validates the resulting wall, and commits one uniquely identified
+edit. Invalid release or cancellation discards the whole preview. Undo and redo
+also cancel carried previews before stepping history.
