@@ -97,3 +97,16 @@ alongside the nine (fifteen swatches carrying near-duplicate greens and reds).
 - The card is now only what you do to a hold rather than what a hold is: colour, rotate,
   delete. If it ever shrinks further, the question of whether it should exist at all is
   worth asking again.
+
+## Amendment (2026-09-23): groups
+
+The rail edits a selected group the same way. A type click retypes every member not
+already of that type. Models belong to a type, so the model row and RANDOM appear only
+when every member shares one; a mixed group says so until a type click unifies it.
+RANDOM rolls each member onto its own different model rather than one shared pick, since
+variety is the reason RANDOM exists. A group that shares a type arms it on selection.
+
+A group change is all or nothing, matching group movement: an option is greyed out when
+any member could not take it, tested with every member changed at once. Rejected:
+applying the change where it fits and flashing the rest, which leaves a half-changed
+group that the rail can no longer describe with one highlighted button.

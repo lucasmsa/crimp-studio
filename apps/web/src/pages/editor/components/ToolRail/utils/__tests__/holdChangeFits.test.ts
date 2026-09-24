@@ -6,7 +6,8 @@ import {
   measureWorstCaseFootprint,
 } from '../../../WallCanvas3D/utils/holdFootprint'
 import { getModelVariants } from '../../../WallCanvas3D/utils/holdModels'
-import { typeChangeFits, variantChangeFits } from '../holdChangeFits'
+import { holdChangesFit } from '../../../WallCanvas3D/utils/holdRefit'
+import { rollFits, rotationFits, typeChangeFits, variantChangeFits } from '../holdChangeFits'
 
 const PANEL = '#E8D5B7'
 const faces = createRootFaceTree(300, 400, PANEL)
@@ -29,8 +30,8 @@ describe('typeChangeFits', () => {
   it('lets a hold with the wall to itself become anything', () => {
     const hold = crimp('lone', 150, 200)
 
-    expect(typeChangeFits(faces, [hold], hold, 'jug')).toBe(true)
-    expect(typeChangeFits(faces, [hold], hold, 'volume')).toBe(true)
+    expect(typeChangeFits(faces, [hold], [hold], 'jug')).toBe(true)
+    expect(typeChangeFits(faces, [hold], [hold], 'volume')).toBe(true)
   })
 
   it('refuses a type whose models would reach into a neighbour', () => {
@@ -38,8 +39,8 @@ describe('typeChangeFits', () => {
     const neighbour = crimp('neighbour', 150 + box.halfW * 2 + 2, 200)
     const hold = crimp('moving', 150, 200)
 
-    expect(typeChangeFits(faces, [hold, neighbour], hold, 'crimp')).toBe(true)
-    expect(typeChangeFits(faces, [hold, neighbour], hold, 'jug')).toBe(false)
+    expect(typeChangeFits(faces, [hold, neighbour], [hold], 'crimp')).toBe(true)
+    expect(typeChangeFits(faces, [hold, neighbour], [hold], 'jug')).toBe(false)
   })
 
   it('answers for the whole type, not for the model that happens to fit', () => {
@@ -56,7 +57,7 @@ describe('typeChangeFits', () => {
     const gap = hold.collisionBox!.halfW + narrowest.halfW + 3
     const neighbour = crimp('neighbour', 150 + gap, 200)
 
-    expect(typeChangeFits(faces, [hold, neighbour], hold, 'volume')).toBe(false)
+    expect(typeChangeFits(faces, [hold, neighbour], [hold], 'volume')).toBe(false)
   })
 })
 
@@ -65,7 +66,7 @@ describe('variantChangeFits', () => {
     const hold = crimp('lone', 150, 200)
     const other = getModelVariants('crimp')[1].variant
 
-    expect(variantChangeFits(faces, [hold], hold, other)).toBe(true)
+    expect(variantChangeFits(faces, [hold], [hold], other)).toBe(true)
   })
 
   it('refuses a model that would reach into a neighbour', () => {
@@ -76,6 +77,40 @@ describe('variantChangeFits', () => {
 
     const neighbour = crimp('neighbour', 150 + hold.collisionBox!.halfW + wide.box.halfW, 200)
 
-    expect(variantChangeFits(faces, [hold, neighbour], hold, wide.variant)).toBe(false)
+    expect(variantChangeFits(faces, [hold, neighbour], [hold], wide.variant)).toBe(false)
+  })
+})
+
+describe('a selected group', () => {
+  it('refuses a type two members could each take alone but not side by side', () => {
+    const crimpBox = measureWorstCaseFootprint('crimp', 10)
+    const jugBox = measureWorstCaseFootprint('jug', 10)
+    const gap = crimpBox.halfW + jugBox.halfW + 3
+    expect(gap).toBeLessThan(jugBox.halfW * 2)
+    const left = crimp('left', 150, 200)
+    const right = crimp('right', 150 + gap, 200)
+
+    expect(typeChangeFits(faces, [left, right], [left], 'jug')).toBe(true)
+    expect(typeChangeFits(faces, [left, right], [left, right], 'jug')).toBe(false)
+  })
+
+  it('turns a spread-out group and refuses one whose member is pressed against a neighbour', () => {
+    const spread = [crimp('a', 80, 100), crimp('b', 220, 300)]
+    expect(rotationFits(faces, spread, spread)).toBe(true)
+
+    const box = measureHoldFootprint('pinch', getModelVariants('pinch')[0].variant, 10)
+    const pinch: Hold = { ...crimp('pinch', 150, 200), type: 'pinch', variant: getModelVariants('pinch')[0].variant, collisionBox: box }
+    const above = crimp('above', 150, 200 + box.halfH + crimp('x', 0, 0).collisionBox!.halfH + 1.5)
+    const holds = [pinch, above, ...spread]
+    expect(holdChangesFit(faces, holds, [pinch])).toBe(true)
+
+    expect(rotationFits(faces, holds, [spread[0]])).toBe(true)
+    expect(rotationFits(faces, holds, [spread[0], pinch])).toBe(false)
+  })
+
+  it('offers a roll only when every member has another model that fits', () => {
+    const lone = crimp('lone', 80, 100)
+    expect(rollFits(faces, [lone], [lone])).toBe(true)
+    expect(rollFits(faces, [lone], [])).toBe(false)
   })
 })

@@ -14,8 +14,8 @@ const scene = vi.hoisted(() => ({
 vi.mock('@react-three/fiber', () => ({
   useThree: () => ({ camera: scene.camera, gl: { domElement: scene.canvas }, get: scene.get }),
 }))
-function pointer(type: string, x: number, y: number, pointerId = 1) {
-  const event = new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true })
+function pointer(type: string, x: number, y: number, pointerId = 1, shiftKey = false) {
+  const event = new MouseEvent(type, { clientX: x, clientY: y, button: 0, bubbles: true, cancelable: true, shiftKey })
   Object.defineProperties(event, { pointerId: { value: pointerId }, isPrimary: { value: pointerId === 1 } })
   act(() => (type === 'pointerdown' ? scene.canvas! : window).dispatchEvent(event))
   return event
@@ -64,7 +64,87 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.getState().selectedHoldIds).toEqual(['left', 'right'])
     expect(scene.canvas!.style.cursor).toBe('grab')
     pointer('pointermove', 30, 30)
+    expect(scene.canvas!.style.cursor).toBe('grab')
+  })
+
+  it('carries the selection from empty canvas, not only from a selected hold', () => {
+    const { panels } = mount()
+    const state = useWallStore.getState()
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), new THREE.MeshBasicMaterial())
+    panel.geometry.translate(2, 2.5, 0)
+    panel.position.set(-2, -1, 0)
+    panels.current.set(state.wall.faces.rootId, panel)
+    act(() => state.selectHolds(['left', 'right']))
+
+    pointer('pointerdown', 200, 300)
+    expect(scene.canvas!.style.cursor).toBe('grabbing')
+    pointer('pointermove', 220, 280)
+    pointer('pointerup', 240, 260)
+
+    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+  })
+
+  it('clears the selection on an empty tap and swaps it on a tap on another hold', () => {
+    mount()
+
+    pointer('pointerdown', 300, 200)
+    pointer('pointerup', 300, 200)
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['right'])
+
+    pointer('pointerdown', 30, 30)
+    pointer('pointerup', 30, 30)
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
+    pointer('pointermove', 30, 30)
     expect(scene.canvas!.style.cursor).toBe('crosshair')
+  })
+
+  it('draws a fresh box with Shift held while holds are selected', () => {
+    const { result } = mount()
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true })))
+    expect(scene.canvas!.style.cursor).toBe('crosshair')
+    act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' })))
+    expect(scene.canvas!.style.cursor).toBe('grab')
+
+    pointer('pointerdown', 250, 150, 1, true)
+    pointer('pointermove', 350, 250, 1, true)
+    expect(result.current.rectangle).not.toBeNull()
+    pointer('pointerup', 350, 250, 1, true)
+
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['right'])
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(0)
+  })
+
+  it('draws a box from Place Holds with Shift, then carries the group from there', () => {
+    const { panels } = mount()
+    const state = useWallStore.getState()
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), new THREE.MeshBasicMaterial())
+    panel.geometry.translate(2, 2.5, 0)
+    panel.position.set(-2, -1, 0)
+    panels.current.set(state.wall.faces.rootId, panel)
+    act(() => state.setEditorMode('holds'))
+    const place = vi.fn()
+    scene.canvas!.addEventListener('pointerdown', place)
+
+    pointer('pointerdown', 50, 150, 1, false)
+    pointer('pointerup', 50, 150)
+    expect(place).toHaveBeenCalledTimes(1)
+    expect(scene.canvas!.style.cursor).toBe('')
+
+    pointer('pointerdown', 20, 120, 1, true)
+    pointer('pointermove', 380, 280, 1, true)
+    pointer('pointerup', 380, 280, 1, true)
+    expect(place).toHaveBeenCalledTimes(1)
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['left', 'right'])
+    expect(useWallStore.getState().editorMode).toBe('holds')
+
+    pointer('pointermove', 200, 300)
+    expect(scene.canvas!.style.cursor).toBe('grab')
+    pointer('pointerdown', 200, 300)
+    pointer('pointermove', 220, 280)
+    pointer('pointerup', 240, 260)
+    expect(place).toHaveBeenCalledTimes(1)
+    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
   })
   it('moves a selected group in preview and commits final pointer-up coordinates', () => {
     const { panels, result } = mount()
@@ -115,18 +195,18 @@ describe('Select canvas gesture', () => {
     expect(scene.controls.enabled).toBe(true)
   })
 
-  it('captures empty-canvas presses, locks orbit immediately and uses final release coordinates', () => {
+  it('captures Shift presses on a selection, locks orbit immediately and uses final release coordinates', () => {
     const { result } = mount()
     const orbitPress = vi.fn()
     scene.canvas!.addEventListener('pointerdown', orbitPress)
     const wall = useWallStore.getState().wall
-    pointer('pointerdown', 50, 150)
+    pointer('pointerdown', 50, 150, 1, true)
     expect(scene.controls.enabled).toBe(false)
     expect(orbitPress).not.toHaveBeenCalled()
-    pointer('pointermove', 150, 250)
+    pointer('pointermove', 150, 250, 1, true)
     expect(result.current.rectangle?.end.x).toBe(150)
     expect(useWallStore.getState().selectedHoldIds).toEqual(['left'])
-    pointer('pointerup', 350, 250)
+    pointer('pointerup', 350, 250, 1, true)
     expect(useWallStore.getState().selectedHoldIds).toEqual(['left', 'right'])
     expect(useWallStore.getState().wall).toBe(wall)
     expect(scene.controls.enabled).toBe(true)
@@ -147,14 +227,14 @@ describe('Select canvas gesture', () => {
     blocker.position.set(-1, 0, 1)
     panels.current.set('panel', blocker)
     useWallStore.setState({ deletingHoldIds: ['right'] })
-    pointer('pointerdown', 50, 150)
-    pointer('pointerup', 350, 250)
+    pointer('pointerdown', 50, 150, 1, true)
+    pointer('pointerup', 350, 250, 1, true)
     expect(useWallStore.getState().selectedHoldIds).toEqual([])
   })
   it.each(['escape', 'blur', 'cancel', 'tool', 'wall', 'history', 'second-touch', 'unmount'])('cancels on %s without replacing the previous selection', (cause) => {
     const { result, unmount } = mount()
-    pointer('pointerdown', 50, 150)
-    pointer('pointermove', 350, 250)
+    pointer('pointerdown', 50, 150, 1, true)
+    pointer('pointermove', 350, 250, 1, true)
     act(() => {
       if (cause === 'escape') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
       if (cause === 'history') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
@@ -165,7 +245,7 @@ describe('Select canvas gesture', () => {
     })
     if (cause === 'cancel') pointer('pointercancel', 350, 250)
     if (cause === 'second-touch') pointer('pointerdown', 200, 200, 2)
-    pointer('pointerup', 350, 250)
+    pointer('pointerup', 350, 250, 1, true)
     expect(useWallStore.getState().selectedHoldIds).toEqual(cause === 'tool' ? [] : ['left'])
     expect(scene.controls.enabled).toBe(true)
     if (cause !== 'unmount') expect(result.current.rectangle).toBeNull()
@@ -180,16 +260,27 @@ describe('Select canvas gesture', () => {
     const press = pointer('pointerdown', 50, 150)
     expect(press.defaultPrevented).toBe(false)
   })
-  it('deletes a selected group atomically and suppresses rotate/nudge in Select', () => {
+  it('suppresses nudging a group in Select but turns every member with R as one step', () => {
     mount()
     act(() => useWallStore.getState().selectHolds(['left', 'right']))
     const wall = useWallStore.getState().wall
-    act(() => {
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }))
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }))
-    })
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' })))
     expect(useWallStore.getState().wall).toBe(wall)
+
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' })))
+
+    const turned = useWallStore.getState().wall.holds
+    expect(turned.map((hold) => [hold.u, hold.v])).toEqual(wall.holds.map((hold) => [hold.u, hold.v]))
+    expect(turned.every((hold, index) => hold.rotation !== (wall.holds[index].rotation ?? 0))).toBe(true)
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+  })
+
+  it('deletes a selected group atomically', () => {
+    mount()
+    act(() => useWallStore.getState().selectHolds(['left', 'right']))
+
     act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete' })))
+
     expect(useWallStore.getState().wall.holds).toEqual([])
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
   })

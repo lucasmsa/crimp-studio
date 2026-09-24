@@ -163,9 +163,15 @@ changes, update this doc in the same PR.
 - The existing hold card shows the count, color swatches and Delete. Mixed colors
   show no active swatch. Painting affects the selected group, and Delete removes it
   together. Each action is one undo step; undo/redo selects surviving affected holds.
-- Hovering a selected hold shows grab; dragging it shows grabbing and moves the
-  entire group. Each hold keeps its screen offset and follows the wall beneath it,
-  including transfers onto triangular prow sides. Empty space keeps the crosshair.
+- Shift-drag draws the same rectangle from Place Holds, without switching tools, and
+  from Select while holds are selected, replacing the selection. Shift turns the
+  cursor to a crosshair as soon as it is held.
+- With holds selected in Select, or two or more selected in Place Holds, the whole
+  canvas shows grab: a drag anywhere shows grabbing and moves the entire group. Each
+  hold keeps its screen offset and follows the wall beneath it, including transfers
+  onto triangular prow sides. A tap on a selected hold keeps the group, a tap on
+  another hold selects it, and a tap on empty space clears the selection and brings
+  the crosshair back. One selected hold in Place Holds keeps its own drag.
 - Group movement does not clamp members independently. If any hold cannot fit on
   its target panel, overlaps a hold or wall solid, or has no wall beneath it, the
   whole group turns red. Releasing rejects the move and restores every member.
@@ -173,9 +179,22 @@ changes, update this doc in the same PR.
   movement, paint and deletion persist through the usual wall storage. Escape,
   focus loss, pointer cancellation, lost capture, another touch, a tool change or
   history cancels a pending drag and restores camera controls.
-- Group rotation and type/model editing remain outside this increment. Switch to
-  Place Holds for existing single-hold controls. Selection uses one canonical ID
-  list; single and group drag previews use one carried-holds list. Neither is saved.
+- Rotate in the card, or R, turns every selected hold 10 degrees on its own bolt.
+  Positions stay put; each hold is re-measured and pulled back inside its panel edge.
+- With a selection in Select, the rail shows hold type and model. A type click
+  retypes every member not already of that type. Model and RANDOM apply only when
+  all members share a type; a mixed group shows "Mixed types" until a type click
+  unifies it. A model click gives every member that model; RANDOM rolls each member
+  onto its own different model, so a group comes out varied, and arms RANDOM for the
+  next placement.
+- Rotate, type and model changes are all-or-nothing. Every changed member is checked
+  against the wall with all the other changes in place, so two members cannot each
+  fit beside the other's old footprint and then collide. An option that would fail
+  for any member is greyed out with a not-allowed cursor and a tooltip. Each change
+  is one undo step.
+- Selection uses one canonical ID list; single and group drag previews use one
+  carried-holds list. Neither is saved. A group sharing one type arms that type in
+  the rail, like a single hold does.
 
 ## Local prows and recesses
 

@@ -161,7 +161,7 @@ Add a Select tool to draw a rectangle with mouse or touch. Select holds whose
 centers lie inside the screen rectangle across any panel, excluding holds hidden
 behind the wall or another hold. Reuse the editor's existing tool and selection
 card styling. This increment supports group paint and delete; group movement,
-rotation and type/model changes remain outside its scope.
+rotation and type/model changes followed as their own increments below.
 
 ### Success criteria
 
@@ -206,7 +206,9 @@ Status: implemented.
 Success criteria for this increment:
 
 - Grabbing a selected hold moves the entire selection. Hover uses a grab cursor;
-  dragging uses grabbing. Empty space still starts a selection rectangle.
+  dragging uses grabbing. Amended 2026-09-23: with a selection the whole canvas is
+  the handle, grab everywhere, and Shift-drag starts a new rectangle (also from Place
+  Holds). A tap on empty space still clears the selection.
 - Every hold keeps its initial screen offset from the pointer. Rays through those
   translated anchors find the panel beneath each hold, including prow sides.
 - Preview positions stay outside the saved wall. Each candidate must fit its
@@ -225,3 +227,21 @@ press, translated in canvas pixels, then raycast independently against rendered
 panels. Missing targets retain a blocked preview on the original panel plane.
 Repeated identical geometry measurements do not rewrite the wall when a preview
 hold remounts on a different panel.
+
+## Changing a selected group
+
+Status: implemented.
+
+- Rotate and R turn every selected hold one step on its own bolt. A cluster does not
+  pivot about its centre: across a seam or prow there is no single plane to pivot in.
+- In Select, a selection brings the rail's type and model rows. Type applies to every
+  member; model and RANDOM appear once every member shares a type. RANDOM rolls each
+  member separately among the models that fit beside the rolls already made.
+- All or nothing, like group movement. Candidates replace their originals before any
+  collision check, so members are tested against each other's new footprints. A change
+  any member cannot take is greyed out with a not-allowed cursor and a reason.
+- Each rotate, retype, model change or roll is one undo step, and persists through the
+  usual wall storage.
+
+Single-hold actions delegate to the group ones with one id, so the fit rule and history
+keys are shared. A held R on one hold still collapses into one history entry.

@@ -10,13 +10,13 @@ import { usePlacementOptions } from '../hooks/usePlacementOptions'
 
 /**
  * The hold tool's settings: what the next tap on the wall bolts on, and what
- * the selected hold is. The same buttons do both (ADR-008).
+ * the selected holds are. The same buttons do both (ADR-008).
  */
 export function PlacementOptions() {
   const { t } = useTranslation()
-  const { types, models, random, pickType, pickModel, pickRandom } = usePlacementOptions()
+  const { types, models, mixedTypes, holdCount, random, pickType, pickModel, pickRandom } = usePlacementOptions()
 
-  const wontFit = t('editor.hold.wontFit')
+  const wontFit = t('editor.hold.wontFit', { count: holdCount })
 
   return (
     <div className="space-y-3 border-t-2 border-border pt-3" data-testid="placement-options">
@@ -44,6 +44,10 @@ export function PlacementOptions() {
           </button>
         ))}
       </div>
+
+      {mixedTypes && (
+        <p className="text-xs text-muted-foreground" data-testid="mixed-hold-types">{t('editor.selection.mixedTypes')}</p>
+      )}
 
       {models.length > 1 && (
         <div className="space-y-2">

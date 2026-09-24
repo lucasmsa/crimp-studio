@@ -3,20 +3,16 @@ import type * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
 import { holdDragAnchors, projectHoldDrag, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
+import { resolveSelectionGesture, selectionGestureCursor, tapSelection } from '../utils/wallGesture'
 
 export type HoldSelectionRectangle = SelectionRectangle
 
-/** Select owns the native gesture before orbit or padded hold hit areas see it. */
+/**
+ * The selection gesture owns a press before orbit or padded hold hit areas see
+ * it, whenever resolveSelectionGesture says the press is a box or a group carry.
+ */
 export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THREE.Mesh>>, onRectangleChange?: (rectangle: HoldSelectionRectangle | null) => void) {
   const { camera, gl, get } = useThree()
-  const editorMode = useWallStore((state) => state.editorMode)
-  useEffect(() => {
-    if (editorMode !== 'select') return
-    const canvas = gl.domElement
-    const previous = canvas.style.cursor
-    canvas.style.setProperty('cursor', 'crosshair')
-    return () => { canvas.style.setProperty('cursor', previous) }
-  }, [editorMode, gl.domElement])
   const holdMeshes = useRef(new Map<string, THREE.Mesh>())
   const [rectangle, setLocalRectangle] = useState<HoldSelectionRectangle | null>(null)
   const setRectangle = useCallback((next: HoldSelectionRectangle | null) => {
@@ -43,18 +39,19 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
         state.wall.holds.some((hold) => hold.id === id) && !state.deletingHoldIds.includes(id)))
       return { camera, canvasSize: { width: bounds.width, height: bounds.height }, holdMeshes: liveHolds, panelMeshes: panelMeshes.current.values() }
     }
-    const selectedAt = (at: { x: number; y: number }) => {
-      const id = selectVisibleHoldAtPoint({ ...selectionOptions(), point: at })
-      return id !== null && useWallStore.getState().selectedHoldIds.includes(id)
+    let shiftHeld = false
+    const gestureFor = (shiftKey: boolean) => {
+      const state = useWallStore.getState()
+      return resolveSelectionGesture({ mode: state.editorMode, shiftKey, selectedCount: state.selectedHoldIds.length })
     }
-    const cursorAt = (at: { x: number; y: number }) => {
-      if (useWallStore.getState().editorMode === 'select') canvas.style.cursor = selectedAt(at) ? 'grab' : 'crosshair'
+    const refreshCursor = () => {
+      if (!gesture.current) canvas.style.setProperty('cursor', selectionGestureCursor(gestureFor(shiftHeld)))
     }
     const cancel = () => {
       const pointerId = gesture.current?.pointerId
       gesture.current = null
       useWallStore.getState().cancelHoldDrag()
-      if (useWallStore.getState().editorMode === 'select') canvas.style.cursor = 'crosshair'
+      refreshCursor()
       setRectangle(null)
       if (orbit.current) {
         orbit.current.controls.enabled = orbit.current.enabled
@@ -67,7 +64,8 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       event.stopImmediatePropagation()
     }
     const down = (event: PointerEvent) => {
-      if (useWallStore.getState().editorMode !== 'select') return
+      const kind = gestureFor(event.shiftKey)
+      if (!kind) return
       stop(event)
       if (gesture.current) { cancel(); return }
       if (event.isPrimary === false || event.button !== 0) return
@@ -78,7 +76,7 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       }
       const start = point(event)
       const state = useWallStore.getState()
-      const dragging = selectedAt(start)
+      const dragging = kind === 'moveGroup'
       const selected = state.wall.holds.filter((hold) => state.selectedHoldIds.includes(hold.id))
       const anchors = dragging ? holdDragAnchors(selected, panelMeshes.current, camera, selectionOptions().canvasSize) : null
       // If a panel has not mounted yet, preserve selection but do not move a subset.
@@ -104,7 +102,8 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       } else setRectangle({ start: active.start, end })
     }
     const move = (event: PointerEvent) => {
-      if (!gesture.current) { cursorAt(point(event)); return }
+      shiftHeld = event.shiftKey
+      if (!gesture.current) { refreshCursor(); return }
       if (event.pointerId !== gesture.current.pointerId) return
       stop(event)
       preview(point(event))
@@ -114,19 +113,33 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       if (!active || event.pointerId !== active.pointerId) return
       stop(event)
       const end = point(event)
-      if (active.anchors) {
-        preview(end)
-        if (active.moved) useWallStore.getState().dropHold()
+      if (active.anchors) preview(end)
+      const options = selectionOptions()
+      const tap = !active.moved && Math.hypot(end.x - active.start.x, end.y - active.start.y) < 6
+      const selectedIds = useWallStore.getState().selectedHoldIds
+      if (tap) {
+        const ids = tapSelection(selectVisibleHoldAtPoint({ ...options, point: end }), selectedIds)
+        cancel()
+        useWallStore.getState().selectHolds(ids)
+      } else if (active.anchors) {
+        useWallStore.getState().dropHold()
         cancel()
       } else {
-        const options = selectionOptions()
-        const tap = Math.hypot(end.x - active.start.x, end.y - active.start.y) < 6
-        const hit = tap ? selectVisibleHoldAtPoint({ ...options, point: end }) : null
-        const ids = tap ? (hit ? [hit] : []) : selectVisibleHoldCenters({ ...options, rectangle: { start: active.start, end } })
+        const ids = selectVisibleHoldCenters({ ...options, rectangle: { start: active.start, end } })
         cancel()
         useWallStore.getState().selectHolds(ids)
       }
-      cursorAt(end)
+      shiftHeld = event.shiftKey
+      refreshCursor()
+    }
+    const shift = (event: KeyboardEvent) => {
+      if (event.key !== 'Shift') return
+      shiftHeld = event.type === 'keydown'
+      refreshCursor()
+    }
+    const blur = () => {
+      shiftHeld = false
+      cancel()
     }
     const key = (event: KeyboardEvent) => {
       if (!gesture.current) return
@@ -142,14 +155,17 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
     const unsubscribe = useWallStore.subscribe((state, previous) => {
       if (state.editorMode !== previous.editorMode || state.wall !== previous.wall || state.selectedHoldIds !== previous.selectedHoldIds) cancel()
     })
+    refreshCursor()
     canvas.addEventListener('pointerdown', down, true)
     window.addEventListener('pointerdown', additionalPointer, true)
     window.addEventListener('pointermove', move, true)
     window.addEventListener('pointerup', up, true)
     window.addEventListener('pointercancel', pointerCancel, true)
     canvas.addEventListener('lostpointercapture', pointerCancel)
-    window.addEventListener('blur', cancel)
+    window.addEventListener('blur', blur)
     window.addEventListener('keydown', key, true)
+    window.addEventListener('keydown', shift)
+    window.addEventListener('keyup', shift)
     return () => {
       unsubscribe()
       canvas.removeEventListener('pointerdown', down, true)
@@ -158,9 +174,12 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       window.removeEventListener('pointerup', up, true)
       window.removeEventListener('pointercancel', pointerCancel, true)
       canvas.removeEventListener('lostpointercapture', pointerCancel)
-      window.removeEventListener('blur', cancel)
+      window.removeEventListener('blur', blur)
       window.removeEventListener('keydown', key, true)
+      window.removeEventListener('keydown', shift)
+      window.removeEventListener('keyup', shift)
       cancel()
+      canvas.style.setProperty('cursor', '')
     }
   }, [camera, gl.domElement, get, panelMeshes, setRectangle])
 

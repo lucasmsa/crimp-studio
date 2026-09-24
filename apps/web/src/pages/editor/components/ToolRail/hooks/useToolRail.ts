@@ -9,6 +9,7 @@ export function useToolRail() {
   const editorMode = useWallStore((state) => state.editorMode)
   const setEditorMode = useWallStore((state) => state.setEditorMode)
   const clearHolds = useWallStore((state) => state.clearHolds)
+  const hasSelection = useWallStore((state) => state.selectedHoldIds.length > 0)
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(RAIL_COLLAPSED_KEY) === 'true',
   )
@@ -30,8 +31,12 @@ export function useToolRail() {
     },
   }))
 
+  /* In Select the hold options edit the group, so they only show once there is one */
+  const showPlacementOptions = editorMode === 'holds' || (editorMode === 'select' && hasSelection)
+  const showSelectHint = editorMode === 'select' && !hasSelection
+
   return {
-    editorMode, tools, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen,
+    editorMode, tools, showPlacementOptions, showSelectHint, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen,
     toggleMobileOptions: () => setMobileOptionsOpen((open) => !open),
   }
 }

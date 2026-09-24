@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveWallTap } from '../wallGesture'
+import { resolveSelectionGesture, resolveWallTap, selectionGestureCursor, tapSelection } from '../wallGesture'
 
 describe('resolveWallTap', () => {
   it('picks the panel while shaping, whatever is selected', () => {
@@ -31,5 +31,45 @@ describe('resolveWallTap', () => {
     expect(
       resolveWallTap({ mode: 'holds', selectedHoldIds: ['hold_1'], hitFaceId: 'face_1' }),
     ).toBe('deselectHold')
+  })
+})
+
+describe('resolveSelectionGesture', () => {
+  it('draws a box in Select until something is selected, then carries the selection from anywhere', () => {
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 0 })).toBe('rectangle')
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 1 })).toBe('moveGroup')
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 4 })).toBe('moveGroup')
+  })
+
+  it('draws a fresh box with Shift, whatever is selected', () => {
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: true, selectedCount: 3 })).toBe('rectangle')
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: true, selectedCount: 0 })).toBe('rectangle')
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: true, selectedCount: 3 })).toBe('rectangle')
+  })
+
+  it('leaves Place Holds its own presses until a group is selected there', () => {
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 0 })).toBeNull()
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 1 })).toBeNull()
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 2 })).toBe('moveGroup')
+  })
+
+  it('never takes the panel tools', () => {
+    for (const mode of ['shape', 'blade', 'trim'] as const) {
+      expect(resolveSelectionGesture({ mode, shiftKey: true, selectedCount: 2 })).toBeNull()
+    }
+  })
+
+  it('shows grab for carrying, a crosshair for a box, and hands back otherwise', () => {
+    expect(selectionGestureCursor('moveGroup')).toBe('grab')
+    expect(selectionGestureCursor('rectangle')).toBe('crosshair')
+    expect(selectionGestureCursor(null)).toBe('')
+  })
+})
+
+describe('tapSelection', () => {
+  it('keeps the group when the tap lands inside it, and replaces or clears otherwise', () => {
+    expect(tapSelection('b', ['a', 'b'])).toEqual(['a', 'b'])
+    expect(tapSelection('c', ['a', 'b'])).toEqual(['c'])
+    expect(tapSelection(null, ['a', 'b'])).toEqual([])
   })
 })

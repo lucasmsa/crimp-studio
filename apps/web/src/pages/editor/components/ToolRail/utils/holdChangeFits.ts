@@ -1,58 +1,53 @@
 import type { FaceTree } from '@crimp-studio/wall-geometry'
-import { holdPlacementIsClear } from '@crimp-studio/wall-geometry'
-import type { CollisionBox, Hold, HoldType } from '@/stores/wallStore'
+import type { Hold, HoldType } from '@/stores/wallStore'
 import {
   measureHoldFootprint,
   measureWorstCaseFootprint,
 } from '../../WallCanvas3D/utils/holdFootprint'
-import { refitHold } from '../../WallCanvas3D/utils/holdRefit'
+import { getModelVariants } from '../../WallCanvas3D/utils/holdModels'
+import { holdChangesFit, refitHold, rotatedHold } from '../../WallCanvas3D/utils/holdRefit'
 
 /**
- * Whether a hold on the wall could become this type.
+ * Whether the selected holds could all become this type at once.
  *
  * Tested against the box that contains every model of the type rather than any
- * one of them, so a type is offered only when whichever model it lands on will
- * fit. That is what lets the click and a later random roll both be safe, and it
- * is why a type is sometimes greyed out where a smaller model of it would have
- * gone in (ADR-008).
+ * one of them, so a type is offered only when whichever model each hold lands
+ * on will fit. That is what lets the click and a later random roll both be
+ * safe, and it is why a type is sometimes greyed out where a smaller model of
+ * it would have gone in (ADR-008). Members already of the type stay as they are.
  */
 export function typeChangeFits(
   faces: FaceTree,
   holds: Hold[],
-  hold: Hold,
+  members: Hold[],
   type: HoldType,
 ): boolean {
-  return fitsWearing(
-    faces,
-    holds,
-    hold,
-    measureWorstCaseFootprint(type, hold.size, hold.rotation),
-    { type },
-  )
+  const changed = members
+    .filter((hold) => hold.type !== type)
+    .map((hold) => refitHold(faces, hold, measureWorstCaseFootprint(type, hold.size, hold.rotation), { type }))
+  return holdChangesFit(faces, holds, changed)
 }
 
-/** Whether a hold could take this model of its own type where it sits */
+/** Whether the selected holds, all of one type, could all take this model where they sit */
 export function variantChangeFits(
   faces: FaceTree,
   holds: Hold[],
-  hold: Hold,
+  members: Hold[],
   variant: string,
 ): boolean {
-  return fitsWearing(
-    faces,
-    holds,
-    hold,
-    measureHoldFootprint(hold.type, variant, hold.size, hold.rotation),
-    { variant },
-  )
+  const changed = members.map((hold) =>
+    refitHold(faces, hold, measureHoldFootprint(hold.type, variant, hold.size, hold.rotation), { variant }))
+  return holdChangesFit(faces, holds, changed)
 }
 
-function fitsWearing(
-  faces: FaceTree,
-  holds: Hold[],
-  hold: Hold,
-  box: CollisionBox,
-  changes: Partial<Hold>,
-): boolean {
-  return holdPlacementIsClear(faces, holds, refitHold(faces, hold, box, changes))
+/** Whether every selected hold has some other model of its type that fits where it sits */
+export function rollFits(faces: FaceTree, holds: Hold[], members: Hold[]): boolean {
+  return members.length > 0 && members.every((hold) =>
+    getModelVariants(hold.type).some((model) =>
+      model.variant !== hold.variant && variantChangeFits(faces, holds, [hold], model.variant)))
+}
+
+/** Whether every selected hold could turn one step on its own bolt at once */
+export function rotationFits(faces: FaceTree, holds: Hold[], members: Hold[]): boolean {
+  return holdChangesFit(faces, holds, members.map((hold) => rotatedHold(faces, hold)))
 }

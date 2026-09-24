@@ -140,7 +140,8 @@
     },
     "hold": {
       "label": "Presa",
-      "wontFit": "No hay espacio para eso donde está esta presa"
+      "wontFit_one": "No hay espacio para eso donde está esta presa",
+      "wontFit": "No hay espacio para eso donde están estas presas"
     },
     "rail": {
       "label": "Herramientas",
@@ -203,7 +204,8 @@
       "holds_one": "{{count}} presa seleccionada",
       "holds": "{{count}} presas seleccionadas",
       "mixedColors": "Colores diferentes",
-      "hint": "Arrastra un cuadro para seleccionar presas visibles. Arrastra una presa seleccionada para mover el grupo."
+      "mixedTypes": "Tipos mezclados. Elige un tipo para cambiar sus modelos.",
+      "hint": "Arrastra un cuadro para seleccionar presas visibles, o usa Shift y arrastra en Poner Presas. Con presas seleccionadas, arrastra en cualquier lugar para moverlas; Shift y arrastrar dibuja un cuadro nuevo."
     },
     "shape": {
       "label": "Forma local",

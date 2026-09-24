@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { temporal } from 'zundo'
 import { colors } from '@/lib/colors'
 import { historyEquality, type LastEdit } from './utils/historyEquality'
+import { sharedHoldType } from './utils/sharedHoldType'
 import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
   getModelVariant,
@@ -9,8 +10,12 @@ import {
   pickModelVariant,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
-import { refitHold } from '@/pages/editor/components/WallCanvas3D/utils/holdRefit'
-import { getNextRotation } from '@/pages/editor/components/WallCanvas3D/utils/holdActions'
+import {
+  holdChangesFit,
+  refitHold,
+  rotatedHold,
+  withChangedHolds,
+} from '@/pages/editor/components/WallCanvas3D/utils/holdRefit'
 import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
 import type { FaceTree, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
 import {
@@ -194,6 +199,8 @@ interface WallState {
   moveHold: (id: string, u: number, v: number, faceId?: string) => void
   /** Turns a hold, re-measuring its footprint and refusing if it no longer fits */
   rotateHold: (id: string) => void
+  /** Turns every hold on its own bolt, or none of them if any would no longer fit */
+  rotateHolds: (ids: string[]) => void
   /** Starts the exit animation; HoldMesh calls removeHold when it rests */
   markHoldDeleting: (id: string) => void
   removeHold: (id: string) => void
@@ -230,10 +237,16 @@ interface WallState {
   setSelectedVariant: (variant: string | null) => void
   /** Retypes a hold, re-measuring it and refusing if the new shape does not fit */
   setHoldType: (id: string, type: HoldType) => void
+  /** Retypes every hold not already of the type, or none if any would not fit */
+  setHoldsType: (ids: string[], type: HoldType) => void
   /** Gives a hold another model of its own type, refusing if it does not fit */
   setHoldVariant: (id: string, variant: string) => void
+  /** Gives every hold the model, or none if any would not fit */
+  setHoldsVariant: (ids: string[], variant: string) => void
   /** Rolls a hold onto a different model of its type that fits where it sits */
   rollHoldVariant: (id: string) => void
+  /** Rolls each hold onto its own different model, or none if any has no other that fits */
+  rollHoldsVariant: (ids: string[]) => void
   /** Paints one panel. Colour lives on the face, so neighbours keep theirs */
   setFaceColor: (faceId: string, color: string) => void
   /** Stops pointing at the holds that blocked the last bend */
@@ -304,16 +317,21 @@ function edit(wall: Wall, key: string, gestureId?: string): Pick<WallState, 'wal
   return { wall, lastEdit: { key, at: Date.now(), gestureId } }
 }
 
-/** Puts a changed hold back on the wall, or leaves the wall alone if it does not fit */
-function commitHold(state: WallState, next: Hold, key: string): Partial<WallState> {
-  const surface = resolveWallSurfaces(state.wall.faces).byId[next.faceId]
-  if (!surface || !holdFitsSurface(surface, next)) return state
-  if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, next)) return state
+/** Puts changed holds back on the wall together, or leaves the wall alone if any does not fit */
+function commitHolds(state: WallState, changed: Hold[], key: string): Partial<WallState> {
+  if (changed.length === 0 || !holdChangesFit(state.wall.faces, state.wall.holds, changed)) return state
+  return edit({ ...state.wall, holds: withChangedHolds(state.wall.holds, changed) }, key)
+}
 
-  return edit(
-    { ...state.wall, holds: state.wall.holds.map((h) => (h.id === next.id ? next : h)) },
-    key,
-  )
+/** The selected holds still on the wall, in wall order */
+function holdsNamed(state: WallState, ids: string[]): Hold[] {
+  const targets = new Set(ids.filter((id) => !state.deletingHoldIds.includes(id)))
+  return state.wall.holds.filter((hold) => targets.has(hold.id))
+}
+
+/** One history key per action and group, so a held key repeating it stays one edit */
+function groupKey(action: string, holds: Hold[]): string {
+  return `${action}:${holds.map((hold) => hold.id).join(',')}`
 }
 
 const WALL_WIDTH = 400
@@ -453,24 +471,13 @@ export const useWallStore = create<WallState>()(
       )
     }),
 
-  rotateHold: (id) =>
+  rotateHold: (id) => get().rotateHolds([id]),
+
+  rotateHolds: (ids) =>
     set((state) => {
-      const hold = state.wall.holds.find((h) => h.id === id)
-      if (!hold) return state
-
-      const rotation = getNextRotation(hold.rotation)
-      const collisionBox = measureHoldFootprint(hold.type, hold.variant, hold.size, rotation)
-      const face = resolveWallSurfaces(state.wall.faces).byId[hold.faceId]
-      if (!face) return state
-      const clamped = clampHoldToFace(hold.u, hold.v, collisionBox, face.outline)
-      const turned = { ...hold, rotation, collisionBox, u: clamped.u, v: clamped.v }
-      if (!holdFitsSurface(face, turned)) return state
-      if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, turned)) return state
-
-      return edit(
-        { ...state.wall, holds: state.wall.holds.map((h) => (h.id === id ? turned : h)) },
-        `rotateHold:${id}`,
-      )
+      const holds = holdsNamed(state, ids)
+      const turned = holds.map((hold) => rotatedHold(state.wall.faces, hold))
+      return commitHolds(state, turned, holds.length === 1 ? `rotateHold:${holds[0].id}` : groupKey('rotateHolds', holds))
     }),
 
   markHoldDeleting: (id) =>
@@ -558,12 +565,16 @@ export const useWallStore = create<WallState>()(
         .filter((hold) => !state.deletingHoldIds.includes(hold.id))
         .map((hold) => [hold.id, hold]))
       const selectedHoldIds = [...new Set(ids)].filter((id) => available.has(id))
-      const hold = selectedHoldIds.length === 1 ? available.get(selectedHoldIds[0]) : null
+      const selected = selectedHoldIds.map((id) => available.get(id)!)
+      const hold = selected.length === 1 ? selected[0] : null
+      /* A group arms the type its members share, so the rail's model row is
+         theirs; a mixed group leaves the rail where it was */
+      const sharedType = sharedHoldType(selected)
       return {
         selectedHoldIds,
         selectedFaceId: selectedHoldIds.length ? null : state.selectedFaceId,
+        ...(sharedType ? { selectedHoldType: sharedType } : {}),
         ...(hold ? {
-          selectedHoldType: hold.type,
           variantByType: { ...state.variantByType, [hold.type]: hold.variant ?? null },
         } : {}),
       }
@@ -785,47 +796,52 @@ export const useWallStore = create<WallState>()(
       variantByType: { ...state.variantByType, [state.selectedHoldType]: variant },
     })),
 
-  setHoldType: (id, type) =>
-    set((state) => {
-      const hold = state.wall.holds.find((h) => h.id === id)
-      if (!hold || hold.type === type) return state
+  setHoldType: (id, type) => get().setHoldsType([id], type),
 
-      const variant = armedVariant(state.variantByType, type, hold.id)
-      return commitHold(state, refitAs(state, hold, { type, variant }), `setHoldType:${id}`)
+  setHoldsType: (ids, type) =>
+    set((state) => {
+      const holds = holdsNamed(state, ids).filter((hold) => hold.type !== type)
+      const retyped = holds.map((hold) =>
+        refitAs(state, hold, { type, variant: armedVariant(state.variantByType, type, hold.id) }))
+      return commitHolds(state, retyped, holds.length === 1 ? `setHoldType:${holds[0].id}` : groupKey('setHoldsType', holds))
     }),
 
-  setHoldVariant: (id, variant) =>
-    set((state) => {
-      const hold = state.wall.holds.find((h) => h.id === id)
-      if (!hold || hold.variant === variant) return state
+  setHoldVariant: (id, variant) => get().setHoldsVariant([id], variant),
 
-      return commitHold(state, refitAs(state, hold, { variant }), `setHoldVariant:${id}`)
+  setHoldsVariant: (ids, variant) =>
+    set((state) => {
+      const holds = holdsNamed(state, ids).filter((hold) => hold.variant !== variant)
+      if (holds.some((hold) => !getModelVariant(hold.type, variant))) return state
+      const changed = holds.map((hold) => refitAs(state, hold, { variant }))
+      return commitHolds(state, changed, holds.length === 1 ? `setHoldVariant:${holds[0].id}` : groupKey('setHoldsVariant', holds))
     }),
+
+  rollHoldVariant: (id) => get().rollHoldsVariant([id]),
 
   /* Rolling arms random rather than the model it landed on: the click said
-     "surprise me", and the next hold placed should be surprised too (ADR-008) */
-  rollHoldVariant: (id) =>
+     "surprise me", and the next hold placed should be surprised too (ADR-008).
+     Each hold draws on its own among the models that fit beside the draws
+     already made, so a group of jugs comes out varied and a roll is never a
+     click that quietly does nothing */
+  rollHoldsVariant: (ids) =>
     set((state) => {
-      const hold = state.wall.holds.find((h) => h.id === id)
-      if (!hold) return state
+      const holds = holdsNamed(state, ids)
+      const rolled: Hold[] = []
+      for (const hold of holds) {
+        const reachable = getModelVariants(hold.type)
+          .filter((model) => model.variant !== hold.variant)
+          .map((model) => refitAs(state, hold, { variant: model.variant }))
+          .filter((candidate) => holdChangesFit(state.wall.faces, state.wall.holds, [...rolled, candidate]))
+        if (reachable.length === 0) return state
+        rolled.push(reachable[Math.floor(Math.random() * reachable.length)])
+      }
 
-      /* Only models that fit where the hold sits, so a roll is never a click
-         that quietly does nothing (ADR-008) */
-      const reachable = getModelVariants(hold.type)
-        .filter((model) => model.variant !== hold.variant)
-        .map((model) => refitAs(state, hold, { variant: model.variant }))
-        .filter((candidate) =>
-          holdPlacementIsClear(state.wall.faces, state.wall.holds, candidate),
-        )
-      if (reachable.length === 0) return state
-
+      const committed = commitHolds(state, rolled, holds.length === 1 ? `rollHoldVariant:${holds[0].id}` : groupKey('rollHoldsVariant', holds))
+      if (committed === state) return state
+      const types = new Set(holds.map((hold) => hold.type))
       return {
-        ...commitHold(
-          state,
-          reachable[Math.floor(Math.random() * reachable.length)],
-          `rollHoldVariant:${id}`,
-        ),
-        variantByType: { ...state.variantByType, [hold.type]: null },
+        ...committed,
+        variantByType: { ...state.variantByType, ...Object.fromEntries([...types].map((type) => [type, null])) },
       }
     }),
 

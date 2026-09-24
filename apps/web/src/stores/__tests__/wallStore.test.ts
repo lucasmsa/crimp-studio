@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useWallStore } from '../wallStore'
+import type { HoldType } from '../wallStore'
 import { createRootFaceTree, findWallOverlaps, rectOutline } from '@crimp-studio/wall-geometry'
 import {
   measureHoldFootprint,
@@ -433,6 +434,137 @@ describe('wallStore', () => {
 
       expect(useWallStore.getState().selectedHoldType).toBe('volume')
       expect(useWallStore.getState().variantByType.volume).toBe(volume.variant)
+    })
+  })
+
+  describe('changing a selected group', () => {
+    function seedTyped(...holds: Array<{ type: HoldType; u: number; v: number; variant?: string }>) {
+      useWallStore.setState((state) => ({
+        wall: {
+          ...state.wall,
+          holds: holds.map(({ type, u, v, variant }, index) => {
+            const model = variant ?? getModelVariants(type)[0].variant
+            return {
+              id: `hold_${index}`,
+              type,
+              faceId: state.wall.faces.rootId,
+              size: 10,
+              u,
+              v,
+              variant: model,
+              collisionBox: measureHoldFootprint(type, model, 10),
+            }
+          }),
+        },
+      }))
+      useWallStore.temporal.getState().clear()
+    }
+
+    const ids = () => holdsNow().map((hold) => hold.id)
+    const historyLength = () => useWallStore.temporal.getState().pastStates.length
+
+    it('turns every hold on its own bolt as one undo step', () => {
+      seedTyped({ type: 'pinch', u: 80, v: 150 }, { type: 'pinch', u: 220, v: 300 })
+      const before = holdsNow()
+
+      useWallStore.getState().rotateHolds(ids())
+
+      const after = holdsNow()
+      after.forEach((hold, index) => {
+        expect(hold.rotation).not.toBe(before[index].rotation ?? 0)
+        expect([hold.u, hold.v]).toEqual([before[index].u, before[index].v])
+        expect(hold.collisionBox).toEqual(measureHoldFootprint('pinch', hold.variant, 10, hold.rotation))
+      })
+      expect(historyLength()).toBe(1)
+      useWallStore.temporal.getState().undo()
+      expect(holdsNow()).toEqual(before)
+    })
+
+    it('retypes a mixed group, leaving members already of that type alone', () => {
+      seedTyped({ type: 'crimp', u: 80, v: 150 }, { type: 'jug', u: 220, v: 300 })
+      const [, jug] = holdsNow()
+
+      useWallStore.getState().setHoldsType(ids(), 'jug')
+
+      const after = holdsNow()
+      expect(after.map((hold) => hold.type)).toEqual(['jug', 'jug'])
+      expect(after[1]).toBe(jug)
+      expect(after[0].collisionBox).toEqual(measureHoldFootprint('jug', after[0].variant, 10))
+      expect(historyLength()).toBe(1)
+    })
+
+    /* The widest jug model, armed so a retype lands on a footprint the gap is too small for */
+    function armWideJug() {
+      useWallStore.getState().setSelectedHoldType('jug')
+      useWallStore.getState().setSelectedVariant('ch3_xs')
+    }
+
+    it('refuses the whole group when one member has no room for the type', () => {
+      armWideJug()
+      const crimp = measureWorstCaseFootprint('crimp', 10)
+      seedTyped(
+        { type: 'crimp', u: 150, v: 250 },
+        { type: 'crimp', u: 150 + crimp.halfW * 2 + 2, v: 250 },
+        { type: 'crimp', u: 60, v: 60 },
+      )
+      const before = useWallStore.getState().wall
+
+      useWallStore.getState().setHoldsType(['hold_0', 'hold_2'], 'jug')
+
+      expect(useWallStore.getState().wall).toBe(before)
+      expect(historyLength()).toBe(0)
+    })
+
+    it('checks members against each other, not only against the holds left behind', () => {
+      armWideJug()
+      const crimp = measureWorstCaseFootprint('crimp', 10)
+      const jug = measureHoldFootprint('jug', 'ch3_xs', 10)
+      /* Room for one jug beside a crimp, not for two jugs side by side */
+      const gap = crimp.halfW + jug.halfW + 3
+      expect(gap).toBeLessThan(jug.halfW * 2)
+      seedTyped({ type: 'crimp', u: 150, v: 250 }, { type: 'crimp', u: 150 + gap, v: 250 })
+      useWallStore.getState().setHoldsType(['hold_0'], 'jug')
+      expect(holdsNow()[0].type).toBe('jug')
+      useWallStore.getState().setHoldsType(['hold_0'], 'crimp')
+      const before = useWallStore.getState().wall
+
+      useWallStore.getState().setHoldsType(ids(), 'jug')
+
+      expect(useWallStore.getState().wall).toBe(before)
+    })
+
+    it('gives every member the same model of their shared type', () => {
+      const [first, second] = getModelVariants('jug')
+      seedTyped({ type: 'jug', u: 80, v: 150, variant: first.variant }, { type: 'jug', u: 220, v: 300, variant: second.variant })
+
+      useWallStore.getState().setHoldsVariant(ids(), second.variant)
+
+      expect(holdsNow().map((hold) => hold.variant)).toEqual([second.variant, second.variant])
+      expect(historyLength()).toBe(1)
+    })
+
+    it('rolls each member onto a model it was not wearing, and arms random', () => {
+      seedTyped({ type: 'jug', u: 80, v: 150 }, { type: 'jug', u: 220, v: 300 })
+      const before = holdsNow()
+      useWallStore.getState().setSelectedVariant(before[0].variant!)
+
+      useWallStore.getState().rollHoldsVariant(ids())
+
+      holdsNow().forEach((hold, index) => expect(hold.variant).not.toBe(before[index].variant))
+      expect(useWallStore.getState().variantByType.jug).toBeNull()
+      expect(historyLength()).toBe(1)
+    })
+
+    it('arms the type a selected group shares, and leaves the rail alone for a mixed one', () => {
+      seedTyped({ type: 'pinch', u: 80, v: 150 }, { type: 'pinch', u: 220, v: 300 }, { type: 'jug', u: 60, v: 60 })
+      useWallStore.getState().setSelectedHoldType('crimp')
+
+      useWallStore.getState().selectHolds(['hold_0', 'hold_1'])
+      expect(useWallStore.getState().selectedHoldType).toBe('pinch')
+
+      useWallStore.getState().setSelectedHoldType('crimp')
+      useWallStore.getState().selectHolds(ids())
+      expect(useWallStore.getState().selectedHoldType).toBe('crimp')
     })
   })
 

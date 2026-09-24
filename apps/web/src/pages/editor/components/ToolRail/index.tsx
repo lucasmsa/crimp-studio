@@ -17,7 +17,7 @@ import {
  */
 export function ToolRail() {
   const { t } = useTranslation()
-  const { editorMode, tools, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen, toggleMobileOptions } = useToolRail()
+  const { tools, showPlacementOptions, showSelectHint, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen, toggleMobileOptions } = useToolRail()
 
   return (
     <div
@@ -88,8 +88,8 @@ export function ToolRail() {
       </div>
 
       <div id="mobile-tool-options" className={cn('max-h-[38dvh] space-y-3 overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-22rem)]', mobileOptionsOpen ? 'mt-3 block' : 'hidden', collapsed ? 'md:hidden' : 'md:block')}>
-        {editorMode === 'holds' && <PlacementOptions />}
-        {editorMode === 'select' && <p className="text-xs text-muted-foreground" data-testid="select-tool-hint">{t('editor.selection.hint')}</p>}
+        {showPlacementOptions && <PlacementOptions />}
+        {showSelectHint && <p className="text-xs text-muted-foreground" data-testid="select-tool-hint">{t('editor.selection.hint')}</p>}
 
         <div className="border-t-2 border-border pt-3">
           <Button

@@ -74,8 +74,40 @@ describe('editor chrome controls', () => {
 
     expect(useWallStore.getState().editorMode).toBe('select')
     expect(screen.getByTestId('tool-select')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByTestId('select-tool-hint')).toHaveTextContent('Drag a box to select visible holds.')
+    expect(screen.getByTestId('select-tool-hint')).toHaveTextContent('Drag a box to select visible holds, or Shift-drag from Place Holds.')
     expect(screen.queryByTestId('placement-options')).not.toBeInTheDocument()
+  })
+
+  it('edits a selected group from the rail in Select: one type click unifies it, then models apply to all', () => {
+    const state = useWallStore.getState()
+    state.setSelectedHoldType('crimp')
+    state.addHold(state.wall.faces.rootId, 80, 120)
+    state.setSelectedHoldType('pinch')
+    state.addHold(state.wall.faces.rootId, 300, 380)
+    state.setEditorMode('select')
+    state.selectHolds(useWallStore.getState().wall.holds.map((hold) => hold.id))
+    useWallStore.temporal.getState().clear()
+    render(<ToolRail />)
+
+    expect(screen.getByTestId('mixed-hold-types')).toBeInTheDocument()
+    expect(screen.queryByTestId('place-variant-random')).not.toBeInTheDocument()
+    expect(screen.getByTestId('tool-rail').querySelector('[data-testid^="place-hold-type-"][aria-pressed="true"]')).toBeNull()
+
+    fireEvent.click(screen.getByTestId('place-hold-type-jug'))
+
+    expect(useWallStore.getState().wall.holds.map((hold) => hold.type)).toEqual(['jug', 'jug'])
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+    expect(screen.getByTestId('place-hold-type-jug')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('mixed-hold-types')).not.toBeInTheDocument()
+
+    const model = screen.getAllByTestId(/^place-variant-(?!random)/)
+      .find((button) => button.getAttribute('aria-pressed') !== 'true')!
+    fireEvent.click(model)
+
+    const variant = model.getAttribute('data-testid')!.replace('place-variant-', '')
+    expect(useWallStore.getState().wall.holds.map((hold) => hold.variant)).toEqual([variant, variant])
+    expect(model).toHaveAttribute('aria-pressed', 'true')
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(2)
   })
 
   it('paints a mixed selection together and restores both colors on undo', () => {
@@ -93,7 +125,7 @@ describe('editor chrome controls', () => {
 
     expect(screen.getByTestId('selected-hold-count')).toHaveTextContent('2 holds selected')
     expect(screen.getByTestId('mixed-hold-colors')).toHaveTextContent('Mixed colors')
-    expect(screen.queryByTestId('hold-rotate')).not.toBeInTheDocument()
+    expect(screen.getByTestId('hold-rotate')).toBeEnabled()
     expect(screen.getByTestId('hold-swatches').querySelector('[aria-pressed="true"]')).toBeNull()
 
     fireEvent.click(screen.getByTestId('hold-swatches-blue'))

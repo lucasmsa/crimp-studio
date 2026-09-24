@@ -140,7 +140,8 @@
     },
     "hold": {
       "label": "Agarra",
-      "wontFit": "Não há espaço para isso onde esta agarra está"
+      "wontFit_one": "Não há espaço para isso onde esta agarra está",
+      "wontFit": "Não há espaço para isso onde estas agarras estão"
     },
     "rail": {
       "label": "Ferramentas",
@@ -203,7 +204,8 @@
       "holds_one": "{{count}} agarra selecionada",
       "holds": "{{count}} agarras selecionadas",
       "mixedColors": "Cores diferentes",
-      "hint": "Arraste uma caixa para selecionar agarras visíveis. Arraste uma agarra selecionada para mover o grupo."
+      "mixedTypes": "Tipos misturados. Escolha um tipo para trocar os modelos.",
+      "hint": "Arraste uma caixa para selecionar agarras visíveis, ou use Shift e arraste em Colocar Presas. Com agarras selecionadas, arraste em qualquer lugar para movê-las; Shift e arrastar desenha uma nova caixa."
     },
     "shape": {
       "label": "Forma local",

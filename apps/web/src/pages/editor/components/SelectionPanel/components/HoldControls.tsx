@@ -19,7 +19,7 @@ interface HoldControlsProps {
  */
 export function HoldControls({ holds, cardRef }: HoldControlsProps) {
   const { t } = useTranslation()
-  const { color, mixed, label, groupControls, showRotate, setColor, rotate, remove } = useHoldControls(holds)
+  const { color, mixed, label, groupControls, rotateBlocked, setColor, rotate, remove } = useHoldControls(holds)
 
   return (
     <SelectionCard label={label} testId="hold-popover" cardRef={cardRef}>
@@ -35,9 +35,16 @@ export function HoldControls({ holds, cardRef }: HoldControlsProps) {
       />
 
       <div className="flex gap-1.5 [&>button]:flex-1">
-        {showRotate && <Button variant="outline" size="sm" onClick={rotate} data-testid="hold-rotate">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={rotate}
+          disabled={rotateBlocked}
+          title={rotateBlocked ? t('editor.hold.wontFit', { count: holds.length }) : undefined}
+          data-testid="hold-rotate"
+        >
           {t('editor.actions.rotate')}
-        </Button>}
+        </Button>
         <Button variant="outline" size="sm" onClick={remove} data-testid="hold-delete">
           {t('editor.actions.delete')}
         </Button>

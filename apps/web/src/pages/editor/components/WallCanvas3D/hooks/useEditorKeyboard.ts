@@ -31,7 +31,7 @@ export function useEditorKeyboard() {
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
   const removeHolds = useWallStore((state) => state.removeHolds)
   const moveHold = useWallStore((state) => state.moveHold)
-  const rotateHold = useWallStore((state) => state.rotateHold)
+  const rotateHolds = useWallStore((state) => state.rotateHolds)
   const selectHold = useWallStore((state) => state.selectHold)
   const selectFace = useWallStore((state) => state.selectFace)
 
@@ -76,14 +76,14 @@ export function useEditorKeyboard() {
         return
       }
 
-      if (selectedHoldIds.length !== 1 || editorMode === 'select') return
-      const selectedHoldId = selectedHoldIds[0]
-
       if (KEYBOARD_SHORTCUTS.ROTATE_HOLD.includes(e.key)) {
         e.preventDefault()
-        rotateHold(selectedHoldId)
+        rotateHolds(selectedHoldIds)
         return
       }
+
+      if (selectedHoldIds.length !== 1 || editorMode === 'select') return
+      const selectedHoldId = selectedHoldIds[0]
 
       const nudge = e.shiftKey ? NUDGE_DISTANCE_SHIFT : NUDGE_DISTANCE
       const hold = wall.holds.find((h) => h.id === selectedHoldId)
@@ -109,7 +109,7 @@ export function useEditorKeyboard() {
     selectedFaceId,
     removeHolds,
     moveHold,
-    rotateHold,
+    rotateHolds,
     selectHold,
     selectFace,
     wall.holds,

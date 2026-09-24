@@ -140,7 +140,8 @@
     },
     "hold": {
       "label": "Hold",
-      "wontFit": "There is no room for that where this hold sits"
+      "wontFit_one": "There is no room for that where this hold sits",
+      "wontFit": "There is no room for that where these holds sit"
     },
     "rail": {
       "label": "Tools",
@@ -203,7 +204,8 @@
       "holds_one": "{{count}} hold selected",
       "holds": "{{count}} holds selected",
       "mixedColors": "Mixed colors",
-      "hint": "Drag a box to select visible holds. Drag a selected hold to move the group."
+      "mixedTypes": "Mixed types. Pick a type to change their models.",
+      "hint": "Drag a box to select visible holds, or Shift-drag from Place Holds. With holds selected, drag anywhere to move them; Shift-drag draws a new box."
     },
     "shape": {
       "label": "Local shape",

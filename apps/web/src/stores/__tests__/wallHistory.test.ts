@@ -301,13 +301,13 @@ describe('wall history', () => {
 describe('hold group edits', () => {
   beforeEach(resetStore)
 
-  it('filters selection without changing the wall or history and only arms a singleton', () => {
+  it('filters selection without changing the wall or history and arms the type a group shares', () => {
     seedHolds({ u: 60, v: 100 }, { u: 180, v: 100 })
     const wall = useWallStore.getState().wall
     useWallStore.getState().setSelectedHoldType('crimp')
     useWallStore.getState().selectHolds(['hold_0', 'missing', 'hold_0', 'hold_1'])
     expect(useWallStore.getState().selectedHoldIds).toEqual(['hold_0', 'hold_1'])
-    expect(useWallStore.getState().selectedHoldType).toBe('crimp')
+    expect(useWallStore.getState().selectedHoldType).toBe('jug')
     expect(useWallStore.getState().wall).toBe(wall)
     expect(past()).toBe(0)
     useWallStore.getState().markHoldDeleting('hold_0')

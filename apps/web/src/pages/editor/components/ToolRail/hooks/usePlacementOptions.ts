@@ -3,11 +3,12 @@ import type { HoldType } from '@/stores/wallStore'
 import { getModelVariants } from '../../WallCanvas3D/utils/holdModels'
 import { HOLD_TYPES } from '../../../config/holdTypes'
 import { formatVariantLabel } from '../../../utils/variantLabel'
-import { typeChangeFits, variantChangeFits } from '../utils/holdChangeFits'
+import { rollFits, typeChangeFits, variantChangeFits } from '../utils/holdChangeFits'
+import { sharedHoldType } from '@/stores/utils/sharedHoldType'
 
 export interface RailOption {
   active: boolean
-  /** The wall cannot take this one where the selected hold sits */
+  /** The wall cannot take this one where the selected holds sit */
   unavailable: boolean
 }
 
@@ -21,63 +22,71 @@ export interface ModelOption extends RailOption {
 }
 
 /**
- * What the hold tool is set to, which is also what the selected hold is.
+ * What the hold tool is set to, which is also what the selected holds are.
  *
- * One control with one meaning (ADR-008): with a hold selected these buttons
- * change that hold and arm the next placement from the same click, so nothing is
- * stashed and restored when the selection goes. Selecting a hold arms its type
- * in the store, which is why the type read here is the armed one rather than the
- * hold's.
+ * One control with one meaning (ADR-008): with holds selected these buttons
+ * change every one of them and arm the next placement from the same click, so
+ * nothing is stashed and restored when the selection goes. A group changes all
+ * together or not at all, so an option is greyed out when any member has no
+ * room for it. Models belong to a type, so a group of mixed types gets its
+ * model row only once a type click has made them one.
  */
 export function usePlacementOptions() {
   const wall = useWallStore((state) => state.wall)
-  const selectedHoldId = useWallStore((state) => state.selectedHoldIds.length === 1 ? state.selectedHoldIds[0] : null)
+  const selectedHoldIds = useWallStore((state) => state.selectedHoldIds)
   const selectedHoldType = useWallStore((state) => state.selectedHoldType)
   const variantByType = useWallStore((state) => state.variantByType)
   const setSelectedHoldType = useWallStore((state) => state.setSelectedHoldType)
   const setSelectedVariant = useWallStore((state) => state.setSelectedVariant)
-  const setHoldType = useWallStore((state) => state.setHoldType)
-  const setHoldVariant = useWallStore((state) => state.setHoldVariant)
-  const rollHoldVariant = useWallStore((state) => state.rollHoldVariant)
+  const setHoldsType = useWallStore((state) => state.setHoldsType)
+  const setHoldsVariant = useWallStore((state) => state.setHoldsVariant)
+  const rollHoldsVariant = useWallStore((state) => state.rollHoldsVariant)
 
-  const hold = selectedHoldId ? (wall.holds.find((h) => h.id === selectedHoldId) ?? null) : null
+  const members = wall.holds.filter((hold) => selectedHoldIds.includes(hold.id))
+  const editing = members.length > 0
+  const sharedType = sharedHoldType(members)
+  const modelType = editing ? sharedType : selectedHoldType
   const armed = variantByType[selectedHoldType] ?? null
 
   const types: TypeOption[] = HOLD_TYPES.map((type) => ({
     type,
-    active: type === selectedHoldType,
-    unavailable: hold ? !typeChangeFits(wall.faces, wall.holds, hold, type) : false,
+    active: editing ? sharedType === type : type === selectedHoldType,
+    unavailable: editing ? !typeChangeFits(wall.faces, wall.holds, members, type) : false,
   }))
 
-  const models: ModelOption[] = getModelVariants(selectedHoldType).map(({ variant }) => ({
+  const models: ModelOption[] = modelType === null ? [] : getModelVariants(modelType).map(({ variant }) => ({
     variant,
     label: formatVariantLabel(variant),
-    /* A selected hold shows the model it actually is; with nothing selected the
-       row shows what the next tap will place */
-    active: hold ? hold.variant === variant : armed === variant,
-    unavailable: hold ? !variantChangeFits(wall.faces, wall.holds, hold, variant) : false,
+    /* Selected holds show the model they actually are, and a group of mixed
+       models lights none; with nothing selected the row shows what the next
+       tap will place */
+    active: editing ? members.every((hold) => hold.variant === variant) : armed === variant,
+    unavailable: editing ? !variantChangeFits(wall.faces, wall.holds, members, variant) : false,
   }))
 
   return {
     types,
     models,
-    /* Random is a verb while a hold is selected, so it never lights up there:
-       the hold has one model and the row says which. It is spent when no other
-       model of the type would fit */
+    mixedTypes: editing && sharedType === null,
+    /* Who the refusal is about: the selected holds, or the one about to be placed */
+    holdCount: Math.max(members.length, 1),
+    /* Random is a verb while holds are selected, so it never lights up there:
+       each hold has one model and the row says which. It is spent when any
+       member has no other model that would fit */
     random: {
-      active: !hold && armed === null,
-      unavailable: hold ? !models.some((model) => !model.active && !model.unavailable) : false,
+      active: !editing && armed === null,
+      unavailable: editing ? !rollFits(wall.faces, wall.holds, members) : false,
     },
     pickType: (type: HoldType) => {
       setSelectedHoldType(type)
-      if (hold) setHoldType(hold.id, type)
+      if (editing) setHoldsType(selectedHoldIds, type)
     },
     pickModel: (variant: string) => {
       setSelectedVariant(variant)
-      if (hold) setHoldVariant(hold.id, variant)
+      if (editing) setHoldsVariant(selectedHoldIds, variant)
     },
     pickRandom: () => {
-      if (hold) rollHoldVariant(hold.id)
+      if (editing) rollHoldsVariant(selectedHoldIds)
       else setSelectedVariant(null)
     },
   }

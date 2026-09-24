@@ -94,6 +94,9 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   stop dead, then pop out the far side when the cursor kept going, and the type and model
   buttons flickered as it moved. The hold now follows the pointer, reddens along with what
   it sits on, and springs back if let go there. Same collision maths. ADR-007 amended.
+- [x] Shift-drag selection and grab everywhere (2026-09-23): Shift-drag draws the
+  selection rectangle from Place Holds or Select; with holds selected the canvas shows
+  grab and a drag anywhere moves the group. Rules in `resolveSelectionGesture`.
 - [ ] Paint all panels / paint all holds at once (after the per-panel colour lands)
 - [ ] Custom colour picker behind a "custom" swatch, for the colour the curated sets do not have
 - [ ] Hold resizing: drag border handles to scale, live preview
@@ -106,7 +109,10 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Move selected hold groups with mouse or touch. Grab/grabbing cursors identify
   the gesture; holds follow the wall across seams while retaining screen spacing.
   Invalid moves reject the whole group; valid releases commit one undo step.
-- [ ] Extend hold groups with rotation and type/model changes.
+- [x] Extend hold groups with rotation and type/model changes (2026-09-23). Each hold
+  turns on its own bolt; type applies to every member, model and RANDOM once the group
+  shares a type, RANDOM rolling each member separately. All or nothing, greyed out with
+  a reason when any member has no room. ADR-008 amended.
 - [x] Wall surface realism (2026-08-12): T-nut grid + plywood seams via procedural canvas texture
 - [x] Triangular volumes (2026-08-12): the volume type IS now a plywood wedge prism; the icosahedron is gone
 - [x] Hold re-parenting across a seam (2026-08-20): a drag reads the panel under the
