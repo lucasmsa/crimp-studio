@@ -22,6 +22,7 @@ function isTyping(target: EventTarget | null): boolean {
  * - R: rotate selected hold 45°
  * - Delete/Backspace: remove selected hold
  * - Escape: deselect
+ * - F: frame the whole wall straight on
  * - WASD/Arrows: nudge selected hold (Shift = larger nudge)
  */
 export function useEditorKeyboard() {
@@ -69,7 +70,15 @@ export function useEditorKeyboard() {
       }
 
       /* Cmd+R, Cmd+S, Cmd+A and the like belong to the browser */
-      if (!selectedHoldIds.length || e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+
+      if (KEYBOARD_SHORTCUTS.FRAME_WALL.includes(e.key)) {
+        e.preventDefault()
+        useWallStore.getState().requestCamera('frameWall')
+        return
+      }
+
+      if (!selectedHoldIds.length) return
 
       if (KEYBOARD_SHORTCUTS.DELETE_HOLD.includes(e.key)) {
         e.preventDefault()

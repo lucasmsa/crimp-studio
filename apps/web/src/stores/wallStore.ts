@@ -131,6 +131,11 @@ export interface DrawnSeam {
   leavingFaceIds: string[]
 }
 
+export interface CameraRequest {
+  kind: 'frameWall' | 'aimAtPanel'
+  id: number
+}
+
 export interface ShapePreview extends PanelShapeValidation {
   faceId: string
   shape: PanelShape
@@ -161,6 +166,11 @@ interface WallState {
   justCut: { faceId: string; at: number } | null
   /** Offcuts a trim took away, still drawn while they fall */
   leavingPanels: LeavingPanel[]
+  /**
+   * The latest ask to move the camera: frame the whole wall straight on, or
+   * turn toward the selected panel. The id tells two asks of one kind apart
+   */
+  cameraRequest: CameraRequest | null
   selectedHoldType: HoldType
   /**
    * The model armed for each type, so switching type and back restores the pick
@@ -214,6 +224,7 @@ interface WallState {
   selectHold: (id: string | null) => void
   selectHolds: (ids: string[]) => void
   setEditorMode: (mode: EditorMode) => void
+  requestCamera: (kind: CameraRequest['kind']) => void
   selectFace: (faceId: string | null) => void
   /** Starts drawing a seam where a panel was pressed. The wall does not change yet */
   beginSeam: (tool: SeamTool, faceId: string, anchor: Point2) => void
@@ -380,6 +391,7 @@ export const useWallStore = create<WallState>()(
   drawnSeam: null,
   shapePreview: null,
   justCut: null,
+  cameraRequest: null,
   leavingPanels: [],
   selectedHoldType: 'jug',
   variantByType: {},
@@ -598,6 +610,8 @@ export const useWallStore = create<WallState>()(
         } : {}),
       }
     }),
+
+  requestCamera: (kind) => set((state) => ({ cameraRequest: { kind, id: (state.cameraRequest?.id ?? 0) + 1 } })),
 
   /* An empty selection keeps its array, so a tool change does not re-render every panel */
   setEditorMode: (mode) => set((state) => ({ editorMode: mode, selectedHoldIds: cleared(state.selectedHoldIds) })),

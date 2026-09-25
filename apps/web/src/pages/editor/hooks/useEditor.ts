@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useHistory } from '@/stores/wallHistory'
+import { useWallStore } from '@/stores/wallStore'
 import type { LibraryMode } from '../components/WallLibrary/config/libraryMode'
 import { useWallPersistence } from './useWallPersistence'
 
@@ -23,5 +24,6 @@ export function useEditor() {
     openLoad: () => openLibrary('load'),
     openSave: () => openLibrary('save'),
     closeLibrary: () => setLibrary(null),
+    resetView: () => useWallStore.getState().requestCamera('frameWall'),
   }
 }

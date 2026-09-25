@@ -179,6 +179,20 @@ describe('editor chrome controls', () => {
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
   })
 
+  it('turns the camera toward a panel after a bend preset', () => {
+    const state = useWallStore.getState()
+    state.beginSeam('blade', state.wall.faces.rootId, [150, 250])
+    useWallStore.getState().aimSeam([200, 250])
+    useWallStore.getState().releaseSeam()
+    useWallStore.setState({ cameraRequest: null })
+    render(<SelectionPanel />)
+    const preset = screen.getAllByTestId(/^face-angle-/).find((button) => button.tagName === 'BUTTON' && !button.hasAttribute('disabled') && button.getAttribute('aria-pressed') !== 'true' && !/(decrease|increase)/.test(button.dataset.testid ?? ''))!
+
+    fireEvent.click(preset)
+
+    expect(useWallStore.getState().cameraRequest?.kind).toBe('aimAtPanel')
+  })
+
   it('deletes a group with one undo and dismisses selection without editing', () => {
     const state = useWallStore.getState()
     state.addHold(state.wall.faces.rootId, 100, 150)

@@ -47,4 +47,16 @@ describe('useEditorKeyboard', () => {
     press('Backspace')
     expect(useWallStore.getState().wall.holds).toEqual([])
   })
+
+  it('frames the wall on F, and leaves Cmd+F to the browser', () => {
+    renderHook(() => useEditorKeyboard())
+    useWallStore.setState({ cameraRequest: null })
+
+    expect(press('f', { metaKey: true }).defaultPrevented).toBe(false)
+    expect(useWallStore.getState().cameraRequest).toBeNull()
+
+    press('f')
+    expect(useWallStore.getState().cameraRequest?.kind).toBe('frameWall')
+  })
 })
+

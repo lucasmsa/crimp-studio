@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWallStore, type Wall } from '@/stores/wallStore'
@@ -18,6 +18,8 @@ const SETTLED = 0.01
 const DISTANCE_SLACK = 0.15
 /** How far off the profile's centre the orbit target may sit, in metres */
 const TARGET_SLACK = 0.6
+/** Where Reset view looks from: in front of the wall, level with it */
+const STRAIGHT_ON = new THREE.Vector3(0, 0, 1)
 /** Profile changes smaller than this do not count as a new shape, in cm */
 const SHAPE_STEP_CM = 5
 
@@ -53,6 +55,15 @@ function useProfileFraming(): THREE.Vector3 {
   const target = useMemo(() => new THREE.Vector3(0, 0, 0), [])
   const lastShape = useRef('')
   const refitting = useRef(true)
+  /** Set by a reset: the framing also turns the camera back to straight on */
+  const straighten = useRef(false)
+  const cameraRequest = useWallStore((state) => state.cameraRequest)
+
+  useEffect(() => {
+    if (cameraRequest?.kind !== 'frameWall') return
+    refitting.current = true
+    straighten.current = true
+  }, [cameraRequest])
 
   const framing = useMemo(() => profileFraming(faces, width, height), [faces, width, height])
 
@@ -76,14 +87,18 @@ function useProfileFraming(): THREE.Vector3 {
 
     const offset = camera.position.clone().sub(target)
     const eased = THREE.MathUtils.lerp(offset.length(), distance, ease)
-    camera.position.copy(target).add(offset.setLength(eased))
+    const direction = offset.clone().normalize()
+    if (straighten.current) direction.lerp(STRAIGHT_ON, ease).normalize()
+    camera.position.copy(target).addScaledVector(direction, eased)
     camera.lookAt(target)
 
     if (
       target.distanceTo(center) < SETTLED &&
-      Math.abs(offset.length() - distance) < SETTLED
+      Math.abs(eased - distance) < SETTLED &&
+      (!straighten.current || direction.angleTo(STRAIGHT_ON) < SETTLED)
     ) {
       refitting.current = false
+      straighten.current = false
     }
   })
 

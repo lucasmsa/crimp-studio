@@ -88,3 +88,43 @@ it('backs off far enough on a portrait screen to keep the wall width in view', (
   const distance = scene.camera!.position.distanceTo(result.current)
   expect(Math.atan(halfWidth / distance)).toBeLessThan(horizontalHalfFov)
 })
+
+it('frames the whole wall straight on when asked, from wherever the camera was turned', () => {
+  const { result } = renderHook(() => useEditorCamera())
+  settle()
+  const fitted = scene.camera!.position.distanceTo(result.current)
+  act(() => scene.camera!.position.set(result.current.x + 3, result.current.y + 1, result.current.z + 0.5))
+
+  act(() => useWallStore.getState().requestCamera('frameWall'))
+  settle()
+
+  const direction = scene.camera!.position.clone().sub(result.current).normalize()
+  expect(direction.z).toBeCloseTo(1, 2)
+  expect(scene.camera!.position.distanceTo(result.current)).toBeCloseTo(fitted, 2)
+})
+
+it('turns toward the selected panel again when asked after the hand moved the camera', () => {
+  const state = useWallStore.getState()
+  state.beginSeam('blade', state.wall.faces.rootId, [150, 250])
+  useWallStore.getState().aimSeam([200, 250])
+  useWallStore.getState().releaseSeam()
+  const roofId = useWallStore.getState().selectedFaceId!
+  useWallStore.getState().setFaceAngle(roofId, 90)
+  act(() => useWallStore.getState().selectFace(null))
+  const { result } = renderHook(() => useEditorCamera())
+  settle()
+  act(() => useWallStore.getState().selectFace(roofId))
+  settle()
+  const aimed = scene.camera!.position.clone().sub(result.current).normalize()
+  expect(Math.abs(aimed.y)).toBeGreaterThan(0.2)
+
+  act(() => {
+    scene.canvas!.dispatchEvent(new Event('pointerdown'))
+    scene.camera!.position.set(result.current.x, result.current.y, result.current.z + 8)
+  })
+  act(() => useWallStore.getState().requestCamera('aimAtPanel'))
+  settle()
+
+  const again = scene.camera!.position.clone().sub(result.current).normalize()
+  expect(again.angleTo(aimed)).toBeLessThan(0.05)
+})

@@ -38,6 +38,16 @@ describe('editor header actions', () => {
     expect(screen.getByTestId('redo')).toHaveAccessibleName(i18n.t('editor.actions.redo'))
   })
 
+  it('asks the camera to frame the whole wall from the header', async () => {
+    render(<MemoryRouter><EditorPage /></MemoryRouter>)
+    await act(async () => {})
+
+    fireEvent.click(screen.getByTestId('reset-view'))
+
+    expect(screen.getByTestId('reset-view')).toHaveAccessibleName(i18n.t('editor.actions.resetView'))
+    expect(useWallStore.getState().cameraRequest?.kind).toBe('frameWall')
+  })
+
   it.each(['new', 'load'] as const)('closes the native file menu when selecting %s', async (mode) => {
     render(<MemoryRouter><EditorPage /></MemoryRouter>)
     await act(async () => {})

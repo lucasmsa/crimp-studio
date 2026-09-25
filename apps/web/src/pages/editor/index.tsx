@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { MoreHorizontal, Redo2, Undo2 } from 'lucide-react'
+import { Focus, MoreHorizontal, Redo2, Undo2 } from 'lucide-react'
 import { AppHeader } from '@/components/AppHeader'
 import { Button } from '@/components/ui/button'
 import { WallCanvas3D } from './components/WallCanvas3D'
@@ -16,7 +16,7 @@ import { useEditor } from './hooks/useEditor'
  */
 export function EditorPage() {
   const { t } = useTranslation()
-  const { library, fileMenuRef, canUndo, canRedo, undo, redo, openNew, openLoad, openSave, closeLibrary } = useEditor()
+  const { library, fileMenuRef, canUndo, canRedo, undo, redo, resetView, openNew, openLoad, openSave, closeLibrary } = useEditor()
 
   return (
     <div className="flex h-dvh min-h-[32rem] flex-col bg-background text-foreground">
@@ -24,6 +24,10 @@ export function EditorPage() {
       <div className="relative z-40 flex shrink-0 items-center justify-between gap-2 border-b-2 border-foreground px-3 py-2 md:px-6" data-testid="editor-toolbar">
         <h1 className="min-w-0 font-poster text-lg uppercase tracking-wide md:text-2xl">{t('editor.title')}</h1>
         <div className="flex shrink-0 items-center gap-2">
+          <Button variant="outline" size="icon-sm" className="md:w-auto md:px-3" onClick={resetView} aria-label={t('editor.actions.resetView')} title={t('editor.actions.resetViewHint')} data-testid="reset-view">
+            <Focus />
+            <span className="hidden md:inline">{t('editor.actions.resetView')}</span>
+          </Button>
           <Button variant="outline" size="icon-sm" className="md:w-auto md:px-3" onClick={undo} disabled={!canUndo} aria-label={t('editor.actions.undo')} title={t('editor.actions.undo')} data-testid="undo">
             <Undo2 />
             <span className="hidden md:inline">{t('editor.actions.undo')}</span>

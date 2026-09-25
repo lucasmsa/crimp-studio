@@ -30,6 +30,7 @@ export const KEYBOARD_SHORTCUTS = {
   /* Escape alone: Enter activates whatever control the popover has focused,
      so closing the selection on it would undo the click it just made */
   DESELECT: ['Escape'] as readonly string[],
+  FRAME_WALL: ['f', 'F'] as readonly string[],
   NUDGE_UP: ['ArrowUp', 'w', 'W'] as readonly string[],
   NUDGE_DOWN: ['ArrowDown', 's', 'S'] as readonly string[],
   NUDGE_LEFT: ['ArrowLeft', 'a', 'A'] as readonly string[],

@@ -14,7 +14,7 @@ export function useHoldHover(isDraggingAny: React.RefObject<boolean>) {
 
     e.stopPropagation()
     setIsHovered(true)
-    if (!isDraggingAny.current) document.body.style.cursor = 'pointer'
+    if (!isDraggingAny.current) document.body.style.cursor = 'grab'
   }
 
   const onPointerLeave = () => {

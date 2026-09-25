@@ -24,6 +24,8 @@ const SETTLED_RAD = 0.005
 export function useSelectionSwing(target: THREE.Vector3) {
   const { camera, gl } = useThree()
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
+  const cameraRequest = useWallStore((state) => state.cameraRequest)
+  const aimRequest = cameraRequest?.kind === 'aimAtPanel' ? cameraRequest.id : 0
 
   const goal = useRef<THREE.Vector3 | null>(null)
   /** Where the camera sat before the swing, to hand back on deselect */
@@ -42,6 +44,14 @@ export function useSelectionSwing(target: THREE.Vector3) {
     return () => canvas.removeEventListener('pointerdown', release)
   }, [gl])
 
+  /* A reset hands the whole shot to the framing: nothing to turn toward, and
+     nothing to hand back on deselect */
+  useEffect(() => {
+    if (cameraRequest?.kind !== 'frameWall') return
+    goal.current = null
+    before.current = null
+  }, [cameraRequest])
+
   useEffect(() => {
     if (!selectedFaceId) {
       goal.current = before.current
@@ -56,9 +66,12 @@ export function useSelectionSwing(target: THREE.Vector3) {
     const swung = swungDirection(toCamera, faceNormal(transform))
     if (!swung) return
 
-    before.current = toCamera.clone()
+    /* Asked again for the same panel (a bend preset changes what edge-on
+       means), the direction to hand back is still the one from before the
+       first swing */
+    before.current ??= toCamera.clone()
     goal.current = swung
-  }, [selectedFaceId, camera, target])
+  }, [selectedFaceId, camera, target, aimRequest])
 
   useFrame((_, delta) => {
     const to = goal.current

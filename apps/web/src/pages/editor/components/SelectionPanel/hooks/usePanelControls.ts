@@ -78,7 +78,12 @@ export function usePanelControls() {
   })).map((preset) => ({
     ...preset,
     title: preset.reachable ? undefined : t('editor.face.refusal.would-clip'),
-    choose: () => face && setFaceAngle(face.id, toBend(preset.angle)),
+    /* A preset can turn a panel edge-on to the shot, so the camera follows it */
+    choose: () => {
+      if (!face) return
+      setFaceAngle(face.id, toBend(preset.angle))
+      useWallStore.getState().requestCamera('aimAtPanel')
+    },
   }))
 
   return {
