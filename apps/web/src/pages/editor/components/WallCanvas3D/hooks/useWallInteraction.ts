@@ -189,9 +189,10 @@ export function useWallInteraction(onSelectionRectangleChange?: (rectangle: Hold
 
     const onCancel = () => {
       /* Bends are committed through the store as they move. Interruption keeps
-         the last legal angle; one undo still returns to the press. */
+         the last legal angle; one undo still returns to the press. A carried
+         hold only lands on a real release, so an interruption springs it back */
       if (drawingOnFaceRef.current) useWallStore.getState().cancelSeam()
-      if (draggingHoldIdRef.current) useWallStore.getState().dropHold()
+      if (draggingHoldIdRef.current) useWallStore.getState().cancelHoldDrag()
       useWallStore.getState().cancelShape()
       finishGesture()
     }
@@ -201,7 +202,7 @@ export function useWallInteraction(onSelectionRectangleChange?: (rectangle: Hold
         (e.ctrlKey && KEYBOARD_SHORTCUTS.REDO.includes(e.key))
       if (e.key === 'Escape' || historyShortcut) {
         useWallStore.getState().cancelShape()
-        if (pointerDownRef.current?.bend) onCancel()
+        if (pointerDownRef.current?.bend || draggingHoldIdRef.current) onCancel()
       }
     }
 

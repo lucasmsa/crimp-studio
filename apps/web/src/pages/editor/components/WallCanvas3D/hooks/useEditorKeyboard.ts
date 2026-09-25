@@ -68,7 +68,8 @@ export function useEditorKeyboard() {
         return
       }
 
-      if (!selectedHoldIds.length) return
+      /* Cmd+R, Cmd+S, Cmd+A and the like belong to the browser */
+      if (!selectedHoldIds.length || e.metaKey || e.ctrlKey || e.altKey) return
 
       if (KEYBOARD_SHORTCUTS.DELETE_HOLD.includes(e.key)) {
         e.preventDefault()

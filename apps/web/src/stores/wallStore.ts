@@ -249,6 +249,10 @@ interface WallState {
   rollHoldsVariant: (ids: string[]) => void
   /** Paints one panel. Colour lives on the face, so neighbours keep theirs */
   setFaceColor: (faceId: string, color: string) => void
+  /** Paints every panel front and every prow or recess side, as one edit */
+  paintAllPanels: (color: string) => void
+  /** Selects every hold that shares this hold's colour, which is how a problem reads */
+  selectHoldsLike: (id: string) => void
   /** Stops pointing at the holds that blocked the last bend */
   clearBlockingHolds: () => void
   clearHolds: () => void
@@ -861,6 +865,28 @@ export const useWallStore = create<WallState>()(
         faces: { ...state.wall.faces, byId: { ...state.wall.faces.byId, [owner.id]: next } },
       }, `setFaceColor:${faceId}`)
     }),
+
+  paintAllPanels: (color) =>
+    set((state) => {
+      const surfaces = resolveWallSurfaces(state.wall.faces).surfaces
+      if (surfaces.every((surface) => surface.color === color)) return state
+      const byId = Object.fromEntries(Object.entries(state.wall.faces.byId).map(([id, face]) => {
+        const sides = surfaces.filter((surface) => surface.ownerId === id && surface.kind === 'side')
+        const shape = face.shape && sides.length
+          ? { ...face.shape, sideColors: Object.fromEntries(sides.map((side) => [side.id, color])) }
+          : face.shape
+        return [id, { ...face, color, ...(shape ? { shape } : {}) }]
+      }))
+      return edit({ ...state.wall, faces: { ...state.wall.faces, byId } }, 'paintAllPanels', `paint:${++editGesture}`)
+    }),
+
+  selectHoldsLike: (id) => {
+    const holds = get().wall.holds
+    const target = holds.find((hold) => hold.id === id)
+    if (!target) return
+    const colorOf = (hold: Hold) => (hold.color ?? colors.holds[hold.type]).toUpperCase()
+    get().selectHolds(holds.filter((hold) => colorOf(hold) === colorOf(target)).map((hold) => hold.id))
+  },
 
   clearBlockingHolds: () => set({ blockingHoldIds: [] }),
 

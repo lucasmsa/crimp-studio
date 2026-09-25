@@ -3,7 +3,7 @@ import type { Hold } from '@/stores/wallStore'
 import { Button } from '@/components/ui/button'
 import { ColorSwatches } from '../../ColorSwatches'
 import { HOLD_SWATCHES } from '../../../config/holdSwatches'
-import { sectionLabel } from '../../../config/editorControlStyles'
+import { sectionLabel, swatchAction } from '../../../config/editorControlStyles'
 import { useHoldControls } from '../hooks/useHoldControls'
 import { SelectionCard } from './SelectionCard'
 
@@ -19,7 +19,7 @@ interface HoldControlsProps {
  */
 export function HoldControls({ holds, cardRef }: HoldControlsProps) {
   const { t } = useTranslation()
-  const { color, mixed, label, groupControls, rotateBlocked, setColor, rotate, remove } = useHoldControls(holds)
+  const { color, mixed, label, groupControls, rotateBlocked, setColor, selectSameColor, rotate, remove } = useHoldControls(holds)
 
   return (
     <SelectionCard label={label} testId="hold-popover" cardRef={cardRef}>
@@ -33,6 +33,11 @@ export function HoldControls({ holds, cardRef }: HoldControlsProps) {
         testIdPrefix="hold-swatches"
         onPick={setColor}
       />
+      {selectSameColor && (
+        <button type="button" className={swatchAction} onClick={selectSameColor} data-testid="hold-select-same-color">
+          {t('editor.selection.selectSameColor')}
+        </button>
+      )}
 
       <div className="flex gap-1.5 [&>button]:flex-1">
         <Button

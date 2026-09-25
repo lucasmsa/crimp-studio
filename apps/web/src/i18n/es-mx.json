@@ -54,7 +54,10 @@
       "rotate": "Rotar",
       "delete": "Eliminar",
       "undo": "Deshacer",
-      "redo": "Rehacer"
+      "redo": "Rehacer",
+      "more": "Más acciones de archivo",
+      "resetView": "Restablecer vista",
+      "resetViewHint": "Encuadrar el muro completo (F)"
     },
     "holdTypes": {
       "label": "Tipo de Presa",
@@ -67,7 +70,8 @@
     },
     "colors": {
       "panelColor": "Color del Panel",
-      "holdColor": "Color de Presa"
+      "holdColor": "Color de Presa",
+      "paintAllPanels": "Pintar todos los paneles de este color"
     },
     "modes": {
       "generate": "Modo Generación",
@@ -205,7 +209,8 @@
       "holds": "{{count}} presas seleccionadas",
       "mixedColors": "Colores diferentes",
       "mixedTypes": "Tipos mezclados. Elige un tipo para cambiar sus modelos.",
-      "hint": "Arrastra un cuadro para seleccionar presas visibles, o usa Shift y arrastra en Poner Presas. Con presas seleccionadas, arrastra en cualquier lugar para moverlas; Shift y arrastrar dibuja un cuadro nuevo."
+      "hint": "Arrastra un cuadro para seleccionar presas visibles, o usa Shift y arrastra en Poner Presas. Cmd o Ctrl suma: haz clic en una presa para agregarla o quitarla, o arrastra un cuadro para agregar sus presas. Con presas seleccionadas, arrastra en cualquier lugar para moverlas.",
+      "selectSameColor": "Seleccionar todas las presas de este color"
     },
     "shape": {
       "label": "Forma local",

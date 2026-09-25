@@ -54,7 +54,10 @@
       "rotate": "Girar",
       "delete": "Excluir",
       "undo": "Desfazer",
-      "redo": "Refazer"
+      "redo": "Refazer",
+      "more": "Mais ações de arquivo",
+      "resetView": "Centralizar vista",
+      "resetViewHint": "Enquadrar a parede inteira (F)"
     },
     "holdTypes": {
       "label": "Tipo de Agarra",
@@ -67,7 +70,8 @@
     },
     "colors": {
       "panelColor": "Cor do Painel",
-      "holdColor": "Cor da Agarra"
+      "holdColor": "Cor da Agarra",
+      "paintAllPanels": "Pintar todos os painéis desta cor"
     },
     "modes": {
       "generate": "Modo Geração",
@@ -205,7 +209,8 @@
       "holds": "{{count}} agarras selecionadas",
       "mixedColors": "Cores diferentes",
       "mixedTypes": "Tipos misturados. Escolha um tipo para trocar os modelos.",
-      "hint": "Arraste uma caixa para selecionar agarras visíveis, ou use Shift e arraste em Colocar Presas. Com agarras selecionadas, arraste em qualquer lugar para movê-las; Shift e arrastar desenha uma nova caixa."
+      "hint": "Arraste uma caixa para selecionar agarras visíveis, ou use Shift e arraste em Colocar Agarras. Cmd ou Ctrl soma: clique numa agarra para incluir ou tirar, ou arraste uma caixa para incluir as agarras dela. Com agarras selecionadas, arraste em qualquer lugar para movê-las.",
+      "selectSameColor": "Selecionar todas as agarras desta cor"
     },
     "shape": {
       "label": "Forma local",

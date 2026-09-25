@@ -35,6 +35,7 @@ export function usePanelControls() {
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
   const setFaceAngle = useWallStore((state) => state.setFaceAngle)
   const setFaceColor = useWallStore((state) => state.setFaceColor)
+  const paintAllPanels = useWallStore((state) => state.paintAllPanels)
   const removeFace = useWallStore((state) => state.removeFace)
 
   const resolved = useMemo(() => resolveWallSurfaces(wall.faces), [wall.faces])
@@ -100,6 +101,7 @@ export function usePanelControls() {
     increaseAngle: (event: MouseEvent<HTMLButtonElement>) =>
       face && setFaceAngle(face.id, toBend(stepFaceAngle(spoken, 1, event.shiftKey, limits))),
     setColor: (color: string) => face && setFaceColor(face.id, color),
+    paintAll: () => face && paintAllPanels(face.color),
     remove: () => face && removeFace(face.id),
   }
 }

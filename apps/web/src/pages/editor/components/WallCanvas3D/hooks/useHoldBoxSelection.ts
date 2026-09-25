@@ -3,7 +3,7 @@ import type * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
 import { holdDragAnchors, projectHoldDrag, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
-import { resolveSelectionGesture, selectionGestureCursor, tapSelection } from '../utils/wallGesture'
+import { boxSelection, resolveSelectionGesture, selectionGestureCursor, tapSelection } from '../utils/wallGesture'
 
 export type HoldSelectionRectangle = SelectionRectangle
 
@@ -19,7 +19,7 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
     setLocalRectangle(next)
     onRectangleChange?.(next)
   }, [onRectangleChange])
-  const gesture = useRef<{ pointerId: number; start: { x: number; y: number }; anchors: HoldDragAnchor[] | null; moved: boolean } | null>(null)
+  const gesture = useRef<{ pointerId: number; start: { x: number; y: number }; anchors: HoldDragAnchor[] | null; moved: boolean; additive: boolean } | null>(null)
   const orbit = useRef<{ controls: { enabled: boolean }; enabled: boolean } | null>(null)
   const registerHoldMesh = useCallback((id: string) => (mesh: THREE.Mesh | null) => {
     if (mesh) holdMeshes.current.set(id, mesh)
@@ -39,13 +39,17 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
         state.wall.holds.some((hold) => hold.id === id) && !state.deletingHoldIds.includes(id)))
       return { camera, canvasSize: { width: bounds.width, height: bounds.height }, holdMeshes: liveHolds, panelMeshes: panelMeshes.current.values() }
     }
-    let shiftHeld = false
-    const gestureFor = (shiftKey: boolean) => {
+    const modifiers = { shiftKey: false, additive: false }
+    const gestureFor = (shiftKey: boolean, additive: boolean) => {
       const state = useWallStore.getState()
-      return resolveSelectionGesture({ mode: state.editorMode, shiftKey, selectedCount: state.selectedHoldIds.length })
+      return resolveSelectionGesture({ mode: state.editorMode, shiftKey, additive, selectedCount: state.selectedHoldIds.length })
+    }
+    const readModifiers = (event: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
+      modifiers.shiftKey = event.shiftKey
+      modifiers.additive = event.metaKey || event.ctrlKey
     }
     const refreshCursor = () => {
-      if (!gesture.current) canvas.style.setProperty('cursor', selectionGestureCursor(gestureFor(shiftHeld)))
+      if (!gesture.current) canvas.style.setProperty('cursor', selectionGestureCursor(gestureFor(modifiers.shiftKey, modifiers.additive)))
     }
     const cancel = () => {
       const pointerId = gesture.current?.pointerId
@@ -64,11 +68,14 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       event.stopImmediatePropagation()
     }
     const down = (event: PointerEvent) => {
-      const kind = gestureFor(event.shiftKey)
+      /* Right and middle buttons belong to orbit (pan, dolly) in every tool */
+      if (event.button !== 0) return
+      const additive = event.metaKey || event.ctrlKey
+      const kind = gestureFor(event.shiftKey, additive)
       if (!kind) return
       stop(event)
       if (gesture.current) { cancel(); return }
-      if (event.isPrimary === false || event.button !== 0) return
+      if (event.isPrimary === false) return
       const controls = get().controls
       if (controls && 'enabled' in controls && typeof controls.enabled === 'boolean') {
         orbit.current = { controls: controls as { enabled: boolean }, enabled: controls.enabled }
@@ -80,7 +87,7 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       const selected = state.wall.holds.filter((hold) => state.selectedHoldIds.includes(hold.id))
       const anchors = dragging ? holdDragAnchors(selected, panelMeshes.current, camera, selectionOptions().canvasSize) : null
       // If a panel has not mounted yet, preserve selection but do not move a subset.
-      gesture.current = { pointerId: event.pointerId, start, anchors: anchors?.length === selected.length ? anchors : dragging ? [] : null, moved: false }
+      gesture.current = { pointerId: event.pointerId, start, anchors: anchors?.length === selected.length ? anchors : dragging ? [] : null, moved: false, additive }
       if (dragging) canvas.style.cursor = 'grabbing'
       else setRectangle({ start, end: start })
       canvas.setPointerCapture?.(event.pointerId)
@@ -102,7 +109,7 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       } else setRectangle({ start: active.start, end })
     }
     const move = (event: PointerEvent) => {
-      shiftHeld = event.shiftKey
+      readModifiers(event)
       if (!gesture.current) { refreshCursor(); return }
       if (event.pointerId !== gesture.current.pointerId) return
       stop(event)
@@ -118,27 +125,28 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       const tap = !active.moved && Math.hypot(end.x - active.start.x, end.y - active.start.y) < 6
       const selectedIds = useWallStore.getState().selectedHoldIds
       if (tap) {
-        const ids = tapSelection(selectVisibleHoldAtPoint({ ...options, point: end }), selectedIds)
+        const ids = tapSelection(selectVisibleHoldAtPoint({ ...options, point: end }), selectedIds, active.additive)
         cancel()
         useWallStore.getState().selectHolds(ids)
       } else if (active.anchors) {
         useWallStore.getState().dropHold()
         cancel()
       } else {
-        const ids = selectVisibleHoldCenters({ ...options, rectangle: { start: active.start, end } })
+        const ids = boxSelection(selectVisibleHoldCenters({ ...options, rectangle: { start: active.start, end } }), selectedIds, active.additive)
         cancel()
         useWallStore.getState().selectHolds(ids)
       }
-      shiftHeld = event.shiftKey
+      readModifiers(event)
       refreshCursor()
     }
     const shift = (event: KeyboardEvent) => {
-      if (event.key !== 'Shift') return
-      shiftHeld = event.type === 'keydown'
+      if (!['Shift', 'Meta', 'Control'].includes(event.key)) return
+      readModifiers(event)
       refreshCursor()
     }
     const blur = () => {
-      shiftHeld = false
+      modifiers.shiftKey = false
+      modifiers.additive = false
       cancel()
     }
     const key = (event: KeyboardEvent) => {

@@ -143,6 +143,42 @@ describe('editor chrome controls', () => {
     expect(screen.getByTestId('hold-swatches-blue')).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('picks up the rest of a problem from one of its holds, and hides the action for mixed colours', () => {
+    const state = useWallStore.getState()
+    state.addHold(state.wall.faces.rootId, 100, 150)
+    state.addHold(state.wall.faces.rootId, 250, 350)
+    state.addHold(state.wall.faces.rootId, 350, 100)
+    const holds = useWallStore.getState().wall.holds
+    state.setHoldsColor([holds[0].id, holds[2].id], '#1E88E5')
+    state.selectHold(holds[0].id)
+    render(<SelectionPanel />)
+
+    fireEvent.click(screen.getByTestId('hold-select-same-color'))
+
+    expect(useWallStore.getState().selectedHoldIds).toEqual([holds[0].id, holds[2].id])
+    act(() => useWallStore.getState().selectHolds(holds.map((hold) => hold.id)))
+    expect(screen.queryByTestId('hold-select-same-color')).not.toBeInTheDocument()
+  })
+
+  it('paints every panel the selected panel colour as one undo step', () => {
+    const state = useWallStore.getState()
+    state.beginSeam('blade', state.wall.faces.rootId, [100, 250])
+    useWallStore.getState().aimSeam([150, 250])
+    useWallStore.getState().releaseSeam()
+    expect(Object.keys(useWallStore.getState().wall.faces.byId)).toHaveLength(2)
+    state.selectFace(state.wall.faces.rootId)
+    render(<SelectionPanel />)
+    fireEvent.click(screen.getByTestId('panel-swatches-slate'))
+    useWallStore.temporal.getState().clear()
+
+    fireEvent.click(screen.getByTestId('panel-paint-all'))
+
+    const { faces } = useWallStore.getState().wall
+    const color = faces.byId[faces.rootId].color
+    expect(Object.values(faces.byId).every((face) => face.color === color)).toBe(true)
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+  })
+
   it('deletes a group with one undo and dismisses selection without editing', () => {
     const state = useWallStore.getState()
     state.addHold(state.wall.faces.rootId, 100, 150)

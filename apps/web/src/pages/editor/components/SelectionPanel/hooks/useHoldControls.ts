@@ -12,6 +12,7 @@ export function useHoldControls(holds: Hold[]) {
   const removeHolds = useWallStore((state) => state.removeHolds)
   const markHoldDeleting = useWallStore((state) => state.markHoldDeleting)
   const rotateHolds = useWallStore((state) => state.rotateHolds)
+  const selectHoldsLike = useWallStore((state) => state.selectHoldsLike)
   const faces = useWallStore((state) => state.wall.faces)
   const wallHolds = useWallStore((state) => state.wall.holds)
   const { color, mixed, single } = holdSelectionAppearance(holds)
@@ -26,6 +27,8 @@ export function useHoldControls(holds: Hold[]) {
     /* Each hold turns on its own bolt, so a group turns in place; all or none */
     rotateBlocked: !rotationFits(faces, wallHolds, holds),
     setColor: (color: string) => setHoldsColor(ids, color),
+    /* A problem is the holds that share a colour, so this picks up the rest of it */
+    selectSameColor: mixed ? null : () => selectHoldsLike(ids[0]),
     rotate: () => rotateHolds(ids),
     remove: () => {
       if (single && !groupControls) markHoldDeleting(single.id)

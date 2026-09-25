@@ -8,6 +8,7 @@ import {
   holdTypeButtonBase,
   readoutLine,
   sectionLabel,
+  swatchAction,
 } from '../../../config/editorControlStyles'
 import { usePanelControls } from '../hooks/usePanelControls'
 import { SelectionCard } from './SelectionCard'
@@ -37,6 +38,7 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
     decreaseAngle,
     increaseAngle,
     setColor,
+    paintAll,
     remove,
   } = usePanelControls()
 
@@ -115,6 +117,9 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
           testIdPrefix="panel-swatches"
           onPick={setColor}
         />
+        <button type="button" className={swatchAction} onClick={paintAll} data-testid="panel-paint-all">
+          {t('editor.colors.paintAllPanels')}
+        </button>
       </div>
 
       {canRemove && (

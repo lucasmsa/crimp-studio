@@ -48,3 +48,8 @@ export const chromePanel =
  */
 export const readoutLine =
   'font-mono text-[11px] uppercase tracking-wider text-muted-foreground'
+
+/** A text action under a swatch row that spreads the colour: one step beyond the pick */
+export const swatchAction =
+  'cursor-pointer text-left font-body text-xs font-medium text-foreground underline ' +
+  'decoration-2 underline-offset-4 hover:decoration-primary'

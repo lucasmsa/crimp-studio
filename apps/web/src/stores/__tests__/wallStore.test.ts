@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useWallStore } from '../wallStore'
 import type { HoldType } from '../wallStore'
-import { createRootFaceTree, findWallOverlaps, rectOutline } from '@crimp-studio/wall-geometry'
+import { createRootFaceTree, findWallOverlaps, rectOutline, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import {
   measureHoldFootprint,
   measureWorstCaseFootprint,
@@ -797,6 +797,49 @@ describe('wallStore', () => {
       useWallStore.getState().setFaceColor(upperId, '#FF5722')
 
       expect(useWallStore.getState().wall.faces.byId[rootFaceId()].color).toBe(PANEL)
+    })
+  })
+
+  describe('paintAllPanels', () => {
+    it('paints every panel front and every shaped side in one undo step', () => {
+      cutLevel(250)
+      const wall = useWallStore.getState().wall
+      const root = wall.faces.byId[rootFaceId()]
+      useWallStore.setState({ wall: { ...wall, faces: { ...wall.faces, byId: {
+        ...wall.faces.byId, [root.id]: { ...root, shape: { depth: 80, taper: 0.8, tilt: 0 } },
+      } } } })
+      useWallStore.temporal.getState().clear()
+
+      useWallStore.getState().paintAllPanels('#FF5722')
+
+      const painted = useWallStore.getState().wall
+      const surfaces = Object.values(resolveWallSurfaces(painted.faces).byId)
+      expect(surfaces.filter((surface) => surface.kind !== 'front').length).toBeGreaterThan(0)
+      expect(surfaces.every((surface) => surface.color === '#FF5722')).toBe(true)
+      expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+    })
+
+    it('adds no undo step when every panel already has the colour', () => {
+      useWallStore.getState().paintAllPanels(PANEL)
+
+      expect(useWallStore.temporal.getState().pastStates).toHaveLength(0)
+    })
+  })
+
+  describe('selectHoldsLike', () => {
+    it('selects every hold with the same colour, painted or default', () => {
+      useWallStore.getState().setSelectedHoldType('crimp')
+      place(50, 50)
+      place(150, 50)
+      place(250, 50)
+      const [a, b, c] = useWallStore.getState().wall.holds
+      useWallStore.getState().setHoldsColor([a.id, c.id], '#1E88E5')
+
+      useWallStore.getState().selectHoldsLike(a.id)
+      expect(useWallStore.getState().selectedHoldIds).toEqual([a.id, c.id])
+
+      useWallStore.getState().selectHoldsLike(b.id)
+      expect(useWallStore.getState().selectedHoldIds).toEqual([b.id])
     })
   })
 

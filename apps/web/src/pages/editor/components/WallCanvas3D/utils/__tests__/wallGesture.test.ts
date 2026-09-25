@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { resolveSelectionGesture, resolveWallTap, selectionGestureCursor, tapSelection } from '../wallGesture'
+import { boxSelection, resolveSelectionGesture, resolveWallTap, selectionGestureCursor, tapSelection } from '../wallGesture'
 
 describe('resolveWallTap', () => {
   it('picks the panel while shaping, whatever is selected', () => {
@@ -73,3 +73,26 @@ describe('tapSelection', () => {
     expect(tapSelection(null, ['a', 'b'])).toEqual([])
   })
 })
+
+describe('additive selection', () => {
+  it('takes Cmd/Ctrl presses in Select and Place Holds as a box or toggle, whatever is selected', () => {
+    for (const mode of ['select', 'holds'] as const) {
+      for (const selectedCount of [0, 1, 3]) {
+        expect(resolveSelectionGesture({ mode, shiftKey: false, additive: true, selectedCount })).toBe('rectangle')
+      }
+    }
+    expect(resolveSelectionGesture({ mode: 'shape', shiftKey: false, additive: true, selectedCount: 2 })).toBeNull()
+  })
+
+  it('toggles a tapped hold in or out and keeps the selection on an empty tap', () => {
+    expect(tapSelection('c', ['a', 'b'], true)).toEqual(['a', 'b', 'c'])
+    expect(tapSelection('a', ['a', 'b'], true)).toEqual(['b'])
+    expect(tapSelection(null, ['a', 'b'], true)).toEqual(['a', 'b'])
+  })
+
+  it('adds a box to the selection, or replaces it without the modifier', () => {
+    expect(boxSelection(['b', 'c'], ['a', 'b'], true)).toEqual(['a', 'b', 'c'])
+    expect(boxSelection(['b', 'c'], ['a', 'b'], false)).toEqual(['b', 'c'])
+  })
+})
+

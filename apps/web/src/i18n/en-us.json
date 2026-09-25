@@ -54,7 +54,10 @@
       "rotate": "Rotate",
       "delete": "Delete",
       "undo": "Undo",
-      "redo": "Redo"
+      "redo": "Redo",
+      "more": "More file actions",
+      "resetView": "Reset view",
+      "resetViewHint": "Frame the whole wall (F)"
     },
     "holdTypes": {
       "label": "Hold Type",
@@ -67,7 +70,8 @@
     },
     "colors": {
       "panelColor": "Panel Color",
-      "holdColor": "Hold Color"
+      "holdColor": "Hold Color",
+      "paintAllPanels": "Paint every panel this color"
     },
     "modes": {
       "generate": "Generate Mode",
@@ -205,7 +209,8 @@
       "holds": "{{count}} holds selected",
       "mixedColors": "Mixed colors",
       "mixedTypes": "Mixed types. Pick a type to change their models.",
-      "hint": "Drag a box to select visible holds, or Shift-drag from Place Holds. With holds selected, drag anywhere to move them; Shift-drag draws a new box."
+      "hint": "Drag a box to select visible holds, or Shift-drag from Place Holds. Cmd or Ctrl adds: click a hold to add or remove it, or drag a box to add its holds. With holds selected, drag anywhere to move them.",
+      "selectSameColor": "Select all holds this color"
     },
     "shape": {
       "label": "Local shape",

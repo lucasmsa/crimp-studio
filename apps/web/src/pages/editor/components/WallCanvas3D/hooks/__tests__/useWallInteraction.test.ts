@@ -346,3 +346,78 @@ describe('panel bend interaction', () => {
     expect(useWallStore.getState().wall.faces.byId[faceId].angle).toBe(10)
   })
 })
+
+describe('hold drag interruption', () => {
+  beforeEach(() => {
+    scene.canvas = document.createElement('canvas')
+    document.body.append(scene.canvas)
+    scene.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
+    scene.camera.position.set(0, 0, 6)
+    scene.camera.updateMatrixWorld()
+    const wall = createDefaultWall()
+    wall.holds = [{ id: 'h', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100, v: 100 }]
+    useWallStore.getState().replaceWall(wall)
+    useWallStore.getState().setEditorMode('holds')
+    useWallStore.temporal.getState().clear()
+  })
+
+  afterEach(() => {
+    cleanup()
+    scene.canvas!.remove()
+  })
+
+  function carry() {
+    const hook = renderHook(() => {
+      useEditorKeyboard()
+      return useWallInteraction()
+    })
+    const faceId = useWallStore.getState().wall.faces.rootId
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(20, 20))
+    panel.updateMatrixWorld()
+    hook.result.current.registerFaceMesh(faceId)(panel)
+    act(() => hook.result.current.handleHoldPointerDown('h')(press()))
+    act(() => useWallStore.getState().holdHold('h', 150, 120, faceId))
+    return useWallStore.getState().wall
+  }
+
+  it.each([
+    ['blur', () => window.dispatchEvent(new Event('blur'))],
+    ['pointercancel', () => window.dispatchEvent(pointerEvent('pointercancel'))],
+    ['Escape', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+  ])('springs the hold back when %s interrupts the drag', (_name, interrupt) => {
+    const before = carry()
+
+    act(interrupt)
+    act(() => scene.frame())
+    expect(useWallStore.getState().heldHolds).toEqual([])
+    act(() => window.dispatchEvent(pointerEvent('pointerup')))
+
+    expect(useWallStore.getState().wall).toBe(before)
+    expect(useWallStore.getState().heldHolds).toEqual([])
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(0)
+  })
+
+  it('still lands the hold on a plain release', () => {
+    carry()
+
+    act(() => window.dispatchEvent(pointerEvent('pointerup')))
+
+    expect(useWallStore.getState().wall.holds[0]).toMatchObject({ u: 150, v: 120 })
+  })
+
+  it('ends the drag on undo, so the release neither lands the hold nor wipes redo', () => {
+    act(() => useWallStore.getState().moveHold('h', 120, 100))
+    carry()
+
+    act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', metaKey: true })))
+    const undone = useWallStore.getState().wall
+    act(() => scene.frame())
+    expect(useWallStore.getState().heldHolds).toEqual([])
+    act(() => window.dispatchEvent(pointerEvent('pointerup')))
+
+    expect(undone.holds[0]).toMatchObject({ u: 100, v: 100 })
+    expect(useWallStore.getState().wall).toBe(undone)
+    expect(useWallStore.temporal.getState().futureStates).toHaveLength(1)
+  })
+})
+

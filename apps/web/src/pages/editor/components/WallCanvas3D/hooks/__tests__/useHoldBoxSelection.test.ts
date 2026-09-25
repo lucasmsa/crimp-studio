@@ -284,4 +284,17 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.getState().wall.holds).toEqual([])
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
   })
+
+  it('leaves right-drag pan and middle-drag dolly to orbit in Select', () => {
+    mount()
+
+    for (const button of [1, 2]) {
+      const event = new MouseEvent('pointerdown', { clientX: 50, clientY: 150, button, bubbles: true, cancelable: true })
+      Object.defineProperties(event, { pointerId: { value: 1 }, isPrimary: { value: true } })
+      act(() => scene.canvas!.dispatchEvent(event))
+
+      expect(event.defaultPrevented).toBe(false)
+      expect(scene.controls.enabled).toBe(true)
+    }
+  })
 })

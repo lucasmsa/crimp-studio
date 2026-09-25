@@ -29,6 +29,8 @@ export type SelectionGesture = 'rectangle' | 'moveGroup'
 interface SelectionGestureOptions {
   mode: EditorMode
   shiftKey: boolean
+  /** Cmd on a Mac, Ctrl elsewhere: the press adds to the selection instead of replacing it */
+  additive?: boolean
   selectedCount: number
 }
 
@@ -38,12 +40,13 @@ interface SelectionGestureOptions {
  * Holds alike, so a box is one key away without changing tools. With holds
  * selected in Select the whole canvas is a handle for them; Place Holds only
  * hands its presses over once there is a group, since one selected hold keeps
- * its own drag there.
+ * its own drag there. Cmd/Ctrl always builds on the selection, which is how
+ * the scattered holds of one problem end up selected together.
  */
-export function resolveSelectionGesture({ mode, shiftKey, selectedCount }: SelectionGestureOptions): SelectionGesture | null {
-  if (mode === 'select') return shiftKey || selectedCount === 0 ? 'rectangle' : 'moveGroup'
-  if (mode !== 'holds') return null
-  if (shiftKey) return 'rectangle'
+export function resolveSelectionGesture({ mode, shiftKey, additive = false, selectedCount }: SelectionGestureOptions): SelectionGesture | null {
+  if (mode !== 'select' && mode !== 'holds') return null
+  if (shiftKey || additive) return 'rectangle'
+  if (mode === 'select') return selectedCount === 0 ? 'rectangle' : 'moveGroup'
   return selectedCount > 1 ? 'moveGroup' : null
 }
 
@@ -54,8 +57,22 @@ export function selectionGestureCursor(gesture: SelectionGesture | null): string
   return gesture ? GESTURE_CURSORS[gesture] : ''
 }
 
-/** What a tap leaves selected: a tap inside the selection keeps it, anything else replaces it */
-export function tapSelection(hitId: string | null, selectedIds: string[]): string[] {
+/**
+ * What a tap leaves selected: a tap inside the selection keeps it, anything
+ * else replaces it. An additive tap toggles the hold and never clears.
+ */
+export function tapSelection(hitId: string | null, selectedIds: string[], additive = false): string[] {
+  if (additive) return hitId ? toggled(selectedIds, hitId) : selectedIds
   if (hitId && selectedIds.includes(hitId)) return selectedIds
   return hitId ? [hitId] : []
+}
+
+/** What a box leaves selected: its holds, or its holds added to the selection */
+export function boxSelection(boxIds: string[], selectedIds: string[], additive: boolean): string[] {
+  if (!additive) return boxIds
+  return [...selectedIds, ...boxIds.filter((id) => !selectedIds.includes(id))]
+}
+
+function toggled(ids: string[], id: string): string[] {
+  return ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]
 }
