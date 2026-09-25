@@ -26,7 +26,7 @@ export interface Seam {
 /** A panel narrower than this anywhere is not a climbing surface, it is a strip of trim */
 export const MIN_FACE_SIZE = 40
 
-export type CutRefusal = 'too-small' | 'child-in-the-way' | 'holds-in-the-way'
+export type CutRefusal = 'too-small' | 'child-in-the-way' | 'holds-in-the-way' | 'shaped'
 
 export interface CutCheck {
   ok: boolean

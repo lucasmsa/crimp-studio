@@ -108,7 +108,16 @@
         "child-in-the-way": "La union cortaria un panel articulado aqui. Corta ese otro",
         "holds-in-the-way": "Hay presas sobre la union. Muevelas primero",
         "would-clip": "Eso atravesaria el panel de al lado",
-        "not-one-panel": "Unir dejaria una L, no un panel. Une primero el vecino"
+        "not-one-panel": "Unir dejaria una L, no un panel. Une primero el vecino",
+        "shaped": "Este panel está en una rama con forma, que conserva sus uniones. Aplana la proa o el hueco para cortar aquí"
+      },
+      "takes": {
+        "panels_one": "Se lleva {{count}} panel",
+        "panels": "Se lleva {{count}} paneles",
+        "holds_one": "{{count}} presa",
+        "holds": "{{count}} presas",
+        "onlyHolds_one": "Se lleva {{count}} presa",
+        "onlyHolds": "Se lleva {{count}} presas"
       }
     },
     "faceCount": "{{count}} paneles",

@@ -123,9 +123,11 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     deletingHoldIds,
     isDraggingAny: isDragging,
     isDimmed: selectedFaceId !== null && face.id !== selectedFaceId,
-    isDoomed: (drawnSeam?.leavingFaceIds.includes(face.id) ?? false) ||
-      (shapePreview !== null && !shapePreview.clear &&
-        (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id))),
+    /* Red is for what the wall refuses. A panel a trim takes along is fine to
+       take, so it is hatched in ink like the offcut instead */
+    isDoomed: shapePreview !== null && !shapePreview.clear &&
+      (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id)),
+    isCarried: Boolean(drawnSeam?.clear && drawnSeam.leavingFaceIds.includes(face.id)),
     meshRef: registerFaceMesh(face.id),
     registerHoldMesh,
     onPointerDown: handleFacePointerDown(face.id),

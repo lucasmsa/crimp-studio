@@ -111,3 +111,23 @@ it('does not re-render the scene for store writes it does not draw', () => {
 
   expect(renders).toBe(before)
 })
+
+it('marks panels a clear trim carries away apart from shape conflicts', () => {
+  const rootId = useWallStore.getState().wall.faces.rootId
+  const state = useWallStore.getState()
+  state.beginSeam('blade', rootId, [150, 250])
+  useWallStore.getState().aimSeam([200, 250])
+  useWallStore.getState().releaseSeam()
+  const upperId = useWallStore.getState().selectedFaceId!
+  const { result } = renderHook(() => useWallSceneState(vi.fn()))
+
+  act(() => {
+    useWallStore.getState().beginSeam('trim', rootId, [280, 100])
+    useWallStore.getState().aimSeam([280, 160])
+  })
+
+  const upper = result.current.panels.find((panel) => panel.face.id === upperId)!
+  expect(useWallStore.getState().drawnSeam?.leavingFaceIds).toContain(upperId)
+  expect(upper.isCarried).toBe(true)
+  expect(upper.isDoomed).toBe(false)
+})

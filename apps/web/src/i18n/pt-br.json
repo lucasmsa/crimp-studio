@@ -108,7 +108,16 @@
         "child-in-the-way": "A emenda cortaria um painel articulado aqui. Corte esse outro",
         "holds-in-the-way": "Ha presas em cima da emenda. Mova elas antes",
         "would-clip": "Isso atravessaria o painel ao lado",
-        "not-one-panel": "Juntar deixaria um L, nao um painel. Junte o vizinho antes"
+        "not-one-panel": "Juntar deixaria um L, nao um painel. Junte o vizinho antes",
+        "shaped": "Este painel está num galho moldado, que mantém as emendas. Aplaine a proa ou o recuo para cortar aqui"
+      },
+      "takes": {
+        "panels_one": "Leva {{count}} painel",
+        "panels": "Leva {{count}} painéis",
+        "holds_one": "{{count}} agarra",
+        "holds": "{{count}} agarras",
+        "onlyHolds_one": "Leva {{count}} agarra",
+        "onlyHolds": "Leva {{count}} agarras"
       }
     },
     "faceCount": "{{count}} paineis",

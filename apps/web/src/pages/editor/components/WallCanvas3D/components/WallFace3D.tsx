@@ -7,6 +7,7 @@ import { colors } from '@/lib/colors'
 import { Hold3D } from './Hold3D'
 import { LeavingPanel3D } from './LeavingPanel3D'
 import { SeamOverlay } from './SeamOverlay'
+import { HatchFill } from './HatchFill'
 import { HingeAxis } from './HingeAxis'
 import { BEND_AFFORDANCES } from '../../../config/bendAffordances'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
@@ -38,8 +39,10 @@ interface WallFace3DProps {
   isDraggingAny: React.RefObject<boolean>
   /** Another panel has the focus, so this one steps back */
   isDimmed: boolean
-  /** A trim being drawn would take this panel with the offcut */
+  /** A shape being previewed collides with or through this panel */
   isDoomed: boolean
+  /** A trim being drawn would take this panel with the offcut */
+  isCarried: boolean
   /** The angle springs drive this group directly, so it takes no transform props */
   groupRef: React.Ref<THREE.Group>
   meshRef?: React.Ref<THREE.Mesh>
@@ -79,6 +82,7 @@ export function WallFace3D({
   isDraggingAny,
   isDimmed,
   isDoomed,
+  isCarried,
   groupRef,
   meshRef,
   onPointerDown,
@@ -88,7 +92,7 @@ export function WallFace3D({
   onHoldLeft,
   onPanelLeft,
 }: WallFace3DProps) {
-  const { texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap, outlineColor } =
+  const { texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap, outlineColor, outlineShape } =
     useWallFaceAppearance(face, isDimmed, isDoomed, cutAt, canBend, isSelected)
 
   return (
@@ -132,6 +136,8 @@ export function WallFace3D({
       ))}
 
       {drawnSeam && <SeamOverlay drawn={drawnSeam} />}
+
+      {isCarried && <HatchFill shape={outlineShape} color={colors.scene.outline} />}
 
       {depthCue && <Line points={depthCue} color={colors.scene.hinge} lineWidth={2} depthTest={false} raycast={() => null} />}
 

@@ -93,7 +93,29 @@ describe('panel bend interaction', () => {
     expect(useWallStore.getState().wall.faces.byId[faceId].angle).toBe(0)
   })
 
-  it('does not arm a blade on a derived side', () => {
+  it('holds the camera and draws a refused seam on a shaped branch, cutting nothing', () => {
+    const { result, faceId } = mountInteraction()
+    useWallStore.getState().beginShape(faceId)
+    useWallStore.getState().previewShape({ depth: 80, taper: 1, tilt: 0 })
+    useWallStore.getState().commitShape()
+    useWallStore.getState().setEditorMode('blade')
+    const wall = useWallStore.getState().wall
+    const sideId = `${faceId}:side:1:0`
+    const side = new THREE.Mesh(new THREE.PlaneGeometry(20, 20))
+    side.updateMatrixWorld()
+    result.current.registerFaceMesh(sideId)(side)
+
+    act(() => result.current.handleFacePointerDown(sideId)(press()))
+
+    expect(useWallStore.getState().drawnSeam).not.toBeNull()
+    expect(result.current.isDragging.current).toBe(true)
+    act(() => window.dispatchEvent(new MouseEvent('pointerup', { clientX: 200, clientY: 200 })))
+    expect(useWallStore.getState().drawnSeam).toBeNull()
+    expect(useWallStore.getState().wall).toBe(wall)
+    expect(result.current.isDragging.current).toBe(false)
+  })
+
+  it('does not arm a blade on a side that does not exist', () => {
     const { result, faceId } = mountInteraction()
     useWallStore.getState().setEditorMode('blade')
     const sideId = `${faceId}:side:1:0`

@@ -108,7 +108,16 @@
         "child-in-the-way": "The seam would cut through a panel hinged here. Cut that one instead",
         "holds-in-the-way": "Holds sit on the seam. Move them first",
         "would-clip": "That would pass through the panel next to it",
-        "not-one-panel": "Merging would leave an L, not a panel. Merge its neighbour first"
+        "not-one-panel": "Merging would leave an L, not a panel. Merge its neighbour first",
+        "shaped": "This panel sits on a shaped branch, which keeps its seams. Flatten the prow or recess to cut here"
+      },
+      "takes": {
+        "panels_one": "Takes {{count}} panel",
+        "panels": "Takes {{count}} panels",
+        "holds_one": "{{count}} hold",
+        "holds": "{{count}} holds",
+        "onlyHolds_one": "Takes {{count}} hold",
+        "onlyHolds": "Takes {{count}} holds"
       }
     },
     "faceCount": "{{count}} panels",

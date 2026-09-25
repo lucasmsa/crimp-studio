@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
-import { faceBendIsLocked, faceStructureIsLocked } from '@/stores/utils/faceStructureIsLocked'
+import { faceBendIsLocked } from '@/stores/utils/faceStructureIsLocked'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import { resolveWallTap } from '../utils/wallGesture'
 import { BEND_AFFORDANCES } from '../../../config/bendAffordances'
@@ -335,7 +335,6 @@ export function useWallInteraction(onSelectionRectangleChange?: (rectangle: Hold
       const { editorMode: mode, wall } = useWallStore.getState()
       const structuralFace = wall.faces.byId[faceId]
       const bendable = structuralFace && !faceBendIsLocked(wall.faces, faceId)
-      const editable = !faceStructureIsLocked(wall.faces, faceId)
       const bend = bendable && mode === 'shape' && BEND_AFFORDANCES.drag && e.nativeEvent.button === 0
         ? beginBendDrag(faceId, structuralFace.angle, e.nativeEvent.clientY)
         : null
@@ -353,8 +352,11 @@ export function useWallInteraction(onSelectionRectangleChange?: (rectangle: Hold
         bendGestureIdRef.current = crypto.randomUUID()
         lockOrbit()
       }
-      if (editable && (mode === 'blade' || mode === 'trim')) {
+      /* A shaped branch still draws its seam, red and with the reason, so the
+         press holds the camera instead of turning it */
+      if (mode === 'blade' || mode === 'trim') {
         useWallStore.getState().beginSeam(mode, faceId, [coords.u, coords.v])
+        if (!useWallStore.getState().drawnSeam) return
         setupDragPlane(faceId)
         drawingOnFaceRef.current = faceId
         isDraggingRef.current = true

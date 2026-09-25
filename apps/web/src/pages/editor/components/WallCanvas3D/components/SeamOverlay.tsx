@@ -1,16 +1,13 @@
 import { useMemo } from 'react'
-import * as THREE from 'three'
 import type { DrawnSeam } from '@/stores/wallStore'
 import { colors } from '@/lib/colors'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
-import { getHatchTexture } from '../utils/hatchTexture'
+import { HatchFill } from './HatchFill'
 import { panelShape } from '../utils/panelGeometry'
 import { SEAM_LIFT, SEAM_WIDTH } from '../config/seamStyle'
 
 /** The drawn seam is a little bolder than a finished one, since it is the thing being aimed */
 const DRAWN_SEAM_WIDTH = SEAM_WIDTH * 1.5
-/** How much of the offcut the hatching covers, so the plywood still reads through it */
-const HATCH_OPACITY = 0.55
 
 interface SeamOverlayProps {
   drawn: DrawnSeam
@@ -37,19 +34,7 @@ export function SeamOverlay({ drawn }: SeamOverlayProps) {
 
   return (
     <>
-      {offcutShape && (
-        <mesh position-z={SEAM_LIFT} raycast={() => null}>
-          <shapeGeometry args={[offcutShape]} />
-          <meshBasicMaterial
-            map={getHatchTexture()}
-            color={color}
-            transparent
-            opacity={HATCH_OPACITY}
-            depthWrite={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
+      {offcutShape && <HatchFill shape={offcutShape} color={color} />}
       <mesh
         position={[((a[0] + b[0]) / 2) * CM_TO_M, ((a[1] + b[1]) / 2) * CM_TO_M, 2 * SEAM_LIFT]}
         rotation-z={angle}

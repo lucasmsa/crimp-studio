@@ -11,7 +11,7 @@ import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
 import { SEAM_FLASH_MS } from '../config/seamStyle'
 import { getBlurredPlywoodTexture, getPlywoodTexture } from '../utils/wallTexture'
 import { applyFaceUvTransform, PLYWOOD_UV } from '../utils/faceUv'
-import { panelGeometry } from '../utils/panelGeometry'
+import { panelGeometry, panelShape } from '../utils/panelGeometry'
 
 const DIM_AMOUNT = 0.45
 const DOOM_AMOUNT = 0.5
@@ -38,6 +38,8 @@ export function useWallFaceAppearance(
 
   useEffect(() => () => slab.dispose(), [slab])
 
+  const outlineShape = useMemo(() => panelShape(face.outline), [face.outline])
+
   const outlineGeometry = useMemo(() => {
     if (SCENE_STYLE !== 'toon') return null
     const source = panelGeometry(face.outline)
@@ -51,7 +53,7 @@ export function useWallFaceAppearance(
   /* Focus reads by dimming the rest of the wall rather than by thickening this
      panel's rim: a hull stroke is geometry, so it juts out flat wherever the
      panel is seen edge-on, which is exactly where focus matters most. A panel a
-     trim would take turns red the same way */
+     shape preview runs into turns red the same way */
   const surfaceColor = useMemo(() => {
     const color = new THREE.Color(face.color)
     if (isDoomed) return color.lerp(new THREE.Color(colors.error), DOOM_AMOUNT)
@@ -71,5 +73,5 @@ export function useWallFaceAppearance(
 
   const outlineColor = isSelected ? colors.scene.selection : colors.scene.outline
 
-  return { outlineColor, texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap: getToonGradientMap(toonConfig.gradientSteps) }
+  return { outlineColor, texture, slab, outlineGeometry, outlineShape, surfaceColor, seam, seamColor, gradientMap: getToonGradientMap(toonConfig.gradientSteps) }
 }

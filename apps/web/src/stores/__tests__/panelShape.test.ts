@@ -161,6 +161,10 @@ describe('panel shape transactions', () => {
     const wall = state().wall
     for (const faceId of [id, `${id}:side:1:0`]) {
       state().beginSeam('blade', faceId, [100, 100])
+      state().aimSeam([100, 160])
+      expect(state().drawnSeam).toMatchObject({ clear: false, reason: 'shaped' })
+      expect(state().drawnSeam?.seam).not.toBeNull()
+      state().releaseSeam()
       expect(state().drawnSeam).toBeNull()
       state().setFaceAngle(faceId, 20)
       state().removeFace(faceId)
@@ -184,6 +188,9 @@ describe('panel shape transactions', () => {
 
     expect(faceStructureIsLocked(wall.faces, rootId)).toBe(true)
     state().beginSeam('trim', rootId, [100, 100])
+    state().aimSeam([160, 100])
+    expect(state().drawnSeam).toMatchObject({ clear: false, reason: 'shaped', offcut: null })
+    state().releaseSeam()
     state().removeFace(childId)
     state().setFaceAngle(rootId, 10)
     expect(state().drawnSeam).toBeNull()

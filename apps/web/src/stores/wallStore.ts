@@ -603,8 +603,10 @@ export const useWallStore = create<WallState>()(
 
   selectFace: (faceId) => set((state) => ({ selectedFaceId: faceId, selectedHoldIds: cleared(state.selectedHoldIds) })),
 
+  /* A shaped branch still starts a seam: it is drawn red and says why, rather
+     than the press falling through to orbit as if the tool were broken */
   beginSeam: (tool, faceId, anchor) =>
-    set((state) => faceStructureIsLocked(state.wall.faces, faceId) ? state : ({
+    set((state) => !resolveWallSurfaces(state.wall.faces).byId[faceId] ? state : ({
       drawnSeam: {
         tool,
         faceId,
@@ -625,11 +627,10 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       const drawn = state.drawnSeam
       if (!drawn) return state
-      if (faceStructureIsLocked(state.wall.faces, drawn.faceId)) return { drawnSeam: null }
-
       const { faces, holds } = state.wall
-      const face = getFace(faces, drawn.faceId)
-      const seam = seamThrough(face.outline, drawn.anchor, point)
+      const surface = resolveWallSurfaces(faces).byId[drawn.faceId]
+      if (!surface) return { drawnSeam: null }
+      const seam = seamThrough(surface.outline, drawn.anchor, point)
       if (!seam) {
         return {
           drawnSeam: {
@@ -646,6 +647,22 @@ export const useWallStore = create<WallState>()(
       }
 
       if (drawn.seam && sameSeam(drawn.seam, seam)) return state
+
+      if (faceStructureIsLocked(faces, drawn.faceId)) {
+        return {
+          drawnSeam: {
+            ...drawn,
+            seam,
+            angleDeg: seamAngleDeg(faces, surface.ownerId, seam),
+            clear: false,
+            reason: 'shaped',
+            blockedHoldIds: [],
+            offcut: null,
+            leavingHoldIds: [],
+            leavingFaceIds: [],
+          },
+        }
+      }
 
       const check =
         drawn.tool === 'blade'
