@@ -241,7 +241,8 @@
         "floor": "Esta forma atravesaría el piso. Suelta para restaurar la forma anterior.",
         "degenerate": "Estos valores doblarían o colapsarían un lateral. Suelta para restaurar la forma anterior.",
         "occupied-side": "Un lateral con presas no puede colapsar ni invertirse. Mueve o elimina esas presas primero."
-      }
+      },
+      "needsDepth": "Define una profundidad primero: el tamaño y la inclinación del frente dan forma a una proa o un hueco, así que esperan a que el panel tenga uno."
     }
   },
   "about": {

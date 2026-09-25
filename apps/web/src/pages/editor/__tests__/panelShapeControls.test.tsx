@@ -54,6 +54,51 @@ describe('local panel controls', () => {
     expect(screen.queryByTestId('shape-conflict')).not.toBeInTheDocument()
   })
 
+  it('keeps one focused run of arrow keys as a single undo step', () => {
+    render(<SelectionPanel />)
+    const depth = screen.getByTestId('shape-depth')
+    depth.focus()
+
+    for (let value = 1; value <= 5; value++) {
+      fireEvent.keyDown(depth, { key: 'ArrowRight' })
+      fireEvent.change(depth, { target: { value: String(value * 10) } })
+      fireEvent.keyUp(depth, { key: 'ArrowRight' })
+    }
+
+    const wall = useWallStore.getState().wall
+    expect(wall.faces.byId[wall.faces.rootId].shape?.depth).toBe(50)
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
+
+    fireEvent.blur(depth)
+    fireEvent.keyDown(depth, { key: 'ArrowRight' })
+    fireEvent.change(depth, { target: { value: '60' } })
+    fireEvent.keyUp(depth, { key: 'ArrowRight' })
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(2)
+  })
+
+  it('closes the popover on Escape from a slider with nothing to cancel', () => {
+    render(<SelectionPanel />)
+
+    fireEvent.keyDown(screen.getByTestId('shape-depth'), { key: 'Escape' })
+
+    expect(useWallStore.getState().selectedFaceId).toBeNull()
+  })
+
+  it('says why front size and tilt wait for a depth', () => {
+    render(<SelectionPanel />)
+
+    for (const key of ['taper', 'tilt']) {
+      const input = screen.getByTestId(`shape-${key}`)
+      expect(input).toBeDisabled()
+      expect(input).toHaveAttribute('aria-describedby', 'shape-needs-depth')
+      expect(input.className).not.toMatch(/opacity/)
+    }
+    expect(screen.getByTestId('shape-needs-depth')).toHaveTextContent('Set a depth first')
+
+    fireEvent.change(screen.getByTestId('shape-depth'), { target: { value: '40' } })
+    expect(screen.queryByTestId('shape-needs-depth')).not.toBeInTheDocument()
+  })
+
   it('commits keyboard edits and cancels Escape or a window blur', () => {
     render(<SelectionPanel />)
     const depth = screen.getByTestId('shape-depth')

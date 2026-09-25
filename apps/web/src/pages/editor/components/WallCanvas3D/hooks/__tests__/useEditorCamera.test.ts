@@ -75,3 +75,16 @@ it('fits expanded taper width rather than the original sheet width', () => {
   const expectedDistance = 6 / (2 * Math.tan(THREE.MathUtils.degToRad(CAMERA.FOV) / 2)) * 1.15 + 0.5
   expect(scene.camera!.position.distanceTo(result.current)).toBeCloseTo(expectedDistance)
 })
+
+it('backs off far enough on a portrait screen to keep the wall width in view', () => {
+  scene.camera!.aspect = 390 / 700
+  scene.camera!.updateProjectionMatrix()
+  const { result } = renderHook(() => useEditorCamera())
+
+  settle()
+
+  const halfWidth = 2
+  const horizontalHalfFov = Math.atan(Math.tan(THREE.MathUtils.degToRad(CAMERA.FOV) / 2) * scene.camera!.aspect)
+  const distance = scene.camera!.position.distanceTo(result.current)
+  expect(Math.atan(halfWidth / distance)).toBeLessThan(horizontalHalfFov)
+})

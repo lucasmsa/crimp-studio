@@ -54,9 +54,12 @@ function useProfileFraming(): THREE.Vector3 {
   const lastShape = useRef('')
   const refitting = useRef(true)
 
-  const { center, distance, shape } = useMemo(() => profileFraming(faces, width, height), [faces, width, height])
+  const framing = useMemo(() => profileFraming(faces, width, height), [faces, width, height])
 
   useFrame((_, delta) => {
+    const { center, shape } = framing
+    /* Read each frame, since a resize or a phone turned sideways changes it */
+    const distance = fitDistance(framing, camera instanceof THREE.PerspectiveCamera ? camera.aspect : 1)
     /* A new shape only re-frames when it no longer fits the shot. Chasing every
        angle step slid the whole scene under the pointer, and the zoom you set by
        hand is yours to keep: the camera moves when the wall would be cropped or
@@ -99,10 +102,23 @@ function profileFraming(faces: Wall['faces'], width: number, height: number) {
     (min[1] + max[1]) * CM_TO_M / 2,
     (min[2] + max[2]) * CM_TO_M / 2,
   ).add(wallCenteringOffset(width, height))
-  const fovRad = THREE.MathUtils.degToRad(CAMERA.FOV)
-  const span = Math.max(widthM, heightM, depthM)
-  const distance = (span / (2 * Math.tan(fovRad / 2))) * FIT_MARGIN + depthM / 2
-  return { center, distance, shape: [...min, ...max].map(quantise).join(',') }
+  return { center, widthM, heightM, depthM, shape: [...min, ...max].map(quantise).join(',') }
+}
+
+/**
+ * How far back the camera sits to see the whole profile. The vertical field
+ * of view is fixed, so on a portrait screen the horizontal one is narrower and
+ * the width is what has to fit.
+ */
+function fitDistance(
+  { widthM, heightM, depthM }: { widthM: number; heightM: number; depthM: number },
+  aspect: number,
+): number {
+  const halfVertical = THREE.MathUtils.degToRad(CAMERA.FOV) / 2
+  const halfHorizontal = Math.atan(Math.tan(halfVertical) * Math.min(1, aspect))
+  const tall = Math.max(heightM, depthM) / (2 * Math.tan(halfVertical))
+  const wide = Math.max(widthM, depthM) / (2 * Math.tan(halfHorizontal))
+  return Math.max(tall, wide) * FIT_MARGIN + depthM / 2
 }
 
 function quantise(cm: number): number {

@@ -222,7 +222,8 @@ interface WallState {
   /** Lets go: a clear seam is cut or trimmed, anything else springs back */
   releaseSeam: () => void
   cancelSeam: () => void
-  beginShape: (faceId: string) => void
+  /** Starts a shape preview; edits sharing a gesture id are one undo step */
+  beginShape: (faceId: string, gestureId?: string) => void
   previewShape: (shape: PanelShape) => void
   commitShape: () => void
   cancelShape: () => void
@@ -734,12 +735,12 @@ export const useWallStore = create<WallState>()(
 
   cancelSeam: () => set({ drawnSeam: null }),
 
-  beginShape: (faceId) => set((state) => {
+  beginShape: (faceId, gestureId) => set((state) => {
     const face = state.wall.faces.byId[faceId]
     if (!face || state.shapePreview?.faceId === faceId) return state
     const shape = { ...(face.shape ?? DEFAULT_SHAPE) }
     return { shapePreview: {
-      faceId, shape, gestureId: `shape:${++editGesture}`,
+      faceId, shape, gestureId: gestureId ?? `shape:${++editGesture}`,
       ...validatePanelShape(state.wall.faces, state.wall.holds, faceId, shape),
     } }
   }),

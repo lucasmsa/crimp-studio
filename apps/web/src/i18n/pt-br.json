@@ -241,7 +241,8 @@
         "floor": "Esta forma atravessaria o chão. Solte para restaurar a forma anterior.",
         "degenerate": "Estes valores dobrariam ou colapsariam uma lateral. Solte para restaurar a forma anterior.",
         "occupied-side": "Uma lateral com agarras não pode colapsar nem se inverter. Mova ou remova essas agarras primeiro."
-      }
+      },
+      "needsDepth": "Defina uma profundidade primeiro: tamanho e inclinação da frente moldam uma proa ou um recuo, então esperam o painel ter um."
     }
   },
   "about": {

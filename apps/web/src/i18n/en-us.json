@@ -241,7 +241,8 @@
         "floor": "This shape would pass through the floor. Release to restore the previous shape.",
         "degenerate": "These settings would fold or collapse a side. Release to restore the previous shape.",
         "occupied-side": "A side carrying holds cannot collapse or turn inside out. Move or remove those holds first."
-      }
+      },
+      "needsDepth": "Set a depth first: front size and tilt shape a prow or recess, so they wait until the panel has one."
     }
   },
   "about": {

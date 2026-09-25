@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import type { ChangeEvent, KeyboardEvent, PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useWallStore } from '@/stores/wallStore'
@@ -17,12 +17,19 @@ export function usePanelShapeControls(faceId: string) {
   const active = preview?.faceId === faceId ? preview : null
   const shape = active?.shape ?? current
 
-  const begin = () => {
+  /* Arrow keys commit on every keyup, so a focused run of them shares one
+     gesture id and undoes as one step, the way one mouse drag does */
+  const keyboardGesture = useRef<string | null>(null)
+  const begin = (gestureId?: string) => {
     const state = useWallStore.getState()
-    if (state.shapePreview?.faceId !== faceId) state.beginShape(faceId)
+    if (state.shapePreview?.faceId !== faceId) state.beginShape(faceId, gestureId)
   }
   const commit = () => useWallStore.getState().commitShape()
   const cancel = () => useWallStore.getState().cancelShape()
+  const blur = () => {
+    keyboardGesture.current = null
+    cancel()
+  }
   const pointerDown = (event: PointerEvent<HTMLInputElement>) => {
     begin()
     if (event.pointerId !== undefined) event.currentTarget.setPointerCapture?.(event.pointerId)
@@ -36,9 +43,15 @@ export function usePanelShapeControls(faceId: string) {
   }
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
+      /* The first Escape drops an unfinished preview; with nothing to drop it
+         closes the popover, as it does anywhere else in the editor */
       event.stopPropagation()
-      cancel()
-    } else if (SHAPE_EDIT_KEYS.has(event.key)) begin()
+      if (useWallStore.getState().shapePreview) cancel()
+      else useWallStore.getState().selectFace(null)
+    } else if (SHAPE_EDIT_KEYS.has(event.key)) {
+      keyboardGesture.current ??= `shape-keys:${crypto.randomUUID()}`
+      begin(keyboardGesture.current)
+    }
   }
   const keyUp = (event: KeyboardEvent<HTMLInputElement>) => {
     if (SHAPE_EDIT_KEYS.has(event.key)) commit()
@@ -56,23 +69,34 @@ export function usePanelShapeControls(faceId: string) {
     }
   }, [faceId])
 
+  const needsDepth = shape.depth === 0
+
   return {
+    needsDepth,
+    needsDepthHint: t('editor.shape.needsDepth'),
     controls: PANEL_SHAPE_CONTROLS.map(({ unit, ...control }) => ({
       ...control,
       value: shapeControlValue(shape, control.key),
       label: t(`editor.shape.${control.key}`),
       readout: t(`editor.shape.units.${unit}`, { value: shapeControlValue(shape, control.key) }),
-      disabled: control.key !== 'depth' && shape.depth === 0,
+      disabled: control.key !== 'depth' && needsDepth,
+      'aria-describedby': describedBy(Boolean(active && !active.clear), control.key !== 'depth' && needsDepth),
       onChange: change(control.key),
       onPointerDown: pointerDown,
       onPointerUp: commit,
       onPointerCancel: cancel,
       onLostPointerCapture: cancel,
-      onBlur: cancel,
+      onBlur: blur,
       onKeyDown: keyDown,
       onKeyUp: keyUp,
     })),
     invalid: Boolean(active && !active.clear),
     conflict: active && !active.clear ? t(`editor.shape.refusal.${active.reason}`, { defaultValue: t('editor.shape.refusal.overlap') }) : null,
   }
+}
+
+/** The conflict explains an invalid preview; the depth hint explains a control waiting for depth */
+function describedBy(invalid: boolean, waitingForDepth: boolean): string | undefined {
+  if (invalid) return 'shape-conflict'
+  return waitingForDepth ? 'shape-needs-depth' : undefined
 }
