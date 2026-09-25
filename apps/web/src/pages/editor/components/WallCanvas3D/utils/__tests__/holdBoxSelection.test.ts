@@ -197,6 +197,16 @@ describe('screen point hold selection', () => {
     expect(selectVisibleHoldAtPoint({ ...options, panelMeshes: [wall] })).toBeNull()
   })
 
+  it('picks a hold tapped dead on its bolt hole', () => {
+    const face = new THREE.RingGeometry(0.05, 0.5, 24).translate(0, 0, 0.1)
+    const holeFloor = new THREE.CircleGeometry(0.05, 12).translate(0, 0, -0.02)
+    const bolted = new THREE.Mesh(mergeGeometries([face, holeFloor])!, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial())
+    const options = { camera: cameraFrom(), canvasSize, holdMeshes: new Map([['bolted', bolted]]), panelMeshes: [wall] }
+
+    expect(selectVisibleHoldAtPoint({ ...options, point: { x: 400, y: 300 } })).toBe('bolted')
+  })
+
   it('does not select empty space, padded hit areas, or points outside the canvas', () => {
     const mesh = hold()
     mesh.add(new THREE.Mesh(new THREE.SphereGeometry(2), new THREE.MeshBasicMaterial()))

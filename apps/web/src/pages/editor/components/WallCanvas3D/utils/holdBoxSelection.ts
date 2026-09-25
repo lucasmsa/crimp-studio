@@ -93,7 +93,15 @@ function someSurfacePointInView(mesh: THREE.Mesh, occluders: THREE.Mesh[], camer
   return false
 }
 
-/** Tap picking uses the visible silhouette, while drag selection uses centers. */
+/** How far around a tap to look when the tap itself lands in a bolt hole, in px */
+const BOLT_HOLE_RADIUS_PX = 5
+const BOLT_HOLE_SAMPLES = 8
+
+/**
+ * Tap picking uses the visible silhouette, while drag selection uses centers.
+ * A tap dead on a hold's bolt hole sees through it to the wall, so a miss
+ * looks a few pixels around before giving up.
+ */
 export function selectVisibleHoldAtPoint({
   point, camera, canvasSize, holdMeshes, panelMeshes,
 }: HoldPointSelectionOptions): string | null {
@@ -101,6 +109,28 @@ export function selectVisibleHoldAtPoint({
     point.x < 0 || point.x > canvasSize.width || point.y < 0 || point.y > canvasSize.height) return null
 
   camera.updateWorldMatrix(true, false)
+  const panels = [...panelMeshes]
+  const direct = visibleHoldAt(point, camera, canvasSize, holdMeshes, panels)
+  if (direct) return direct
+  for (let index = 0; index < BOLT_HOLE_SAMPLES; index++) {
+    const angle = (index / BOLT_HOLE_SAMPLES) * Math.PI * 2
+    const around = {
+      x: point.x + Math.cos(angle) * BOLT_HOLE_RADIUS_PX,
+      y: point.y + Math.sin(angle) * BOLT_HOLE_RADIUS_PX,
+    }
+    const hit = visibleHoldAt(around, camera, canvasSize, holdMeshes, panels)
+    if (hit) return hit
+  }
+  return null
+}
+
+function visibleHoldAt(
+  point: { x: number; y: number },
+  camera: THREE.Camera,
+  canvasSize: { width: number; height: number },
+  holdMeshes: ReadonlyMap<string, THREE.Mesh>,
+  panelMeshes: THREE.Mesh[],
+): string | null {
   const raycaster = new THREE.Raycaster()
   raycaster.setFromCamera(new THREE.Vector2(
     point.x / canvasSize.width * 2 - 1,
