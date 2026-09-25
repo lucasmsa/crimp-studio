@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { holdDragAnchors, projectHoldDrag, normalizeSelectionRectangle, selectVisibleHoldAtPoint, selectVisibleHoldCenters } from '../holdBoxSelection'
 
 const canvasSize = { width: 800, height: 600 }
@@ -89,6 +90,17 @@ describe('screen rectangle hold selection', () => {
     expect(select(new Map([['ring', ring]]), [wall])).toEqual(['ring'])
     wall.position.z = 0.2
     expect(select(new Map([['ring', ring]]), [wall])).toEqual([])
+  })
+
+  it('selects a hold whose bolt hole shows the hole floor behind the wall face', () => {
+    const rim = new THREE.TorusGeometry(0.5, 0.15, 12, 24).translate(0, 0, 0.15)
+    const holeFloor = new THREE.CircleGeometry(0.12, 12).translate(0, 0, -0.02)
+    const bolted = new THREE.Mesh(mergeGeometries([rim, holeFloor])!, new THREE.MeshBasicMaterial())
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial())
+
+    expect(select(new Map([['bolted', bolted]]), [wall])).toEqual(['bolted'])
+    wall.position.z = 0.4
+    expect(select(new Map([['bolted', bolted]]), [wall])).toEqual([])
   })
 
   it('uses geometry centers and current parent transforms, rotation, and scale', () => {

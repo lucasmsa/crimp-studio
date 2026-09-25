@@ -61,10 +61,36 @@ export function selectVisibleHoldCenters({
     const ownDistance = firstVisibleHit(mesh, raycaster, camera) ?? raycaster.ray.origin.distanceTo(center)
     const occluded = occluders.some((other) => other !== mesh &&
       (firstVisibleHit(other, raycaster, camera) ?? Infinity) < ownDistance - EPSILON)
-    if (!occluded) selected.push(id)
+    // The center ray can run down a bolt hole to a floor that sits behind the
+    // wall face. Any point of the hold's own surface left in view settles it.
+    if (!occluded || someSurfacePointInView(mesh, occluders, camera)) selected.push(id)
   }
 
   return selected
+}
+
+/** Enough surface samples to find the rim of a hold whose middle is hidden */
+const SURFACE_SAMPLES = 64
+/** A sample this close behind another surface is that surface, not hidden by it (metres) */
+const SURFACE_TOLERANCE = 1e-4
+
+function someSurfacePointInView(mesh: THREE.Mesh, occluders: THREE.Mesh[], camera: THREE.Camera): boolean {
+  const positions = mesh.geometry.getAttribute('position')
+  if (!positions) return false
+  const raycaster = new THREE.Raycaster()
+  const point = new THREE.Vector3()
+  const stride = Math.max(1, Math.floor(positions.count / SURFACE_SAMPLES))
+  for (let index = 0; index < positions.count; index += stride) {
+    point.fromBufferAttribute(positions, index).applyMatrix4(mesh.matrixWorld)
+    const projected = point.clone().project(camera)
+    if (!insideCamera(projected)) continue
+    raycaster.setFromCamera(new THREE.Vector2(projected.x, projected.y), camera)
+    const distance = raycaster.ray.origin.distanceTo(point)
+    const hidden = occluders.some((other) => other !== mesh &&
+      (firstVisibleHit(other, raycaster, camera) ?? Infinity) < distance - SURFACE_TOLERANCE)
+    if (!hidden) return true
+  }
+  return false
 }
 
 /** Tap picking uses the visible silhouette, while drag selection uses centers. */
