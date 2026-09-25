@@ -3,6 +3,7 @@ import type * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
 import { holdDragAnchors, projectHoldDrag, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
+import { wallChangedBeyondMeasurements } from '../utils/wallMeasurement'
 import { boxSelection, resolveSelectionGesture, selectionGestureCursor, tapSelection } from '../utils/wallGesture'
 
 export type HoldSelectionRectangle = SelectionRectangle
@@ -161,7 +162,7 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       if (gesture.current?.pointerId === event.pointerId) cancel()
     }
     const unsubscribe = useWallStore.subscribe((state, previous) => {
-      if (state.editorMode !== previous.editorMode || state.wall !== previous.wall || state.selectedHoldIds !== previous.selectedHoldIds) cancel()
+      if (state.editorMode !== previous.editorMode || wallChangedBeyondMeasurements(state.wall, previous.wall) || state.selectedHoldIds !== previous.selectedHoldIds) cancel()
     })
     refreshCursor()
     canvas.addEventListener('pointerdown', down, true)

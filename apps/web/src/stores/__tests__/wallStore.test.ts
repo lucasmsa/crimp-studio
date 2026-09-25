@@ -800,6 +800,30 @@ describe('wallStore', () => {
     })
   })
 
+  describe('trim and a selected side', () => {
+    it('keeps a prow side selected when an unrelated panel is trimmed', () => {
+      cutUpright(150)
+      const rightId = useWallStore.getState().selectedFaceId!
+      drawSeam('blade', rightId, [250, 50], [250, 100])
+      const shapedId = useWallStore.getState().selectedFaceId!
+      drawSeam('blade', rootFaceId(), [50, 250], [100, 250])
+      const trimmedId = useWallStore.getState().selectedFaceId!
+      const { beginShape, previewShape, commitShape } = useWallStore.getState()
+      beginShape(shapedId)
+      previewShape({ depth: 60, taper: 1, tilt: 0 })
+      commitShape()
+      const sideId = Object.values(resolveWallSurfaces(useWallStore.getState().wall.faces).byId)
+        .find((surface) => surface.ownerId === shapedId && surface.kind === 'side')!.id
+      useWallStore.getState().selectFace(sideId)
+      const outline = useWallStore.getState().wall.faces.byId[trimmedId].outline
+
+      drawSeam('trim', trimmedId, [120, 20], [120, 60])
+
+      expect(useWallStore.getState().wall.faces.byId[trimmedId].outline).not.toEqual(outline)
+      expect(useWallStore.getState().selectedFaceId).toBe(sideId)
+    })
+  })
+
   describe('paintAllPanels', () => {
     it('paints every panel front and every shaped side in one undo step', () => {
       cutLevel(250)

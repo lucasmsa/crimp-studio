@@ -167,6 +167,24 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.getState().selectedHoldIds).toEqual(['left', 'right'])
   })
 
+  it('keeps carrying the group when a hold only re-measures itself mid-drag', () => {
+    const { panels } = mount()
+    const state = useWallStore.getState()
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), new THREE.MeshBasicMaterial())
+    panel.geometry.translate(2, 2.5, 0)
+    panel.position.set(-2, -1, 0)
+    panels.current.set(state.wall.faces.rootId, panel)
+    act(() => state.selectHolds(['left', 'right']))
+    pointer('pointerdown', 100, 200)
+    pointer('pointermove', 120, 180)
+
+    act(() => useWallStore.getState().reportCollisionBox('left', { halfW: 3, halfH: 3, depth: 2 }))
+    pointer('pointermove', 130, 170)
+    pointer('pointerup', 140, 160)
+
+    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
+  })
+
   it.each(['escape', 'blur', 'cancel', 'second-touch', 'lost-capture'])('discards a group preview on %s and restores orbit', (cause) => {
     const { panels } = mount()
     const state = useWallStore.getState()
@@ -240,7 +258,7 @@ describe('Select canvas gesture', () => {
       if (cause === 'history') window.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true }))
       if (cause === 'blur') window.dispatchEvent(new Event('blur'))
       if (cause === 'tool') useWallStore.getState().setEditorMode('holds')
-      if (cause === 'wall') useWallStore.setState({ wall: { ...useWallStore.getState().wall } })
+      if (cause === 'wall') useWallStore.setState({ wall: { ...useWallStore.getState().wall, holds: [...useWallStore.getState().wall.holds.slice(1)] } })
       if (cause === 'unmount') unmount()
     })
     if (cause === 'cancel') pointer('pointercancel', 350, 250)

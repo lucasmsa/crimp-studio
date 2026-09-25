@@ -679,8 +679,9 @@ export const useWallStore = create<WallState>()(
       return {
         drawnSeam: null,
         ...edit({ ...state.wall, faces: trimmed.tree, holds: trimmed.holds }, `trimFace:${drawn.faceId}`),
+        /* The selection can be a prow or recess side, which lives on resolved surfaces, not the tree */
         selectedFaceId:
-          state.selectedFaceId && state.selectedFaceId in trimmed.tree.byId ? state.selectedFaceId : null,
+          state.selectedFaceId && state.selectedFaceId in resolveWallSurfaces(trimmed.tree).byId ? state.selectedFaceId : null,
         selectedHoldIds: state.selectedHoldIds.filter((id) => survivingHold(id)),
         blockingHoldIds: state.blockingHoldIds.filter((id) => survivingHold(id)),
         leavingPanels: [
