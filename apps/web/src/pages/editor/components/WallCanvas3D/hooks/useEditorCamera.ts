@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
-import { useWallStore } from '@/stores/wallStore'
+import { useWallStore, type Wall } from '@/stores/wallStore'
 import { CAMERA, CAMERA_EASE } from '../constants/editor3d'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import { computeFaceTransforms } from '@crimp-studio/wall-geometry'
@@ -44,7 +44,9 @@ export function useEditorCamera(): THREE.Vector3 {
  */
 function useProfileFraming(): THREE.Vector3 {
   const { camera } = useThree()
-  const wall = useWallStore((state) => state.wall)
+  const faces = useWallStore((state) => state.wall.faces)
+  const width = useWallStore((state) => state.wall.width)
+  const height = useWallStore((state) => state.wall.height)
 
   /* Mutated in the frame loop and handed to OrbitControls as its orbit
      target, so it has to be one stable object rather than a ref read at render */
@@ -52,27 +54,13 @@ function useProfileFraming(): THREE.Vector3 {
   const lastShape = useRef('')
   const refitting = useRef(true)
 
+  const { center, distance, shape } = useMemo(() => profileFraming(faces, width, height), [faces, width, height])
+
   useFrame((_, delta) => {
-    const profile = computeWallProfile(wall.faces, computeFaceTransforms(wall.faces))
-
-    const { min, max } = profile.boundsCm
-    const heightM = (max[1] - min[1]) * CM_TO_M
-    const depthM = (max[2] - min[2]) * CM_TO_M
-    const widthM = (max[0] - min[0]) * CM_TO_M
-    const center = new THREE.Vector3(
-      (min[0] + max[0]) * CM_TO_M / 2,
-      (min[1] + max[1]) * CM_TO_M / 2,
-      (min[2] + max[2]) * CM_TO_M / 2,
-    ).add(wallCenteringOffset(wall.width, wall.height))
-    const fovRad = THREE.MathUtils.degToRad(CAMERA.FOV)
-    const span = Math.max(widthM, heightM, depthM)
-    const distance = (span / (2 * Math.tan(fovRad / 2))) * FIT_MARGIN + depthM / 2
-
     /* A new shape only re-frames when it no longer fits the shot. Chasing every
        angle step slid the whole scene under the pointer, and the zoom you set by
        hand is yours to keep: the camera moves when the wall would be cropped or
        has wandered off centre, not because it changed. */
-    const shape = [...min, ...max].map(quantise).join(',')
     if (shape !== lastShape.current) {
       lastShape.current = shape
       const cropped = camera.position.distanceTo(target) < distance * (1 - DISTANCE_SLACK)
@@ -97,6 +85,24 @@ function useProfileFraming(): THREE.Vector3 {
   })
 
   return target
+}
+
+/** Where the camera looks and how far back it needs to sit to see the whole profile */
+function profileFraming(faces: Wall['faces'], width: number, height: number) {
+  const profile = computeWallProfile(faces, computeFaceTransforms(faces))
+  const { min, max } = profile.boundsCm
+  const heightM = (max[1] - min[1]) * CM_TO_M
+  const depthM = (max[2] - min[2]) * CM_TO_M
+  const widthM = (max[0] - min[0]) * CM_TO_M
+  const center = new THREE.Vector3(
+    (min[0] + max[0]) * CM_TO_M / 2,
+    (min[1] + max[1]) * CM_TO_M / 2,
+    (min[2] + max[2]) * CM_TO_M / 2,
+  ).add(wallCenteringOffset(width, height))
+  const fovRad = THREE.MathUtils.degToRad(CAMERA.FOV)
+  const span = Math.max(widthM, heightM, depthM)
+  const distance = (span / (2 * Math.tan(fovRad / 2))) * FIT_MARGIN + depthM / 2
+  return { center, distance, shape: [...min, ...max].map(quantise).join(',') }
 }
 
 function quantise(cm: number): number {

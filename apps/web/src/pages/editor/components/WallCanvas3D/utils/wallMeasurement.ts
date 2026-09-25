@@ -13,8 +13,7 @@ export function wallChangedBeyondMeasurements(next: Wall, previous: Wall): boole
 
 function sameHoldIgnoringMeasurement(a: Hold, b: Hold): boolean {
   if (a === b) return true
-  const { collisionBox: _a, ...restA } = a
-  const { collisionBox: _b, ...restB } = b
-  const keys = new Set([...Object.keys(restA), ...Object.keys(restB)]) as Set<keyof typeof restA>
-  return [...keys].every((key) => restA[key] === restB[key])
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)] as Array<keyof Hold>)
+  keys.delete('collisionBox')
+  return [...keys].every((key) => a[key] === b[key])
 }

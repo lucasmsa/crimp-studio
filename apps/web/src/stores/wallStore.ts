@@ -268,6 +268,20 @@ interface WallState {
 }
 
 const createId = () => Math.random().toString(36).substring(2, 9)
+
+const cleared = (ids: string[]) => (ids.length ? [] : ids)
+
+const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, index) => id === b[index])
+
+const samePoint = (a: Point2, b: Point2) => a[0] === b[0] && a[1] === b[1]
+
+const sameSeam = (a: Seam, b: Seam) => samePoint(a.a, b.a) && samePoint(a.b, b.b)
+
+function sameHeldPositions(held: HeldHold[], positions: Array<Pick<HeldHold, 'id' | 'faceId' | 'u' | 'v'>>): boolean {
+  return held.length === positions.length && positions.every((position, index) =>
+    held[index].id === position.id && held[index].faceId === position.faceId &&
+    held[index].u === position.u && held[index].v === position.v)
+}
 let editGesture = 0
 const DEFAULT_SHAPE: PanelShape = { depth: 0, taper: 1, tilt: 0 }
 
@@ -584,9 +598,10 @@ export const useWallStore = create<WallState>()(
       }
     }),
 
-  setEditorMode: (mode) => set({ editorMode: mode, selectedHoldIds: [] }),
+  /* An empty selection keeps its array, so a tool change does not re-render every panel */
+  setEditorMode: (mode) => set((state) => ({ editorMode: mode, selectedHoldIds: cleared(state.selectedHoldIds) })),
 
-  selectFace: (faceId) => set({ selectedFaceId: faceId, selectedHoldIds: [] }),
+  selectFace: (faceId) => set((state) => ({ selectedFaceId: faceId, selectedHoldIds: cleared(state.selectedHoldIds) })),
 
   beginSeam: (tool, faceId, anchor) =>
     set((state) => faceStructureIsLocked(state.wall.faces, faceId) ? state : ({
@@ -629,6 +644,8 @@ export const useWallStore = create<WallState>()(
           },
         }
       }
+
+      if (drawn.seam && sameSeam(drawn.seam, seam)) return state
 
       const check =
         drawn.tool === 'blade'
@@ -764,7 +781,9 @@ export const useWallStore = create<WallState>()(
       })
 
       /* A preset already in force changes nothing, and nothing is not an edit */
-      if (limit.angle === face.angle) return { blockingHoldIds: limit.blockingHoldIds }
+      if (limit.angle === face.angle) {
+        return sameIds(state.blockingHoldIds, limit.blockingHoldIds) ? state : { blockingHoldIds: limit.blockingHoldIds }
+      }
 
       const faces = {
         rootId: state.wall.faces.rootId,
@@ -904,6 +923,10 @@ export const useWallStore = create<WallState>()(
       /* The panel edge stays a wall: a hold off the plywood is bolted to
          nothing, which is a different thing from one too close to a neighbour */
       const clamped = clampHoldToFace(u, v, hold.collisionBox, face.outline)
+      /* Called every frame of a drag: a pointer that has not moved changes nothing */
+      const current = state.heldHolds
+      if (current.length === 1 && current[0].id === id && current[0].faceId === face.id &&
+        current[0].u === clamped.u && current[0].v === clamped.v) return state
       const candidate = { ...hold, faceId: face.id, u: clamped.u, v: clamped.v }
 
       const obstruction = findHoldObstruction(state.wall.faces, state.wall.holds, candidate)
@@ -922,6 +945,7 @@ export const useWallStore = create<WallState>()(
 
   holdGroup: (positions) =>
     set((state) => {
+      if (sameHeldPositions(state.heldHolds, positions)) return state
       const byId = new Map(positions.map((position) => [position.id, position]))
       const candidates = state.wall.holds.map((hold) => {
         const position = byId.get(hold.id)

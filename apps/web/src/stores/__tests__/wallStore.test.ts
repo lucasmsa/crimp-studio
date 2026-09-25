@@ -824,6 +824,41 @@ describe('wallStore', () => {
     })
   })
 
+  describe('writes that change nothing', () => {
+    it('leave the state object alone, so a still pointer re-renders nothing', () => {
+      place(100, 200)
+      const id = useWallStore.getState().wall.holds[0].id
+      const faceId = rootFaceId()
+      const still = () => useWallStore.getState()
+
+      useWallStore.getState().holdHold(id, 150, 220, faceId)
+      let before = still()
+      useWallStore.getState().holdHold(id, 150, 220, faceId)
+      expect(still()).toBe(before)
+      useWallStore.getState().cancelHoldDrag()
+
+      useWallStore.getState().holdGroup([{ id, faceId, u: 150, v: 220, onWall: true }])
+      before = still()
+      useWallStore.getState().holdGroup([{ id, faceId, u: 150, v: 220, onWall: true }])
+      expect(still()).toBe(before)
+      useWallStore.getState().cancelHoldDrag()
+
+      useWallStore.getState().beginSeam('blade', faceId, [50, 300])
+      useWallStore.getState().aimSeam([120, 300])
+      before = still()
+      useWallStore.getState().aimSeam([120, 300])
+      expect(still()).toBe(before)
+      useWallStore.getState().cancelSeam()
+
+      cutLevel(250)
+      const upperId = still().selectedFaceId!
+      useWallStore.getState().setFaceAngle(upperId, 0)
+      before = still()
+      useWallStore.getState().setFaceAngle(upperId, 0)
+      expect(still()).toBe(before)
+    })
+  })
+
   describe('paintAllPanels', () => {
     it('paints every panel front and every shaped side in one undo step', () => {
       cutLevel(250)

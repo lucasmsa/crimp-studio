@@ -95,3 +95,19 @@ it('keeps a collapsed occupied side visible as a conflict without moving its hol
   expect(group.position.distanceTo(ghost.face.transform.position)).toBeLessThan(1e-8)
   expect(useWallStore.getState().wall).toBe(before)
 })
+
+it('does not re-render the scene for store writes it does not draw', () => {
+  let renders = 0
+  renderHook(() => {
+    renders += 1
+    return useWallSceneState(vi.fn())
+  })
+  const before = renders
+
+  act(() => {
+    useWallStore.getState().setSelectedHoldType('crimp')
+    useWallStore.getState().setEditorMode('shape')
+  })
+
+  expect(renders).toBe(before)
+})

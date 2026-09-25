@@ -3,6 +3,7 @@ import { useRef, useMemo, useCallback } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { computeFaceTransforms, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
+import { useShallow } from 'zustand/react/shallow'
 import { useWallStore } from '@/stores/wallStore'
 import { faceBendIsLocked } from '@/stores/utils/faceStructureIsLocked'
 import { useWallInteraction } from './useWallInteraction'
@@ -27,7 +28,21 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     justCut,
     leavingPanels,
     dismissLeavingPanel,
-  } = useWallStore()
+  } = useWallStore(useShallow((state) => ({
+    wall: state.wall,
+    shapePreview: state.shapePreview,
+    selectedHoldIds: state.selectedHoldIds,
+    selectedFaceId: state.selectedFaceId,
+    deletingHoldIds: state.deletingHoldIds,
+    blockingHoldIds: state.blockingHoldIds,
+    heldHolds: state.heldHolds,
+    leavingHolds: state.leavingHolds,
+    dismissLeaving: state.dismissLeaving,
+    drawnSeam: state.drawnSeam,
+    justCut: state.justCut,
+    leavingPanels: state.leavingPanels,
+    dismissLeavingPanel: state.dismissLeavingPanel,
+  })))
 
   /* A bend that stopped flashes; a hold being carried into a neighbour stays
      lit for as long as it is there; so does a hold a seam passes through or a
