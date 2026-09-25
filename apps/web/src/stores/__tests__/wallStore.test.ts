@@ -91,6 +91,18 @@ const holdsNow = () => useWallStore.getState().wall.holds
 const wallOverlaps = () =>
   findWallOverlaps(useWallStore.getState().wall.faces, useWallStore.getState().wall.holds)
 
+/* The widest volume, since the small types all draw at the same legible floor */
+function wideVolume() {
+  return getModelVariants('volume')
+    .map((model) => ({ variant: model.variant, halfW: measureHoldFootprint('volume', model.variant, 10).halfW }))
+    .reduce((a, b) => (a.halfW > b.halfW ? a : b)).variant
+}
+
+function armWideVolume() {
+  useWallStore.getState().setSelectedHoldType('volume')
+  useWallStore.getState().setSelectedVariant(wideVolume())
+}
+
 describe('wallStore', () => {
   beforeEach(() => {
     resetStore()
@@ -354,6 +366,7 @@ describe('wallStore', () => {
        than whichever model an id happens to hash to */
     const WIDE_JUG = 'ch3_xs'
 
+
     function armJugModel() {
       useWallStore.getState().setSelectedHoldType('jug')
       useWallStore.getState().setSelectedVariant(WIDE_JUG)
@@ -374,18 +387,19 @@ describe('wallStore', () => {
     })
 
     it('refuses a type the wall has no room for', () => {
-      armJugModel()
+      armWideVolume()
+      useWallStore.getState().setSelectedHoldType('crimp')
       const crimp = measureWorstCaseFootprint('crimp', 10)
-      const jug = measureHoldFootprint('jug', WIDE_JUG, 10)
-      /* Far enough apart for two crimps, nowhere near enough for a jug */
+      const volume = measureHoldFootprint('volume', wideVolume(), 10)
+      /* Far enough apart for two crimps, nowhere near enough for a volume */
       const gap = crimp.halfW * 2 + 2
-      expect(gap).toBeLessThan(crimp.halfW + jug.halfW)
+      expect(gap).toBeLessThan(crimp.halfW + volume.halfW)
 
       place(150, 250)
       place(150 + gap, 250)
       const [moving] = useWallStore.getState().wall.holds
 
-      useWallStore.getState().setHoldType(moving.id, 'jug')
+      useWallStore.getState().setHoldType(moving.id, 'volume')
 
       expect(useWallStore.getState().wall.holds[0].type).toBe('crimp')
       expect(wallOverlaps()).toHaveLength(0)
@@ -493,14 +507,8 @@ describe('wallStore', () => {
       expect(historyLength()).toBe(1)
     })
 
-    /* The widest jug model, armed so a retype lands on a footprint the gap is too small for */
-    function armWideJug() {
-      useWallStore.getState().setSelectedHoldType('jug')
-      useWallStore.getState().setSelectedVariant('ch3_xs')
-    }
-
     it('refuses the whole group when one member has no room for the type', () => {
-      armWideJug()
+      armWideVolume()
       const crimp = measureWorstCaseFootprint('crimp', 10)
       seedTyped(
         { type: 'crimp', u: 150, v: 250 },
@@ -509,26 +517,26 @@ describe('wallStore', () => {
       )
       const before = useWallStore.getState().wall
 
-      useWallStore.getState().setHoldsType(['hold_0', 'hold_2'], 'jug')
+      useWallStore.getState().setHoldsType(['hold_0', 'hold_2'], 'volume')
 
       expect(useWallStore.getState().wall).toBe(before)
       expect(historyLength()).toBe(0)
     })
 
     it('checks members against each other, not only against the holds left behind', () => {
-      armWideJug()
+      armWideVolume()
       const crimp = measureWorstCaseFootprint('crimp', 10)
-      const jug = measureHoldFootprint('jug', 'ch3_xs', 10)
-      /* Room for one jug beside a crimp, not for two jugs side by side */
-      const gap = crimp.halfW + jug.halfW + 3
-      expect(gap).toBeLessThan(jug.halfW * 2)
-      seedTyped({ type: 'crimp', u: 150, v: 250 }, { type: 'crimp', u: 150 + gap, v: 250 })
-      useWallStore.getState().setHoldsType(['hold_0'], 'jug')
-      expect(holdsNow()[0].type).toBe('jug')
+      const volume = measureHoldFootprint('volume', wideVolume(), 10)
+      /* Room for one volume beside a crimp, not for two volumes side by side */
+      const gap = crimp.halfW + volume.halfW + 3
+      expect(gap).toBeLessThan(volume.halfW * 2)
+      seedTyped({ type: 'crimp', u: 110, v: 250 }, { type: 'crimp', u: 110 + gap, v: 250 })
+      useWallStore.getState().setHoldsType(['hold_0'], 'volume')
+      expect(holdsNow()[0].type).toBe('volume')
       useWallStore.getState().setHoldsType(['hold_0'], 'crimp')
       const before = useWallStore.getState().wall
 
-      useWallStore.getState().setHoldsType(ids(), 'jug')
+      useWallStore.getState().setHoldsType(ids(), 'volume')
 
       expect(useWallStore.getState().wall).toBe(before)
     })

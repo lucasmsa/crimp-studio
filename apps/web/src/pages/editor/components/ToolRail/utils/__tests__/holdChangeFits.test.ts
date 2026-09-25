@@ -40,7 +40,7 @@ describe('typeChangeFits', () => {
     const hold = crimp('moving', 150, 200)
 
     expect(typeChangeFits(faces, [hold, neighbour], [hold], 'crimp')).toBe(true)
-    expect(typeChangeFits(faces, [hold, neighbour], [hold], 'jug')).toBe(false)
+    expect(typeChangeFits(faces, [hold, neighbour], [hold], 'volume')).toBe(false)
   })
 
   it('answers for the whole type, not for the model that happens to fit', () => {
@@ -83,15 +83,16 @@ describe('variantChangeFits', () => {
 
 describe('a selected group', () => {
   it('refuses a type two members could each take alone but not side by side', () => {
+    /* Volumes, since the small types all draw at the same legible floor */
     const crimpBox = measureWorstCaseFootprint('crimp', 10)
-    const jugBox = measureWorstCaseFootprint('jug', 10)
-    const gap = crimpBox.halfW + jugBox.halfW + 3
-    expect(gap).toBeLessThan(jugBox.halfW * 2)
-    const left = crimp('left', 150, 200)
-    const right = crimp('right', 150 + gap, 200)
+    const volumeBox = measureWorstCaseFootprint('volume', 10)
+    const gap = crimpBox.halfW + volumeBox.halfW + 3
+    expect(gap).toBeLessThan(volumeBox.halfW * 2)
+    const left = crimp('left', 100, 200)
+    const right = crimp('right', 100 + gap, 200)
 
-    expect(typeChangeFits(faces, [left, right], [left], 'jug')).toBe(true)
-    expect(typeChangeFits(faces, [left, right], [left, right], 'jug')).toBe(false)
+    expect(typeChangeFits(faces, [left, right], [left], 'volume')).toBe(true)
+    expect(typeChangeFits(faces, [left, right], [left, right], 'volume')).toBe(false)
   })
 
   it('turns a spread-out group and refuses one whose member is pressed against a neighbour', () => {
