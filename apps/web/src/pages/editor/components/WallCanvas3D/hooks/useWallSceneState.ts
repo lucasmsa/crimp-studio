@@ -52,7 +52,8 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       ...(shapePreview?.blockingHoldIds ?? []),
       ...heldHoldWarnings(heldHolds),
       ...(drawnSeam?.blockedHoldIds ?? []),
-      ...(drawnSeam?.leavingHoldIds ?? []),
+      /* A clear trim is allowed to take its holds, so only a refused one reddens them */
+      ...(drawnSeam && !drawnSeam.clear ? drawnSeam.leavingHoldIds : []),
     ],
     [blockingHoldIds, heldHolds, drawnSeam, shapePreview],
   )

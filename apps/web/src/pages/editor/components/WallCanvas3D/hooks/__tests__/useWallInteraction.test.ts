@@ -115,6 +115,20 @@ describe('panel bend interaction', () => {
     expect(result.current.isDragging.current).toBe(false)
   })
 
+  it.each(['blade', 'trim'] as const)('locks orbit on the press of a %s seam and restores it on release', (tool) => {
+    const { result, faceId } = mountInteraction()
+    useWallStore.getState().setEditorMode(tool)
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(20, 20))
+    panel.updateMatrixWorld()
+    result.current.registerFaceMesh(faceId)(panel)
+
+    act(() => result.current.handleFacePointerDown(faceId)(press()))
+    expect(scene.controls.enabled).toBe(false)
+
+    act(() => window.dispatchEvent(new MouseEvent('pointerup', { clientX: 200, clientY: 200 })))
+    expect(scene.controls.enabled).toBe(true)
+  })
+
   it('does not arm a blade on a side that does not exist', () => {
     const { result, faceId } = mountInteraction()
     useWallStore.getState().setEditorMode('blade')

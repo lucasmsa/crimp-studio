@@ -45,7 +45,7 @@ export function useEditorCamera(): THREE.Vector3 {
  * frame would fight the user's own orbit and zoom.
  */
 function useProfileFraming(): THREE.Vector3 {
-  const { camera } = useThree()
+  const { camera, get } = useThree()
   const faces = useWallStore((state) => state.wall.faces)
   const width = useWallStore((state) => state.wall.width)
   const height = useWallStore((state) => state.wall.height)
@@ -68,6 +68,11 @@ function useProfileFraming(): THREE.Vector3 {
   const framing = useMemo(() => profileFraming(faces, width, height), [faces, width, height])
 
   useFrame((_, delta) => {
+    /* OrbitControls keeps its own copy of the target and a pan moves it, so
+       the framing starts from wherever the controls are looking and hands its
+       result back, or a reset would leave the camera aimed at a panned point */
+    const controls = orbitTarget(get())
+    if (controls) target.copy(controls)
     const { center, shape } = framing
     /* Read each frame, since a resize or a phone turned sideways changes it */
     const distance = fitDistance(framing, camera instanceof THREE.PerspectiveCamera ? camera.aspect : 1)
@@ -91,6 +96,7 @@ function useProfileFraming(): THREE.Vector3 {
     if (straighten.current) direction.lerp(STRAIGHT_ON, ease).normalize()
     camera.position.copy(target).addScaledVector(direction, eased)
     camera.lookAt(target)
+    controls?.copy(target)
 
     if (
       target.distanceTo(center) < SETTLED &&
@@ -103,6 +109,12 @@ function useProfileFraming(): THREE.Vector3 {
   })
 
   return target
+}
+
+/** The orbit controls' own target, when there are controls that have one */
+function orbitTarget(state: { controls: unknown }): THREE.Vector3 | null {
+  const controls = state.controls as { target?: unknown } | null
+  return controls?.target instanceof THREE.Vector3 ? controls.target : null
 }
 
 /** Where the camera looks and how far back it needs to sit to see the whole profile */

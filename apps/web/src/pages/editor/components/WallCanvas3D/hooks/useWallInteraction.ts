@@ -359,7 +359,9 @@ export function useWallInteraction(onSelectionRectangleChange?: (rectangle: Hold
         if (!useWallStore.getState().drawnSeam) return
         setupDragPlane(faceId)
         drawingOnFaceRef.current = faceId
-        isDraggingRef.current = true
+        /* Now, not on the next frame: orbit already has the press, and the
+           first few moves would turn the camera before a re-render stopped it */
+        lockOrbit()
         document.body.style.cursor = 'crosshair'
       }
     },

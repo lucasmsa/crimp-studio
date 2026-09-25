@@ -10,9 +10,10 @@ const scene = vi.hoisted(() => ({
   camera: null as THREE.PerspectiveCamera | null,
   canvas: null as HTMLCanvasElement | null,
   frames: [] as ((state: unknown, delta: number) => void)[],
+  controls: null as { target: THREE.Vector3 } | null,
 }))
 vi.mock('@react-three/fiber', () => ({
-  useThree: () => ({ camera: scene.camera, gl: { domElement: scene.canvas } }),
+  useThree: () => ({ camera: scene.camera, gl: { domElement: scene.canvas }, get: () => ({ controls: scene.controls }) }),
   useFrame: (frame: (state: unknown, delta: number) => void) => { scene.frames.push(frame) },
 }))
 
@@ -21,6 +22,7 @@ beforeEach(() => {
   scene.camera.position.set(0, 0, 10)
   scene.canvas = document.createElement('canvas')
   scene.frames = []
+  scene.controls = null
   useWallStore.getState().replaceWall(createDefaultWall())
 })
 afterEach(cleanup)
@@ -128,3 +130,21 @@ it('turns toward the selected panel again when asked after the hand moved the ca
   const again = scene.camera!.position.clone().sub(result.current).normalize()
   expect(again.angleTo(aimed)).toBeLessThan(0.05)
 })
+
+it('brings a panned orbit target back to the wall on reset, so the camera looks at it', () => {
+  scene.controls = { target: new THREE.Vector3() }
+  const { result } = renderHook(() => useEditorCamera())
+  settle()
+  const center = result.current.clone()
+  act(() => {
+    scene.controls!.target.set(center.x - 0.9, center.y + 0.2, center.z)
+    scene.camera!.position.x -= 0.9
+  })
+
+  act(() => useWallStore.getState().requestCamera('frameWall'))
+  settle()
+
+  expect(scene.controls.target.distanceTo(center)).toBeLessThan(1e-3)
+  expect(scene.camera!.position.clone().sub(scene.controls.target).normalize().z).toBeCloseTo(1, 2)
+})
+

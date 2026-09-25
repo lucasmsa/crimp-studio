@@ -119,6 +119,8 @@ it('marks panels a clear trim carries away apart from shape conflicts', () => {
   useWallStore.getState().aimSeam([200, 250])
   useWallStore.getState().releaseSeam()
   const upperId = useWallStore.getState().selectedFaceId!
+  useWallStore.getState().addHold(upperId, 150, 100)
+  const holdId = useWallStore.getState().wall.holds[0].id
   const { result } = renderHook(() => useWallSceneState(vi.fn()))
 
   act(() => {
@@ -130,4 +132,6 @@ it('marks panels a clear trim carries away apart from shape conflicts', () => {
   expect(useWallStore.getState().drawnSeam?.leavingFaceIds).toContain(upperId)
   expect(upper.isCarried).toBe(true)
   expect(upper.isDoomed).toBe(false)
+  expect(useWallStore.getState().drawnSeam?.leavingHoldIds).toContain(holdId)
+  expect(upper.blockingHoldIds).not.toContain(holdId)
 })
