@@ -204,7 +204,12 @@ export function holdDragAnchors(
   })
 }
 
-/** Translate screen anchors together, then drape each one onto the nearest panel. */
+/**
+ * Moves a carried group. Holds on one panel slide together by the pointer's
+ * travel measured on that panel, so their real spacing never changes. A hold
+ * that would slide off its panel drapes onto whatever plywood is under its own
+ * screen position instead, which is how it crosses a seam.
+ */
 export function projectHoldDrag(
   anchors: HoldDragAnchor[],
   delta: { x: number; y: number },
@@ -212,33 +217,87 @@ export function projectHoldDrag(
   camera: THREE.Camera,
   canvasSize: { width: number; height: number },
 ) {
-  const raycaster = new THREE.Raycaster()
   camera.updateWorldMatrix(true, false)
   const panels = [...panelMeshes].filter(([, mesh]) => isRendered(mesh, camera))
+  const slides = panelSlides(anchors, delta, camera, canvasSize)
   return anchors.map((anchor) => {
-    const screen = { x: anchor.screen.x + delta.x, y: anchor.screen.y + delta.y }
-    raycaster.setFromCamera(new THREE.Vector2(
-      screen.x / canvasSize.width * 2 - 1, 1 - screen.y / canvasSize.height * 2,
-    ), camera)
-    let closest: { faceId: string; mesh: THREE.Mesh; hit: THREE.Intersection } | undefined
-    for (const [faceId, mesh] of panels) {
-      const hits: THREE.Intersection[] = []
-      THREE.Mesh.prototype.raycast.call(mesh, raycaster, hits)
-      for (const hit of hits) {
-        if (!closest || hit.distance < closest.hit.distance) closest = { faceId, mesh, hit }
+    const slide = slides.get(anchor.faceId)
+    if (slide) {
+      const u = anchor.u + slide.u
+      const v = anchor.v + slide.v
+      const screen = screenOf(new THREE.Vector3(u * CM_TO_M, v * CM_TO_M, 0).applyMatrix4(anchor.surfaceMatrix), camera, canvasSize)
+      if (plywoodUnder(screen, panels, camera, canvasSize)?.faceId === anchor.faceId) {
+        return { id: anchor.id, faceId: anchor.faceId, u, v, onWall: true }
       }
     }
-    // Slab edges and backs are not mounting surfaces. Keep a red ghost on the
-    // original panel plane when there is no plywood beneath an anchor.
-    if (closest && closest.hit.face && closest.hit.face.normal.z > 0.9 &&
-      insideCamera(closest.hit.point.clone().project(camera))) {
-      const local = closest.mesh.worldToLocal(closest.hit.point.clone())
-      return { id: anchor.id, faceId: closest.faceId, u: local.x / CM_TO_M, v: local.y / CM_TO_M, onWall: true }
-    }
-    const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0).applyMatrix4(anchor.surfaceMatrix)
-    const world = raycaster.ray.intersectPlane(plane, new THREE.Vector3())
-    const local = world?.applyMatrix4(anchor.surfaceMatrix.clone().invert())
-    return { id: anchor.id, faceId: anchor.faceId, u: local ? local.x / CM_TO_M : anchor.u,
-      v: local ? local.y / CM_TO_M : anchor.v, onWall: false }
+    return drapeAnchor(anchor, { x: anchor.screen.x + delta.x, y: anchor.screen.y + delta.y }, panels, camera, canvasSize)
   })
+}
+
+type CanvasSize = { width: number; height: number }
+
+/** How far the pointer's travel moves things on each panel, in that panel's cm */
+function panelSlides(anchors: HoldDragAnchor[], delta: { x: number; y: number }, camera: THREE.Camera, canvasSize: CanvasSize) {
+  const slides = new Map<string, { u: number; v: number }>()
+  for (const faceId of new Set(anchors.map((anchor) => anchor.faceId))) {
+    const members = anchors.filter((anchor) => anchor.faceId === faceId)
+    const from = {
+      x: members.reduce((sum, anchor) => sum + anchor.screen.x, 0) / members.length,
+      y: members.reduce((sum, anchor) => sum + anchor.screen.y, 0) / members.length,
+    }
+    const matrix = members[0].surfaceMatrix
+    const start = pointOnSurface(from, matrix, camera, canvasSize)
+    const end = pointOnSurface({ x: from.x + delta.x, y: from.y + delta.y }, matrix, camera, canvasSize)
+    if (start && end) slides.set(faceId, { u: (end.x - start.x) / CM_TO_M, v: (end.y - start.y) / CM_TO_M })
+  }
+  return slides
+}
+
+function rayAt(screen: { x: number; y: number }, camera: THREE.Camera, canvasSize: CanvasSize) {
+  const raycaster = new THREE.Raycaster()
+  raycaster.setFromCamera(new THREE.Vector2(
+    screen.x / canvasSize.width * 2 - 1, 1 - screen.y / canvasSize.height * 2,
+  ), camera)
+  return raycaster
+}
+
+/** Where a screen point lands on a panel's plane, in the panel's own frame (metres) */
+function pointOnSurface(screen: { x: number; y: number }, matrix: THREE.Matrix4, camera: THREE.Camera, canvasSize: CanvasSize) {
+  const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0).applyMatrix4(matrix)
+  const world = rayAt(screen, camera, canvasSize).ray.intersectPlane(plane, new THREE.Vector3())
+  return world?.applyMatrix4(matrix.clone().invert()) ?? null
+}
+
+function screenOf(world: THREE.Vector3, camera: THREE.Camera, canvasSize: CanvasSize) {
+  const projected = world.project(camera)
+  return { x: (projected.x + 1) * canvasSize.width / 2, y: (1 - projected.y) * canvasSize.height / 2 }
+}
+
+/** The front face of plywood nearest the camera at a screen point, if any */
+function plywoodUnder(screen: { x: number; y: number }, panels: Array<[string, THREE.Mesh]>, camera: THREE.Camera, canvasSize: CanvasSize) {
+  const raycaster = rayAt(screen, camera, canvasSize)
+  let closest: { faceId: string; mesh: THREE.Mesh; hit: THREE.Intersection } | undefined
+  for (const [faceId, mesh] of panels) {
+    const hits: THREE.Intersection[] = []
+    THREE.Mesh.prototype.raycast.call(mesh, raycaster, hits)
+    for (const hit of hits) {
+      if (!closest || hit.distance < closest.hit.distance) closest = { faceId, mesh, hit }
+    }
+  }
+  // Slab edges and backs are not mounting surfaces
+  if (closest && closest.hit.face && closest.hit.face.normal.z > 0.9 &&
+    insideCamera(closest.hit.point.clone().project(camera))) return closest
+  return null
+}
+
+/** Puts one anchor on the plywood under its screen position, or keeps a red ghost on its own plane */
+function drapeAnchor(anchor: HoldDragAnchor, screen: { x: number; y: number }, panels: Array<[string, THREE.Mesh]>, camera: THREE.Camera, canvasSize: CanvasSize) {
+  const under = plywoodUnder(screen, panels, camera, canvasSize)
+  if (under) {
+    const local = under.mesh.worldToLocal(under.hit.point.clone())
+    return { id: anchor.id, faceId: under.faceId, u: local.x / CM_TO_M, v: local.y / CM_TO_M, onWall: true }
+  }
+  const local = pointOnSurface(screen, anchor.surfaceMatrix, camera, canvasSize)
+  return { id: anchor.id, faceId: anchor.faceId, u: local ? local.x / CM_TO_M : anchor.u,
+    v: local ? local.y / CM_TO_M : anchor.v, onWall: false }
 }

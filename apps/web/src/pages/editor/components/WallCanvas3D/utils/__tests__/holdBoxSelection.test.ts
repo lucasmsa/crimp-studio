@@ -231,6 +231,23 @@ describe('screen-space group movement', () => {
     }
   })
 
+  it('slides holds that stay on one angled panel rigidly, keeping their real spacing', () => {
+    const camera = cameraFrom(4)
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial())
+    panel.rotation.y = 0.7
+    panel.updateMatrixWorld()
+    const panels = new Map([['panel', panel]])
+    const originals = [{ id: 'a', faceId: 'panel', u: -60, v: 0 }, { id: 'b', faceId: 'panel', u: 30, v: 20 }]
+    const anchors = holdDragAnchors(originals, panels, camera, canvasSize)
+
+    const candidates = projectHoldDrag(anchors, { x: 90, y: 30 }, panels, camera, canvasSize)
+
+    expect(candidates.every((candidate) => candidate.faceId === 'panel' && candidate.onWall)).toBe(true)
+    expect(candidates[1].u - candidates[0].u).toBeCloseTo(90)
+    expect(candidates[1].v - candidates[0].v).toBeCloseTo(20)
+    expect(candidates[0].u).not.toBeCloseTo(-60)
+  })
+
   it('keeps an off-wall preview on its original plane without clamping it', () => {
     const camera = cameraFrom()
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial())
