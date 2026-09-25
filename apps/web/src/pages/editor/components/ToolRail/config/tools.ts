@@ -19,3 +19,14 @@ export const EDITOR_TOOLS: EditorTool[] = [
   { mode: 'blade', icon: 'M5 19L19 5M15 5h4v4' },
   { mode: 'trim', icon: 'M5 19L19 5M4 4h6v6M12 20l7-7' },
 ]
+
+/**
+ * One line under the armed tool on what a press does. Place Holds shows its
+ * options instead, and Select's hint lives with the selection copy.
+ */
+export const TOOL_HINT_KEYS: Partial<Record<EditorMode, string>> = {
+  shape: 'editor.rail.hints.shape',
+  blade: 'editor.rail.hints.blade',
+  trim: 'editor.rail.hints.trim',
+}
+

@@ -9,6 +9,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { readoutLine, sectionLabel } from '../../config/editorControlStyles'
 import { LIBRARY_COPY, type LibraryMode } from './config/libraryMode'
+import { getConfirmCopy } from './config/confirmCopy'
 import { useWallLibrary } from './hooks/useWallLibrary'
 import { WallSlotRow } from './components/WallSlotRow'
 
@@ -38,6 +39,7 @@ function LibraryBody({ mode, onClose }: { mode: LibraryMode; onClose: () => void
   const { t } = useTranslation()
   const copy = LIBRARY_COPY[mode]
   const library = useWallLibrary(onClose, mode)
+  const confirm = getConfirmCopy(library)
 
   return (
     <>
@@ -73,16 +75,18 @@ function LibraryBody({ mode, onClose }: { mode: LibraryMode; onClose: () => void
           <div
             className="space-y-2 border-2 border-primary bg-card p-2"
             role="alertdialog"
-            aria-label={t('editor.library.confirm.title')}
+            aria-label={t(confirm.messageKey)}
             data-testid="wall-library-confirm"
           >
             <p className="font-body text-sm text-foreground">
-              {t(library.unsaved ? 'editor.library.confirm.title' : 'editor.library.confirm.clean')}
+              {t(confirm.messageKey)}
             </p>
             <div className="flex flex-wrap gap-1.5">
-              <Button variant="outline" size="sm" onClick={library.savePendingFirst} data-testid="wall-confirm-save">
-                {t('editor.library.confirm.saveFirst')}
-              </Button>
+              {confirm.offersSaveFirst && (
+                <Button variant="outline" size="sm" onClick={library.savePendingFirst} data-testid="wall-confirm-save">
+                  {t('editor.library.confirm.saveFirst')}
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={library.confirmPending} data-testid="wall-confirm-anyway">
                 {t(copy.confirmGoKey)}
               </Button>

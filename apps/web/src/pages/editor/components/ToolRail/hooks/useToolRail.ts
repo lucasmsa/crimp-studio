@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useWallStore } from '@/stores/wallStore'
-import { EDITOR_TOOLS } from '../config/tools'
+import type { EditorMode } from '@/stores/wallStore'
+import { EDITOR_TOOLS, TOOL_HINT_KEYS } from '../config/tools'
 
 /** Collapsed or not outlives the session, so the rail opens the way it was left */
 const RAIL_COLLAPSED_KEY = 'crimp.editor.railCollapsed'
@@ -33,10 +34,17 @@ export function useToolRail() {
 
   /* In Select the hold options edit the group, so they only show once there is one */
   const showPlacementOptions = editorMode === 'holds' || (editorMode === 'select' && hasSelection)
-  const showSelectHint = editorMode === 'select' && !hasSelection
+  const hintKey = toolHintKey(editorMode, hasSelection)
 
   return {
-    editorMode, tools, showPlacementOptions, showSelectHint, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen,
+    editorMode, tools, showPlacementOptions, hintKey, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen,
     toggleMobileOptions: () => setMobileOptionsOpen((open) => !open),
   }
 }
+
+/* In Select the hint explains how to start a selection, so it goes once there is one */
+function toolHintKey(mode: EditorMode, hasSelection: boolean): string | null {
+  if (mode !== 'select') return TOOL_HINT_KEYS[mode] ?? null
+  return hasSelection ? null : 'editor.selection.hint'
+}
+

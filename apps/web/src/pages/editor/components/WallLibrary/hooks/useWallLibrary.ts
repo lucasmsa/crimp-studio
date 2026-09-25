@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createDefaultWall, useWallStore, type Wall } from '@/stores/wallStore'
 import { useWallLibraryStore } from '@/stores/wallLibrary'
 import { clearHistory } from '@/stores/wallHistory'
@@ -107,6 +107,13 @@ export function useWallLibrary(onClose: () => void, mode: LibraryMode) {
 
   const unsaved = savedSignature !== null && signatureOf(wall) !== savedSignature
 
+  /* Kept means the library holds this exact wall, so replacing it loses
+     nothing: it opens again from the list */
+  const kept = useMemo(() => {
+    const entry = saved.find((document) => document.id === wall.id)
+    return !!entry && signatureOf(fromDocument(entry)) === signatureOf(wall)
+  }, [saved, wall])
+
   const request = useCallback(
     async (action: PendingAction) => {
       if (unsaved) {
@@ -130,6 +137,8 @@ export function useWallLibrary(onClose: () => void, mode: LibraryMode) {
     setName,
     /** Whether the wall on screen has changes the library does not have */
     unsaved,
+    /** Whether the library holds the wall on screen exactly as it is */
+    kept,
     currentId: wall.id,
 
     save,

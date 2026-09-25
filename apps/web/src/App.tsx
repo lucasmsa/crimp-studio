@@ -1,8 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { LandingPage } from './pages/landing'
-import { AboutPage } from './pages/about'
-import { EditorPage } from './pages/editor'
-import { ScanPage } from './pages/scan'
+import { BrowserRouter } from 'react-router-dom'
+import { AppRoutes } from './components/AppRoutes'
 import { useThemeStore } from './stores/theme'
 
 function App() {
@@ -12,12 +9,7 @@ function App() {
 
   return (
     <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/about" element={<AboutPage />} />
-        <Route path="/editor" element={<EditorPage />} />
-        <Route path="/scan" element={<ScanPage />} />
-      </Routes>
+      <AppRoutes />
     </BrowserRouter>
   )
 }

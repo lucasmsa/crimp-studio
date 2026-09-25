@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { readoutLine } from '../../../config/editorControlStyles'
 import { WallSilhouettePreview } from './WallSilhouettePreview'
-import { savedAgo } from '../utils/savedAgo'
+import { slotMeta } from '../utils/slotMeta'
 
 interface WallSlotRowProps {
   entry: WallDocument
@@ -38,11 +38,7 @@ export function WallSlotRow({ entry, current, actionLabel, onPick, onRemove }: W
           {summary.name}
         </p>
         <p className={cn(readoutLine, current && 'text-foreground')} data-testid={`wall-slot-meta-${entry.id}`}>
-          {[
-            savedAgo(summary.savedAt, t),
-            t('editor.faceCount', { count: summary.faceCount }),
-            t('editor.holdCount', { count: summary.holdCount }),
-          ].join(' \u00b7 ')}
+          {slotMeta(summary, t)}
         </p>
       </div>
 

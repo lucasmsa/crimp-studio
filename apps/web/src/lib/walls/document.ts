@@ -99,12 +99,20 @@ export function signatureOf(wall: Wall): string {
   return JSON.stringify(toDocument(wall, wall.name, '').wall)
 }
 
+/**
+ * Panels as built: a prow or recess is one panel however many sides it
+ * generates, so the count is the structural tree, not the resolved surfaces.
+ */
+export function countPanels(faces: FaceTree): number {
+  return Object.keys(faces.byId).length
+}
+
 export function summarise(document: WallDocument): WallSummary {
   return {
     id: document.id,
     name: document.name,
     savedAt: document.savedAt,
-    faceCount: resolveWallSurfaces(document.wall.faces).surfaces.length,
+    faceCount: countPanels(document.wall.faces),
     holdCount: document.wall.holds.length,
   }
 }

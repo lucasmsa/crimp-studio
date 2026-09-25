@@ -176,6 +176,15 @@ describe('summarise', () => {
   })
 })
 
+describe('summarise shaped panels', () => {
+  it('counts a shaped panel once, not once per generated side', () => {
+    const source = wall()
+    source.faces.byId[source.faces.rootId].shape = { depth: 70, taper: 0.8, tilt: 5 }
+
+    expect(summarise(toDocument(source, source.name, SAVED_AT)).faceCount).toBe(1)
+  })
+})
+
 describe('version 3 shaped surfaces', () => {
   it('round trips shape parameters, side paint and side holds without resolved geometry or measurements', () => {
     const source = wall()

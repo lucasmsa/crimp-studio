@@ -17,15 +17,22 @@ import {
  */
 export function ToolRail() {
   const { t } = useTranslation()
-  const { tools, showPlacementOptions, showSelectHint, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen, toggleMobileOptions } = useToolRail()
+  const { editorMode, tools, showPlacementOptions, hintKey, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen, toggleMobileOptions } = useToolRail()
 
   return (
     <div
-      className={cn('absolute left-3 right-3 top-3 z-30 p-2 md:left-4 md:right-auto md:top-4 md:space-y-3 md:p-3', collapsed ? 'md:w-14' : 'md:w-52', chromePanel)}
+      className={cn(
+        /* Bounded by the canvas box and stopping short of the status strip, so
+           on a short screen the options scroll inside the rail instead of
+           pushing the page */
+        'absolute left-3 right-3 top-3 z-30 p-2 md:left-4 md:right-auto md:top-4 md:flex md:max-h-[calc(100%-4.75rem)] md:flex-col md:space-y-3 md:p-3',
+        collapsed ? 'md:w-14' : 'md:w-52',
+        chromePanel,
+      )}
       data-testid="tool-rail"
       data-collapsed={collapsed}
     >
-      <div className="hidden items-center justify-between gap-2 md:flex">
+      <div className="hidden shrink-0 items-center justify-between gap-2 md:flex">
         {!collapsed && <h2 className={sectionLabel}>{t('editor.rail.label')}</h2>}
         <button
           onClick={toggleCollapsed}
@@ -42,7 +49,7 @@ export function ToolRail() {
         </button>
       </div>
 
-      <div className="flex items-center gap-2 md:block md:space-y-2">
+      <div className="flex items-center gap-2 md:block md:shrink-0 md:space-y-2">
         {tools.map((tool) => (
           <button
             key={tool.mode}
@@ -87,9 +94,9 @@ export function ToolRail() {
         </button>
       </div>
 
-      <div id="mobile-tool-options" className={cn('max-h-[38dvh] space-y-3 overflow-y-auto overscroll-contain md:max-h-[calc(100dvh-22rem)]', mobileOptionsOpen ? 'mt-3 block' : 'hidden', collapsed ? 'md:hidden' : 'md:block')}>
+      <div id="mobile-tool-options" className={cn('max-h-[38dvh] space-y-3 overflow-y-auto overscroll-contain md:max-h-none md:min-h-0 md:flex-1', mobileOptionsOpen ? 'mt-3 block' : 'hidden', collapsed ? 'md:hidden' : 'md:block')}>
         {showPlacementOptions && <PlacementOptions />}
-        {showSelectHint && <p className="text-xs text-muted-foreground" data-testid="select-tool-hint">{t('editor.selection.hint')}</p>}
+        {hintKey && <p className="text-xs text-muted-foreground" data-testid={`${editorMode}-tool-hint`}>{t(hintKey)}</p>}
 
         <div className="border-t-2 border-border pt-3">
           <Button

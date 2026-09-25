@@ -9,6 +9,7 @@ export type {
 } from './document'
 export {
   WALL_DOCUMENT_VERSION,
+  countPanels,
   fromDocument,
   parseDocument,
   signatureOf,

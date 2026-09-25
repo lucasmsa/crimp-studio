@@ -4,6 +4,7 @@ import { initReactI18next } from 'react-i18next'
 import enUS from './en-us.json'
 import ptBR from './pt-br.json'
 import esMX from './es-mx.json'
+import { resolveLocale } from './resolveLocale'
 
 const resources = {
   'en-US': { translation: enUS },
@@ -13,7 +14,7 @@ const resources = {
 
 i18n.use(initReactI18next).init({
   resources,
-  lng: navigator.language || 'en-US',
+  lng: resolveLocale(navigator.languages?.length ? navigator.languages : navigator.language ?? ''),
   fallbackLng: 'en-US',
   interpolation: {
     escapeValue: false,

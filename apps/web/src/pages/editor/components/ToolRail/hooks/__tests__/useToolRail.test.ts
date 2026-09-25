@@ -1,0 +1,38 @@
+import { act, renderHook } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createDefaultWall, useWallStore } from '@/stores/wallStore'
+import { useToolRail } from '../useToolRail'
+
+describe('useToolRail hints', () => {
+  beforeEach(() => {
+    const wall = createDefaultWall()
+    wall.holds = [{ id: 'h', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100, v: 100 }]
+    useWallStore.getState().replaceWall(wall)
+    useWallStore.getState().selectHolds([])
+  })
+
+  it.each([
+    ['shape', 'editor.rail.hints.shape'],
+    ['blade', 'editor.rail.hints.blade'],
+    ['trim', 'editor.rail.hints.trim'],
+    ['select', 'editor.selection.hint'],
+    ['holds', null],
+  ] as const)('gives %s the hint %s', (mode, hintKey) => {
+    act(() => useWallStore.getState().setEditorMode(mode))
+
+    const { result } = renderHook(() => useToolRail())
+
+    expect(result.current.hintKey).toBe(hintKey)
+  })
+
+  it('drops the Select hint once holds are selected, since the options take its place', () => {
+    act(() => {
+      useWallStore.getState().setEditorMode('select')
+      useWallStore.getState().selectHolds(['h'])
+    })
+
+    const { result } = renderHook(() => useToolRail())
+
+    expect(result.current.hintKey).toBeNull()
+  })
+})

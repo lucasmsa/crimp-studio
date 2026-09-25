@@ -122,6 +122,10 @@
     },
     "faceCount": "{{count}} panels",
     "faceCount_one": "{{count}} panel",
+    "saveState": {
+      "saved": "Saved",
+      "unsaved": "Not saved"
+    },
     "swatches": {
       "red": "Red",
       "orange": "Orange",
@@ -166,6 +170,11 @@
         "blade": "Blade",
         "trim": "Trim",
         "select": "Select"
+      },
+      "hints": {
+        "shape": "Press a panel to bend it on its hinge, or pick it to shape a prow or a recess.",
+        "blade": "Press a panel and drag to draw a seam. The far piece hinges on it.",
+        "trim": "Press a panel and drag to draw a seam. The far piece goes, with its holds and every panel hinged on it."
       }
     },
     "readout": {
@@ -196,12 +205,13 @@
       "whenDays": "{{count}} d ago",
       "whenUnknown": "date unknown",
       "confirm": {
-        "title": "The wall on screen has changes that are not saved.",
+        "title": "Save it first, or those changes are gone. Undo will not bring them back.",
         "saveFirst": "Save it first",
         "anyway": "Go anyway",
         "cancel": "Stay here",
         "clean": "The wall on screen goes. Undo will not bring it back.",
-        "startNew": "Start new wall"
+        "startNew": "Start new wall",
+        "kept": "This wall is saved. It opens again from Your Walls."
       },
       "problem": {
         "unreadable": "That save cannot be read. It is still there, unchanged.",
@@ -310,5 +320,10 @@
     "grade": "V?",
     "marquee": "Shoot. Detect. Send.",
     "backToStudio": "Back to the studio"
+  },
+  "notFound": {
+    "pageTitle": "Page not found",
+    "title": "Off route",
+    "body": "There is no problem set here. The page you asked for does not exist."
   }
 }

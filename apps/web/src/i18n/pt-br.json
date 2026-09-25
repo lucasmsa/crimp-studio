@@ -46,7 +46,7 @@
     "title": "Editor de Parede",
     "actions": {
       "generate": "Gerar Via",
-      "clear": "Limpar Presas",
+      "clear": "Limpar Agarras",
       "new": "Nova Parede",
       "save": "Salvar Parede",
       "load": "Carregar Parede",
@@ -99,16 +99,16 @@
       },
       "degrees": "{{value}} graus",
       "bend": "Dobra {{value}} graus",
-      "steepness": "Inclinacao {{value}} graus",
+      "steepness": "Inclinação {{value}} graus",
       "increase": "Mais negativo",
       "decrease": "Menos negativo",
       "remove": "Juntar Abaixo",
       "refusal": {
         "too-small": "O painel ficaria pequeno demais para escalar",
         "child-in-the-way": "A emenda cortaria um painel articulado aqui. Corte esse outro",
-        "holds-in-the-way": "Ha presas em cima da emenda. Mova elas antes",
+        "holds-in-the-way": "Há agarras em cima da emenda. Mova elas antes",
         "would-clip": "Isso atravessaria o painel ao lado",
-        "not-one-panel": "Juntar deixaria um L, nao um painel. Junte o vizinho antes",
+        "not-one-panel": "Juntar deixaria um L, não um painel. Junte o vizinho antes",
         "shaped": "Este painel está num galho moldado, que mantém as emendas. Aplaine a proa ou o recuo para cortar aqui"
       },
       "takes": {
@@ -120,8 +120,12 @@
         "onlyHolds": "Leva {{count}} agarras"
       }
     },
-    "faceCount": "{{count}} paineis",
+    "faceCount": "{{count}} painéis",
     "faceCount_one": "{{count}} painel",
+    "saveState": {
+      "saved": "Salva",
+      "unsaved": "Não salva"
+    },
     "swatches": {
       "red": "Vermelho",
       "orange": "Laranja",
@@ -136,10 +140,10 @@
     },
     "panelSwatches": {
       "plywood": "Compensado",
-      "birch": "Betula",
+      "birch": "Bétula",
       "bone": "Osso",
       "grey": "Cinza",
-      "slate": "Ardosia",
+      "slate": "Ardósia",
       "charcoal": "Grafite"
     },
     "panel": {
@@ -148,7 +152,7 @@
         "across": "Dobra na emenda horizontal",
         "up": "Dobra na emenda vertical",
         "slanted": "Dobra numa emenda inclinada",
-        "floor": "Dobra na linha do chao"
+        "floor": "Dobra na linha do chão"
       }
     },
     "hold": {
@@ -161,11 +165,16 @@
       "collapse": "Recolher ferramentas",
       "expand": "Expandir ferramentas",
       "tools": {
-        "holds": "Colocar Presas",
-        "shape": "Moldar Paineis",
-        "blade": "Lamina",
+        "holds": "Colocar Agarras",
+        "shape": "Moldar Painéis",
+        "blade": "Lâmina",
         "trim": "Aparar",
         "select": "Selecionar"
+      },
+      "hints": {
+        "shape": "Pressione um painel para dobrá-lo na dobradiça, ou escolha um para moldar uma proa ou um recuo.",
+        "blade": "Pressione um painel e arraste para desenhar uma emenda. A parte de lá passa a dobrar nela.",
+        "trim": "Pressione um painel e arraste para desenhar uma emenda. A parte de lá sai, com as agarras e todo painel articulado nela."
       }
     },
     "readout": {
@@ -196,12 +205,13 @@
       "whenDays": "há {{count}} d",
       "whenUnknown": "data desconhecida",
       "confirm": {
-        "title": "A parede na tela tem alterações não salvas.",
+        "title": "Salve primeiro, ou essas alterações se perdem. Desfazer não traz de volta.",
         "saveFirst": "Salvar primeiro",
         "anyway": "Ir assim mesmo",
         "cancel": "Ficar aqui",
         "clean": "A parede na tela vai embora. Desfazer não traz ela de volta.",
-        "startNew": "Começar parede nova"
+        "startNew": "Começar parede nova",
+        "kept": "Esta parede está salva. Ela abre de novo em Suas Paredes."
       },
       "problem": {
         "unreadable": "Não dá para ler esse save. Ele continua lá, intacto.",
@@ -310,5 +320,10 @@
     "grade": "V?",
     "marquee": "Fotografe. Detecte. Mande.",
     "backToStudio": "Voltar ao estúdio"
+  },
+  "notFound": {
+    "pageTitle": "Página não encontrada",
+    "title": "Fora da via",
+    "body": "Não tem nenhum problema montado aqui. A página que você pediu não existe."
   }
 }

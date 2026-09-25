@@ -148,3 +148,47 @@ describe('wall library pending actions', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 })
+
+describe('whether the wall on screen is kept in the library', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    useWallStore.getState().replaceWall({ ...createDefaultWall(), id: 'draft', name: 'Cave Project' })
+    clearHistory()
+    useWallLibraryStore.getState().markSaved(signatureOf(useWallStore.getState().wall))
+  })
+
+  afterEach(() => {
+    cleanup()
+    localStorage.clear()
+  })
+
+  it('is not kept before it is saved, and kept right after', async () => {
+    const before = renderHook(() => useWallLibrary(vi.fn(), 'new'))
+    await act(async () => {})
+    expect(before.result.current.kept).toBe(false)
+    before.unmount()
+
+    const saving = renderHook(() => useWallLibrary(vi.fn(), 'save'))
+    await act(async () => {})
+    await act(async () => saving.result.current.save(null))
+    saving.unmount()
+
+    const after = renderHook(() => useWallLibrary(vi.fn(), 'new'))
+    await act(async () => {})
+    expect(after.result.current.kept).toBe(true)
+  })
+
+  it('is not kept once the wall changes after the save', async () => {
+    const saving = renderHook(() => useWallLibrary(vi.fn(), 'save'))
+    await act(async () => {})
+    await act(async () => saving.result.current.save(null))
+    saving.unmount()
+    act(() => useWallStore.getState().addHold(useWallStore.getState().wall.faces.rootId, 100, 100))
+
+    const { result } = renderHook(() => useWallLibrary(vi.fn(), 'new'))
+    await act(async () => {})
+
+    expect(result.current.kept).toBe(false)
+  })
+})
+

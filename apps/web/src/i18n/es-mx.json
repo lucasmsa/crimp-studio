@@ -99,16 +99,16 @@
       },
       "degrees": "{{value}} grados",
       "bend": "Doblez {{value}} grados",
-      "steepness": "Inclinacion {{value}} grados",
-      "increase": "Mas desplome",
+      "steepness": "Inclinación {{value}} grados",
+      "increase": "Más desplome",
       "decrease": "Menos desplome",
       "remove": "Unir Abajo",
       "refusal": {
-        "too-small": "El panel quedaria muy chico para escalar",
-        "child-in-the-way": "La union cortaria un panel articulado aqui. Corta ese otro",
-        "holds-in-the-way": "Hay presas sobre la union. Muevelas primero",
-        "would-clip": "Eso atravesaria el panel de al lado",
-        "not-one-panel": "Unir dejaria una L, no un panel. Une primero el vecino",
+        "too-small": "El panel quedaría muy chico para escalar",
+        "child-in-the-way": "La unión cortaría un panel articulado aquí. Corta ese otro",
+        "holds-in-the-way": "Hay presas sobre la unión. Muévelas primero",
+        "would-clip": "Eso atravesaría el panel de al lado",
+        "not-one-panel": "Unir dejaría una L, no un panel. Une primero el vecino",
         "shaped": "Este panel está en una rama con forma, que conserva sus uniones. Aplana la proa o el hueco para cortar aquí"
       },
       "takes": {
@@ -122,6 +122,10 @@
     },
     "faceCount": "{{count}} paneles",
     "faceCount_one": "{{count}} panel",
+    "saveState": {
+      "saved": "Guardado",
+      "unsaved": "Sin guardar"
+    },
     "swatches": {
       "red": "Rojo",
       "orange": "Naranja",
@@ -140,15 +144,15 @@
       "bone": "Hueso",
       "grey": "Gris",
       "slate": "Pizarra",
-      "charcoal": "Carbon"
+      "charcoal": "Carbón"
     },
     "panel": {
       "label": "Panel",
       "seam": {
-        "across": "Dobla en la union horizontal",
-        "up": "Dobla en la union vertical",
-        "slanted": "Dobla en una union inclinada",
-        "floor": "Dobla en la linea del piso"
+        "across": "Dobla en la unión horizontal",
+        "up": "Dobla en la unión vertical",
+        "slanted": "Dobla en una unión inclinada",
+        "floor": "Dobla en la línea del piso"
       }
     },
     "hold": {
@@ -166,6 +170,11 @@
         "blade": "Cuchilla",
         "trim": "Recortar",
         "select": "Seleccionar"
+      },
+      "hints": {
+        "shape": "Presiona un panel para doblarlo en su bisagra, o elígelo para moldear una proa o un hueco.",
+        "blade": "Presiona un panel y arrastra para trazar una unión. La parte de allá se articula en ella.",
+        "trim": "Presiona un panel y arrastra para trazar una unión. La parte de allá se va, con sus presas y cada panel articulado en ella."
       }
     },
     "readout": {
@@ -196,12 +205,13 @@
       "whenDays": "hace {{count}} d",
       "whenUnknown": "fecha desconocida",
       "confirm": {
-        "title": "El muro en pantalla tiene cambios sin guardar.",
+        "title": "Guárdalo primero o esos cambios se pierden. Deshacer no los trae de vuelta.",
         "saveFirst": "Guardarlo primero",
         "anyway": "Continuar de todos modos",
         "cancel": "Quedarme aquí",
         "clean": "El muro en pantalla se va. Deshacer no lo trae de vuelta.",
-        "startNew": "Empezar muro nuevo"
+        "startNew": "Empezar muro nuevo",
+        "kept": "Este muro está guardado. Se vuelve a abrir desde Tus Muros."
       },
       "problem": {
         "unreadable": "Ese guardado no se puede leer. Sigue ahí, intacto.",
@@ -310,5 +320,10 @@
     "grade": "V?",
     "marquee": "Fotografía. Detecta. Encadena.",
     "backToStudio": "Volver al estudio"
+  },
+  "notFound": {
+    "pageTitle": "Página no encontrada",
+    "title": "Fuera de ruta",
+    "body": "Aquí no hay ningún problema armado. La página que buscas no existe."
   }
 }
