@@ -35,8 +35,15 @@ changes, update this doc in the same PR.
 - All six types render GLB models from the BHToolset packs (see `tools/holds/`), preloaded
   at editor mount, listed in `config/holdModelConfig.generated.ts`: crimp 6, volume 6, and
   four each for jug, pinch, pocket and sloper. A hold with no model recorded falls back to
-  the procedural geometry in `utils/holdGeometry.ts`. Per-type `sizeMultiplier` and
-  z-offset live in `config/holdGeometryConfig.ts`.
+  the procedural geometry in `utils/holdGeometry.ts`. Per-type size and z-offset live
+  in `config/holdGeometryConfig.ts`.
+- Holds are sized from real ones: a size-10 jug is 15cm on its long side, crimp 8cm,
+  sloper 20cm, pinch 12cm, pocket 10cm. Nothing draws below 19cm
+  (`LEGIBLE_FOOTPRINT_CM`): at the default framing of a 4m wall on a 1440px screen a
+  centimetre is about 1.3px, so an 8cm crimp would be 10px and need a zoom. With the
+  floor every hold is about 24px or more. Volumes keep the size they were modelled at
+  (30cm to 1.15m). The collision box follows what is drawn, and saved walls re-measure
+  their holds on load, so older walls shrink their holds in place.
 - Render style is switchable via `SCENE_STYLE` in `config/sceneStyleConfig.ts`:
   'toon' (default; cel bands + inverted-hull ink outlines) or 'standard' (PBR rig).
   The wall carries a procedural T-nut grid + plywood seam texture in both styles.
@@ -86,9 +93,13 @@ changes, update this doc in the same PR.
   the chip. Both tools refuse a seam through a hold; blade also refuses one that would split
   the hinge a child panel hangs from, while trim takes that panel with the offcut. Blade hinges the far
   piece on the seam; it opens a few degrees and settles flush while its seam flashes, and
-  is selected. Trim throws the far piece away with its holds and every panel hinged on it,
-  all hatched and tinted red during the drag; the offcut falls away on release and undo
-  brings everything back.
+  is selected. Trim throws the far piece away with its holds and every panel hinged on it.
+  During the drag the offcut and every panel going with it are hatched in ink, not the
+  refusal red, and the chip counts what goes ("Takes 1 panel, 8 holds"); the offcut falls
+  away on release and undo brings everything back.
+- On a panel whose branch carries a prow or recess, both tools still draw the seam, in
+  red, and the chip says the branch keeps its seams. The press holds the camera rather
+  than orbiting it, and release cuts nothing.
 - Status strip: hold count, panel count, and the profile readout (height, reach, plywood).
   The readout comes from settled resolved surfaces, including generated sides,
   rather than the animating geometry.
@@ -107,7 +118,8 @@ changes, update this doc in the same PR.
 - Click wall (holds tool): place hold of selected type at click position. Positions stored
   in cm in the selected climbing surface's local frame.
 - Click wall (panels tool): select the panel and fill the card: angle presets, a degree
-  stepper, panel colour, merge down. Selecting also draws the hinge on the panel, and
+  stepper, panel colour with "Paint every panel this color" (every front and every prow or
+  recess side, one undo step), merge down. Selecting also draws the hinge on the panel, and
   dragging a panel turns it about that hinge (ADR-013). Both are behind `?bend=` on the
   editor URL: `hinge`, `drag`, `both` (default) or `off`. Cutting is a drag on the wall with blade or trim
   armed, not a button here. A preset the wall cannot reach is disabled, and the stepper
@@ -134,10 +146,15 @@ changes, update this doc in the same PR.
   commits it: while the hold is somewhere it cannot be let go, it and whatever it sits on
   both go red, and letting go there springs it back where it was picked up (ADR-007,
   amended). Orbit controls are disabled during a drag and re-enabled on release.
+- A drag ends without landing when the window loses focus, the pointer is cancelled,
+  Escape is pressed, or undo or redo runs mid-drag: the hold springs back, and redo is
+  kept.
 - Keyboard: R rotates by the configured step, Delete/Backspace removes, Escape deselects,
-  WASD/arrows nudge 5cm (20cm with Shift), clamped to bounds. Enter is left alone because
-  it activates whatever control the popover has focused.
-- Placement animates scale 0 to 1 with a spring; hover scales up with a spring and shows pointer cursor. Hover scale is suppressed while any hold is being dragged.
+  WASD/arrows nudge 5cm (20cm with Shift), clamped to bounds, F frames the whole wall.
+  None of them fire with Cmd, Ctrl or Alt held, so Cmd+R, Cmd+S and Cmd+A reach the
+  browser. Enter is left alone because it activates whatever control the popover has
+  focused.
+- Placement animates scale 0 to 1 with a spring; hover scales up with a spring and shows the grab cursor, grabbing while carried. Hover scale is suppressed while any hold is being dragged.
 - Camera: orbit constrained to polar 30 to 120 degrees, azimuth +-45 degrees, zoom 2m to 15m.
 - Two things move the camera, and they own different halves of the shot. The framing
   (`useEditorCamera`) sets the orbit target and how far back the camera sits, refitting
@@ -145,7 +162,12 @@ changes, update this doc in the same PR.
   sits in: selecting a panel more than 35 degrees off square turns the camera toward it,
   as far as it takes and no further, stopping at the orbit limits for a roof or an arete.
   A pointer down on the canvas cancels the swing for good, and deselecting hands back the
-  direction the camera had before it. It fires on selection, not on bending.
+  direction the camera had before it. It fires on selection and on a bend preset, not on
+  stepping or dragging a bend.
+- Reset view in the header, or F, turns the camera back to straight on and fits the whole
+  profile. The fit uses the horizontal field of view on portrait screens, so a phone sees
+  the full width of the wall.
+- Right-drag pans and middle-drag dollies in every tool, Select included.
 
 ## Selecting several holds
 
@@ -166,10 +188,21 @@ changes, update this doc in the same PR.
 - Shift-drag draws the same rectangle from Place Holds, without switching tools, and
   from Select while holds are selected, replacing the selection. Shift turns the
   cursor to a crosshair as soon as it is held.
+- Cmd (Mac) or Ctrl builds on the selection, in Select and in Place Holds: Cmd-click
+  adds a hold or takes it out, and a Cmd-drag box adds its holds. This is how the
+  scattered holds of one problem end up selected together.
+- The hold card offers "Select all holds this color" whenever the selection shares one
+  colour, which picks up the rest of a problem from any of its holds. With the problem
+  selected, a swatch repaints all of it as one undo step.
+- A hold whose centre ray runs down its bolt hole still counts as visible: when the
+  centre looks covered, sampled points of the hold's own surface decide.
 - With holds selected in Select, or two or more selected in Place Holds, the whole
-  canvas shows grab: a drag anywhere shows grabbing and moves the entire group. Each
-  hold keeps its screen offset and follows the wall beneath it, including transfers
-  onto triangular prow sides. A tap on a selected hold keeps the group, a tap on
+  canvas shows grab: a drag anywhere shows grabbing and moves the entire group. Holds
+  sharing a panel slide together by the pointer's travel measured on that panel, so
+  their real spacing does not change with perspective. A hold that would slide off its
+  panel drapes onto the plywood under its own screen position instead, which is how it
+  crosses a seam or lands on a triangular prow side. A hold re-measuring itself mid-drag
+  does not cancel the carry. A tap on a selected hold keeps the group, a tap on
   another hold selects it, and a tap on empty space clears the selection and brings
   the crosshair back. One selected hold in Place Holds keeps its own drag.
 - Group movement does not clamp members independently. If any hold cannot fit on
@@ -213,8 +246,10 @@ changes, update this doc in the same PR.
   Remove side holds before flattening or reversing depth. Active shapes lock hinge
   bending; stored shape recipes also lock structural cutting and merging through
   their branch. Generated sides cannot be independently shaped, cut or bent.
-- Panel contours are thin dark lines, the selected edge is pink, and a sky line
-  connects the original section center to its moved front. Camera framing uses
+- Front size and tilt wait for a depth, and say so under the sliders instead of only
+  fading out. A focused run of arrow keys on one slider is one undo step; Escape from a
+  slider drops an unfinished preview first, then closes the card.
+- Panel contours are thin dark lines and the selected edge is pink. Camera framing uses
   signed resolved bounds so recesses and wider fronts remain centered.
 
 ## Hold collision

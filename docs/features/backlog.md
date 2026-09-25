@@ -98,7 +98,24 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Shift-drag selection and grab everywhere (2026-09-23): Shift-drag draws the
   selection rectangle from Place Holds or Select; with holds selected the canvas shows
   grab and a drag anywhere moves the group. Rules in `resolveSelectionGesture`.
-- [ ] Paint all panels / paint all holds at once (after the per-panel colour lands)
+- [x] Paint a problem and paint every panel (2026-09-25): Cmd or Ctrl click and box add
+  to the selection, "Select all holds this color" picks up the rest of a problem, and
+  group paint repaints it. The panel card paints every panel and prow or recess side
+  in one undo step. ADR-008 amended.
+- [x] Editor audit round (2026-09-25): right and middle drag reach orbit in Select;
+  Cmd, Ctrl and Alt keys no longer rotate, nudge or delete holds; an interrupted or
+  undone drag springs back and keeps redo; box select finds holds whose bolt hole shows
+  the wall; a group carry survives holds re-measuring; trim keeps a selected prow side;
+  a still pointer stops re-rendering the scene; Blade and Trim on a shaped branch draw
+  the refused seam with its reason instead of orbiting; trim hatches what it takes in
+  ink and counts it; slider arrow runs undo as one step and Escape closes the card;
+  Front size and tilt say they wait for a depth; phones see the whole wall width; the
+  sky depth cue is gone.
+- [x] Reset view (2026-09-25): header button and F frame the whole wall straight on;
+  a bend preset turns the camera toward its panel.
+- [x] Real-size holds (2026-09-25): jug 15cm, crimp 8, sloper 20, pinch 12, pocket 10,
+  never drawn under 19cm so each is about 24px at the default framing; volumes at their
+  modelled size. They used to draw 3 to 4 times real.
 - [ ] Custom colour picker behind a "custom" swatch, for the colour the curated sets do not have
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
@@ -108,8 +125,10 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   temporary, while colors and deletions use existing save/load. See the multi-hold
   increment in `docs/prd/editor-surface.md`.
 - [x] Move selected hold groups with mouse or touch. Grab/grabbing cursors identify
-  the gesture; holds follow the wall across seams while retaining screen spacing.
-  Invalid moves reject the whole group; valid releases commit one undo step.
+  the gesture; holds on one panel keep their real spacing (2026-09-25; they used to
+  keep screen spacing, which perspective stretched) and a hold leaving its panel drapes
+  across the seam. Invalid moves reject the whole group; valid releases commit one undo
+  step. ADR-007 amended.
 - [x] Extend hold groups with rotation and type/model changes (2026-09-23). Each hold
   turns on its own bolt; type applies to every member, model and RANDOM once the group
   shares a type, RANDOM rolling each member separately. All or nothing, greyed out with

@@ -110,3 +110,13 @@ A group change is all or nothing, matching group movement: an option is greyed o
 any member could not take it, tested with every member changed at once. Rejected:
 applying the change where it fits and flashing the rest, which leaves a half-changed
 group that the rail can no longer describe with one highlighted button.
+
+## Amendment (2026-09-25): building a selection
+
+A problem is a set of holds sharing one colour, scattered across the wall, so a single
+rectangle rarely catches it. Cmd (Mac) or Ctrl now builds on the selection in Select and
+in Place Holds: a click toggles one hold, a box adds its holds. The hold card offers
+"Select all holds this color" when the selection shares a colour, which picks up the
+rest of a problem from any of its holds. Painting and deleting then go through the
+existing group actions. Rejected for now: problems as saved objects with a name and a
+grade, which belongs with problem generation and needs its own PRD.

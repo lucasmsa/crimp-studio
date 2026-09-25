@@ -211,6 +211,9 @@ Success criteria for this increment:
   Holds). A tap on empty space still clears the selection.
 - Every hold keeps its initial screen offset from the pointer. Rays through those
   translated anchors find the panel beneath each hold, including prow sides.
+  Amended 2026-09-25: holds sharing a panel slide by the pointer's travel on that
+  panel, keeping their real spacing; only a hold leaving its panel uses the ray
+  (ADR-007).
 - Preview positions stay outside the saved wall. Each candidate must fit its
   target panel and clear other holds and wall solids. No member is clamped alone.
 - An invalid member marks the preview as blocked; release restores the whole

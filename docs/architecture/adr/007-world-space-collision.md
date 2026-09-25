@@ -160,3 +160,12 @@ continuous gesture to show a state during. Keyboard nudges keep the sliding from
 The type and model rows stop flickering as a side effect. They answer for where the hold
 is, and during a drag the hold has not moved, so there is nothing for them to recompute
 until it lands.
+
+## Amendment, 2026-09-25: a carried group keeps its real spacing
+
+A group carry used to translate every member's screen position by the pointer's travel
+and drape each one onto the plywood under it. Under perspective that stretched the gaps:
+a 100px move turned an 81cm spacing into 88cm. Holds sharing a panel now slide together
+by the pointer's travel measured on that panel's plane, so their spacing in the panel's
+own centimetres is exact. A member that would slide off its panel falls back to the old
+drape, which is how a group still crosses a seam. The collision checks are unchanged.
