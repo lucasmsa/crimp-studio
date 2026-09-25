@@ -2,13 +2,12 @@ import type { HoldSelectionRectangle } from './useHoldBoxSelection'
 import { useRef, useMemo, useCallback } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { computeFaceTransforms, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
+import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { useShallow } from 'zustand/react/shallow'
 import { useWallStore } from '@/stores/wallStore'
 import { faceBendIsLocked } from '@/stores/utils/faceStructureIsLocked'
 import { useWallInteraction } from './useWallInteraction'
 import { useFaceAngleSprings } from './useFaceAngleSprings'
-import { panelDepthCue } from '../utils/panelGeometry'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { heldHoldsOnFace, heldHoldWarnings } from '../utils/heldHold'
@@ -67,7 +66,6 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       !candidate.byId[face.id] && wall.holds.some((hold) => hold.faceId === face.id))
     return [...candidate.surfaces, ...ghosts]
   }, [previewFaces, shapePreview, wall.faces, wall.holds])
-  const structural = useMemo(() => computeFaceTransforms(previewFaces), [previewFaces])
 
   /* The springs are the only writer of face group transforms; see the hook */
   const faceGroups = useRef(new Map<string, THREE.Group>())
@@ -115,9 +113,6 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     cutAt: justCut?.faceId === face.id ? justCut.at : null,
     selectedHoldIds,
     isSelected: face.id === selectedFaceId,
-    depthCue: face.id === selectedFaceId && face.kind === 'front'
-      ? panelDepthCue(previewFaces.byId[face.ownerId], structural[face.ownerId], face.transform)
-      : null,
     canBend: !faceBendIsLocked(previewFaces, face.id),
     blockingHoldIds: warned,
     deletingHoldIds,

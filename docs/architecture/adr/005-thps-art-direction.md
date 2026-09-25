@@ -43,6 +43,9 @@ Wall study B now supplies thin dark panel contours, a pink selected edge and a
 sky depth cue from the original section to its shaped front. This treatment is
 implemented alongside local prows and recesses (ADR-014).
 
+Amended 2026-09-25: the sky depth cue is removed. On a selected prow or recess
+it read as a stray line across the panel rather than as depth.
+
 ## Context
 
 The /scan teaser piloted a Tony Hawk's Pro Skater-inspired treatment (Anton poster

@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { Line } from '@react-three/drei'
 import type { ThreeEvent } from '@react-three/fiber'
 import { animated } from '@react-spring/three'
 import type { DrawnSeam, Hold, LeavingPanel } from '@/stores/wallStore'
@@ -33,7 +32,6 @@ interface WallFace3DProps {
   /** This panel has the focus, so its hinge is drawn */
   isSelected: boolean
   canBend: boolean
-  depthCue: [THREE.Vector3, THREE.Vector3] | null
   blockingHoldIds: string[]
   deletingHoldIds: string[]
   isDraggingAny: React.RefObject<boolean>
@@ -76,7 +74,6 @@ export function WallFace3D({
   registerHoldMesh,
   isSelected,
   canBend,
-  depthCue,
   blockingHoldIds,
   deletingHoldIds,
   isDraggingAny,
@@ -138,8 +135,6 @@ export function WallFace3D({
       {drawnSeam && <SeamOverlay drawn={drawnSeam} />}
 
       {isCarried && <HatchFill shape={outlineShape} color={colors.scene.outline} />}
-
-      {depthCue && <Line points={depthCue} color={colors.scene.hinge} lineWidth={2} depthTest={false} raycast={() => null} />}
 
       {isSelected && canBend && BEND_AFFORDANCES.hinge && <HingeAxis face={face} />}
 

@@ -182,7 +182,8 @@ in this increment.
 
 During an invalid edit, show the candidate shape and identify the conflict. On
 release, restore the previous valid shape. Never move a hold to make a shape fit.
-Wall study B supplies thin contours, pink selection and a sky depth cue. The
+Wall study B supplies thin contours and pink selection (its sky depth cue was
+removed 2026-09-25, ADR-005). The
 whole-app Gym poster layout and matching cream surfaces are recorded in ADR-005.
 
 ### Acceptance criteria

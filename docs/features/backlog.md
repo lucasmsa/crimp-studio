@@ -61,7 +61,8 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   bend goes, and dragging a panel to turn it about that hinge. Drag now reads vertical
   screen travel independently of camera view, with orbit locked on press and one undo
   per gesture, including pauses. Wall study B now supplies thin
-  contours, a pink selected edge and a sky depth cue (ADR-005).
+  contours and a pink selected edge (ADR-005; the sky depth cue was removed
+  2026-09-25 because it read as a stray line).
 - [x] Local panel shaping: outward prows and inward recesses with depth, front size
   and tilt controls (ADR-014). Surrounding structural anchors remain fixed. The front
   preserves its proportions and connecting sides split into triangles, each accepting
