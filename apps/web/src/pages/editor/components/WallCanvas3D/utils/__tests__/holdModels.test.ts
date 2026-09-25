@@ -8,7 +8,6 @@ import {
   pickModelVariant,
 } from '../holdModels'
 import { holdModelVariants } from '../../config/holdModelConfig.generated'
-import { holdGeometryConfigs } from '../../config/holdGeometryConfig'
 
 describe('getModelVariants', () => {
   it('returns variants for every hold type, volume included', () => {
@@ -74,13 +73,27 @@ describe('pickModelVariant', () => {
 })
 
 describe('getModelScaleFactor', () => {
-  it('scales the native footprint to the target footprint', () => {
-    const model = { variant: 'v', path: '/x.glb', sizeMeters: [0.1, 0.05, 0.03] as [number, number, number] }
-    const factor = getModelScaleFactor(model, 'jug', 10)
+  const model = { variant: 'v', path: '/x.glb', sizeMeters: [0.1, 0.05, 0.03] as [number, number, number] }
 
-    const scaledFootprint = 0.1 * factor
-    const expected = 10 * 0.01 * holdGeometryConfigs.jug.sizeMultiplier * 4.7
-    expect(scaledFootprint).toBeCloseTo(expected, 5)
+  it('draws a size-10 sloper at its real 20 cm footprint', () => {
+    expect(0.1 * getModelScaleFactor(model, 'sloper', 10)).toBeCloseTo(0.2, 5)
+  })
+
+  it.each(['jug', 'crimp', 'pinch', 'pocket'] as const)(
+    'lifts a size-10 %s to the 19 cm legible floor, since its real size draws too small to see', (type) => {
+      expect(0.1 * getModelScaleFactor(model, type, 10)).toBeCloseTo(0.19, 5)
+    },
+  )
+
+  it('keeps a volume at the size it was modelled, scaled only by the hold size', () => {
+    const volume = { variant: 'vol', path: '/v.glb', sizeMeters: [0.6, 0.56, 0.28] as [number, number, number] }
+
+    expect(getModelScaleFactor(volume, 'volume', 10)).toBeCloseTo(1, 5)
+    expect(getModelScaleFactor(volume, 'volume', 15)).toBeCloseTo(1.5, 5)
+  })
+
+  it('scales with the hold size', () => {
+    expect(getModelScaleFactor(model, 'jug', 20)).toBeCloseTo(2 * getModelScaleFactor(model, 'jug', 10), 5)
   })
 })
 

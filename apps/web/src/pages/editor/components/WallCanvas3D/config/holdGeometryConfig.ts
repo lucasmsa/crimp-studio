@@ -1,17 +1,39 @@
 import type { HoldType } from '@/stores/wallStore'
 
 export interface HoldGeometryConfig {
-  /** Multiplier applied to the hold's base size for geometry generation */
-  sizeMultiplier: number
+  /**
+   * A size-10 hold's footprint on the wall, the longer side, in cm: what a
+   * setter would measure on the real thing. Size scales it linearly.
+   */
+  footprintCm: number
   /** Z-offset from wall surface (meters). 0 = geometry center at wall face (half embeds, half protrudes) */
   zOffset: number
 }
 
+/**
+ * Real hold sizes, so a wall reads at the scale it would be built. Volumes are
+ * not listed by size: they keep the dimensions they were modelled at, and
+ * their footprint here only sizes the procedural fallback.
+ */
 export const holdGeometryConfigs: Record<HoldType, HoldGeometryConfig> = {
-  jug: { sizeMultiplier: 1.4, zOffset: 0 },
-  crimp: { sizeMultiplier: 1.1, zOffset: 0 },
-  sloper: { sizeMultiplier: 1.3, zOffset: 0 },
-  pinch: { sizeMultiplier: 0.7, zOffset: 0 },
-  pocket: { sizeMultiplier: 1.2, zOffset: 0 },
-  volume: { sizeMultiplier: 2.0, zOffset: 0 },
+  jug: { footprintCm: 15, zOffset: 0 },
+  crimp: { footprintCm: 8, zOffset: 0 },
+  sloper: { footprintCm: 20, zOffset: 0 },
+  pinch: { footprintCm: 12, zOffset: 0 },
+  pocket: { footprintCm: 10, zOffset: 0 },
+  volume: { footprintCm: 60, zOffset: 0 },
 }
+
+/**
+ * The smallest long side a hold is drawn at, in cm. At the default framing of a
+ * 4 m wall on a 1440 px screen a centimetre is about 1.25 px, so a real 8 cm
+ * crimp draws at 10 px and cannot be picked out without zooming. 19 cm keeps
+ * every hold at about 24 px or more; holds bigger than this stay at real size.
+ */
+export const LEGIBLE_FOOTPRINT_CM = 19
+
+/** Types whose models keep their modelled size instead of a common footprint */
+export const NATIVE_SIZE_TYPES: ReadonlySet<HoldType> = new Set(['volume'])
+
+/** The size a hold is placed at, and the size the footprints above describe */
+export const DEFAULT_HOLD_SIZE = 10

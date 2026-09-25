@@ -1,13 +1,11 @@
 import type { CollisionBox, HoldType } from '@/stores/wallStore'
-import { getModelVariant, getModelVariants, measureModelCollisionBox } from './holdModels'
+import { getModelVariant, getModelVariants, measureModelCollisionBox, proceduralHoldScale } from './holdModels'
 import { measureCollisionBox } from './holdGeometry'
-import { holdGeometryConfigs } from '../config/holdGeometryConfig'
-import { CM_TO_M } from '@crimp-studio/wall-geometry'
 
 /**
  * The footprint a hold occupies on its panel. A GLB variant is measured from
- * the model; a type with no model falls back to the procedural geometry, which
- * carries its own size multiplier.
+ * the model; a type with no model falls back to the procedural geometry, built
+ * at the same real footprint.
  */
 export function measureHoldFootprint(
   type: HoldType,
@@ -19,11 +17,7 @@ export function measureHoldFootprint(
 
   return model
     ? measureModelCollisionBox(model, type, size, rotationDeg)
-    : measureCollisionBox(
-        type,
-        size * CM_TO_M * holdGeometryConfigs[type].sizeMultiplier,
-        rotationDeg,
-      )
+    : measureCollisionBox(type, proceduralHoldScale(type, size), rotationDeg)
 }
 
 /**

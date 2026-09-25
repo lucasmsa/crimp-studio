@@ -1,20 +1,30 @@
 import type { CollisionBox, HoldType } from '@/stores/wallStore'
 import { holdModelVariants, type HoldModelVariant } from '../config/holdModelConfig.generated'
-import { holdGeometryConfigs } from '../config/holdGeometryConfig'
+import { DEFAULT_HOLD_SIZE, holdGeometryConfigs, LEGIBLE_FOOTPRINT_CM, NATIVE_SIZE_TYPES } from '../config/holdGeometryConfig'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 
 /**
- * Target on-wall footprint per type, in scene units per (size * sizeMultiplier).
- * Matched to the procedural geometries' measured footprints so model-backed holds
- * land at the same visual size the editor already uses.
+ * How wide each procedural geometry measures per unit of scale, so the
+ * fallback shapes land at the same real footprint the models do.
  */
-const FOOTPRINT_FACTORS: Partial<Record<HoldType, number>> = {
+const PROCEDURAL_FOOTPRINT_FACTORS: Record<HoldType, number> = {
   jug: 4.7,
   crimp: 2.5,
   sloper: 3.3,
   pinch: 3.6,
   pocket: 3.7,
   volume: 3.2,
+}
+
+/** The hold's footprint in metres at its size: real, but never below the legible floor */
+function targetFootprint(type: HoldType, size: number): number {
+  const cm = Math.max(holdGeometryConfigs[type].footprintCm, LEGIBLE_FOOTPRINT_CM)
+  return cm * (size / DEFAULT_HOLD_SIZE) * CM_TO_M
+}
+
+/** The scale the procedural fallback geometry is built at */
+export function proceduralHoldScale(type: HoldType, size: number): number {
+  return targetFootprint(type, size) / PROCEDURAL_FOOTPRINT_FACTORS[type]
 }
 
 export function getModelVariants(type: HoldType): HoldModelVariant[] {
@@ -52,10 +62,9 @@ export function pickModelVariant(holdId: string, type: HoldType): string | undef
  * hold's target on-wall footprint.
  */
 export function getModelScaleFactor(model: HoldModelVariant, type: HoldType, size: number): number {
-  const factor = FOOTPRINT_FACTORS[type] ?? 3
-  const target = size * CM_TO_M * holdGeometryConfigs[type].sizeMultiplier * factor
+  if (NATIVE_SIZE_TYPES.has(type)) return size / DEFAULT_HOLD_SIZE
   const nativeFootprint = Math.max(model.sizeMeters[0], model.sizeMeters[1])
-  return target / nativeFootprint
+  return targetFootprint(type, size) / nativeFootprint
 }
 
 /**
