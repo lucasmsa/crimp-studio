@@ -1,6 +1,7 @@
 import type { FaceTree, PanelShape, Point2, WallFace } from '@crimp-studio/wall-geometry'
 import { findEdgeThrough, isConvexCCW, panelShapeParametersAreValid, pointToChild, rectOutline, resolveWallSurfaces, seamFrame, sideSurfaceId } from '@crimp-studio/wall-geometry'
-import type { Hold, HoldType, Wall } from '@/stores/wallStore'
+import { HOLD_FINISHES } from '@/stores/wallStore'
+import type { Hold, HoldFinish, HoldType, Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 
 /**
@@ -21,6 +22,9 @@ export interface SavedHold {
   size: number
   rotation?: number
   color?: string
+  /** Absent in walls saved before finishes, which read as plain (ADR-015) */
+  finish?: HoldFinish
+  chalk?: boolean
   variant?: string
 }
 
@@ -160,8 +164,8 @@ function migrateV2toV3(document: WallDocument): WallDocument {
 }
 
 function savedHold(hold: Hold): SavedHold {
-  const { id, type, faceId, u, v, size, rotation, color, variant } = hold
-  return { id, type, faceId, u, v, size, rotation, color, variant }
+  const { id, type, faceId, u, v, size, rotation, color, finish, chalk, variant } = hold
+  return { id, type, faceId, u, v, size, rotation, color, finish, chalk, variant }
 }
 
 function restoredHold(hold: SavedHold): Hold {
@@ -408,6 +412,8 @@ function isSavedHold(value: unknown): value is SavedHold {
   return Number.isFinite(value.size) && (value.size as number) > 0 &&
     (value.rotation === undefined || Number.isFinite(value.rotation)) &&
     (value.color === undefined || typeof value.color === 'string') &&
+    (value.finish === undefined || HOLD_FINISHES.includes(value.finish as HoldFinish)) &&
+    (value.chalk === undefined || typeof value.chalk === 'boolean') &&
     (value.variant === undefined || typeof value.variant === 'string')
 }
 
