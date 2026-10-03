@@ -84,7 +84,18 @@
     "holdCount_one": "{{count}} agarra",
     "model": {
       "label": "Modelo",
-      "random": "Aleatório"
+      "random": "Aleatório",
+      "familyLabel": "Família do volume",
+      "families": {
+        "plywood": "Madeira",
+        "fibreglass": "Fibra",
+        "macro": "Macro"
+      },
+      "familyNames": {
+        "plywood": "Compensado",
+        "fibreglass": "Fibra de vidro",
+        "macro": "Macro"
+      }
     },
     "face": {
       "presets": {
@@ -253,6 +264,33 @@
         "occupied-side": "Uma lateral com agarras não pode colapsar nem se inverter. Mova ou remova essas agarras primeiro."
       },
       "needsDepth": "Defina uma profundidade primeiro: tamanho e inclinação da frente moldam uma proa ou um recuo, então esperam o painel ter um."
+    },
+    "look": {
+      "label": "Visual",
+      "finish": "Acabamento",
+      "finishes": {
+        "plain": "Liso",
+        "dualtex": "Dupla textura",
+        "wood": "Madeira"
+      },
+      "chalk": "Magnésio",
+      "chalkEveryHold": "Magnésio em todas as agarras",
+      "dualtexEveryHold": "Dupla textura em todas as agarras",
+      "summary": {
+        "dualtex": "dupla textura",
+        "wood": "madeira",
+        "chalked": "com magnésio",
+        "someChalked": "parte com magnésio",
+        "mixedColor": "Cores misturadas",
+        "mixedFinish": "acabamentos misturados",
+        "customColor": "Cor personalizada"
+      }
+    },
+    "woodSwatches": {
+      "birch": "Bétula",
+      "beech": "Faia",
+      "oak": "Carvalho",
+      "walnut": "Nogueira"
     }
   },
   "about": {

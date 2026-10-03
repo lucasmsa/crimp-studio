@@ -124,23 +124,25 @@ describe('editor chrome controls', () => {
     render(<SelectionPanel />)
 
     expect(screen.getByTestId('selected-hold-count')).toHaveTextContent('2 holds selected')
-    expect(screen.getByTestId('mixed-hold-colors')).toHaveTextContent('Mixed colors')
+    expect(screen.getByTestId('hold-look-summary')).toHaveTextContent('Mixed colors')
     expect(screen.getByTestId('hold-rotate')).toBeEnabled()
-    expect(screen.getByTestId('hold-swatches').querySelector('[aria-pressed="true"]')).toBeNull()
+    expect(screen.queryByTestId('hold-look-options')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('hold-look-toggle'))
+    expect(screen.getByTestId('hold-look-swatches').querySelector('[aria-pressed="true"]')).toBeNull()
 
-    fireEvent.click(screen.getByTestId('hold-swatches-blue'))
+    fireEvent.click(screen.getByTestId('hold-look-swatches-blue'))
 
     const blue = HOLD_SWATCHES.find((swatch) => swatch.key === 'blue')!.hex
     expect(useWallStore.getState().wall.holds.slice(0, 2).every((hold) => hold.color === blue)).toBe(true)
     expect(useWallStore.getState().wall.holds[2]).toEqual(before.holds[2])
-    expect(screen.queryByTestId('mixed-hold-colors')).not.toBeInTheDocument()
+    expect(screen.getByTestId('hold-look-summary')).toHaveTextContent('Blue')
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
 
     act(() => undoWall())
     expect(useWallStore.getState().wall).toEqual(before)
-    expect(screen.getByTestId('mixed-hold-colors')).toBeInTheDocument()
+    expect(screen.getByTestId('hold-look-summary')).toHaveTextContent('Mixed colors')
     act(() => redoWall())
-    expect(screen.getByTestId('hold-swatches-blue')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('hold-look-swatches-blue')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('picks up the rest of a problem from one of its holds, and hides the action for mixed colours', () => {

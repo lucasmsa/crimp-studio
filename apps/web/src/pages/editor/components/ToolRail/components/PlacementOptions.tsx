@@ -7,6 +7,7 @@ import {
   sectionLabel,
 } from '../../../config/editorControlStyles'
 import { usePlacementOptions } from '../hooks/usePlacementOptions'
+import { LookOptions } from '../../LookOptions'
 
 /**
  * The hold tool's settings: what the next tap on the wall bolts on, and what
@@ -14,7 +15,7 @@ import { usePlacementOptions } from '../hooks/usePlacementOptions'
  */
 export function PlacementOptions() {
   const { t } = useTranslation()
-  const { types, models, mixedTypes, holdCount, random, pickType, pickModel, pickRandom } = usePlacementOptions()
+  const { types, families, models, mixedTypes, holdCount, random, pickType, pickFamily, pickModel, pickRandom } = usePlacementOptions()
 
   const wontFit = t('editor.hold.wontFit', { count: holdCount })
 
@@ -52,6 +53,28 @@ export function PlacementOptions() {
       {models.length > 1 && (
         <div className="space-y-2">
           <h3 className={sectionLabel}>{t('editor.model.label')}</h3>
+          {families.length > 0 && (
+            <div className="grid grid-cols-3" role="group" aria-label={t('editor.model.familyLabel')} data-testid="volume-families">
+              {families.map((option) => (
+                <button
+                  key={option.family}
+                  onClick={() => pickFamily(option.family)}
+                  aria-pressed={option.active}
+                  title={t(`editor.model.familyNames.${option.family}`)}
+                  className={cn(
+                    holdTypeButtonBase,
+                    /* Joined tabs, flat: a segment does not lift off its neighbours.
+                       Tighter type so Madeira and Triplay fit a third of the rail */
+                    '-ml-0.5 px-0.5 text-[11px] tracking-normal shadow-none first:ml-0 hover:translate-y-0 hover:shadow-none',
+                    controlState({ selected: option.active }),
+                  )}
+                  data-testid={`volume-family-${option.family}`}
+                >
+                  {t(`editor.model.families.${option.family}`)}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-2">
             {models.map((option) => (
               <button
@@ -89,6 +112,10 @@ export function PlacementOptions() {
           </div>
         </div>
       )}
+
+      <div className="border-t-2 border-border pt-3">
+        <LookOptions testIdPrefix="rail-look" />
+      </div>
     </div>
   )
 }

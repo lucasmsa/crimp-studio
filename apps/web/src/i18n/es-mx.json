@@ -84,7 +84,18 @@
     "holdCount_one": "{{count}} presa",
     "model": {
       "label": "Modelo",
-      "random": "Aleatorio"
+      "random": "Aleatorio",
+      "familyLabel": "Familia del volumen",
+      "families": {
+        "plywood": "Triplay",
+        "fibreglass": "Fibra",
+        "macro": "Macro"
+      },
+      "familyNames": {
+        "plywood": "Triplay",
+        "fibreglass": "Fibra de vidrio",
+        "macro": "Macro"
+      }
     },
     "face": {
       "presets": {
@@ -253,6 +264,33 @@
         "occupied-side": "Un lateral con presas no puede colapsar ni invertirse. Mueve o elimina esas presas primero."
       },
       "needsDepth": "Define una profundidad primero: el tamaño y la inclinación del frente dan forma a una proa o un hueco, así que esperan a que el panel tenga uno."
+    },
+    "look": {
+      "label": "Aspecto",
+      "finish": "Acabado",
+      "finishes": {
+        "plain": "Liso",
+        "dualtex": "Doble textura",
+        "wood": "Madera"
+      },
+      "chalk": "Magnesia",
+      "chalkEveryHold": "Magnesia en todas las presas",
+      "dualtexEveryHold": "Doble textura en todas las presas",
+      "summary": {
+        "dualtex": "doble textura",
+        "wood": "madera",
+        "chalked": "con magnesia",
+        "someChalked": "algunas con magnesia",
+        "mixedColor": "Colores mezclados",
+        "mixedFinish": "acabados mezclados",
+        "customColor": "Color personalizado"
+      }
+    },
+    "woodSwatches": {
+      "birch": "Abedul",
+      "beech": "Haya",
+      "oak": "Roble",
+      "walnut": "Nogal"
     }
   },
   "about": {
