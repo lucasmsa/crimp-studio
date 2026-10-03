@@ -1,7 +1,12 @@
 # ADR-015: Hold shape and finish are separate choices
 
 ## Status
-Accepted; not yet implemented. PRD: `docs/prd/hold-styles.md`.
+Accepted; implemented 2026-10-03. PRD: `docs/prd/hold-styles.md`.
+
+Amendment, on implementation: selecting a hold arms its type, model and family
+(ADR-008) but not its look. Arming colour from a selection would make every hold
+placed after clicking a red one red, which reads as the editor changing the brush
+behind your back. Clicking a LOOK control with holds selected still arms it.
 
 ## Context
 

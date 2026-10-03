@@ -117,11 +117,14 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   never drawn under 19cm so each is about 24px at the default framing; volumes at their
   modelled size. They used to draw 3 to 4 times real.
 - [ ] Custom colour picker behind a "custom" swatch, for the colour the curated sets do not have
-- [ ] Hold styles (shaped 2026-09-25, PRD `docs/prd/hold-styles.md`, ADR-015): three volume
-  families (Plywood, Fibreglass, Macro) as model variants with family tabs, and a finish
-  for every hold (Plain, Dual-tex, Wood) plus a chalk toggle, behind a collapsible LOOK row.
-  Candidate generator in `tools/holds/volume_styles/` (`gen.py -- <A|B|C> <outdir>`, run
-  under Blender headless); its GLBs are not wired into the app yet.
+- [x] Hold styles (2026-10-03, PRD `docs/prd/hold-styles.md`, ADR-015): three volume
+  families (Plywood, Fibreglass, Macro) built by `tools/holds/volume_styles/gen.py` to one
+  footprint per shape, family tabs in the rail, and a finish (Plain, Dual-tex, Wood) plus
+  chalk for every hold behind a collapsible LOOK row in rail and popover. Found on the way:
+  fine grit and chalk at real scale vanish at the default framing, so grit is drawn coarse
+  and each texture has its own real-world tile (chalk at 12cm repeated as polka dots on a
+  volume); and the rail's options column scrolled sideways by 2px whenever focus moved,
+  clipping every label, because a pressed button's offset overflowed it.
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle
