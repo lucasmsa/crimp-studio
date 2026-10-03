@@ -68,7 +68,7 @@ GENERATED_TS = (
 
 
 def merge_local_volumes(app_manifest: dict) -> None:
-    """Volume GLBs come from volumes_blender.py (original assets), not
+    """Volume GLBs come from volume_styles/gen.py (original assets), not
     Printables. Replaces the volume entry wholesale so reruns stay idempotent."""
     volumes_path = HERE / "volumes.json"
     if not volumes_path.exists():

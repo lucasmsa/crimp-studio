@@ -1,12 +1,23 @@
-"""Volume style candidates. Usage: Blender --background --python gen.py -- <A|B|C> <outdir>"""
+"""Volume families: the same six shapes in three looks (ADR-015).
+
+  Blender --background --python gen.py              # all families into the app
+  Blender --background --python gen.py -- A <outdir> # one family, for a look check
+
+A is Plywood (keeps the original variant ids, so saved walls need no migration),
+B is Fibreglass (vol_glass_*), C is Macro (vol_macro_*). Every shape is fitted to
+the same bounding box in every family, so switching family never moves a footprint.
+Writing into the app also rewrites ../volumes.json; run convert.py --codegen-only after.
+"""
 import sys, math, random, json
 from pathlib import Path
 import bpy, bmesh
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
 
-STYLE, OUT = sys.argv[-2], Path(sys.argv[-1])
-OUT.mkdir(parents=True, exist_ok=True)
+HERE = Path(__file__).parent
+APP_DIR = (HERE / ".." / ".." / ".." / "apps" / "web" / "public" / "models" / "holds" / "volume").resolve()
+VOLUMES_JSON = HERE / ".." / "volumes.json"
+FAMILY_PREFIX = {"A": "vol_", "B": "vol_glass_", "C": "vol_macro_"}
 
 SIZES = {
     "vol_tetra_tall": (0.32, 0.84, 0.22),
@@ -412,22 +423,43 @@ def style_c(name, size):
     return obj, 40
 
 
-BUILD = {"A": style_a, "B": style_b, "C": style_c}[STYLE]
-report = []
-for name, size in SIZES.items():
-    reset()
-    obj, angle = BUILD(name, size)
-    flatten_base(obj)
-    triangulate_and_clean(obj)
-    cap_faces(obj, 7800)
-    flatten_base(obj)
-    fit(obj, size)
-    shade(obj, angle)
-    bpy.ops.object.select_all(action="DESELECT")
-    obj.select_set(True)
-    path = OUT / f"{name}.glb"
-    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=False,
-                              use_selection=True, export_normals=True)
-    report.append({"variant": name, "faces": len(obj.data.polygons), "bytes": path.stat().st_size})
-(OUT / "report.json").write_text(json.dumps(report, indent=1))
+def build_family(style, out, prefix):
+    out.mkdir(parents=True, exist_ok=True)
+    build = {"A": style_a, "B": style_b, "C": style_c}[style]
+    report = []
+    for name, size in SIZES.items():
+        reset()
+        obj, angle = build(name, size)
+        flatten_base(obj)
+        triangulate_and_clean(obj)
+        cap_faces(obj, 7800)
+        flatten_base(obj)
+        fit(obj, size)
+        shade(obj, angle)
+        bpy.ops.object.select_all(action="DESELECT")
+        obj.select_set(True)
+        variant = prefix + name.removeprefix("vol_")
+        path = out / f"{variant}.glb"
+        # export_normals: without a NORMAL attribute hemisphere light renders the volume black
+        bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", export_yup=False,
+                                  use_selection=True, export_normals=True)
+        report.append({
+            "variant": variant,
+            "path": f"/models/holds/volume/{variant}.glb",
+            "pack": "crimp-studio",
+            "faces": len(obj.data.polygons),
+            "sizeMeters": list(size),
+            "fileBytes": path.stat().st_size,
+        })
+    return report
+
+
+args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+if args:
+    style, out = args[0], Path(args[1])
+    report = build_family(style, out, "vol_")
+    (out / "report.json").write_text(json.dumps(report, indent=1))
+else:
+    report = [entry for style, prefix in FAMILY_PREFIX.items() for entry in build_family(style, APP_DIR, prefix)]
+    VOLUMES_JSON.write_text(json.dumps(report, indent=2) + "\n")
 print("REPORT", json.dumps(report))

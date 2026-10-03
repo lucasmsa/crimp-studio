@@ -37,13 +37,24 @@ becomes a problem, add a draco pass and configure the decoder path in `useGLTF`.
 ## Volumes
 
 Volume GLBs are original assets generated parametrically in Blender (no external
-license), three families: asymmetric tetras, coffin-profile rails, three-winged
-stars. Regenerate with:
+license). Six shapes (tall, squat and ridge tetras, rail, ramp, box) in three
+families (ADR-015), each shape fitted to the same bounding box in every family:
+
+- Plywood (`vol_*`): faceted, 15mm bevels, countersunk bolts, T-nut grid.
+- Fibreglass (`vol_glass_*`): skewed facets, 35mm rounded edges, light noise.
+- Macro (`vol_macro_*`): remeshed, lobed and eroded.
+
+Regenerate with:
 
 ```bash
-/Applications/Blender.app/Contents/MacOS/Blender --background --python volumes_blender.py
+/Applications/Blender.app/Contents/MacOS/Blender --background --python volume_styles/gen.py
 .venv/bin/python convert.py --codegen-only   # merges volumes.json into manifest + TS
 ```
+
+`gen.py -- <A|B|C> <outdir>` writes one family elsewhere for a look check, and
+`volume_styles/check.py -- <dir>` prints face counts, non-manifold edges and sizes.
+Fibreglass and Macro carry some non-manifold edges where the bolt booleans meet the
+displaced surface.
 
 ## Changing the selection
 
