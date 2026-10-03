@@ -64,12 +64,16 @@ export function getModelVariant(type: HoldType, variant?: string): HoldModelVari
 export function pickModelVariant(holdId: string, type: HoldType, family: VolumeFamily | null = null): string | undefined {
   const variants = getFamilyVariants(type, family)
   if (variants.length === 0) return undefined
+  return variants[hashHoldId(holdId) % variants.length].variant
+}
 
+/** A stable non-negative number for a hold id, for spreading holds over a fixed set */
+export function hashHoldId(holdId: string): number {
   let hash = 0
   for (const char of holdId) {
     hash = (hash * 31 + char.charCodeAt(0)) | 0
   }
-  return variants[Math.abs(hash) % variants.length].variant
+  return Math.abs(hash)
 }
 
 /**
