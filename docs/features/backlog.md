@@ -161,6 +161,31 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Blade-mode cuts (2026-09-03, ADR-010, ADR-011): BLADE and TRIM tools. Press a panel and drag; the seam runs through the press point and the cursor out to the panel's border both ways, drawn on the plywood with a degree chip at the cursor end, ink where it can be cut and red where it cannot. Release commits; a tap selects the panel; Escape cancels. Both tools refuse a seam through a hold, blade also one that would split a child panel's hinge; the chip names the refusal. BLADE hinges the far piece on the seam, which opens a few degrees and settles while its seam flashes. TRIM throws the far piece away with its holds and every panel hinged on it, hatched and tinted during the drag, falling away on release; undo brings it back. ACROSS, UP and the seam-nudging findCutPosition are gone. Faces are convex outlines with a seam-edge reference and collision runs on convex prisms (ADR-010); saved walls migrate to document version 2.
 - [x] Undo and redo (2026-09-02, ADR-012): Cmd/Ctrl+Z and Shift+Cmd+Z or Ctrl+Y, plus header buttons. Wall document only, on zundo with a marker per edit so measurements stay out of history and a held arrow key is one entry. A hold history removes pops off instead of vanishing.
 
+### Motion and usability pass
+
+Findings and numbers in `docs/features/motion-and-usability-audit.md` (2026-10-03),
+which also proposes a motion token set to land first so the fixes share values.
+
+- [ ] Motion tokens: durations 150/200/350/700ms, springs hold 300/26, panel 90/18,
+  camera 120/24, one reduced-motion switch (audit, "Proposed motion tokens")
+- [ ] Reset view and refits let go of the camera on pointer down; a pan during a
+  reset is pulled back for 4.0s today (audit finding 1)
+- [ ] Reduced motion across the 3D scene, cord, dialogs and landing shoe; only two
+  CSS rules honour it today (finding 2)
+- [ ] Hold spring 300/15 to 300/26: holds overshoot 22% on pop-in (finding 3)
+- [ ] Rotate and a refused drag's return snap in one frame; make them spring, and
+  turn the shortest arc so 0 to 350 degrees does not spin the long way (finding 4)
+- [ ] Selection cord: damping per second, sag kept inside the canvas, no restart
+  on every select (finding 5)
+- [ ] Camera moves settle in under a second instead of a 2.8s tail (finding 6)
+- [ ] Theme switch without the half-faded frame; loading overlay fades out
+  (findings 7 and 8)
+- [ ] A blade cut shows which piece is new from the straight-on view (finding 9)
+- [ ] Landing Studio card copy, and drop the unused `landing.features` strings that
+  promise generation (finding 10)
+- [ ] Touch: unavailable-control reasons readable without hover, 40 to 44px header
+  targets on coarse pointers (findings 11 and 12)
+
 ### Problem generation
 
 - [ ] Procedural problem builder (genetic algorithm, see ADR-002); fitness must penalize hold collisions (store already exposes collision state). Runs on the wall you already have, sections and all; proposing a wall with its own sections is a second mode, not the only one. Generated problems must be humanly climbable and graded, not decorative.
