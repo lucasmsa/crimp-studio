@@ -85,6 +85,7 @@
     "model": {
       "label": "Model",
       "random": "Random",
+      "randomHint": "Each new hold rolls its own model",
       "familyLabel": "Volume family",
       "families": {
         "plywood": "Ply",
@@ -275,16 +276,7 @@
       },
       "chalk": "Chalk",
       "chalkEveryHold": "Chalk every hold",
-      "dualtexEveryHold": "Dual-tex every hold",
-      "summary": {
-        "dualtex": "dual-tex",
-        "wood": "wood",
-        "chalked": "chalked",
-        "someChalked": "some chalked",
-        "mixedColor": "Mixed colors",
-        "mixedFinish": "mixed finishes",
-        "customColor": "Custom color"
-      }
+      "dualtexEveryHold": "Dual-tex every hold"
     },
     "woodSwatches": {
       "birch": "Birch",

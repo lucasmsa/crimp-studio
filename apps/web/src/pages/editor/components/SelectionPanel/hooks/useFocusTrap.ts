@@ -10,8 +10,11 @@ const FOCUSABLE = 'button:not([disabled]), [href], input, select, [tabindex]:not
  * opened it left focus on the canvas, so a listener bound to the popover would
  * never see the first Tab. Escape dismisses, which is the way back out.
  */
-export function useFocusTrap<T extends HTMLElement>() {
+export function useFocusTrap<T extends HTMLElement>({ autoFocus = true }: { autoFocus?: boolean } = {}) {
   const ref = useRef<T>(null)
+  /* Read once, at open: a card that opened without taking focus does not grab
+     it later because the selection behind it changed */
+  const focusOnOpen = useRef(autoFocus)
 
   const controls = useCallback(
     () => Array.from(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []),
@@ -22,7 +25,7 @@ export function useFocusTrap<T extends HTMLElement>() {
     /* Next frame, not this one: the popover is portalled into the canvas
        overlay and is not in the document yet on the pass this effect runs on,
        where nothing can take focus */
-    const frame = requestAnimationFrame(() => controls()[0]?.focus())
+    const frame = focusOnOpen.current ? requestAnimationFrame(() => controls()[0]?.focus()) : 0
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return

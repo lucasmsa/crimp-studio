@@ -53,3 +53,21 @@ export const readoutLine =
 export const swatchAction =
   'cursor-pointer text-left font-body text-xs font-medium text-foreground underline ' +
   'decoration-2 underline-offset-4 hover:decoration-primary'
+
+/** A picture button on the hold card: a baked render with its name under it */
+export const pictureTile =
+  'flex min-w-0 cursor-pointer flex-col items-stretch border-2 border-foreground transition-all ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
+
+export const pictureTileLabel =
+  'truncate px-0.5 py-0.5 text-center font-heading text-[11px] font-semibold uppercase leading-[14px]'
+
+/** A round crop of a surface, leading a button so the finish shows before its name */
+export const textureDot =
+  'h-[18px] w-[18px] shrink-0 rounded-full border-[1.5px] border-current object-cover'
+
+/** A short button on the hold card: smaller type than the rail so three sit on a row */
+export const cardChip =
+  'flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap border-2 border-foreground px-1.5 py-1.5 ' +
+  'font-heading text-[11px] font-semibold uppercase leading-[14px] cursor-pointer transition-all ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'

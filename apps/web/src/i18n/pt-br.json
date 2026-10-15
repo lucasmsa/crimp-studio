@@ -85,6 +85,7 @@
     "model": {
       "label": "Modelo",
       "random": "Aleatório",
+      "randomHint": "Cada agarra nova sorteia o próprio modelo",
       "familyLabel": "Família do volume",
       "families": {
         "plywood": "Madeira",
@@ -275,16 +276,7 @@
       },
       "chalk": "Magnésio",
       "chalkEveryHold": "Magnésio em todas as agarras",
-      "dualtexEveryHold": "Dupla textura em todas as agarras",
-      "summary": {
-        "dualtex": "dupla textura",
-        "wood": "madeira",
-        "chalked": "com magnésio",
-        "someChalked": "parte com magnésio",
-        "mixedColor": "Cores misturadas",
-        "mixedFinish": "acabamentos misturados",
-        "customColor": "Cor personalizada"
-      }
+      "dualtexEveryHold": "Dupla textura em todas as agarras"
     },
     "woodSwatches": {
       "birch": "Bétula",

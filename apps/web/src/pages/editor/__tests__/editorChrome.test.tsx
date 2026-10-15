@@ -78,7 +78,7 @@ describe('editor chrome controls', () => {
     expect(screen.queryByTestId('placement-options')).not.toBeInTheDocument()
   })
 
-  it('edits a selected group from the rail in Select: one type click unifies it, then models apply to all', () => {
+  it('edits a selected group in Select: a rail type click unifies it, then card models apply to all', () => {
     const state = useWallStore.getState()
     state.setSelectedHoldType('crimp')
     state.addHold(state.wall.faces.rootId, 80, 120)
@@ -87,7 +87,7 @@ describe('editor chrome controls', () => {
     state.setEditorMode('select')
     state.selectHolds(useWallStore.getState().wall.holds.map((hold) => hold.id))
     useWallStore.temporal.getState().clear()
-    render(<ToolRail />)
+    render(<><ToolRail /><SelectionPanel /></>)
 
     expect(screen.getByTestId('mixed-hold-types')).toBeInTheDocument()
     expect(screen.queryByTestId('place-variant-random')).not.toBeInTheDocument()
@@ -124,10 +124,7 @@ describe('editor chrome controls', () => {
     render(<SelectionPanel />)
 
     expect(screen.getByTestId('selected-hold-count')).toHaveTextContent('2 holds selected')
-    expect(screen.getByTestId('hold-look-summary')).toHaveTextContent('Mixed colors')
     expect(screen.getByTestId('hold-rotate')).toBeEnabled()
-    expect(screen.queryByTestId('hold-look-options')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByTestId('hold-look-toggle'))
     expect(screen.getByTestId('hold-look-swatches').querySelector('[aria-pressed="true"]')).toBeNull()
 
     fireEvent.click(screen.getByTestId('hold-look-swatches-blue'))
@@ -135,12 +132,12 @@ describe('editor chrome controls', () => {
     const blue = HOLD_SWATCHES.find((swatch) => swatch.key === 'blue')!.hex
     expect(useWallStore.getState().wall.holds.slice(0, 2).every((hold) => hold.color === blue)).toBe(true)
     expect(useWallStore.getState().wall.holds[2]).toEqual(before.holds[2])
-    expect(screen.getByTestId('hold-look-summary')).toHaveTextContent('Blue')
+    expect(screen.getByTestId('hold-look-swatches-blue')).toHaveAttribute('aria-pressed', 'true')
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
 
     act(() => undoWall())
     expect(useWallStore.getState().wall).toEqual(before)
-    expect(screen.getByTestId('hold-look-summary')).toHaveTextContent('Mixed colors')
+    expect(screen.getByTestId('hold-look-swatches').querySelector('[aria-pressed="true"]')).toBeNull()
     act(() => redoWall())
     expect(screen.getByTestId('hold-look-swatches-blue')).toHaveAttribute('aria-pressed', 'true')
   })

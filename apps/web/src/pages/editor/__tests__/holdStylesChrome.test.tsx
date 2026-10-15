@@ -1,62 +1,126 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import '@/i18n'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { PLAIN_LOOK } from '@/stores/utils/holdLook'
 import { ToolRail } from '../components/ToolRail'
 import { SelectionPanel } from '../components/SelectionPanel'
-import { LOOK_OPEN_KEY } from '../components/LookOptions/hooks/useLookExpanded'
 import { volumeFamilyOf } from '../config/volumeFamilies'
 import { WOOD_SWATCHES } from '../config/holdSwatches'
 
 const store = () => useWallStore.getState()
 const history = () => useWallStore.temporal.getState().pastStates.length
+const root = () => store().wall.faces.rootId
 
 function placeVolumes() {
   store().setSelectedHoldType('volume')
   store().setSelectedVariant('vol_tetra_squat')
-  store().addHold(store().wall.faces.rootId, 100, 150)
-  store().addHold(store().wall.faces.rootId, 300, 350)
+  store().addHold(root(), 100, 150)
+  store().addHold(root(), 300, 350)
   useWallStore.temporal.getState().clear()
 }
 
-describe('hold styles in the rail and popover', () => {
+describe('hold styles on the rail and the hold card', () => {
   beforeEach(() => {
     localStorage.clear()
     useWallStore.getState().replaceWall(createDefaultWall())
-    useWallStore.setState({ selectedHoldType: 'jug', variantByType: {}, volumeFamily: 'plywood', armedLook: PLAIN_LOOK })
+    useWallStore.setState({ selectedHoldType: 'jug', variantByType: {}, volumeFamily: 'plywood', armedLook: PLAIN_LOOK, placedHoldId: null })
     store().setEditorMode('holds')
   })
-  afterEach(() => {
-    cleanup()
-    vi.restoreAllMocks()
-  })
+  afterEach(cleanup)
 
-  it('shows family tabs for volumes only', () => {
+  it('keeps model and look off the rail, whatever type is armed', () => {
     render(<ToolRail />)
+
+    fireEvent.click(screen.getByTestId('place-hold-type-volume'))
+
+    expect(screen.getByTestId('placement-options')).toBeInTheDocument()
     expect(screen.queryByTestId('volume-families')).not.toBeInTheDocument()
-
-    fireEvent.click(screen.getByTestId('place-hold-type-volume'))
-
-    expect(screen.getByTestId('volume-family-plywood')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getAllByTestId(/^place-variant-vol_/)).toHaveLength(6)
+    expect(screen.queryByTestId(/^place-variant-/)).not.toBeInTheDocument()
+    expect(screen.queryByTestId('hold-look')).not.toBeInTheDocument()
   })
 
-  it('arms a family and shows its shapes', () => {
-    render(<ToolRail />)
-    fireEvent.click(screen.getByTestId('place-hold-type-volume'))
+  it('opens the card on the hold a tap placed, with its models as pictures', () => {
+    store().setSelectedHoldType('volume')
+    render(<SelectionPanel />)
+
+    act(() => store().addHold(root(), 200, 250))
+
+    expect(screen.getByTestId('hold-popover')).toBeInTheDocument()
+    expect(screen.getByTestId('volume-family-plywood')).toHaveAttribute('aria-pressed', 'true')
+    const tiles = screen.getAllByTestId(/^place-variant-vol_/)
+    expect(tiles).toHaveLength(6)
+    expect(tiles[0].querySelector('img')).toHaveAttribute('src', '/thumbs/model-vol_tetra_tall.webp')
+    expect(tiles[0].querySelector('img')).toHaveAttribute('loading', 'lazy')
+    expect(tiles.map((tile) => tile.textContent)).toEqual(['TETRA', 'SQUAT', 'RIDGE', 'RAIL', 'RAMP', 'BOX'])
+  })
+
+  it('shows a jug its own models, with no family row', () => {
+    render(<SelectionPanel />)
+
+    act(() => store().addHold(root(), 200, 250))
+
+    expect(screen.queryByTestId('volume-families')).not.toBeInTheDocument()
+    expect(screen.getAllByTestId(/^place-variant-ch/).map((tile) => tile.textContent)).toEqual(['BUCKET', 'SCOOP', 'HORN', 'MOON'])
+  })
+
+  it('makes the next tap place what the card last set on the placed hold', () => {
+    store().setSelectedHoldType('volume')
+    render(<SelectionPanel />)
+    act(() => store().addHold(root(), 100, 150))
 
     fireEvent.click(screen.getByTestId('volume-family-macro'))
+    fireEvent.click(screen.getByTestId('place-variant-vol_macro_ramp'))
+    fireEvent.click(screen.getByTestId('hold-look-finish-dualtex'))
+    fireEvent.click(screen.getByTestId('hold-look-chalk'))
+    act(() => store().addHold(root(), 300, 350))
 
-    expect(store().volumeFamily).toBe('macro')
-    expect(screen.getAllByTestId(/^place-variant-vol_/).every((chip) => chip.dataset.testid!.startsWith('place-variant-vol_macro_'))).toBe(true)
+    const [first, second] = store().wall.holds
+    expect(first).toMatchObject({ variant: 'vol_macro_ramp', finish: 'dualtex', chalk: true })
+    expect(second).toMatchObject({ variant: 'vol_macro_ramp', finish: 'dualtex', chalk: true })
+    expect(store().selectedHoldIds).toEqual([second.id])
+  })
+
+  it('rolls within the family on Random, and leaves the next tap on random', () => {
+    placeVolumes()
+    store().selectHold(store().wall.holds[0].id)
+    store().setVolumeFamily('fibreglass')
+    store().setHoldsFamily([store().wall.holds[0].id], 'fibreglass')
+    render(<SelectionPanel />)
+
+    for (let roll = 0; roll < 6; roll++) fireEvent.click(screen.getByTestId('place-variant-random'))
+
+    expect(volumeFamilyOf(store().wall.holds[0].variant)).toBe('fibreglass')
+    expect(store().variantByType.volume).toBeNull()
+    expect(screen.getByTestId('place-variant-random')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('turns a type click on the rail into the next placement, not a retype of the hold just placed', () => {
+    render(<><ToolRail /><SelectionPanel /></>)
+    act(() => store().addHold(root(), 200, 250))
+
+    fireEvent.click(screen.getByTestId('place-hold-type-crimp'))
+
+    expect(store().wall.holds[0].type).toBe('jug')
+    expect(store().selectedHoldType).toBe('crimp')
+    expect(store().selectedHoldIds).toEqual([])
+    expect(screen.queryByTestId('hold-popover')).not.toBeInTheDocument()
+  })
+
+  it('leaves focus where it was when a placement opens the card', async () => {
+    render(<SelectionPanel />)
+
+    act(() => store().addHold(root(), 200, 250))
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+
+    expect(screen.getByTestId('hold-popover').contains(document.activeElement)).toBe(false)
   })
 
   it('rebuilds a selected group in another family as one undo step', () => {
     placeVolumes()
     store().setEditorMode('select')
     store().selectHolds(store().wall.holds.map((hold) => hold.id))
-    render(<ToolRail />)
+    render(<SelectionPanel />)
 
     fireEvent.click(screen.getByTestId('volume-family-fibreglass'))
 
@@ -65,51 +129,17 @@ describe('hold styles in the rail and popover', () => {
     expect(screen.getByTestId('volume-family-fibreglass')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('keeps LOOK collapsed until asked, and remembers it open', () => {
-    const first = render(<ToolRail />)
-    expect(screen.queryByTestId('rail-look-options')).not.toBeInTheDocument()
-    expect(screen.getByTestId('rail-look-summary')).toHaveTextContent('Green')
+  it('leads every finish and chalk with a picture of it', () => {
+    render(<SelectionPanel />)
+    act(() => store().addHold(root(), 200, 250))
 
-    fireEvent.click(screen.getByTestId('rail-look-toggle'))
-    expect(localStorage.getItem(LOOK_OPEN_KEY)).toBe('true')
-    first.unmount()
-    render(<ToolRail />)
-
-    expect(screen.getByTestId('rail-look-options')).toBeInTheDocument()
-  })
-
-  it('still opens LOOK when the browser refuses storage', () => {
-    const refuseLook = (key: string) => {
-      if (key === LOOK_OPEN_KEY) throw new Error('blocked')
-      return null
-    }
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuseLook)
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuseLook)
-    render(<ToolRail />)
-
-    fireEvent.click(screen.getByTestId('rail-look-toggle'))
-
-    expect(screen.getByTestId('rail-look-options')).toBeInTheDocument()
-  })
-
-  it('arms the look of the next hold when nothing is selected', () => {
-    localStorage.setItem(LOOK_OPEN_KEY, 'true')
-    render(<ToolRail />)
-
-    fireEvent.click(screen.getByTestId('rail-look-finish-dualtex'))
-    fireEvent.click(screen.getByTestId('rail-look-chalk'))
-    store().addHold(store().wall.faces.rootId, 200, 250)
-
-    expect(store().wall.holds[0]).toMatchObject({ finish: 'dualtex', chalk: true })
-    expect(screen.getByTestId('rail-look-summary')).toHaveTextContent('Green, dual-tex, chalked')
+    expect(screen.getByTestId('hold-look-finish-dualtex').querySelector('img')).toHaveAttribute('src', '/thumbs/finish-dualtex.webp')
+    expect(screen.getByTestId('hold-look-chalk').querySelector('img')).toHaveAttribute('src', '/thumbs/chalk.webp')
   })
 
   it('swaps the colours for wood tones on Wood, and a colour pick returns the hold to plain', () => {
-    localStorage.setItem(LOOK_OPEN_KEY, 'true')
-    store().addHold(store().wall.faces.rootId, 200, 250)
-    const [hold] = store().wall.holds
-    store().selectHold(hold.id)
     render(<SelectionPanel />)
+    act(() => store().addHold(root(), 200, 250))
 
     fireEvent.click(screen.getByTestId('hold-look-finish-wood'))
     expect(screen.getByTestId('hold-look-swatches-walnut')).toBeInTheDocument()
@@ -121,11 +151,10 @@ describe('hold styles in the rail and popover', () => {
     fireEvent.click(screen.getByTestId('hold-look-swatches-blue'))
 
     expect(store().wall.holds[0].finish).toBeUndefined()
-    expect(screen.getByTestId('hold-look-summary')).toHaveTextContent('Blue')
+    expect(screen.getByTestId('hold-look-swatches-blue')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('chalks every hold on the wall from one link, as one undo step', () => {
-    localStorage.setItem(LOOK_OPEN_KEY, 'true')
     placeVolumes()
     store().selectHold(store().wall.holds[0].id)
     render(<SelectionPanel />)

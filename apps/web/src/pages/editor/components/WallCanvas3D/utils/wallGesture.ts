@@ -1,4 +1,5 @@
 import type { EditorMode } from '@/stores/wallStore'
+import { isPlacedSelection } from '../../../utils/placedSelection'
 
 export type WallTapAction = 'deselectHold' | 'selectFace' | 'place'
 
@@ -22,7 +23,7 @@ interface WallTapOptions {
  */
 export function resolveWallTap({ mode, selectedHoldIds, placedHoldId = null }: WallTapOptions): WallTapAction {
   if (mode !== 'holds') return 'selectFace'
-  if (selectedHoldIds.length === 1 && selectedHoldIds[0] === placedHoldId) return 'place'
+  if (isPlacedSelection(selectedHoldIds, placedHoldId)) return 'place'
   if (selectedHoldIds.length) return 'deselectHold'
   return 'place'
 }

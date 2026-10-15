@@ -85,6 +85,7 @@
     "model": {
       "label": "Modelo",
       "random": "Aleatorio",
+      "randomHint": "Cada presa nueva sortea su propio modelo",
       "familyLabel": "Familia del volumen",
       "families": {
         "plywood": "Triplay",
@@ -275,16 +276,7 @@
       },
       "chalk": "Magnesia",
       "chalkEveryHold": "Magnesia en todas las presas",
-      "dualtexEveryHold": "Doble textura en todas las presas",
-      "summary": {
-        "dualtex": "doble textura",
-        "wood": "madera",
-        "chalked": "con magnesia",
-        "someChalked": "algunas con magnesia",
-        "mixedColor": "Colores mezclados",
-        "mixedFinish": "acabados mezclados",
-        "customColor": "Color personalizado"
-      }
+      "dualtexEveryHold": "Doble textura en todas las presas"
     },
     "woodSwatches": {
       "birch": "Abedul",
