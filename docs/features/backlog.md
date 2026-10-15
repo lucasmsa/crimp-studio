@@ -125,6 +125,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   and each texture has its own real-world tile (chalk at 12cm repeated as polka dots on a
   volume); and the rail's options column scrolled sideways by 2px whenever focus moved,
   clipping every label, because a pressed button's offset overflowed it.
+  Review fixes (2026-10-15): the outline thinned to nothing along every hold's base
+  (the base face dominated the rim normals; a white gap on Fibreglass), collapsed LOOK
+  made the rail scroll at 1440x900 (desktop chips now 32px), chalk on a jug showed a
+  corner of a 35cm tile (now sized per hold), and Dual-tex wrapped (finishes on a
+  two-column grid). The package `typecheck` script checks no files.
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle

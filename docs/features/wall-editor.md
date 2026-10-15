@@ -97,9 +97,17 @@ changes, update this doc in the same PR.
   on the upward faces as the hold turns. `utils/finishTextures.ts` draws grit, wood and
   chalk on canvas, three of each, shared by hold id, so texture memory stops at nine
   however many holds there are. Grit is drawn coarser than real grit; at the default
-  framing real grit would average out to flat colour.
-- Collapsed, LOOK adds one 42px line to the rail. With LOOK open and a volume armed, the
-  rail's options column scrolls on a 900px-tall window.
+  framing real grit would average out to flat colour. Chalk is sized per hold: each hold
+  takes the smallest of `CHALK_TILES_M` its footprint fits in, so a jug and a volume each
+  carry the whole cloud field once. A tile size is a clone of a pooled drawing sharing
+  its image, not a new canvas.
+- On desktop the rail's chips are 32px (36px on phones), which pays for LOOK's collapsed
+  line: at 1440x900 the rail fits with jug, sloper, pinch or pocket armed. Crimp (six
+  models) and volume (six shapes, two of them wrapping, plus the family tabs) still
+  scroll the options column, as they did before LOOK.
+- Hold outlines ignore the faces in a hold's base plane when they average normals
+  (`lib/three/outline.ts`, wall-mounted meshes only): the base is never seen, and as the
+  largest face it tipped the rim's stroke into the wall.
 
 ## Editor chrome
 
