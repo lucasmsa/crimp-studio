@@ -121,6 +121,35 @@ describe('wallStore', () => {
       expect(holds[0].size).toBe(10)
     })
 
+    it('selects the hold it placed, so its card opens on it', () => {
+      useWallStore.getState().selectFace(rootFaceId())
+
+      place(100, 200)
+
+      const [hold] = useWallStore.getState().wall.holds
+      expect(useWallStore.getState().selectedHoldIds).toEqual([hold.id])
+      expect(useWallStore.getState().placedHoldId).toBe(hold.id)
+      expect(useWallStore.getState().selectedFaceId).toBeNull()
+    })
+
+    it('keeps a type on random after placing it, rather than arming the model it rolled', () => {
+      useWallStore.getState().setSelectedHoldType('crimp')
+      useWallStore.getState().setSelectedVariant(null)
+
+      place(100, 200)
+
+      expect(useWallStore.getState().variantByType.crimp).toBeNull()
+    })
+
+    it('forgets where a selection came from once a hold is picked by hand', () => {
+      place(100, 200)
+      const [hold] = useWallStore.getState().wall.holds
+
+      useWallStore.getState().selectHold(hold.id)
+
+      expect(useWallStore.getState().placedHoldId).toBeNull()
+    })
+
     it('uses the currently selected hold type', () => {
       useWallStore.getState().setSelectedHoldType('crimp')
       place(50, 50)

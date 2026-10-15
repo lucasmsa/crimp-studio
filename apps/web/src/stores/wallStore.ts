@@ -168,6 +168,12 @@ interface WallState {
   wall: Wall
   editorMode: EditorMode
   selectedHoldIds: string[]
+  /**
+   * The hold the last tap placed, while it is the whole selection. Placing
+   * selects the new hold so its card opens on it, and a selection that came
+   * from placing does not stand between the next tap and the wall
+   */
+  placedHoldId: string | null
   /** The face being shaped; clicks inside it place holds */
   selectedFaceId: string | null
   /** A seam under the pointer, before the drag lands. Null when none is being drawn */
@@ -429,6 +435,7 @@ export const useWallStore = create<WallState>()(
   wall: createDefaultWall(),
   editorMode: 'holds',
   selectedHoldIds: [],
+  placedHoldId: null,
   /* The wall opens with nothing selected: controls come to a selection, so an
      editor that opens with a popover already up has nothing to show it about */
   selectedFaceId: null,
@@ -464,25 +471,32 @@ export const useWallStore = create<WallState>()(
       if (!holdFitsSurface(face, candidate)) return state
       if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, candidate)) return state
 
-      return edit(
-        {
-          ...state.wall,
-          holds: [
-            ...state.wall.holds,
-            wearing({
-              id,
-              type,
-              faceId,
-              u: clamped.u,
-              v: clamped.v,
-              size,
-              variant,
-              collisionBox,
-            }, state.armedLook),
-          ],
-        },
-        `addHold:${id}`,
-      )
+      /* The new hold becomes the selection without arming its model, so a
+         type on random stays on random for the next tap */
+      return {
+        ...edit(
+          {
+            ...state.wall,
+            holds: [
+              ...state.wall.holds,
+              wearing({
+                id,
+                type,
+                faceId,
+                u: clamped.u,
+                v: clamped.v,
+                size,
+                variant,
+                collisionBox,
+              }, state.armedLook),
+            ],
+          },
+          `addHold:${id}`,
+        ),
+        selectedHoldIds: [id],
+        selectedFaceId: null,
+        placedHoldId: id,
+      }
     }),
 
   setHoldColor: (id, color) => get().setHoldsColor([id], color),
@@ -668,6 +682,7 @@ export const useWallStore = create<WallState>()(
       const sharedType = sharedHoldType(selected)
       return {
         selectedHoldIds,
+        placedHoldId: null,
         selectedFaceId: selectedHoldIds.length ? null : state.selectedFaceId,
         ...(sharedType ? { selectedHoldType: sharedType } : {}),
         ...(hold ? {
