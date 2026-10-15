@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import * as THREE from 'three'
-import { buildSurfaceGeometry, FINISH_TILE_M } from '../holdSurface'
-import { createTexturePool, FINISH_POOL_SIZE } from '../finishTextures'
+import { buildSurfaceGeometry, FINISH_TILE_M, measureFootprint } from '../holdSurface'
+import { CHALK_TILES_M, chalkTileFor, createTexturePool, FINISH_POOL_SIZE } from '../finishTextures'
 import { getSurfaceConfig } from '../../config/holdFinishConfig'
 
 /* A 10cm box standing off the wall: one face up, one down, four others */
@@ -66,6 +66,33 @@ describe('finish texture pool', () => {
     const pool = createTexturePool((kind, seed) => ({ kind, seed }))
 
     expect(pool.get('wood', 'abc123')).toBe(pool.get('wood', 'abc123'))
+  })
+})
+
+describe('chalkTileFor', () => {
+  it('fits the whole cloud field on a 15cm jug instead of a corner of it', () => {
+    const tile = chalkTileFor(0.15)
+
+    expect(tile).toBeGreaterThanOrEqual(0.15)
+    expect(0.15 / tile).toBeGreaterThan(0.7)
+  })
+
+  it('never repeats the field across a volume', () => {
+    expect(chalkTileFor(0.6)).toBeGreaterThanOrEqual(0.6)
+    expect(chalkTileFor(1.15)).toBeGreaterThanOrEqual(1.15)
+  })
+
+  it('stops at the largest tile, so chalk textures stay a fixed set', () => {
+    const tiles = new Set([0.01, 0.05, 0.15, 0.4, 0.9, 1.15, 3].map(chalkTileFor))
+
+    expect(chalkTileFor(3)).toBe(CHALK_TILES_M.at(-1))
+    tiles.forEach((tile) => expect(CHALK_TILES_M).toContain(tile))
+  })
+})
+
+describe('measureFootprint', () => {
+  it('is the larger on-wall side, ignoring how far the hold stands off', () => {
+    expect(measureFootprint(new THREE.BoxGeometry(0.15, 0.09, 0.4))).toBeCloseTo(0.15)
   })
 })
 

@@ -13,8 +13,8 @@ export interface SurfaceLayer {
 }
 
 export interface SurfaceConfig {
-  /** Texture on the hold itself, under any layers */
-  base: FinishTextureKind | null
+  /** Texture on the hold itself, under any layers. Chalk is only ever a layer */
+  base: Exclude<FinishTextureKind, 'chalk'> | null
   layers: SurfaceLayer[]
 }
 

@@ -2,8 +2,8 @@ import { useEffect, useMemo } from 'react'
 import type * as THREE from 'three'
 import type { Hold } from '@/stores/wallStore'
 import { getSurfaceConfig } from '../config/holdFinishConfig'
-import { buildSurfaceGeometry } from '../utils/holdSurface'
-import { getFinishTexture } from '../utils/finishTextures'
+import { buildSurfaceGeometry, measureFootprint } from '../utils/holdSurface'
+import { getChalkTexture, getFinishTexture } from '../utils/finishTextures'
 
 export interface HoldSurfaceLayer {
   key: string
@@ -23,6 +23,7 @@ export function useHoldSurface(hold: Hold, geometry: THREE.BufferGeometry) {
   const config = getSurfaceConfig(hold.finish ?? 'plain', hold.chalk ?? false)
   const textured = config.base !== null || config.layers.length > 0
   const surface = useMemo(() => (textured ? buildSurfaceGeometry(geometry) : null), [textured, geometry])
+  const footprint = useMemo(() => measureFootprint(geometry), [geometry])
 
   useEffect(() => () => {
     surface?.full.dispose()
@@ -33,7 +34,7 @@ export function useHoldSurface(hold: Hold, geometry: THREE.BufferGeometry) {
     ? config.layers.map((layer, index) => ({
       key: `${layer.texture}-${layer.part}-${index}`,
       geometry: surface[layer.part],
-      map: getFinishTexture(layer.texture, hold.id),
+      map: layer.texture === 'chalk' ? getChalkTexture(hold.id, footprint) : getFinishTexture(layer.texture, hold.id),
       tinted: layer.tinted,
       opacity: layer.opacity,
     }))

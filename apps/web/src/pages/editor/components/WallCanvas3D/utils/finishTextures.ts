@@ -10,11 +10,22 @@ export const FINISH_POOL_SIZE = 3
 const TEXTURE_PX = 256
 
 /**
- * How much hold surface one drawing of each texture covers, in metres. Chalk
- * clouds are hand sized and must not repeat across a volume, while grit has to
- * stay fine enough to read as texture rather than spots
+ * How much hold surface one drawing of grit or wood covers, in metres. Grit has
+ * to stay fine enough to read as texture rather than spots
  */
-const TILE_M: Record<FinishTextureKind, number> = { grit: FINISH_TILE_M, wood: 0.2, chalk: 0.35 }
+const TILE_M: Record<Exclude<FinishTextureKind, 'chalk'>, number> = { grit: FINISH_TILE_M, wood: 0.2 }
+
+/**
+ * Chalk tile sizes, about 1.4x apart. A hold's chalk tile is the smallest one
+ * its footprint fits in, so every hold carries the whole cloud field once: a
+ * fixed tile left a 15cm jug showing a corner of it, often between clouds,
+ * and repeated in polka dots across a volume
+ */
+export const CHALK_TILES_M = [0.08, 0.11, 0.16, 0.22, 0.32, 0.45, 0.64, 0.9, 1.25] as const
+
+export function chalkTileFor(footprintM: number): number {
+  return CHALK_TILES_M.find((tile) => tile >= footprintM) ?? CHALK_TILES_M[CHALK_TILES_M.length - 1]
+}
 
 /**
  * A fixed pool of textures per kind, handed out by hold id so neighbours
@@ -39,9 +50,28 @@ export function createTexturePool<T>(draw: (kind: FinishTextureKind, seed: numbe
 }
 
 const pool = createTexturePool(drawFinishTexture)
+const chalkByTile = new Map<string, THREE.CanvasTexture>()
 
-export function getFinishTexture(kind: FinishTextureKind, holdId: string): THREE.CanvasTexture {
+export function getFinishTexture(kind: Exclude<FinishTextureKind, 'chalk'>, holdId: string): THREE.CanvasTexture {
   return pool.get(kind, holdId)
+}
+
+/**
+ * Chalk sized to the hold. Each tile size is a clone of a pooled drawing: it
+ * shares the drawing's image, so the GPU uploads it once, and only the repeat
+ * differs. Bounded at pool size times tile sizes however many holds there are
+ */
+export function getChalkTexture(holdId: string, footprintM: number): THREE.CanvasTexture {
+  const drawing = pool.get('chalk', holdId)
+  const tile = chalkTileFor(footprintM)
+  const key = `${drawing.uuid}:${tile}`
+  let texture = chalkByTile.get(key)
+  if (texture === undefined) {
+    texture = drawing.clone()
+    texture.repeat.setScalar(FINISH_TILE_M / tile)
+    chalkByTile.set(key, texture)
+  }
+  return texture
 }
 
 /* Grit and wood are drawn on white, since the material colour multiplies the
@@ -59,8 +89,9 @@ function drawFinishTexture(kind: FinishTextureKind, seed: number): THREE.CanvasT
   texture.colorSpace = THREE.SRGBColorSpace
   texture.wrapS = THREE.RepeatWrapping
   texture.wrapT = THREE.RepeatWrapping
-  /* Surface UVs count FINISH_TILE_M per unit; this stretches a drawing to its own tile */
-  texture.repeat.setScalar(FINISH_TILE_M / TILE_M[kind])
+  /* Surface UVs count FINISH_TILE_M per unit; this stretches a drawing to its own
+     tile. Chalk's tile depends on the hold, so getChalkTexture sets it */
+  if (kind !== 'chalk') texture.repeat.setScalar(FINISH_TILE_M / TILE_M[kind])
   texture.anisotropy = 4
   return texture
 }
@@ -103,10 +134,11 @@ const drawWood: Draw = (ctx, random) => {
   }
 }
 
-/* White chalk in soft clouds, and a few dark rubber smears from shoes */
+/* White chalk in soft clouds, and a few dark rubber smears from shoes. Dense
+   enough that a 15cm jug, about 24px at the default framing, reads as chalked */
 const drawChalk: Draw = (ctx, random) => {
   ctx.clearRect(0, 0, TEXTURE_PX, TEXTURE_PX)
-  for (let i = 0; i < 14; i += 1) {
+  for (let i = 0; i < 24; i += 1) {
     const x = random() * TEXTURE_PX
     const y = random() * TEXTURE_PX
     const r = 10 + random() * 26

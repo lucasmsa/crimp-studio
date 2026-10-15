@@ -63,6 +63,13 @@ export function buildSurfaceGeometry(source: THREE.BufferGeometry): SurfaceGeome
   return { full: toGeometry(full), grip: toGeometry(grip) }
 }
 
+/** The hold's larger on-wall dimension in metres, which sizes its chalk */
+export function measureFootprint(geometry: THREE.BufferGeometry): number {
+  if (!geometry.boundingBox) geometry.computeBoundingBox()
+  const size = geometry.boundingBox!.getSize(new THREE.Vector3())
+  return Math.max(size.x, size.y)
+}
+
 function projectionFor(normal: THREE.Vector3): (vertex: THREE.Vector3) => [number, number] {
   const x = Math.abs(normal.x)
   const y = Math.abs(normal.y)
