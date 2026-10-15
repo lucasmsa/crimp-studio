@@ -38,3 +38,23 @@ Old walls load unchanged and render the new Plywood volumes. Family switches nev
 need collision checks, since footprints match. Every finish must be tuned under
 the toon shader, where fine detail can disappear. Validation grows two optional
 fields, and an unknown finish is an invalid document like any other bad field.
+
+## Amendment (2026-10-15): model and look move to the hold card
+
+The rail carried tools, type, model with family tabs, and LOOK, and with Volume armed
+it scrolled at 1440x900 (87px over). Three rail layouts and three ways of splitting the
+controls between rail and card were rendered and compared; the pick was the split where
+the rail keeps the type and the card carries everything after it.
+
+- The rail shows tools, HOLD TYPE and Clear Holds. MODEL (family tabs, shape tiles,
+  RANDOM as a text action) and LOOK (swatches, finish, chalk) are on the hold card only.
+- A tap that places a hold selects it so its card opens; the card's picks change that
+  hold and arm the next placement (ADR-008, amended the same day). Choosing what the next
+  hold is now means placing one and dressing it.
+- LOOK is always open on the card; the collapsible row and its per-browser preference
+  are gone, since the card has the room the rail did not.
+- Models, families and finishes are shown as pictures baked offline from the editor's
+  own lights, toon materials and outline (`tools/thumbs/capture.mjs` against the
+  development-only `/__thumbs` page). Rejected: a live 3D preview in the card, which
+  would add a second WebGL context beside the wall's.
+

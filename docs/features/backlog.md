@@ -130,6 +130,13 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   made the rail scroll at 1440x900 (desktop chips now 32px), chalk on a jug showed a
   corner of a 35cm tile (now sized per hold), and Dual-tex wrapped (finishes on a
   two-column grid). The package `typecheck` script checks no files.
+  Rail and card split (2026-10-15, picked from rendered options): the rail keeps tools,
+  hold type and Clear Holds and is 492px tall for every type; model and look moved to
+  the hold card as pictures baked from the editor (`tools/thumbs/capture.mjs`, 47 WebPs,
+  about 1.5KB each, loaded lazily), with round swatches and finishes led by a crop of
+  themselves. A placed hold becomes the selection without taking focus, and the next tap
+  keeps placing with what the card last set. Volume shapes take the PRD names (TETRA,
+  SQUAT, RIDGE). The card went from 288 to 320px: "Dupla textura" needed 283px of 260.
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle

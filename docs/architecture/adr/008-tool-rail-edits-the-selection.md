@@ -120,3 +120,19 @@ in Place Holds: a click toggles one hold, a box adds its holds. The hold card of
 rest of a problem from any of its holds. Painting and deleting then go through the
 existing group actions. Rejected for now: problems as saved objects with a name and a
 grade, which belongs with problem generation and needs its own PRD.
+
+## Amendment (2026-10-15): placing selects, and the card is half the brush
+
+Model and look moved from the rail to the hold card (ADR-015, amended). The rule stays:
+one control with one meaning, which edits the selection and arms the next placement
+from the same click. What changes is how a selection comes about:
+
+- A tap that places a hold selects it. The store remembers it as `placedHoldId`, and
+  while it is the whole selection the next tap on the wall places another hold rather
+  than letting go of it, and the card does not take keyboard focus.
+- A type click on the rail with only that hold selected arms the next tap and lets go of
+  the hold, instead of retyping the hold just placed. With holds picked by hand it
+  retypes them, as before.
+- Placing does not arm the placed hold's model, so a type on random stays on random.
+  Picking a hold by hand still arms its type, model and family.
+
