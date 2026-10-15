@@ -1,7 +1,7 @@
 /** Sticker-style states for the hold type selector (ADR-005) */
 
 export const holdTypeButtonBase =
-  'flex items-center justify-center gap-1.5 border-2 border-foreground px-1.5 py-2 ' +
+  'flex items-center justify-center gap-1.5 border-2 border-foreground px-1.5 py-2 md:py-1.5 ' +
   'font-heading text-xs font-semibold uppercase tracking-wide cursor-pointer transition-all'
 
 export const holdTypeButtonStates = {
