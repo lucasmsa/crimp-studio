@@ -55,14 +55,14 @@ export function LookOptions({ testIdPrefix }: LookOptionsProps) {
 
           <div className="space-y-1.5">
             <h3 className={sectionLabel}>{t('editor.look.finish')}</h3>
-            <div className="grid grid-cols-3 gap-1.5">
+            <div className="grid grid-cols-2 gap-2">
               {look.finishes.map((option) => (
                 <button
                   key={option.finish}
                   type="button"
                   onClick={option.pick}
                   aria-pressed={option.active}
-                  className={cn(holdTypeButtonBase, 'px-1 leading-tight', controlState({ selected: option.active }))}
+                  className={cn(holdTypeButtonBase, option.wide && 'col-span-2', controlState({ selected: option.active }))}
                   data-testid={`${testIdPrefix}-finish-${option.finish}`}
                 >
                   {t(`editor.look.finishes.${option.finish}`)}

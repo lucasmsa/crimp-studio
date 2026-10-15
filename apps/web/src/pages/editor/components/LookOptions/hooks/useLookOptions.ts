@@ -1,9 +1,10 @@
 import { useTranslation } from 'react-i18next'
-import { HOLD_FINISHES, useWallStore } from '@/stores/wallStore'
+import { useWallStore } from '@/stores/wallStore'
 import { withChalk, withColor, withFinish } from '@/stores/utils/holdLook'
 import { HOLD_SWATCHES, WOOD_SWATCHES } from '../../../config/holdSwatches'
 import { armedAsShared, lookSummaryKeys, sharedLook } from '../utils/sharedLook'
 import { useLookExpanded } from './useLookExpanded'
+import { FINISH_LAYOUT } from '../config/finishLayout'
 
 /**
  * Colour, finish and chalk, for the selected holds or the next one placed.
@@ -45,8 +46,9 @@ export function useLookOptions() {
       setArmedLook(withColor(armedLook, color))
       if (editing) setHoldsColor(ids, color)
     },
-    finishes: HOLD_FINISHES.map((finish) => ({
+    finishes: FINISH_LAYOUT.map(({ finish, wide }) => ({
       finish,
+      wide,
       active: look.finish === finish,
       pick: () => {
         setArmedLook(withFinish(armedLook, finish))
