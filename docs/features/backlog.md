@@ -186,6 +186,25 @@ which also proposes a motion token set to land first so the fixes share values.
 - [ ] Touch: unavailable-control reasons readable without hover, 40 to 44px header
   targets on coarse pointers (findings 11 and 12)
 
+### Performance pass
+
+Measured 2026-10-15 in `docs/features/performance-audit.md`: at 200 holds on a
+retina screen, box select and group drag run 33ms frames at p95 (60 fps needs
+16.7ms). Ranked by gain per effort; each fix is checked with the same harness.
+
+- [ ] Check the benchmark harness in under `tools/perf/` (seeded walls, frame
+  times, draw calls, long tasks) and record the baseline ADR-016 compares against
+- [ ] Self-host the two Fontshare faces; first paint waits about 2.4s on them (audit 1)
+- [ ] Box-select rectangle state out of the Canvas; memoising it took box select
+  p95 from 27.6 to 15.5ms (audit 2)
+- [ ] Pixel ratio, MSAA and shadow map size, compared side by side first since it
+  changes how the wall looks (audit 3)
+- [ ] Lazy routes and the model preload moved to the editor mount; every page
+  fetches 41 GLBs today (audit 4)
+- [ ] Render on demand instead of every frame (audit 5)
+- [ ] Shared geometry per model, then instancing (audit 7 and 6)
+- [ ] Group drag builds collision solids once per move (audit 8)
+
 ### Rive moments (ADR-016)
 
 Lands after the motion tokens above. Every moment meets the ADR-016 budget before
