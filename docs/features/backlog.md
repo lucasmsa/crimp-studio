@@ -186,6 +186,22 @@ which also proposes a motion token set to land first so the fixes share values.
 - [ ] Touch: unavailable-control reasons readable without hover, 40 to 44px header
   targets on coarse pointers (findings 11 and 12)
 
+### Rive moments (ADR-016)
+
+Lands after the motion tokens above. Every moment meets the ADR-016 budget before
+it ships: no first-load cost, no frame lost at 200 holds, paused when hidden or
+during a drag, under 50KB, a `reduceMotion` input.
+
+- [ ] Rive pipeline: lazy `@rive-app/canvas` loader, one shared visibility and
+  drag signal that pauses every canvas, RML generator and `rive` CLI build under
+  `design/rive/`
+- [ ] Editor loading overlay as a Rive moment
+- [ ] Empty states: empty wall before the first hold, empty wall library
+- [ ] Feedback stamps: wall saved, cut made (graded problem waits for generation)
+- [ ] Landing hero contract (artboard, state machine, inputs, drop path), a
+  labelled placeholder, and generated options to compare with the hand-drawn file
+- [ ] Landing hero: integrate the hand-drawn `.riv` when it arrives
+
 ### Problem generation
 
 - [ ] Procedural problem builder (genetic algorithm, see ADR-002); fitness must penalize hold collisions (store already exposes collision state). Runs on the wall you already have, sections and all; proposing a wall with its own sections is a second mode, not the only one. Generated problems must be humanly climbable and graded, not decorative.

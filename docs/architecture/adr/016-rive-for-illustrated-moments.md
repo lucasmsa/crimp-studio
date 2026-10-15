@@ -1,0 +1,54 @@
+# ADR-016: Rive draws the illustrated moments, chrome keeps CSS and springs
+
+## Status
+Accepted; not yet implemented.
+
+## Context
+
+The app has motion in two kinds of place. Chrome (popovers, the tool rail, the
+theme switch, buttons) moves with CSS transitions and react-spring, and the
+motion audit (`docs/features/motion-and-usability-audit.md`) proposes one token
+set for it. Other moments want authored, stateful animation that CSS does poorly:
+the editor's loading overlay, empty states, short poster stamps in the HUD idiom
+of ADR-005, and the landing hero. The editor already owns a WebGL context for
+the wall, and its frame rate is the product, so anything added must not cost the
+wall a frame.
+
+## Decision
+
+- Rive covers four places: loading, empty states (empty wall, empty wall
+  library), feedback stamps (wall saved, cut made, later a graded problem) and
+  the landing hero. There is no mascot character.
+- Chrome motion stays on CSS and react-spring with the motion tokens. Rive is
+  never used for a control: a canvas per button loses text rendering, focus and
+  accessibility.
+- Runtime: `@rive-app/canvas`, loaded only when the first Rive moment appears,
+  so the editor's first load carries none of it. Rejected for now:
+  `@rive-app/webgl2`, since each instance opens a WebGL context beside the
+  wall's. It is the fallback if a moment needs effects the canvas renderer
+  lacks.
+- Budget, checked before any moment ships: editor first-load JS unchanged; the
+  200-hold frame rate within noise of the performance audit baseline; every Rive
+  canvas stops drawing when hidden, off screen or while a drag is in progress;
+  each `.riv` under 50KB; every state machine takes a `reduceMotion` input that
+  jumps to the final pose.
+- Authoring: the loading, empty-state and stamp files are generated. A script
+  writes RML sources and the `rive` CLI compiles them, all in the repo, the same
+  pipeline cola-eleitoral uses in `design/rive`. A compiled `.riv` can still be
+  retouched in the Rive editor.
+- The hero is drawn by hand and delivered as a finished `.riv` built to a
+  written contract (artboard size, state machine name, inputs, drop path). The
+  app runs against the contract with a labelled placeholder until the file
+  lands. Generated hero options are made too, for comparison.
+- The Scan climber stays out of scope. A boned rig whose limb targets the beta
+  solver drives over a photo is still possible later, and nothing here rules it
+  out.
+
+## Consequences
+
+Rive arrives after the motion tokens, so chrome and illustrations share one
+timing vocabulary from the start. Each moment adds a generator source, a
+compiled file and a state machine contract to maintain. Pausing off screen and
+during drags needs one shared visibility and interaction signal rather than per
+component checks. The hero blocks on a hand-made file; its placeholder must stay
+visibly a placeholder so it cannot ship by accident.
