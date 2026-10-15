@@ -35,7 +35,7 @@ export function LookOptions() {
             className={cn(cardChip, 'flex-auto', controlState({ selected: option.active }))}
             data-testid={`hold-look-finish-${option.finish}`}
           >
-            <img src={option.thumb} alt="" width={18} height={18} loading="lazy" className={textureDot} />
+            <img src={option.thumb} alt="" width={16} height={16} loading="lazy" className={textureDot} />
             {t(`editor.look.finishes.${option.finish}`)}
           </button>
         ))}
@@ -47,7 +47,7 @@ export function LookOptions() {
         className={cn(cardChip, 'w-full', controlState({ selected: look.chalk.active }))}
         data-testid="hold-look-chalk"
       >
-        <img src={look.chalk.thumb} alt="" width={18} height={18} loading="lazy" className={textureDot} />
+        <img src={look.chalk.thumb} alt="" width={16} height={16} loading="lazy" className={textureDot} />
         {t('editor.look.chalk')}
       </button>
 

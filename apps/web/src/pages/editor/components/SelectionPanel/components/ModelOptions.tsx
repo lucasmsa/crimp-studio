@@ -61,7 +61,7 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
               )}
               data-testid={`volume-family-${option.family}`}
             >
-              <img src={option.thumb} alt="" width={18} height={18} loading="lazy" className={textureDot} />
+              <img src={option.thumb} alt="" width={16} height={16} loading="lazy" className={textureDot} />
               {t(`editor.model.families.${option.family}`)}
             </button>
           ))}

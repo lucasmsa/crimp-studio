@@ -64,10 +64,10 @@ export const pictureTileLabel =
 
 /** A round crop of a surface, leading a button so the finish shows before its name */
 export const textureDot =
-  'h-[18px] w-[18px] shrink-0 rounded-full border-[1.5px] border-current object-cover'
+  'h-4 w-4 shrink-0 rounded-full border-[1.5px] border-current object-cover'
 
 /** A short button on the hold card: smaller type than the rail so three sit on a row */
 export const cardChip =
-  'flex min-w-0 items-center justify-center gap-1.5 whitespace-nowrap border-2 border-foreground px-1.5 py-1.5 ' +
+  'flex min-w-0 items-center justify-center gap-1 whitespace-nowrap border-2 border-foreground px-1 py-1.5 ' +
   'font-heading text-[11px] font-semibold uppercase leading-[14px] cursor-pointer transition-all ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
