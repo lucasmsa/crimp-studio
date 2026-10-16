@@ -6,11 +6,12 @@ import {
   controlState,
   pictureTile,
   segmentState,
+  modelTileGrid,
   pictureTileLabel,
   sectionLabel,
   swatchAction,
 } from '../../../config/editorControlStyles'
-import { THUMB_SIZE, TILE_SIZES_ATTR } from '../../../utils/holdThumbs'
+import { THUMB_SIZE, TILE_SIZES_ATTR, modelTileColumns } from '../../../utils/holdThumbs'
 import { useHoldModelOptions } from '../hooks/useHoldModelOptions'
 import { HoldGlyph } from '../../HoldGlyph'
 
@@ -68,7 +69,7 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
         </div>
       )}
 
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className={cn('grid gap-1.5', modelTileGrid[modelTileColumns(models.length)])} data-testid="model-tiles">
         {models.map((option) => (
           <button
             key={option.variant}

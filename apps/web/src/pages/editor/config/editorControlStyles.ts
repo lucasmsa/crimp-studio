@@ -77,3 +77,6 @@ export const cardChip =
   'flex min-w-0 items-center justify-center gap-1 whitespace-nowrap border-2 border-foreground px-1 py-1.5 ' +
   'font-heading text-[11px] font-semibold uppercase leading-[14px] cursor-pointer transition-all ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
+
+/** Model tile grid by column count; literal classes so Tailwind keeps both */
+export const modelTileGrid = { 3: 'grid-cols-3', 4: 'grid-cols-4' } as const

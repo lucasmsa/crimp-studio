@@ -27,3 +27,8 @@ export function modelThumbUrl(variant: string): string {
 export function modelThumbSrcSet(variant: string): string {
   return TILE_DENSITIES.map((density) => `${THUMB_DIR}${thumbFileName(`model-${variant}`, density)} ${THUMB_SIZE * density}w`).join(', ')
 }
+
+/** Columns for a type's model tiles: four models fill one row instead of leaving one alone on a second */
+export function modelTileColumns(modelCount: number): 3 | 4 {
+  return modelCount === 4 ? 4 : 3
+}
