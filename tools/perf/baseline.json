@@ -1,0 +1,153 @@
+{
+  "label": "main",
+  "commit": "7ab739f",
+  "date": "2026-10-16",
+  "viewport": "1440x900",
+  "dpr": 2,
+  "bench": {
+    "0": {
+      "readyMs": 1206,
+      "idle": {
+        "p50": 7.1,
+        "p95": 7.9,
+        "longTasks": 0,
+        "drawsPerFrame": 7
+      },
+      "orbit": {
+        "p50": 7.5,
+        "p95": 8.4,
+        "longTasks": 0,
+        "drawsPerFrame": 7
+      },
+      "heapMB": 24.8
+    },
+    "30": {
+      "readyMs": 1089,
+      "idle": {
+        "p50": 7.2,
+        "p95": 8.5,
+        "longTasks": 0,
+        "drawsPerFrame": 125
+      },
+      "orbit": {
+        "p50": 7.1,
+        "p95": 8.5,
+        "longTasks": 0,
+        "drawsPerFrame": 125
+      },
+      "dragHold": {
+        "p50": 7.5,
+        "p95": 8.8,
+        "longTasks": 1,
+        "drawsPerFrame": 125
+      },
+      "boxSelect": {
+        "p50": 7.2,
+        "p95": 23.9,
+        "longTasks": 3,
+        "drawsPerFrame": 125
+      },
+      "dragGroup": {
+        "p50": 7.1,
+        "p95": 8.3,
+        "longTasks": 0,
+        "drawsPerFrame": 125
+      },
+      "heapMB": 59.1
+    },
+    "100": {
+      "readyMs": 2353,
+      "idle": {
+        "p50": 7.9,
+        "p95": 10.6,
+        "longTasks": 0,
+        "drawsPerFrame": 393
+      },
+      "orbit": {
+        "p50": 7.8,
+        "p95": 9.1,
+        "longTasks": 1,
+        "drawsPerFrame": 393
+      },
+      "dragHold": {
+        "p50": 7.9,
+        "p95": 10.3,
+        "longTasks": 0,
+        "drawsPerFrame": 393
+      },
+      "boxSelect": {
+        "p50": 7.7,
+        "p95": 21,
+        "longTasks": 0,
+        "drawsPerFrame": 393
+      },
+      "dragGroup": {
+        "p50": 7.9,
+        "p95": 9.4,
+        "longTasks": 0,
+        "drawsPerFrame": 393
+      },
+      "heapMB": 122.1
+    },
+    "200": {
+      "readyMs": 1777,
+      "idle": {
+        "p50": 8.7,
+        "p95": 9.7,
+        "longTasks": 0,
+        "drawsPerFrame": 777
+      },
+      "orbit": {
+        "p50": 8.9,
+        "p95": 9.7,
+        "longTasks": 0,
+        "drawsPerFrame": 777
+      },
+      "dragHold": {
+        "p50": 9.1,
+        "p95": 12.5,
+        "longTasks": 0,
+        "drawsPerFrame": 777
+      },
+      "boxSelect": {
+        "p50": 8.8,
+        "p95": 25.8,
+        "longTasks": 4,
+        "drawsPerFrame": 777
+      },
+      "dragGroup": {
+        "p50": 8.7,
+        "p95": 16.9,
+        "longTasks": 0,
+        "drawsPerFrame": 777
+      },
+      "heapMB": 187.2
+    }
+  },
+  "load": {
+    "/": {
+      "fcp": 384,
+      "glbCount": 41,
+      "glbBytes": 6653608,
+      "jsBytes": 1720970,
+      "totalBytes": 8538529,
+      "editorReady": null
+    },
+    "/about": {
+      "fcp": 368,
+      "glbCount": 41,
+      "glbBytes": 6653608,
+      "jsBytes": 1720970,
+      "totalBytes": 8538529,
+      "editorReady": null
+    },
+    "/editor": {
+      "fcp": 396,
+      "glbCount": 41,
+      "glbBytes": 6653608,
+      "jsBytes": 1720970,
+      "totalBytes": 8513201,
+      "editorReady": 1436
+    }
+  }
+}

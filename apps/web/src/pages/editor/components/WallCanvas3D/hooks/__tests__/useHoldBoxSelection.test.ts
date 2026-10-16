@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useHoldBoxSelection } from '../useHoldBoxSelection'
+import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { useEditorKeyboard } from '../useEditorKeyboard'
 
 const scene = vi.hoisted(() => ({
@@ -50,6 +51,7 @@ describe('Select canvas gesture', () => {
     useWallStore.getState().setEditorMode('select')
     useWallStore.getState().selectHolds(['left'])
     useWallStore.temporal.getState().clear()
+    useSelectionRectangleStore.getState().setRectangle(null)
   })
   afterEach(() => { cleanup(); scene.canvas!.remove(); vi.restoreAllMocks() })
 
@@ -100,7 +102,7 @@ describe('Select canvas gesture', () => {
   })
 
   it('draws a fresh box with Shift held while holds are selected', () => {
-    const { result } = mount()
+    mount()
     act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true })))
     expect(scene.canvas!.style.cursor).toBe('crosshair')
     act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' })))
@@ -108,7 +110,7 @@ describe('Select canvas gesture', () => {
 
     pointer('pointerdown', 250, 150, 1, true)
     pointer('pointermove', 350, 250, 1, true)
-    expect(result.current.rectangle).not.toBeNull()
+    expect(useSelectionRectangleStore.getState().rectangle).not.toBeNull()
     pointer('pointerup', 350, 250, 1, true)
 
     expect(useWallStore.getState().selectedHoldIds).toEqual(['right'])
@@ -147,7 +149,7 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
   })
   it('moves a selected group in preview and commits final pointer-up coordinates', () => {
-    const { panels, result } = mount()
+    const { panels } = mount()
     const state = useWallStore.getState()
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), new THREE.MeshBasicMaterial())
     panel.geometry.translate(2, 2.5, 0)
@@ -157,7 +159,7 @@ describe('Select canvas gesture', () => {
     const original = useWallStore.getState().wall
     pointer('pointerdown', 100, 200)
     pointer('pointermove', 120, 180)
-    expect(result.current.rectangle).toBeNull()
+    expect(useSelectionRectangleStore.getState().rectangle).toBeNull()
     expect(useWallStore.getState().heldHolds).toHaveLength(2)
     expect(useWallStore.getState().wall).toBe(original)
     pointer('pointerup', 140, 160)
@@ -214,7 +216,7 @@ describe('Select canvas gesture', () => {
   })
 
   it('captures Shift presses on a selection, locks orbit immediately and uses final release coordinates', () => {
-    const { result } = mount()
+    mount()
     const orbitPress = vi.fn()
     scene.canvas!.addEventListener('pointerdown', orbitPress)
     const wall = useWallStore.getState().wall
@@ -222,13 +224,13 @@ describe('Select canvas gesture', () => {
     expect(scene.controls.enabled).toBe(false)
     expect(orbitPress).not.toHaveBeenCalled()
     pointer('pointermove', 150, 250, 1, true)
-    expect(result.current.rectangle?.end.x).toBe(150)
+    expect(useSelectionRectangleStore.getState().rectangle?.end.x).toBe(150)
     expect(useWallStore.getState().selectedHoldIds).toEqual(['left'])
     pointer('pointerup', 350, 250, 1, true)
     expect(useWallStore.getState().selectedHoldIds).toEqual(['left', 'right'])
     expect(useWallStore.getState().wall).toBe(wall)
     expect(scene.controls.enabled).toBe(true)
-    expect(result.current.rectangle).toBeNull()
+    expect(useSelectionRectangleStore.getState().rectangle).toBeNull()
   })
   it('taps the actual visible mesh, clears on empty taps, and ignores padded hit areas', () => {
     mount()
@@ -250,7 +252,7 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.getState().selectedHoldIds).toEqual([])
   })
   it.each(['escape', 'blur', 'cancel', 'tool', 'wall', 'history', 'second-touch', 'unmount'])('cancels on %s without replacing the previous selection', (cause) => {
-    const { result, unmount } = mount()
+    const { unmount } = mount()
     pointer('pointerdown', 50, 150, 1, true)
     pointer('pointermove', 350, 250, 1, true)
     act(() => {
@@ -266,7 +268,7 @@ describe('Select canvas gesture', () => {
     pointer('pointerup', 350, 250, 1, true)
     expect(useWallStore.getState().selectedHoldIds).toEqual(cause === 'tool' ? [] : ['left'])
     expect(scene.controls.enabled).toBe(true)
-    if (cause !== 'unmount') expect(result.current.rectangle).toBeNull()
+    if (cause !== 'unmount') expect(useSelectionRectangleStore.getState().rectangle).toBeNull()
   })
   it('keeps previously disabled orbit disabled and ignores presses in other tools', () => {
     mount()
@@ -314,5 +316,21 @@ describe('Select canvas gesture', () => {
       expect(event.defaultPrevented).toBe(false)
       expect(scene.controls.enabled).toBe(true)
     }
+  })
+  it('grows a box without re-rendering the component that hosts the gesture', () => {
+    const panels = { current: new Map<string, THREE.Mesh>() }
+    let renders = 0
+    renderHook(() => {
+      renders++
+      return useHoldBoxSelection(panels)
+    })
+    act(() => useWallStore.getState().selectHolds([]))
+    const before = renders
+
+    pointer('pointerdown', 20, 20)
+    for (let step = 1; step <= 10; step++) pointer('pointermove', 20 + step * 20, 20 + step * 20)
+
+    expect(renders - before).toBe(0)
+    pointer('pointerup', 220, 220)
   })
 })

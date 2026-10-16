@@ -38,10 +38,10 @@ describe('AppRoutes', () => {
     expect(document.title).toBe(title)
   })
 
-  it('shows a page for an unknown route, with a way home', () => {
+  it('shows a page for an unknown route, with a way home', async () => {
     renderAt('/nope')
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Off route')
+    expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent('Off route')
     expect(screen.getByRole('link', { name: 'Back to Home' })).toHaveAttribute('href', '/')
     expect(document.title).toBe('Page not found | Crimp Studio')
   })

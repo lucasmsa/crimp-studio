@@ -5,14 +5,12 @@ import { WallScene } from './components/WallScene'
 import { SeamAngleLabel } from './components/SeamAngleLabel'
 import { CAMERA } from './constants/editor3d'
 import { HoldSelectionBox } from './components/HoldSelectionBox'
-import { useHoldSelectionOverlay } from './hooks/useHoldSelectionOverlay'
 import { useCanvasDeselect } from './hooks/useCanvasDeselect'
 import { useSceneRoom } from './hooks/useSceneRoom'
 
 export function WallCanvas3D() {
   const handleMissed = useCanvasDeselect()
   const room = useSceneRoom()
-  const { rectangle, setRectangle } = useHoldSelectionOverlay()
 
   return (
     <div
@@ -34,10 +32,10 @@ export function WallCanvas3D() {
         onPointerMissed={handleMissed}
       >
         <Suspense fallback={null}>
-          <WallScene onSelectionRectangleChange={setRectangle} />
+          <WallScene />
         </Suspense>
       </Canvas>
-      <HoldSelectionBox rectangle={rectangle} />
+      <HoldSelectionBox />
       <SeamAngleLabel />
     </div>
   )

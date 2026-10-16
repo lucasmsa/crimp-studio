@@ -1,7 +1,9 @@
 import { normalizeSelectionRectangle } from '../utils/holdBoxSelection'
-import type { HoldSelectionRectangle } from '../hooks/useHoldBoxSelection'
+import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 
-export function HoldSelectionBox({ rectangle }: { rectangle: HoldSelectionRectangle | null }) {
+/** The Select drag's box, drawn over the canvas; the only thing that re-renders as it grows */
+export function HoldSelectionBox() {
+  const rectangle = useSelectionRectangleStore((state) => state.rectangle)
   if (!rectangle) return null
   return (
     <div

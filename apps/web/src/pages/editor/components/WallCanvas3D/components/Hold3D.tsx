@@ -1,16 +1,11 @@
 import { Suspense } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
 import type { Hold } from '@/stores/wallStore'
 import type { HoldModelVariant } from '../config/holdModelConfig.generated'
 import { FLAT_SHADED_TYPES } from '../utils/holdGeometry'
-import { getAllModelPaths, getModelVariant } from '../utils/holdModels'
+import { getModelVariant } from '../utils/holdModels'
 import { useModelHoldGeometry, useProceduralHoldGeometry } from '../hooks/useHoldGeometry'
 import { HoldMesh } from './HoldMesh'
-
-/* Preload every hold model when the editor bundle loads (~2 MB total), so
-   placement never falls back to procedural geometry mid-session. */
-getAllModelPaths().forEach((path) => useGLTF.preload(path))
 
 interface Hold3DProps {
   hold: Hold
@@ -28,8 +23,9 @@ interface Hold3DProps {
 
 /**
  * Renders a hold as its GLB model when the hold has one (see tools/holds/).
- * Models are preloaded at module load, so the Suspense gap is only hit on a
- * cold cache; nothing renders during it (the procedural flash read as a bug).
+ * Models are preloaded when the editor mounts (Fibre and Macro when a volume's
+ * card opens), so the Suspense gap is only hit on a cold cache; nothing renders
+ * during it (the procedural flash read as a bug).
  * Holds without a model variant (volume) render procedurally.
  */
 export function Hold3D(props: Hold3DProps) {
