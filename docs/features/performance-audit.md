@@ -8,7 +8,7 @@ Branch `feat/hold-styles` at d88deeb, production build, measured 2026-10-15 on t
 - Draw calls and triangles come from wrapping `drawElements`/`drawArrays`; textures and buffers from counting `createTexture`/`deleteTexture` and `createBuffer`/`deleteBuffer`; React commits from a stub devtools hook; long tasks from `PerformanceObserver`.
 - Walls were seeded into `crimp.wall.current`: mixed jugs, crimps, slopers, pinches and pockets on a grid, 4% volumes across Ply, Glass and Macro, finishes cycling plain, dual-tex and wood, every fourth hold chalked.
 - Absolute frame times moved by up to 1.5x between batches (the first 200-hold batch idled at 14.1 ms p50, a later one at 9.1 to 10.0 ms), so every fix below is compared against a baseline from its own batch. Within a batch, two baseline runs differed by about 1 ms.
-- The scripts and raw results stayed outside the repo. The first performance fix checks the harness in under `tools/perf/`, so before and after numbers come from the same measurement.
+- The harness is in `tools/perf/` (see its README); `tools/perf/baseline.json` holds the 2026-10-16 baseline at 0, 30, 100 and 200 holds.
 
 ## Headline at 200 holds (first batch, dpr 2)
 
@@ -35,12 +35,14 @@ Scaling (first batch, idle draw calls): 7 at 0 holds, 125 at 30, 393 at 100, 777
 - Cause: `apps/web/index.html:12-13` loads Satoshi and Clash Display as `<link rel="stylesheet">` from api.fontshare.com.
 - Fix: self-host the woff2 files in `public/fonts` (confirm the Fontshare license terms first), declare `@font-face` with `font-display: swap`, and preload the two faces used above the fold.
 - Expected gain: FCP from about 2.4 s to the low hundreds of ms locally, and no dependency on a third-party CDN for first paint.
+- Result (2026-10-16, `perf/pass-1`): first contentful paint on `/`, `/about` and `/editor` went from 400, 400 and 376 ms to 152, 152 and 156 ms (medians of 5, same session; Fontshare answered quickly that day, so the 2.4 s case was not reproduced). The ITF Free Font License allows self-hosting ("You may self-host the Font Software on your own servers or infrastructure for use on your own websites and applications") but not distribution through "another font website, font library, marketplace, repository", and this repository is public, so `tools/fonts/fetch-fontshare.mjs` fetches the six weights from Fontshare's kit before dev and build and git ignores them.
 
 ### 2. The box-select rectangle re-renders the whole Canvas (S)
 
 - Measured: during a box select, 25.7 to 29.9 textures are created and destroyed per second and 3 to 19 long tasks occur in 3 s. Texture creation stacks all lead to `EffectComposer.render` re-running `setupRenderTarget`: 363 render-target setups during one box select.
 - Cause: `WallCanvas3D/index.tsx:15` keeps the selection rectangle in React state in the component that renders `<Canvas>`, so every pointer move re-renders the Canvas and its props, and the composer rebuilds its targets.
 - Fix: let `HoldSelectionBox` own the rectangle (a small store or a ref it subscribes to), or memoize the `<Canvas>` element.
+- Result (2026-10-16): the rectangle lives in `stores/selectionRectangle.ts` and only `HoldSelectionBox` subscribes. It had been held twice in component state, in the gesture hook (re-rendering the whole wall) and in `WallCanvas3D` (re-rendering the Canvas). Box select at 200 holds: p95 23.2 and 27.9 ms before, 13.2 and 10.9 ms after; long tasks 6 and 8 to 0; texture creation about 28/s to 0; R3F commits about 14/s to 0.
 - Measured gain (memoized Canvas, A/B batch): box select p95 27.6 to 15.5 ms, long tasks 5 to 0, texture creation 26.1/s to 0.
 
 ### 3. Editor post-processing and pixel ratio (S, visual call)
@@ -58,6 +60,8 @@ A/B batch, idle p50/p95 at 200 holds, baseline 9.1/10.4 and 10.0/10.6:
 - Causes: `WallScene.tsx:45` (`EffectComposer multisampling={8}` plus `SMAA` and `Vignette`), `EditorLights.tsx:35-36` (8192x8192 shadow map, at least 256 MiB at 4 bytes a texel), `WallCanvas3D/index.tsx:22` (no `dpr`, so R3F's default `[1, 2]` renders 4x the pixels on retina), `WallCanvas3D/index.tsx:33` (`antialias: true` on a canvas whose image comes from the composer).
 - 8x to 4x MSAA gains nothing here. Dropping MSAA gains the most; the backlog records SMAA being added because MSAA alone stepped on dpr-1 screens, and how SMAA alone looks there is untested; a 4096 shadow map was not measured and halves the texel size of 2048 (2.4 mm against 4.9 mm over the 10 m frustum).
 - Fix: cap `dpr` at 1.5 and take the shadow map to 4096 first; judge MSAA off in the editor on a dpr-1 screen before cutting it.
+- Compared, not changed (2026-10-16): the same 200-hold wall built three ways and run alternately. Idle p50/p95 on a quiet machine, retina: today 9.5/10.2 ms; dpr capped at 1.5, 4x MSAA, SMAA, 4096 shadow 6.0/7.3 ms; dpr 1.5, SMAA only, 4096 shadow 4.5/5.2 ms. On a standard screen: 5.2/6.3, 4.3/5.3 and 3.8/4.5 ms. On retina the capped builds draw slightly softer outlines and grain, and SMAA alone shows a little more stepping on outlines; on a standard screen the three are hard to tell apart.
+- Decided (2026-10-16): keep today's settings (full pixel ratio, 8x MSAA plus SMAA, 8192 shadow map). Compared side by side and kept. Idle at 200 holds on retina stays at 10.2 ms p95 on a quiet machine, inside a 60 Hz frame.
 
 ### 4. Every page downloads every hold model and all the 3D code (S to M)
 
@@ -65,6 +69,7 @@ A/B batch, idle p50/p95 at 200 holds, baseline 9.1/10.4 and 10.0/10.6:
 - Cause: `appRoutes.tsx:2-6` imports every page eagerly, and `Hold3D.tsx:13` calls `useGLTF.preload` for all model paths at module load, so importing the editor anywhere starts the downloads.
 - Fix: `React.lazy` per route; move the preload into the editor's mount (the loading overlay already waits on it); load Glass and Macro volume GLBs when their family is first picked.
 - Expected gain: About, Scan and 404 skip the 3D chunk and 6.65 MB of models; the landing page keeps three for the shoe but drops the editor and hold models.
+- Result (2026-10-16): pages are lazy chunks behind the shared header (the header is the Suspense fallback, so first paint does not wait for a page chunk), the current page's chunk starts when the main chunk runs, the preload is `usePreloadModels` on editor mount, and Fibre and Macro start loading when a volume's card opens rather than when a family is picked, so the hold never blanks while its model arrives. Medians of 5 loads: `/` fetches 1 GLB (the shoe) instead of 41, 2.85 MB instead of 8.14 MB; `/about` fetches none, 0.49 MB; `/editor` fetches 28 GLBs, 5.13 MB instead of 8.12 MB, and is ready at 953 ms instead of 1013 ms; first paint on every route is about 70 ms. Lazy routes without the header fallback put first paint at about 400 ms, which is why the fallback is there.
 
 ### 5. The canvas renders every frame while nothing moves (M)
 
@@ -93,6 +98,7 @@ A/B batch, idle p50/p95 at 200 holds, baseline 9.1/10.4 and 10.0/10.6:
 - Cause: `wallStore.ts:1044-1068` calls `findHoldObstruction` once per held hold, and `wallLegality.ts:234` recomputes face transforms, surfaces and every other hold's solid each call: about k x n prism builds per pointer move (64 x 200 in the test).
 - Fix: build transforms, surfaces and solids once per move and test each held hold against them.
 - Expected gain: the 6%, and linear rather than k x n growth.
+- Result (2026-10-16): `findHoldObstructions` in `wallLegality.ts` builds transforms, surfaces and solids once for the group, sharing a core with `findHoldObstruction`; a test checks the two answer the same, hold by hold. A 64-hold move on a 200-hold wall costs 1.57 ms of obstruction work instead of 6.37 ms (median of 40, Node). In the browser the machine was under heavy load (load average 130 to 770), so before and after builds were served side by side and run alternately: in runs where idle stayed near 10 ms, group drag p95 read 25.8 and 25.9 ms before and 12.9 and 17.1 ms after.
 
 ### 9. First placement (not ranked)
 

@@ -1,7 +1,8 @@
 import type { Hold } from '@/stores/wallStore'
 import { useWallStore } from '@/stores/wallStore'
 import { sharedHoldType } from '@/stores/utils/sharedHoldType'
-import { getFamilyVariants } from '../../WallCanvas3D/utils/holdModels'
+import { getFamilyModelPaths, getFamilyVariants } from '../../WallCanvas3D/utils/holdModels'
+import { usePreloadModels } from '../../../hooks/usePreloadModels'
 import { VOLUME_FAMILIES, volumeFamilyOf, type VolumeFamily } from '../../../config/volumeFamilies'
 import { formatVariantLabel } from '../../../utils/variantLabel'
 import { modelThumbSrcSet, modelThumbUrl } from '../../../utils/holdThumbs'
@@ -33,6 +34,10 @@ export interface ModelOption {
  * room for it. Models belong to a type, so a group of mixed types gets no
  * model row until a type click on the rail makes them one.
  */
+/* Fibre and Macro are not fetched with the editor; they start loading as soon as
+   a volume's card offers them, so a family pick does not leave the hold blank */
+const LATER_FAMILY_MODELS = [...getFamilyModelPaths('fibreglass'), ...getFamilyModelPaths('macro')]
+
 export function useHoldModelOptions(holds: Hold[]) {
   const wall = useWallStore((state) => state.wall)
   const variantByType = useWallStore((state) => state.variantByType)
@@ -65,6 +70,8 @@ export function useHoldModelOptions(holds: Hold[]) {
     active: holds.every((hold) => hold.variant === variant),
     unavailable: !variantChangeFits(wall.faces, wall.holds, holds, variant),
   }))
+
+  usePreloadModels(type === 'volume' ? LATER_FAMILY_MODELS : null)
 
   return {
     families,

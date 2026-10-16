@@ -45,9 +45,24 @@ export function getFamilyVariants(type: HoldType, family: VolumeFamily | null): 
     .sort((a, b) => shapeRank(a.variant) - shapeRank(b.variant))
 }
 
-/** Every GLB path in the registry, for editor-mount preloading */
+/** Every GLB path in the registry */
 export function getAllModelPaths(): string[] {
   return Object.values(holdModelVariants).flatMap((variants) => variants.map((v) => v.path))
+}
+
+/** One volume family's six models */
+export function getFamilyModelPaths(family: VolumeFamily): string[] {
+  return getFamilyVariants('volume', family).map((v) => v.path)
+}
+
+/**
+ * What the editor fetches when it mounts: every small hold and the Plywood
+ * volumes, which is what a new wall places. Fibre and Macro wait until a
+ * volume's card offers them, or a saved wall draws one.
+ */
+export function getMountPreloadPaths(): string[] {
+  const later = new Set([...getFamilyModelPaths('fibreglass'), ...getFamilyModelPaths('macro')])
+  return getAllModelPaths().filter((path) => !later.has(path))
 }
 
 export function getModelVariant(type: HoldType, variant?: string): HoldModelVariant | null {

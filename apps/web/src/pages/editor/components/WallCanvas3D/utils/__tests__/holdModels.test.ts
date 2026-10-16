@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import {
   getAllModelPaths,
+  getFamilyModelPaths,
+  getMountPreloadPaths,
   getModelVariant,
   getModelVariants,
   getModelScaleFactor,
@@ -25,6 +27,30 @@ describe('getAllModelPaths', () => {
     expect(paths.length).toBe(expected)
     expect(new Set(paths).size).toBe(paths.length)
     expect(paths.every((p) => p.startsWith('/models/holds/'))).toBe(true)
+  })
+})
+
+describe('getMountPreloadPaths', () => {
+  it('preloads every small hold and the Plywood volumes, and no Fibre or Macro volume', () => {
+    const paths = getMountPreloadPaths()
+
+    expect(paths).toEqual(expect.arrayContaining(getModelVariants('jug').map((v) => v.path)))
+    expect(paths).toEqual(expect.arrayContaining(getFamilyModelPaths('plywood')))
+    expect(paths.some((p) => getFamilyModelPaths('fibreglass').includes(p))).toBe(false)
+    expect(paths.some((p) => getFamilyModelPaths('macro').includes(p))).toBe(false)
+  })
+
+  it('together with the two later families, covers every model once', () => {
+    const all = [...getMountPreloadPaths(), ...getFamilyModelPaths('fibreglass'), ...getFamilyModelPaths('macro')]
+
+    expect(all.sort()).toEqual([...getAllModelPaths()].sort())
+  })
+})
+
+describe('getFamilyModelPaths', () => {
+  it('returns the six shapes of one family', () => {
+    expect(getFamilyModelPaths('macro')).toHaveLength(6)
+    expect(getFamilyModelPaths('macro').every((p) => p.includes('vol_macro_'))).toBe(true)
   })
 })
 

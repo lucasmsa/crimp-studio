@@ -4,6 +4,7 @@ import { createRootFaceTree, getFace, getRootFace } from '../faceTree'
 import type { HoldPlacement } from '../wallSolids'
 import {
   findHoldObstruction,
+  findHoldObstructions,
   findLegalFaceAngle,
   findLegalHoldMove,
   findWallOverlaps,
@@ -397,3 +398,27 @@ function withAngle(tree: FaceTree, faceId: string, angle: number): FaceTree {
     byId: { ...tree.byId, [faceId]: { ...getFace(tree, faceId), angle } },
   }
 }
+
+describe('findHoldObstructions', () => {
+  it('answers for a whole group exactly as one call per hold would', () => {
+    const { tree, finId } = finWall(135)
+    const holds = [
+      hold(tree.rootId, 190, 250, 'a'),
+      hold(tree.rootId, 205, 250, 'b'),
+      hold(tree.rootId, 330, 250, 'c'),
+      hold(tree.rootId, 60, 60, 'd'),
+      hold(finId, 20, 20, 'e'),
+      hold('missing-face', 10, 10, 'f'),
+    ]
+    const group = ['a', 'b', 'c', 'e', 'f']
+
+    const batch = findHoldObstructions(tree, holds, group)
+
+    for (const id of group) {
+      const candidate = holds.find((h) => h.id === id)!
+      expect(batch.get(id)).toEqual(findHoldObstruction(tree, holds, candidate))
+    }
+    expect(batch.get('a')?.holdIds).toEqual(['b'])
+  })
+})
+

@@ -1,4 +1,3 @@
-import type { HoldSelectionRectangle } from './useHoldBoxSelection'
 import { useRef, useMemo, useCallback } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -12,7 +11,7 @@ import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { heldHoldsOnFace, heldHoldWarnings } from '../utils/heldHold'
 
-export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void, onSelectionRectangleChange?: (rectangle: HoldSelectionRectangle | null) => void) {
+export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void) {
   const {
     wall,
     shapePreview,
@@ -88,7 +87,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     handleFacePointerEnter,
     handleFacePointerLeave,
     handleHoldPointerDown,
-  } = useWallInteraction(onSelectionRectangleChange)
+  } = useWallInteraction()
 
   /* Sync isDragging ref to callback so OrbitControls toggle stays responsive */
   const prevDraggingRef = useRef(false)

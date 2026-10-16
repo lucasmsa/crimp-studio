@@ -1,4 +1,3 @@
-import type { HoldSelectionRectangle } from '../hooks/useHoldBoxSelection'
 import { useState, useCallback } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { EffectComposer, SMAA, Vignette } from '@react-three/postprocessing'
@@ -9,7 +8,7 @@ import { useEditorKeyboard } from '../hooks/useEditorKeyboard'
 import { useBlockingHoldFlash } from '../hooks/useBlockingHoldFlash'
 import { ORBIT_CONTROLS } from '../constants/editor3d'
 
-export function WallScene({ onSelectionRectangleChange }: { onSelectionRectangleChange: (rectangle: HoldSelectionRectangle | null) => void }) {
+export function WallScene() {
   const [orbitEnabled, setOrbitEnabled] = useState(true)
 
   const wallCenter = useEditorCamera()
@@ -25,7 +24,7 @@ export function WallScene({ onSelectionRectangleChange }: { onSelectionRectangle
       <EditorLights />
 
       {/* The selected hold's action overlay rides its own face, inside Wall3D */}
-      <Wall3D onDragStateChange={handleDragStateChange} onSelectionRectangleChange={onSelectionRectangleChange} />
+      <Wall3D onDragStateChange={handleDragStateChange} />
 
       <OrbitControls
         makeDefault

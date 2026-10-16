@@ -50,3 +50,6 @@ tools/holds/.venv/
 
 # Private docs
 docs/research/
+
+# Fontshare webfonts, fetched before dev and build (license forbids a public repository)
+apps/web/public/fonts/fontshare/

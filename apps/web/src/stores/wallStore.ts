@@ -25,6 +25,7 @@ import {
   findLegalFaceAngle,
   findWallOverlaps,
   findHoldObstruction,
+  findHoldObstructions,
   findLegalHoldMove,
   getFace,
   holdPlacementIsClear,
@@ -1065,16 +1066,16 @@ export const useWallStore = create<WallState>()(
         return position ? { ...hold, faceId: position.faceId, u: position.u, v: position.v } : hold
       })
       const surfaces = resolveWallSurfaces(state.wall.faces).byId
+      const finite = (position: { u: number; v: number }) => Number.isFinite(position.u) && Number.isFinite(position.v)
+      /* One build of the wall's solids for the whole group, not one per held hold */
+      const obstructions = findHoldObstructions(state.wall.faces, candidates, positions.filter(finite).map((position) => position.id))
       const heldHolds = positions.map((position) => {
         const candidate = candidates.find((hold) => hold.id === position.id)
         const surface = surfaces[position.faceId]
-        const finite = Number.isFinite(position.u) && Number.isFinite(position.v)
-        const obstruction = candidate && finite
-          ? findHoldObstruction(state.wall.faces, candidates, candidate)
-          : { clear: false, holdIds: [] }
+        const obstruction = obstructions.get(position.id) ?? { clear: false, holdIds: [] }
         return {
           id: position.id, faceId: position.faceId, u: position.u, v: position.v,
-          clear: Boolean(position.onWall && finite && candidate && surface &&
+          clear: Boolean(position.onWall && finite(position) && candidate && surface &&
             holdFitsSurface(surface, candidate) && obstruction.clear),
           blockedHoldIds: obstruction.holdIds,
         }

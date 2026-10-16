@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import type * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
+import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { holdDragAnchors, projectHoldDrag, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
 import { wallChangedBeyondMeasurements } from '../utils/wallMeasurement'
 import { boxSelection, resolveSelectionGesture, selectionGestureCursor, tapSelection } from '../utils/wallGesture'
@@ -12,14 +13,12 @@ export type HoldSelectionRectangle = SelectionRectangle
  * The selection gesture owns a press before orbit or padded hold hit areas see
  * it, whenever resolveSelectionGesture says the press is a box or a group carry.
  */
-export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THREE.Mesh>>, onRectangleChange?: (rectangle: HoldSelectionRectangle | null) => void) {
+export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THREE.Mesh>>) {
   const { camera, gl, get } = useThree()
   const holdMeshes = useRef(new Map<string, THREE.Mesh>())
-  const [rectangle, setLocalRectangle] = useState<HoldSelectionRectangle | null>(null)
-  const setRectangle = useCallback((next: HoldSelectionRectangle | null) => {
-    setLocalRectangle(next)
-    onRectangleChange?.(next)
-  }, [onRectangleChange])
+  /* Through the store, not state: a box grows on every pointer move, and only
+     the overlay that draws it should re-render */
+  const setRectangle = useSelectionRectangleStore.getState().setRectangle
   const gesture = useRef<{ pointerId: number; start: { x: number; y: number }; anchors: HoldDragAnchor[] | null; moved: boolean; additive: boolean } | null>(null)
   const orbit = useRef<{ controls: { enabled: boolean }; enabled: boolean } | null>(null)
   const registerHoldMesh = useCallback((id: string) => (mesh: THREE.Mesh | null) => {
@@ -192,5 +191,5 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
     }
   }, [camera, gl.domElement, get, panelMeshes, setRectangle])
 
-  return { rectangle, registerHoldMesh }
+  return { registerHoldMesh }
 }
