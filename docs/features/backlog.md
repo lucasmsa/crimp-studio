@@ -137,6 +137,8 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   themselves. A placed hold becomes the selection without taking focus, and the next tap
   keeps placing with what the card last set. Volume shapes take the PRD names (TETRA,
   SQUAT, RIDGE). The card went from 288 to 320px: "Dupla textura" needed 283px of 260.
+  Card icons (2026-10-16): the family and finish crops read as identical grey discs, so
+  they became drawn two-tone glyphs (ADR-015); the seven dot WebPs are gone (11.7KB).
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle

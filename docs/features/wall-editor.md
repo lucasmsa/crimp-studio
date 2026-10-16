@@ -90,12 +90,15 @@ changes, update this doc in the same PR.
   spot and footprint, as one undo step, and arms the family. RANDOM rolls within a
   hold's own family. Selecting one volume arms its family. Other types show their own
   models as tiles (BUCKET, SCOOP, ...) with no family row.
-- Every model, family and finish is shown as a picture baked from the editor's own
-  rendering: `tools/thumbs/capture.mjs` opens the development-only `/__thumbs` page once
-  per picture (the list comes from `buildThumbCatalog`) and writes 128px WebPs to
-  `apps/web/public/thumbs/`, about 1.5KB each. The card loads them lazily, so the
-  editor's first load does not grow, and draws no 3D of its own. Re-run the script after
-  changing a model, a finish texture or the toon rig.
+- Every model is shown as a picture baked from the editor's own rendering:
+  `tools/thumbs/capture.mjs` opens the development-only `/__thumbs` page once per model
+  (the list comes from `buildThumbCatalog`) and writes WebPs at 128, 256 and 384px to
+  `apps/web/public/thumbs/`. The card loads them lazily, so the editor's first load does
+  not grow, and draws no 3D of its own. Re-run the script after changing a model or the
+  toon rig.
+- Families and finishes lead their buttons with a drawn glyph from
+  `config/holdGlyphs.ts`: an ink outline in the button's text colour over a material
+  fill from `colors.glyphs`, so a selected button flips the outline with its label.
 - Every hold has a finish (`plain`, `dualtex`, `wood`) and a chalk flag, absent meaning
   plain and clean. Wood keeps a wood tone (birch, beech, oak, walnut; nominal values in
   `WOOD_SWATCHES`) in `color`: picking Wood brings one along, a colour that is not a wood

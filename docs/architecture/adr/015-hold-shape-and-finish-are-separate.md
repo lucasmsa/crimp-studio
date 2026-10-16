@@ -53,8 +53,15 @@ the rail keeps the type and the card carries everything after it.
   hold is now means placing one and dressing it.
 - LOOK is always open on the card; the collapsible row and its per-browser preference
   are gone, since the card has the room the rail did not.
-- Models, families and finishes are shown as pictures baked offline from the editor's
-  own lights, toon materials and outline (`tools/thumbs/capture.mjs` against the
-  development-only `/__thumbs` page). Rejected: a live 3D preview in the card, which
-  would add a second WebGL context beside the wall's.
+- Models are shown as pictures baked offline from the editor's own lights, toon
+  materials and outline (`tools/thumbs/capture.mjs` against the development-only
+  `/__thumbs` page). Rejected: a live 3D preview in the card, which would add a second
+  WebGL context beside the wall's.
+- Families and finishes are drawn, not photographed (2026-10-16, picked from rendered
+  options): two-tone SVG glyphs, an ink outline over the material colour, in
+  `config/holdGlyphs.ts`. Every family is the same box with one trait exaggerated (Ply:
+  sharp corners and bolt holes; Glass: rounded edges and a gloss streak; Macro: a lumpy
+  outline and pits). Rejected: crops of the renders, which at 16px left three identical
+  grey discs. The fills sit in `colors.glyphs`, moved in lightness from their swatches
+  so the outline clears 3:1 in both themes, idle and selected.
 
