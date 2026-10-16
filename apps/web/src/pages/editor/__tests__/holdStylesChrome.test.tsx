@@ -116,6 +116,44 @@ describe('hold styles on the rail and the hold card', () => {
     expect(screen.getByTestId('hold-popover').contains(document.activeElement)).toBe(false)
   })
 
+  it('puts focus on the card itself when a selection opens it, so no control shows a focus ring', async () => {
+    placeVolumes()
+    store().setEditorMode('select')
+    render(<SelectionPanel />)
+
+    act(() => store().selectHolds([store().wall.holds[0].id]))
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+
+    expect(document.activeElement).toBe(screen.getByTestId('hold-popover'))
+    expect(document.activeElement).not.toBe(screen.getByTestId('close-selection'))
+  })
+
+  it('keeps Tab and Shift+Tab inside the card when focus sits on the card itself', async () => {
+    placeVolumes()
+    store().setEditorMode('select')
+    render(<SelectionPanel />)
+    act(() => store().selectHolds([store().wall.holds[0].id]))
+    await act(() => new Promise((resolve) => requestAnimationFrame(resolve)))
+    const card = screen.getByTestId('hold-popover')
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true })
+
+    expect(card.contains(document.activeElement)).toBe(true)
+    expect(document.activeElement).not.toBe(card)
+  })
+
+  it('fills the selected family segment without pressing it out of line with its neighbours', () => {
+    placeVolumes()
+    store().setEditorMode('select')
+    store().selectHolds([store().wall.holds[0].id])
+    render(<SelectionPanel />)
+
+    const segments = ['plywood', 'fibreglass', 'macro'].map((family) => screen.getByTestId(`volume-family-${family}`))
+
+    expect(segments[0]).toHaveAttribute('aria-pressed', 'true')
+    for (const segment of segments) expect(segment.className).not.toMatch(/translate/)
+  })
+
   it('rebuilds a selected group in another family as one undo step', () => {
     placeVolumes()
     store().setEditorMode('select')
