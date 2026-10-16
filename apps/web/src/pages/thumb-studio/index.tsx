@@ -4,8 +4,9 @@ import { Canvas } from '@react-three/fiber'
 import { ThumbScene } from './components/ThumbScene'
 import { useThumbShot } from './hooks/useThumbShot'
 
-/* Drawn at four times the baked size; the capture halves it down twice */
-const CANVAS_PX = 512
+/* Four times the largest baked file (a 384px 3x tile), so every size is a
+   supersampled downscale rather than a render at its own resolution */
+const CANVAS_PX = 1536
 
 /**
  * Development only: draws one hold the way the editor does, for

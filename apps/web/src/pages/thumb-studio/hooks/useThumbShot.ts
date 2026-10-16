@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react'
-import { buildThumbCatalog, shotFromQuery, type ThumbShot } from '../utils/thumbCatalog'
+import { buildThumbCatalog, shotDensities, shotFromQuery, type ThumbShot } from '../utils/thumbCatalog'
 
 declare global {
   interface Window {
@@ -9,22 +9,28 @@ declare global {
     __thumbReady?: boolean
     /** The canvas as a square WebP data URL of the given size */
     __thumbWebp?: (size: number) => string
+    /** The pixel densities a shot is baked at */
+    __thumbDensities?: (shot: ThumbShot) => readonly number[]
   }
 }
 
-/* Halving per step keeps the downscale from aliasing the ink outline */
+function resized(source: HTMLCanvasElement, size: number): HTMLCanvasElement {
+  const next = document.createElement('canvas')
+  next.width = size
+  next.height = size
+  const context = next.getContext('2d')!
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(source, 0, 0, size, size)
+  return next
+}
+
+/* Halving per step keeps the downscale from aliasing the ink outline; a last
+   step lands sizes that are not a power of two below the canvas (256 of 1536) */
 function canvasToWebp(source: HTMLCanvasElement, size: number): string {
   let current: HTMLCanvasElement = source
-  while (current.width / 2 >= size) {
-    const next = document.createElement('canvas')
-    next.width = current.width / 2
-    next.height = current.height / 2
-    const context = next.getContext('2d')!
-    context.imageSmoothingQuality = 'high'
-    context.drawImage(current, 0, 0, next.width, next.height)
-    current = next
-  }
-  return current.toDataURL('image/webp', 0.82)
+  while (current.width / 2 >= size) current = resized(current, current.width / 2)
+  if (current.width !== size) current = resized(current, size)
+  return current.toDataURL('image/webp', 0.9)
 }
 
 /** The shot named in the address bar, and the hooks the capture script reads */
@@ -35,6 +41,7 @@ export function useThumbShot(): ThumbShot | null {
     window.__thumbCatalog = buildThumbCatalog()
     window.__thumbReady = false
     window.__thumbWebp = (size) => canvasToWebp(document.querySelector('canvas')!, size)
+    window.__thumbDensities = shotDensities
   }, [])
 
   return shot

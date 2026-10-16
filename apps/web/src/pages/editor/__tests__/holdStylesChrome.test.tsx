@@ -52,6 +52,10 @@ describe('hold styles on the rail and the hold card', () => {
     expect(tiles).toHaveLength(6)
     expect(tiles[0].querySelector('img')).toHaveAttribute('src', '/thumbs/model-vol_tetra_tall.webp')
     expect(tiles[0].querySelector('img')).toHaveAttribute('loading', 'lazy')
+    expect(tiles[0].querySelector('img')).toHaveAttribute(
+      'srcset',
+      '/thumbs/model-vol_tetra_tall.webp 128w, /thumbs/model-vol_tetra_tall@2x.webp 256w, /thumbs/model-vol_tetra_tall@3x.webp 384w',
+    )
     expect(tiles.map((tile) => tile.textContent)).toEqual(['TETRA', 'SQUAT', 'RIDGE', 'RAIL', 'RAMP', 'BOX'])
   })
 

@@ -11,7 +11,7 @@ import {
   swatchAction,
   textureDot,
 } from '../../../config/editorControlStyles'
-import { THUMB_SIZE } from '../../../utils/holdThumbs'
+import { THUMB_SIZE, TILE_SIZES_ATTR } from '../../../utils/holdThumbs'
 import { useHoldModelOptions } from '../hooks/useHoldModelOptions'
 
 /**
@@ -80,7 +80,16 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
             className={cn(pictureTile, controlState({ selected: option.active, unavailable: option.unavailable }))}
             data-testid={`place-variant-${option.variant}`}
           >
-            <img src={option.thumb} alt="" width={THUMB_SIZE} height={THUMB_SIZE} loading="lazy" className="aspect-square h-auto w-full" />
+            <img
+              src={option.thumb}
+              srcSet={option.thumbSrcSet}
+              sizes={TILE_SIZES_ATTR}
+              alt=""
+              width={THUMB_SIZE}
+              height={THUMB_SIZE}
+              loading="lazy"
+              className="aspect-square h-auto w-full"
+            />
             <span className={pictureTileLabel}>{option.label}</span>
           </button>
         ))}

@@ -3,7 +3,7 @@ import { HOLD_FINISHES } from '@/stores/wallStore'
 import { holdModelVariants } from '@/pages/editor/components/WallCanvas3D/config/holdModelConfig.generated'
 import { CHALK_THUMB_URL, familyThumbUrl, finishThumbUrl, modelThumbUrl } from '@/pages/editor/utils/holdThumbs'
 import { VOLUME_FAMILIES } from '@/pages/editor/config/volumeFamilies'
-import { buildThumbCatalog, shotFromQuery, shotToQuery } from '../thumbCatalog'
+import { buildThumbCatalog, shotDensities, shotFromQuery, shotToQuery } from '../thumbCatalog'
 
 const fileOf = (url: string) => url.split('/').pop()!.replace('.webp', '')
 
@@ -26,5 +26,12 @@ describe('buildThumbCatalog', () => {
 
     expect(shotFromQuery(`?${shotToQuery(shot)}`)).toEqual(shot)
     expect(shotFromQuery('?type=jug')).toBeNull()
+  })
+
+  it('bakes model tiles for 1x to 3x screens and texture dots once', () => {
+    const catalog = buildThumbCatalog()
+
+    expect(shotDensities(catalog.find((shot) => shot.file === 'model-vol_box')!)).toEqual([1, 2, 3])
+    expect(shotDensities(catalog.find((shot) => shot.file === 'chalk')!)).toEqual([1])
   })
 })

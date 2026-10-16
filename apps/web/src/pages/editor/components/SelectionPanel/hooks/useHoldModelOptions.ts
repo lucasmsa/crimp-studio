@@ -4,7 +4,7 @@ import { sharedHoldType } from '@/stores/utils/sharedHoldType'
 import { getFamilyVariants } from '../../WallCanvas3D/utils/holdModels'
 import { VOLUME_FAMILIES, volumeFamilyOf, type VolumeFamily } from '../../../config/volumeFamilies'
 import { formatVariantLabel } from '../../../utils/variantLabel'
-import { familyThumbUrl, modelThumbUrl } from '../../../utils/holdThumbs'
+import { familyThumbUrl, modelThumbSrcSet, modelThumbUrl } from '../../../utils/holdThumbs'
 import { rollFits, variantChangeFits } from '../../ToolRail/utils/holdChangeFits'
 
 export interface FamilyOption {
@@ -17,6 +17,8 @@ export interface ModelOption {
   variant: string
   label: string
   thumb: string
+  /** The same picture at 1x, 2x and 3x, so the tile stays sharp on any screen */
+  thumbSrcSet: string
   active: boolean
   /** The wall cannot take this model where the selected holds sit */
   unavailable: boolean
@@ -58,6 +60,7 @@ export function useHoldModelOptions(holds: Hold[]) {
     variant,
     label: formatVariantLabel(variant),
     thumb: modelThumbUrl(variant),
+    thumbSrcSet: modelThumbSrcSet(variant),
     active: holds.every((hold) => hold.variant === variant),
     unavailable: !variantChangeFits(wall.faces, wall.holds, holds, variant),
   }))

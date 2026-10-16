@@ -11,6 +11,9 @@ import type { ThumbShot } from '../utils/thumbCatalog'
 
 /* The hold's pop-in spring is underdamped; this is past its last wobble */
 const SETTLE_MS = 1500
+/* The wall's 10m shadow frustum gives a 15cm hold a stepped shadow edge at
+   close-up zoom; 2m still holds the largest volume and its shadow */
+const SHADOW_HALF_SPAN_M = 1
 
 /** One hold on a patch of painted wall, lit and outlined as in the editor */
 export function ThumbScene({ shot, canvasPx }: { shot: ThumbShot; canvasPx: number }) {
@@ -19,7 +22,7 @@ export function ThumbScene({ shot, canvasPx }: { shot: ThumbShot; canvasPx: numb
 
   return (
     <>
-      <EditorLights />
+      <EditorLights shadowHalfSpan={SHADOW_HALF_SPAN_M} />
       <mesh receiveShadow position={[0, 0, -0.001]}>
         <planeGeometry args={[200 * CM_TO_M, 200 * CM_TO_M]} />
         <meshToonMaterial color={colors.wall.surface} gradientMap={getToonGradientMap(toonConfig.gradientSteps)} />

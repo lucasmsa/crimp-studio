@@ -4,6 +4,7 @@ import { holdModelVariants } from '@/pages/editor/components/WallCanvas3D/config
 import { HOLD_SWATCHES, WOOD_SWATCHES } from '@/pages/editor/config/holdSwatches'
 import { VOLUME_FAMILIES, volumeVariant } from '@/pages/editor/config/volumeFamilies'
 import type { ThumbFrame } from './thumbFraming'
+import { TILE_DENSITIES } from '@/pages/editor/utils/holdThumbs'
 
 /** One picture to bake: the file it lands in and the hold it shows */
 export interface ThumbShot {
@@ -37,6 +38,11 @@ export function buildThumbCatalog(): ThumbShot[] {
     file: `family-${family}`, type: 'volume' as const, variant: volumeVariant(family, 'box'), color: MODEL_COLOR, finish: 'plain' as const, chalk: false, frame: 'tight' as const,
   }))
   return [...models, ...finishes, chalk, ...families]
+}
+
+/** Model tiles are baked for 1x to 3x screens; texture dots once */
+export function shotDensities(shot: ThumbShot): readonly number[] {
+  return shot.frame === 'tile' ? TILE_DENSITIES : [1]
 }
 
 /** A shot as the studio page's query string, and back */
