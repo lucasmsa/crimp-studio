@@ -8,6 +8,9 @@ interface WallLibraryState {
    */
   savedSignature: string | null
   markSaved: (signature: string) => void
+  /** When the last library write landed in storage; the saved stamp keys off it */
+  lastWrite: number | null
+  noteWrite: () => void
 }
 
 /**
@@ -18,4 +21,6 @@ interface WallLibraryState {
 export const useWallLibraryStore = create<WallLibraryState>((set) => ({
   savedSignature: null,
   markSaved: (signature) => set({ savedSignature: signature }),
+  lastWrite: null,
+  noteWrite: () => set({ lastWrite: Date.now() }),
 }))

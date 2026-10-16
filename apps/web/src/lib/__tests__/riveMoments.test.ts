@@ -5,13 +5,14 @@ import type { HeldHold } from '@/stores/wallStore'
 
 describe('riveShouldPlay', () => {
   it('plays when the tab is visible, the canvas is on screen and nothing is dragged', () => {
-    expect(riveShouldPlay({ pageHidden: false, onScreen: true, gestureActive: false })).toBe(true)
+    expect(riveShouldPlay({ pageHidden: false, onScreen: true, gestureActive: false, pointerHeld: false })).toBe(true)
   })
 
   it.each([
-    ['the tab is hidden', { pageHidden: true, onScreen: true, gestureActive: false }],
-    ['the canvas is off screen', { pageHidden: false, onScreen: false, gestureActive: false }],
-    ['a drag is in progress', { pageHidden: false, onScreen: true, gestureActive: true }],
+    ['the tab is hidden', { pageHidden: true, onScreen: true, gestureActive: false, pointerHeld: false }],
+    ['the canvas is off screen', { pageHidden: false, onScreen: false, gestureActive: false, pointerHeld: false }],
+    ['a drag is in progress', { pageHidden: false, onScreen: true, gestureActive: true, pointerHeld: false }],
+    ['a pointer is held, as in an orbit the store does not track', { pageHidden: false, onScreen: true, gestureActive: false, pointerHeld: true }],
   ])('pauses when %s', (_, inputs) => {
     expect(riveShouldPlay(inputs)).toBe(false)
   })

@@ -185,4 +185,14 @@ describe('useRivePlayback', () => {
 
     expect(result.current).toBe(false)
   })
+
+  it('stops while a pointer is held anywhere, as in an orbit, and resumes on release', () => {
+    const { result } = setup()
+
+    act(() => { window.dispatchEvent(new Event('pointerdown')) })
+    expect(result.current).toBe(false)
+
+    act(() => { window.dispatchEvent(new Event('pointerup')) })
+    expect(result.current).toBe(true)
+  })
 })

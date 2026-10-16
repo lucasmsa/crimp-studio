@@ -35,7 +35,7 @@ type PendingAction = { kind: 'load'; entry: WallDocument } | { kind: 'new' }
 export function useWallLibrary(onClose: () => void, mode: LibraryMode) {
   const wall = useWallStore((state) => state.wall)
   const replaceWall = useWallStore((state) => state.replaceWall)
-  const { savedSignature, markSaved } = useWallLibraryStore()
+  const { savedSignature, markSaved, noteWrite } = useWallLibraryStore()
 
   const [saved, setSaved] = useState<WallDocument[]>([])
   const [problem, setProblem] = useState<LibraryProblem | null>(null)
@@ -75,9 +75,10 @@ export function useWallLibrary(onClose: () => void, mode: LibraryMode) {
       }
 
       put(fromDocument(document))
+      noteWrite()
       return true
     },
-    [saved, wall, name, put],
+    [saved, wall, name, put, noteWrite],
   )
 
   /* Bringing in another wall, or a fresh one, starts its history from nothing:

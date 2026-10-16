@@ -18,6 +18,8 @@ export interface RivePlaybackInputs {
   onScreen: boolean
   /** A hold, seam or shape is being dragged in the editor */
   gestureActive: boolean
+  /** A pointer is pressed anywhere, which covers orbits and pans the store does not track */
+  pointerHeld: boolean
 }
 
 /**
@@ -25,6 +27,14 @@ export interface RivePlaybackInputs {
  * has no one to show it to, and during a drag the frame budget belongs to the
  * wall (ADR-016).
  */
-export function riveShouldPlay({ pageHidden, onScreen, gestureActive }: RivePlaybackInputs): boolean {
-  return !pageHidden && onScreen && !gestureActive
+export function riveShouldPlay({ pageHidden, onScreen, gestureActive, pointerHeld }: RivePlaybackInputs): boolean {
+  return !pageHidden && onScreen && !gestureActive && !pointerHeld
 }
+
+/**
+ * How long a stamp stays mounted: the tape's 66-frame play (1.1s at 60fps)
+ * plus a margin, after which its canvas is released
+ */
+export const STAMP_VISIBLE_MS = 1400
+
+export type StampKind = 'saved' | 'cut'
