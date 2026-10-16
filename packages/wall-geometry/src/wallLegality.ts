@@ -238,17 +238,50 @@ export function findHoldObstruction(
 ): HoldObstruction {
   const transforms = computeFaceTransforms(faces)
   const resolved = resolveWallSurfaces(faces, transforms)
+  const others = collectWallSolids(faces, holds.filter((hold) => hold.id !== candidate.id), transforms)
+  return obstructionAmong(faces, transforms, resolved, candidate, others)
+}
+
+/**
+ * `findHoldObstruction` for several holds of one wall at once, such as a group
+ * being carried. Face transforms, surfaces and every solid are built once and
+ * shared, rather than once per held hold: k held holds on a wall of n cost
+ * about n prisms instead of k x n (performance audit 8). `holds` already places
+ * each candidate where it is being held.
+ */
+export function findHoldObstructions(
+  faces: FaceTree,
+  holds: HoldPlacement[],
+  candidateIds: string[],
+): Map<string, HoldObstruction> {
+  const transforms = computeFaceTransforms(faces)
+  const resolved = resolveWallSurfaces(faces, transforms)
+  const solids = collectWallSolids(faces, holds, transforms)
+  const byId = new Map(holds.map((hold) => [hold.id, hold]))
+  const result = new Map<string, HoldObstruction>()
+
+  for (const id of candidateIds) {
+    const candidate = byId.get(id)
+    if (!candidate) continue
+    const others = solids.filter((solid) => !(solid.kind === 'hold' && solid.id === id))
+    result.set(id, obstructionAmong(faces, transforms, resolved, candidate, others))
+  }
+
+  return result
+}
+
+function obstructionAmong(
+  faces: FaceTree,
+  transforms: FaceTransforms,
+  resolved: ResolvedWallSurfaces,
+  candidate: HoldPlacement,
+  others: WallSolid[],
+): HoldObstruction {
   const transform = resolved.transforms[candidate.faceId]
   const surface = resolved.byId[candidate.faceId]
   if (!transform || !surface || !holdFitsSurface(surface, candidate)) return { clear: false, holdIds: [] }
 
   const solid = holdSolid(candidate, transform)
-  const others = collectWallSolids(
-    faces,
-    holds.filter((hold) => hold.id !== candidate.id),
-    transforms,
-  )
-
   const holdIds: string[] = []
   let clear = true
 

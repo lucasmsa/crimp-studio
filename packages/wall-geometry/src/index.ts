@@ -52,6 +52,7 @@ export {
   MOVE_PRECISION,
   faceAngleIsClear,
   findHoldObstruction,
+  findHoldObstructions,
   findLegalFaceAngle,
   findLegalHoldMove,
   findWallOverlaps,
