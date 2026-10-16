@@ -1,7 +1,11 @@
 import { useEffect, useRef } from 'react'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { selectionAnchor } from '../../WallCanvas3D/utils/selectionAnchor'
 import type { RopePoint } from '../utils/rope'
-import { createRope, ropePath, stepRope } from '../utils/rope'
+import { createRope, ROPE, ropeFor, ropePath, stepRope } from '../utils/rope'
+
+/** How far above the overlay's bottom edge the cord may sag, in pixels */
+const FLOOR_MARGIN = 12
 
 /**
  * Runs the rope between the pinned card and whatever is selected.
@@ -17,6 +21,7 @@ export function useSelectionRope(
   overlayRef: React.RefObject<HTMLElement | null>,
 ) {
   const rope = useRef<RopePoint[] | null>(null)
+  const reduced = usePrefersReducedMotion()
 
   useEffect(() => {
     let frame = 0
@@ -34,10 +39,11 @@ export function useSelectionRope(
       const overlay = overlayRef.current
 
       /* No card means nothing is selected, and a cord to nothing hangs there
-         looking like a bug */
+         looking like a bug. The rope itself is kept, so the next selection
+         swings it over from where it hung instead of starting from a straight
+         line and falling again */
       if (!card || !overlay || !selectionAnchor.onScreen) {
         path.setAttribute('d', '')
-        rope.current = null
         return
       }
 
@@ -51,12 +57,18 @@ export function useSelectionRope(
       }
       const to = { x: selectionAnchor.x, y: selectionAnchor.y }
 
-      rope.current ??= createRope(from, to)
-      stepRope(rope.current, from, to, delta)
+      /* Reduced motion: a straight cord, no swing */
+      if (reduced) {
+        path.setAttribute('d', ropePath(createRope(from, to)))
+        return
+      }
+
+      rope.current = ropeFor(rope.current, from, to)
+      stepRope(rope.current, from, to, delta, ROPE, overlayBox.height - FLOOR_MARGIN)
       path.setAttribute('d', ropePath(rope.current))
     }
 
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [pathRef, cardRef, overlayRef])
+  }, [pathRef, cardRef, overlayRef, reduced])
 }

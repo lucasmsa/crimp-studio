@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { switchTheme } from '@/lib/themeTransition'
 
 export type Theme = 'light' | 'dark' | 'system'
 
@@ -19,14 +20,18 @@ export const useThemeStore = create<ThemeState>()(
     (set, get) => ({
       theme: 'light',
       setTheme: (theme) => {
-        set({ theme })
-        applyTheme(theme)
+        switchTheme(() => {
+          set({ theme })
+          applyTheme(theme)
+        })
       },
       cycleTheme: () => {
         const next =
           THEME_ORDER[(THEME_ORDER.indexOf(get().theme) + 1) % THEME_ORDER.length]
-        set({ theme: next })
-        applyTheme(next)
+        switchTheme(() => {
+          set({ theme: next })
+          applyTheme(next)
+        })
       },
     }),
     {

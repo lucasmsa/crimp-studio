@@ -5,13 +5,6 @@ export const CAMERA = {
   INITIAL_DISTANCE: 6,
 } as const
 
-/**
- * Fraction of the remaining distance the camera covers per second, shared by
- * everything that moves it: slow enough to read as the camera following the
- * wall rather than cutting to a new shot.
- */
-export const CAMERA_EASE = 1.6
-
 /** Vertical screen travel to bend, independent of camera orbit or zoom. */
 export const BEND_DEGREES_PER_PIXEL = 0.25
 

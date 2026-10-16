@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { useSpring, easings } from '@react-spring/three'
+import { useSpring } from '@react-spring/three'
+import { DURATION, EASING } from '@/lib/motion'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import type { LeavingPanel } from '@/stores/wallStore'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import { getToonGradientMap } from '@/lib/three/toon'
@@ -13,7 +15,6 @@ import { Hold3D } from './Hold3D'
 
 /** How far the offcut swings about its seam before it is gone, in radians */
 const FALL_RAD = (120 * Math.PI) / 180
-const FALL_MS = 700
 
 const ignorePointer = () => {}
 
@@ -57,16 +58,19 @@ export function LeavingPanel3D({ panel, isDraggingAny, onLeft }: LeavingPanel3DP
     return { axis, pivot: new THREE.Vector3(a[0] * CM_TO_M, a[1] * CM_TO_M, 0), sign }
   }, [panel.seam, panel.outline])
 
+  /* Reduced motion: the offcut fades where it was, without swinging away */
+  const swing = usePrefersReducedMotion() ? 0 : FALL_RAD
+
   const { progress } = useSpring({
     from: { progress: 0 },
     to: { progress: 1 },
-    config: { duration: FALL_MS, easing: easings.easeInQuad },
+    config: { duration: DURATION.exit3d, easing: EASING.exit },
     onRest: onLeft,
   })
 
   useFrame(() => {
     const k = progress.get()
-    group.current?.quaternion.setFromAxisAngle(hinge.axis, hinge.sign * k * FALL_RAD)
+    group.current?.quaternion.setFromAxisAngle(hinge.axis, hinge.sign * k * swing)
     if (material.current) material.current.opacity = 1 - k
   })
 
