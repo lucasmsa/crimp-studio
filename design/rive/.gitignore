@@ -1,4 +1,4 @@
-candidates/*/build/
-candidates/*/*.log
+projects/*/build/
+projects/*/*.log
 out/
 __pycache__/

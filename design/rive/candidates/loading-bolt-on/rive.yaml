@@ -1,5 +1,0 @@
-name: loading-bolt-on
-main: LoadingBoltOn
-logs:
-  file: build/rive.log
-  problems: build/problems.log
