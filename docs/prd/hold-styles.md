@@ -53,7 +53,7 @@ The tool rail arms the next placement; the hold popover edits the selection
 
 ```
 TYPE   JUG CRIMP SLOPER PINCH POCKET VOLUME
-MODEL  [PLY | GLASS | MACRO]            (volumes only)
+MODEL  [PLY | FIBRE | MACRO]            (volumes only)
        TETRA SQUAT RIDGE RAIL RAMP BOX RANDOM
 LOOK   (colour dot) Blue, dual-tex, chalked     v
   COLOUR  swatches (wood tones when Wood)
