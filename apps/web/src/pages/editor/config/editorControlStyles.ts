@@ -26,6 +26,16 @@ export function controlState(state: { selected?: boolean; unavailable?: boolean 
 }
 
 /**
+ * States for a joined segmented control: fill only. A pressed sticker shifts by
+ * its shadow, which on joined segments knocks the selected one out of line.
+ */
+export function segmentState(state: { selected?: boolean }): string {
+  return state.selected
+    ? 'bg-primary text-primary-foreground'
+    : 'bg-card text-foreground hover:bg-primary/10'
+}
+
+/**
  * Readout chips in the status strip. They sit on the scene rather than on the
  * page, and the scene is deep-water blue in either theme, so they carry their
  * own card fill: muted text straight on that blue is under 2:1.

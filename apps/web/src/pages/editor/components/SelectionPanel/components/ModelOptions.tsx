@@ -5,6 +5,7 @@ import {
   cardChip,
   controlState,
   pictureTile,
+  segmentState,
   pictureTileLabel,
   sectionLabel,
   swatchAction,
@@ -55,9 +56,8 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
               title={t(`editor.model.familyNames.${option.family}`)}
               className={cn(
                 cardChip,
-                /* Joined tabs, flat: a segment does not lift off its neighbours */
-                '-ml-0.5 shadow-none first:ml-0 hover:translate-y-0 hover:shadow-none',
-                controlState({ selected: option.active }),
+                '-ml-0.5 first:ml-0',
+                segmentState({ selected: option.active }),
               )}
               data-testid={`volume-family-${option.family}`}
             >
