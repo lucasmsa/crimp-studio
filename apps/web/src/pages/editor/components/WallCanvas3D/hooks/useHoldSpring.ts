@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSpring } from '@react-spring/three'
+import { useSpring, type SpringValues } from '@react-spring/three'
 import { useWallStore } from '@/stores/wallStore'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { holdSpringProps, unwrapRotation } from '../utils/holdSpring'
@@ -15,8 +15,12 @@ interface HoldSpringOptions {
   onLeft: () => void
 }
 
+/* react-spring infers the animated keys from `from` alone when it is given;
+   only scale has a fixed start, but every `to` key animates */
+type HoldSprings = SpringValues<{ scale: number; px: number; py: number; rz: number }>
+
 /** A hold's scale, position and rotation springs (spring.hold, ADR-017) */
-export function useHoldSpring({ holdId, visualScale, isDeleting, posX, posY, rotationZ, onLeft }: HoldSpringOptions) {
+export function useHoldSpring({ holdId, visualScale, isDeleting, posX, posY, rotationZ, onLeft }: HoldSpringOptions): HoldSprings {
   const reduced = usePrefersReducedMotion()
   const isCarried = useWallStore((state) => state.heldHolds.some((held) => held.id === holdId))
 
@@ -31,5 +35,5 @@ export function useHoldSpring({ holdId, visualScale, isDeleting, posX, posY, rot
     onRest: () => {
       if (isDeleting) onLeft()
     },
-  })
+  }) as unknown as HoldSprings
 }

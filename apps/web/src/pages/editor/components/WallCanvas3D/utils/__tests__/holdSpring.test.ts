@@ -5,7 +5,6 @@ import { holdSpringProps, unwrapRotation } from '../holdSpring'
 const base = {
   visualScale: 1,
   isDeleting: false,
-  isDraggingAny: false,
   isCarried: false,
   reduced: false,
   posX: 0.5,
@@ -25,10 +24,11 @@ describe('holdSpringProps', () => {
     expect(Object.keys(props.from)).toEqual(['scale'])
   })
 
-  it('springs a refused drop back even when the drag flag is still set on the release render', () => {
-    /* The pointer handler clears its drag flag after the store drops the hold,
-       so the render that sends the hold home still reads "dragging" */
-    const props = holdSpringProps({ ...base, isDraggingAny: true, isCarried: false })
+  it('springs a refused drop back on the render that releases it', () => {
+    /* Tracking reads whether the hold is carried. The gesture's drag flag is
+       cleared after the store drops the hold, so the render that sent a refused
+       hold home still read "dragging" and jumped it there */
+    const props = holdSpringProps({ ...base, isCarried: false })
 
     expect(props.immediate('px')).toBe(false)
     expect(props.immediate('py')).toBe(false)

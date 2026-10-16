@@ -63,6 +63,12 @@ describe('motion tokens', () => {
     expect(css).toContain(`--ease-exit: ${EASE_CSS.exit}`)
   })
 
+  it('cross-fades the theme switch over duration.base', () => {
+    const css = readFileSync(resolve(__dirname, '../../index.css'), 'utf8')
+
+    expect(css).toContain(`animation-duration: ${DURATION.base}ms`)
+  })
+
   it('eases the standard curve like the CSS one at its ends and middle', () => {
     expect(EASING.standard(0)).toBe(0)
     expect(EASING.standard(1)).toBe(1)

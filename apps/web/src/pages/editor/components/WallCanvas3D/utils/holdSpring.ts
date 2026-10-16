@@ -27,10 +27,7 @@ export interface HoldSpringInput {
  */
 export function holdSpringProps({ visualScale, isDeleting, isCarried, reduced, posX, posY, rotationZ }: HoldSpringInput) {
   return {
-    scale: isDeleting ? 0 : visualScale,
-    rz: rotationZ,
-    px: posX,
-    py: posY,
+    to: { scale: isDeleting ? 0 : visualScale, rz: rotationZ, px: posX, py: posY },
     from: { scale: isDeleting ? visualScale : 0 },
     /* The delete shrink clamps so scale never passes zero, which would flip the
        mesh inside-out for a frame */
