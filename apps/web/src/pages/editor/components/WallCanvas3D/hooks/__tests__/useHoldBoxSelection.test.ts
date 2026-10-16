@@ -66,24 +66,44 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.getState().selectedHoldIds).toEqual(['left', 'right'])
     expect(scene.canvas!.style.cursor).toBe('grab')
     pointer('pointermove', 30, 30)
-    expect(scene.canvas!.style.cursor).toBe('grab')
+    expect(scene.canvas!.style.cursor).toBe('crosshair')
   })
 
-  it('carries the selection from empty canvas, not only from a selected hold', () => {
+  it('draws a new box from bare wall while holds are selected, replacing the selection', () => {
+    mount()
+    act(() => useWallStore.getState().selectHolds(['left']))
+    const original = useWallStore.getState().wall
+
+    pointer('pointerdown', 250, 150)
+    expect(scene.canvas!.style.cursor).not.toBe('grabbing')
+    pointer('pointermove', 350, 250)
+    expect(useSelectionRectangleStore.getState().rectangle).not.toBeNull()
+    pointer('pointerup', 350, 250)
+
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['right'])
+    expect(useWallStore.getState().wall).toBe(original)
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(0)
+  })
+
+  it('carries a pressed hold outside the selection alone, and makes it the selection', () => {
     const { panels } = mount()
     const state = useWallStore.getState()
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(4, 5), new THREE.MeshBasicMaterial())
     panel.geometry.translate(2, 2.5, 0)
     panel.position.set(-2, -1, 0)
     panels.current.set(state.wall.faces.rootId, panel)
-    act(() => state.selectHolds(['left', 'right']))
+    act(() => state.selectHolds(['left']))
 
-    pointer('pointerdown', 200, 300)
+    pointer('pointermove', 300, 200)
+    expect(scene.canvas!.style.cursor).toBe('grab')
+    pointer('pointerdown', 300, 200)
     expect(scene.canvas!.style.cursor).toBe('grabbing')
-    pointer('pointermove', 220, 280)
-    pointer('pointerup', 240, 260)
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['right'])
+    pointer('pointermove', 320, 180)
+    pointer('pointerup', 340, 160)
 
-    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
+    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([100, 240])
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['right'])
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
   })
 
@@ -106,6 +126,8 @@ describe('Select canvas gesture', () => {
     act(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', shiftKey: true })))
     expect(scene.canvas!.style.cursor).toBe('crosshair')
     act(() => window.dispatchEvent(new KeyboardEvent('keyup', { key: 'Shift' })))
+    expect(scene.canvas!.style.cursor).toBe('crosshair')
+    pointer('pointermove', 100, 200)
     expect(scene.canvas!.style.cursor).toBe('grab')
 
     pointer('pointerdown', 250, 150, 1, true)
@@ -141,10 +163,12 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.getState().editorMode).toBe('holds')
 
     pointer('pointermove', 200, 300)
+    expect(scene.canvas!.style.cursor).toBe('')
+    pointer('pointermove', 100, 200)
     expect(scene.canvas!.style.cursor).toBe('grab')
-    pointer('pointerdown', 200, 300)
-    pointer('pointermove', 220, 280)
-    pointer('pointerup', 240, 260)
+    pointer('pointerdown', 100, 200)
+    pointer('pointermove', 120, 180)
+    pointer('pointerup', 140, 160)
     expect(place).toHaveBeenCalledTimes(1)
     expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
   })
