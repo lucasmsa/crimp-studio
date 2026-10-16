@@ -122,6 +122,13 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   for every hold (Plain, Dual-tex, Wood) plus a chalk toggle, behind a collapsible LOOK row.
   Candidate generator in `tools/holds/volume_styles/` (`gen.py -- <A|B|C> <outdir>`, run
   under Blender headless); its GLBs are not wired into the app yet.
+- [ ] Holds bolted onto volumes, as gyms do (noted 2026-10-15). Today a hold attaches
+  only to a wall face ({faceId, u, v}, ADR-006) and a volume is itself a hold, so
+  nothing can sit on one. Each volume face becomes a surface a hold can mount on:
+  the hold stores its parent volume and face, moves and turns with it, and
+  collides with the volume's faces like a panel's. Needs shaping first (ADR-006
+  and ADR-007 change): what happens to mounted holds when a volume is deleted,
+  swapped to another shape or family, or dragged into a spot they no longer fit.
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle
