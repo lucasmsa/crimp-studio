@@ -12,7 +12,8 @@ export interface RopeSettings {
   gravity: number
   /** How much longer the rope is than the gap it spans, so it hangs slack */
   slack: number
-  /** Fraction of speed kept each step, which is what stops it swinging forever */
+  /** Fraction of speed kept per sixtieth of a second, which is what stops it
+      swinging forever. Applied per second, so a 120 Hz screen swings as long */
   damping: number
   /** Passes of length correction per step. More passes, stiffer rope */
   passes: number
@@ -58,12 +59,15 @@ export function stepRope(
   to: { x: number; y: number },
   deltaSeconds: number,
   settings: RopeSettings = ROPE,
+  /** Lowest y the rope may reach, so the cord rests on the overlay's edge rather than hanging past it */
+  floor = Infinity,
 ): void {
   const step = Math.min(deltaSeconds, 1 / 30)
+  const kept = settings.damping ** (step * 60)
 
   for (const point of rope) {
-    const velocityX = (point.x - point.previousX) * settings.damping
-    const velocityY = (point.y - point.previousY) * settings.damping
+    const velocityX = (point.x - point.previousX) * kept
+    const velocityY = (point.y - point.previousY) * kept
 
     point.previousX = point.x
     point.previousY = point.y
@@ -94,9 +98,23 @@ export function stepRope(
       b.x -= shiftX
       b.y -= shiftY
     }
+
+    for (const point of rope) point.y = Math.min(point.y, floor)
   }
 
   pinEnds(rope, from, to)
+}
+
+/**
+ * The rope for this frame: the one already hanging, so a new selection swings
+ * it over from where it was, or a straight one when there is none yet.
+ */
+export function ropeFor(
+  previous: RopePoint[] | null,
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+): RopePoint[] {
+  return previous ?? createRope(from, to)
 }
 
 function pinEnds(
