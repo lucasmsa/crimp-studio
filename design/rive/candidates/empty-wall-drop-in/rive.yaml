@@ -1,0 +1,5 @@
+name: empty-wall-drop-in
+main: EmptyWallDropIn
+logs:
+  file: build/rive.log
+  problems: build/problems.log

@@ -1,0 +1,5 @@
+name: empty-library-peg
+main: EmptyLibraryPeg
+logs:
+  file: build/rive.log
+  problems: build/problems.log

@@ -1,0 +1,5 @@
+name: loading-rope
+main: LoadingRope
+logs:
+  file: build/rive.log
+  problems: build/problems.log

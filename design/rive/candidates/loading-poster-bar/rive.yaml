@@ -1,0 +1,5 @@
+name: loading-poster-bar
+main: LoadingPosterBar
+logs:
+  file: build/rive.log
+  problems: build/problems.log
