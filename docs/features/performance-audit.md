@@ -61,7 +61,7 @@ A/B batch, idle p50/p95 at 200 holds, baseline 9.1/10.4 and 10.0/10.6:
 - 8x to 4x MSAA gains nothing here. Dropping MSAA gains the most; the backlog records SMAA being added because MSAA alone stepped on dpr-1 screens, and how SMAA alone looks there is untested; a 4096 shadow map was not measured and halves the texel size of 2048 (2.4 mm against 4.9 mm over the 10 m frustum).
 - Fix: cap `dpr` at 1.5 and take the shadow map to 4096 first; judge MSAA off in the editor on a dpr-1 screen before cutting it.
 - Compared, not changed (2026-10-16): the same 200-hold wall built three ways and run alternately. Idle p50/p95 on a quiet machine, retina: today 9.5/10.2 ms; dpr capped at 1.5, 4x MSAA, SMAA, 4096 shadow 6.0/7.3 ms; dpr 1.5, SMAA only, 4096 shadow 4.5/5.2 ms. On a standard screen: 5.2/6.3, 4.3/5.3 and 3.8/4.5 ms. On retina the capped builds draw slightly softer outlines and grain, and SMAA alone shows a little more stepping on outlines; on a standard screen the three are hard to tell apart.
-- Decided (2026-10-16): keep today's settings (full pixel ratio, 8x MSAA plus SMAA, 8192 shadow map). Lucas compared the three side by side and kept today's. Idle at 200 holds on retina stays at 10.2 ms p95 on a quiet machine, inside a 60 Hz frame.
+- Decided (2026-10-16): keep today's settings (full pixel ratio, 8x MSAA plus SMAA, 8192 shadow map). Compared side by side and kept. Idle at 200 holds on retina stays at 10.2 ms p95 on a quiet machine, inside a 60 Hz frame.
 
 ### 4. Every page downloads every hold model and all the 3D code (S to M)
 
