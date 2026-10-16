@@ -136,3 +136,25 @@ from the same click. What changes is how a selection comes about:
 - Placing does not arm the placed hold's model, so a type on random stays on random.
   Picking a hold by hand still arms its type, model and family.
 
+## Amendment (2026-10-16): a drag grabs what it presses
+
+Since 2026-09-23, with holds selected in Select, a drag anywhere on the canvas carried
+the group, so a drag started on bare wall far from the selection moved it (a 30px drag
+4.3m away carried a hold 23cm) instead of drawing a new box. A press now grabs what it
+lands on (`resolveSelectionGesture`, given the press target):
+
+| Press lands on | Select | Place Holds |
+|---|---|---|
+| A selected hold | carries the selection | carries a group; one hold drags itself |
+| Another hold | carries that hold alone, which becomes the selection | the hold's own drag |
+| Bare wall | draws a new box that replaces the selection | the tool's tap (place, or let go) |
+
+Shift and Cmd/Ctrl are unchanged: Shift draws a box in both tools, Cmd/Ctrl adds. With
+nothing selected Select draws a box from any press, as before. The cursor follows the
+same rule: grab over a hold that a press would carry, crosshair where a press draws a
+box. Rejected: a modifier key to carry, which hides the commonest edit behind a key.
+
+A multi-hold selection gets an ink frame around its holds on screen, and the cord from
+the card ends on that frame's nearest edge rather than at the group's centre, which is
+often bare wall. One selected hold keeps the cord on the hold.
+
