@@ -50,6 +50,28 @@ Distinct timing models in use: three spring settings, one exponential camera eas
 one Verlet cord, three CSS curves (Tailwind default, `ease`, linear), one
 easeInQuad. Two of the 16 rows honour `prefers-reduced-motion`.
 
+## Status (2026-10-16)
+
+Findings 1 to 8 are fixed on branch `motion/tokens`, on the tokens in
+`apps/web/src/lib/motion.ts` (ADR-017). Measured headless (Chrome, Metal) at
+1440x900; the numbers come from the springs' own values read every frame.
+
+| Finding | Fix | Measured after |
+|---|---|---|
+| 1. Reset view holds the camera | a press or wheel on the canvas ends a refit or reset | grab 325ms into a reset: 0m of camera travel afterwards (3.06m before it) |
+| 2. No reduced motion | `usePrefersReducedMotion`: springs land at once, camera jumps, cord hangs straight, landing shoe still, dialogs fade without zoom, trim fades without swinging; seam flash and blocking red stay | place, rotate, refused drop and Reset view each finish in one frame; delete still removes the hold |
+| 3. Hold overshoot | spring.hold 300/26 for every key | place peaks at 102.7% of final size (was 122%) |
+| 4. Rotate and refused drop snap | `from` restates only scale; tracking reads whether the hold is carried, not the drag flag; target unwrapped to the nearest turn | R from 0 turns to -10 degrees over 15 frames (min -10.27); a refused drop travels 1.785m back over 27 frames, largest single frame 13% of it |
+| 5. Cord | damping `0.9 ** (delta * 60)`, a floor 12px above the overlay's bottom, the rope kept between selections | a free point coasts the same distance at 60 and 120 Hz (was half at 120) |
+| 6. Camera tail | spring.camera 220/32 for framing, reset and swing (picked on pixels over the 120/24 proposed below) | Reset view settles in 455ms (was 3.8s) |
+| 7. Theme mixed frame | whole-page view transition over 200ms; control transitions off until it lands; instant swap without view transitions or under reduced motion | no mixed frame in the strip; the switching class clears about 300ms after the click |
+| 8. Overlay cut | 200ms opacity fade, then unmount; clicks pass from the start of the fade | covered by `useEditorLoading` tests. The fade also plays under reduced motion, since it has no travel |
+
+Cause of finding 4, isolated in the running editor: react-spring 10 records a
+restated `from` as the next animation's start, so `rz` went 0 to 350 in one
+frame; and `immediate` read the gesture's drag flag, which `finishGesture`
+clears after `dropHold` has already sent the hold home.
+
 ## Findings, ranked
 
 ### 1. Reset view takes the camera back from the user for about 4 seconds (S)
@@ -206,8 +228,8 @@ instead of adding new ones.
 | `ease.exit` | easeInQuad | trim fall | things leaving |
 | `spring.hold` | tension 300, friction 26 (ratio 0.75, 2.7% overshoot, 0.38s) | delete shrink | hold scale, position, rotation |
 | `spring.panel` | 90 / 18 (ratio 0.95, 0.62s) | bend | panel angles, cut settle |
-| `spring.camera` | 120 / 24 (ratio 1.1, 0.73s) | motion-design skill's "heavy" preset | framing, reset, swing |
-| `reduced` | springs `immediate`, durations 0 except fades | | `prefers-reduced-motion: reduce` |
+| `spring.camera` | 220 / 32 (ratio 1.08, 0.52s); 120 / 24 was proposed, 220 / 32 picked from rendered options | motion-design skill's "heavy" preset, quickened | framing, reset, swing |
+| `reduced` | springs `immediate`, travel removed, fades kept | | `prefers-reduced-motion: reduce` |
 
 Rules carried over from the motion-design skill: no spring below a damping ratio of
 0.72, no linear easing on UI.
