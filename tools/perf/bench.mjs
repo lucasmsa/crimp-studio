@@ -16,11 +16,11 @@ const vy = (v) => 833 - v * 1.302
 export async function runBench({ port, holds, dpr = 2, label = 'run', out }) {
   const N = +holds, DPR = +dpr
   const wall = seed(N)
-  const { browser, page, bytes, t0 } = await open({ dpr: DPR, wall, port })
+  const { browser, page, bytes } = await open({ dpr: DPR, wall, port })
   /* The editor is its own chunk: wait for it to mount before waiting for its overlay to leave */
   await page.waitForSelector('[data-testid="tool-rail"]', { timeout: 60000 })
   await page.waitForSelector('[data-testid="editor-loading"]', { state: 'detached', timeout: 60000 })
-  const readyMs = Date.now() - t0
+  const readyMs = Math.round(await page.evaluate(() => window.__perf.overlayGoneAt ?? performance.now()))
   await page.waitForTimeout(2500)
   const holdChip = await page.locator('text=/^\\d+ HOLDS?$/i').first().textContent().catch(() => null)
 

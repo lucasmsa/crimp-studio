@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Focus, MoreHorizontal, Redo2, Undo2 } from 'lucide-react'
 import { AppHeader } from '@/components/AppHeader'
@@ -9,6 +10,8 @@ import { StatusStrip } from './components/StatusStrip'
 import { SelectionPanel } from './components/SelectionPanel'
 import { WallLibrary } from './components/WallLibrary'
 import { useEditor } from './hooks/useEditor'
+
+const EditorMoments = lazy(() => import('./components/EditorMoments'))
 
 /**
  * The wall gets the screen. Chrome is the header, the tool rail, the status
@@ -67,6 +70,9 @@ export function EditorPage() {
         <ToolRail />
         <SelectionPanel />
         <StatusStrip />
+        <Suspense fallback={null}>
+          <EditorMoments />
+        </Suspense>
         <EditorLoading />
       </main>
 

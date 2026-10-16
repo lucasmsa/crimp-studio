@@ -165,7 +165,7 @@ export interface LeavingPanel {
   color: string
 }
 
-interface WallState {
+export interface WallState {
   wall: Wall
   editorMode: EditorMode
   selectedHoldIds: string[]

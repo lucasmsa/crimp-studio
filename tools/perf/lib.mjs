@@ -22,7 +22,16 @@ const INSTRUMENT = () => {
   const P = (window.__perf = {
     draws: 0, tris: 0, frames: 0, texLive: 0, texCreated: 0, bufLive: 0, programs: 0,
     commits: {}, longTasks: [], frameTimes: [], sampling: false, rendererNames: {},
+    overlaySeenAt: null, overlayGoneAt: null,
   })
+  /* When the editor's loading overlay leaves, timed in the page so nothing that waits
+     on the network afterwards (late Rive files, say) can stretch it */
+  const watchOverlay = () => {
+    const present = !!document.querySelector('[data-testid="editor-loading"]')
+    if (present && P.overlaySeenAt == null) P.overlaySeenAt = performance.now()
+    if (!present && P.overlaySeenAt != null && P.overlayGoneAt == null) P.overlayGoneAt = performance.now()
+  }
+  new MutationObserver(watchOverlay).observe(document, { childList: true, subtree: true })
   const wrap = (proto) => {
     if (!proto) return
     const de = proto.drawElements, da = proto.drawArrays

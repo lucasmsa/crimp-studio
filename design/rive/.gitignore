@@ -1,0 +1,4 @@
+projects/*/build/
+projects/*/*.log
+out/
+__pycache__/
