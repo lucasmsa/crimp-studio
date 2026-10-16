@@ -3,7 +3,9 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { resolveWallSurfaces, faceNormal } from '@crimp-studio/wall-geometry'
 import { useWallStore } from '@/stores/wallStore'
-import { CAMERA_EASE } from '../constants/editor3d'
+import { SPRING } from '@/lib/motion'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { springVector } from '../utils/cameraSpring'
 import { swungDirection } from '../utils/cameraFocus'
 
 /** Close enough to the direction asked for to stop turning, in radians */
@@ -23,6 +25,7 @@ const SETTLED_RAD = 0.005
  */
 export function useSelectionSwing(target: THREE.Vector3) {
   const { camera, gl } = useThree()
+  const reduced = usePrefersReducedMotion()
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
   const cameraRequest = useWallStore((state) => state.cameraRequest)
   const aimRequest = cameraRequest?.kind === 'aimAtPanel' ? cameraRequest.id : 0
@@ -30,6 +33,8 @@ export function useSelectionSwing(target: THREE.Vector3) {
   const goal = useRef<THREE.Vector3 | null>(null)
   /** Where the camera sat before the swing, to hand back on deselect */
   const before = useRef<THREE.Vector3 | null>(null)
+  /** The turn's spring velocity, zeroed whenever a new turn starts */
+  const velocity = useRef(new THREE.Vector3())
 
   /* The hand always wins. A press that is a click rather than an orbit sets a
      new goal on release, so selecting still swings */
@@ -53,6 +58,7 @@ export function useSelectionSwing(target: THREE.Vector3) {
   }, [cameraRequest])
 
   useEffect(() => {
+    velocity.current.set(0, 0, 0)
     if (!selectedFaceId) {
       goal.current = before.current
       before.current = null
@@ -79,7 +85,12 @@ export function useSelectionSwing(target: THREE.Vector3) {
 
     const offset = camera.position.clone().sub(target)
     const distance = offset.length()
-    const turned = offset.normalize().lerp(to, Math.min(1, delta * CAMERA_EASE)).normalize()
+    const turned = offset.normalize()
+    if (reduced) turned.copy(to)
+    else {
+      springVector(turned, velocity.current, to, SPRING.camera, delta)
+      turned.normalize()
+    }
 
     camera.position.copy(target).addScaledVector(turned, distance)
     camera.lookAt(target)

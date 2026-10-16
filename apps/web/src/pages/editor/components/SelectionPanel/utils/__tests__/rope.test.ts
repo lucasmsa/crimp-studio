@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { createRope, ROPE, ropePath, stepRope } from '../rope'
+import { createRope, ROPE, ropeFor, ropePath, stepRope } from '../rope'
 
 const CARD = { x: 900, y: 100 }
 const THING = { x: 300, y: 400 }
@@ -58,6 +58,54 @@ describe('stepRope', () => {
       )
 
     expect(length).toBeLessThan(span * (slack + 0.06))
+  })
+})
+
+describe('stepRope at different frame rates', () => {
+  /* One free point between two pinned ends, no gravity and slack too long to
+     pull: only the damping slows it. Distance it coasts from 600px/s */
+  const coast = (hz: number) => {
+    const settings = { ...ROPE, points: 3, gravity: 0, slack: 100, passes: 1 }
+    const rope = createRope({ x: 0, y: 0 }, { x: 1000, y: 0 }, 3)
+    rope[1].previousX = rope[1].x - 600 / hz
+    const start = rope[1].x
+    for (let i = 0; i < hz; i++) stepRope(rope, { x: 0, y: 0 }, { x: 1000, y: 0 }, 1 / hz, settings)
+    return rope[1].x - start
+  }
+
+  it('coasts the same distance on a 60 Hz and a 120 Hz screen', () => {
+    expect(coast(120) / coast(60)).toBeCloseTo(1, 1)
+  })
+})
+
+describe('stepRope with a floor', () => {
+  it('keeps the lowest point at or above the floor, inside the overlay', () => {
+    const rope = createRope(CARD, THING)
+    const floor = 420
+
+    for (let i = 0; i < 240; i++) stepRope(rope, CARD, THING, 1 / 60, ROPE, floor)
+
+    expect(Math.max(...rope.map((point) => point.y))).toBeLessThanOrEqual(floor)
+  })
+})
+
+describe('ropeFor', () => {
+  it('carries the hanging rope over to a new selection instead of starting straight', () => {
+    const rope = settle()
+    const sag = rope[Math.floor(rope.length / 2)].y
+
+    const next = ropeFor(rope, CARD, { x: 500, y: 380 })
+
+    expect(next).toBe(rope)
+    expect(next[Math.floor(next.length / 2)].y).toBe(sag)
+  })
+
+  it('starts a straight rope when there was none', () => {
+    const rope = ropeFor(null, CARD, THING)
+    const middle = rope[Math.floor(rope.length / 2)]
+    const onLine = CARD.y + ((THING.y - CARD.y) * (middle.x - CARD.x)) / (THING.x - CARD.x)
+
+    expect(middle.y).toBeCloseTo(onLine, 5)
   })
 })
 

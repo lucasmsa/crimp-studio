@@ -61,7 +61,7 @@ function DialogContent({
         className={cn(
           /* Poster chrome rather than the registry's soft card, so a dialog reads as
            part of the editor and not as a component library (ADR-005) */
-        "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 border-2 border-border bg-gradient-to-b from-card to-background p-5 shadow-[4px_4px_0_0_var(--color-foreground)] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+        "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 border-2 border-border bg-gradient-to-b from-card to-background p-5 shadow-[4px_4px_0_0_var(--color-foreground)] duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 motion-reduce:data-[state=closed]:zoom-out-100 motion-reduce:data-[state=open]:zoom-in-100 sm:max-w-lg",
           className
         )}
         {...props}

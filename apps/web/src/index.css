@@ -190,6 +190,10 @@ body {
   /* Poster display face for high-energy pages (Scan teaser) */
   --font-poster: 'Anton', system-ui, sans-serif;
 
+  /* Motion tokens, mirrored from lib/motion.ts (ADR-017) */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.11, 0, 0.5, 0);
+
   /* Animations */
   --animate-marquee: marquee 22s linear infinite;
 
@@ -249,4 +253,19 @@ body {
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* Theme switch (ADR-017): the whole page cross-fades over duration.base. While
+   it lands, controls skip their own colour fades so no frame mixes the themes */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--ease-standard);
+}
+
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
 }

@@ -193,20 +193,23 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 Findings and numbers in `docs/features/motion-and-usability-audit.md` (2026-10-03),
 which also proposes a motion token set to land first so the fixes share values.
 
-- [ ] Motion tokens: durations 150/200/350/700ms, springs hold 300/26, panel 90/18,
-  camera 120/24, one reduced-motion switch (audit, "Proposed motion tokens")
-- [ ] Reset view and refits let go of the camera on pointer down; a pan during a
-  reset is pulled back for 4.0s today (audit finding 1)
-- [ ] Reduced motion across the 3D scene, cord, dialogs and landing shoe; only two
-  CSS rules honour it today (finding 2)
-- [ ] Hold spring 300/15 to 300/26: holds overshoot 22% on pop-in (finding 3)
-- [ ] Rotate and a refused drag's return snap in one frame; make them spring, and
-  turn the shortest arc so 0 to 350 degrees does not spin the long way (finding 4)
-- [ ] Selection cord: damping per second, sag kept inside the canvas, no restart
-  on every select (finding 5)
-- [ ] Camera moves settle in under a second instead of a 2.8s tail (finding 6)
-- [ ] Theme switch without the half-faded frame; loading overlay fades out
-  (findings 7 and 8)
+- [x] Motion tokens (2026-10-16, ADR-017): `lib/motion.ts` and index.css, durations
+  150/200/350/700ms, springs hold 300/26, panel 90/18, camera 220/32 (picked over the
+  proposed 120/24 from rendered options), one reduced-motion hook
+- [x] Reset view and refits let go of the camera on a press or wheel (2026-10-16,
+  finding 1)
+- [x] Reduced motion across the 3D scene, cord, dialogs, trim fall and landing shoe
+  (2026-10-16, finding 2)
+- [x] Hold spring 300/26: pop-in peaks at 102.7%, was 122% (2026-10-16, finding 3)
+- [x] Rotate and a refused drop spring, the short way round (2026-10-16, finding 4).
+  The cause was a restated `from` in react-spring 10 and a drag flag cleared after the
+  drop; both written up in the audit
+- [x] Selection cord: damping per second, a floor inside the overlay, the rope kept
+  between selections (2026-10-16, finding 5)
+- [x] Camera moves settle on one spring: Reset view in 455ms, was 3.8s (2026-10-16,
+  finding 6)
+- [x] Theme switch cross-fades the whole page over 200ms with no mixed frame;
+  loading overlay fades out (2026-10-16, findings 7 and 8)
 - [ ] A blade cut shows which piece is new from the straight-on view (finding 9)
 - [ ] Landing Studio card copy, and drop the unused `landing.features` strings that
   promise generation (finding 10)

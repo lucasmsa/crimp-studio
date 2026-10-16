@@ -3,19 +3,13 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import type { FaceTree } from '@crimp-studio/wall-geometry'
 import { computeFaceTransforms, listFaces, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
+import { SPRING, springAtRest, stepSpring, type SpringState } from '@/lib/motion'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 
-/** Stiff enough to feel like plywood swinging, damped enough not to wobble */
-const STIFFNESS = 90
-const DAMPING = 18
 /** Below this the spring has arrived and the per-frame rebuild can stop */
 const REST_EPSILON = 0.01
 /** How far a freshly cut piece opens before it settles flush, in degrees */
 const OPEN_DEG = 8
-
-interface AngleSpring {
-  value: number
-  velocity: number
-}
 
 /**
  * Animates a bend by springing the angles and rebuilding the tree from them
@@ -40,7 +34,8 @@ export function useFaceAngleSprings(
   justCutFaceId: string | null,
   fallbackFaces: FaceTree = faces,
 ) {
-  const springs = useRef(new Map<string, AngleSpring>())
+  const springs = useRef(new Map<string, SpringState>())
+  const reduced = usePrefersReducedMotion()
   const writtenFaces = useRef<FaceTree | null>(null)
 
   const targets = useMemo(
@@ -56,15 +51,13 @@ export function useFaceAngleSprings(
     for (const [faceId, target] of targets) {
       const spring =
         springs.current.get(faceId) ??
-        { value: target + (faceId === justCutFaceId ? OPEN_DEG : 0), velocity: 0 }
-      const offset = target - spring.value
+        { value: target + (faceId === justCutFaceId && !reduced ? OPEN_DEG : 0), velocity: 0 }
 
-      if (Math.abs(offset) < REST_EPSILON && Math.abs(spring.velocity) < REST_EPSILON) {
+      if (reduced || springAtRest(spring, target, REST_EPSILON)) {
         spring.value = target
         spring.velocity = 0
       } else {
-        spring.velocity += (offset * STIFFNESS - spring.velocity * DAMPING) * step
-        spring.value += spring.velocity * step
+        stepSpring(spring, target, SPRING.panel, step)
         moving = true
       }
 
@@ -94,7 +87,7 @@ export function useFaceAngleSprings(
   })
 }
 
-function withSprungAngles(faces: FaceTree, springs: Map<string, AngleSpring>): FaceTree {
+function withSprungAngles(faces: FaceTree, springs: Map<string, SpringState>): FaceTree {
   const byId = { ...faces.byId }
 
   for (const [faceId, spring] of springs) {

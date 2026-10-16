@@ -5,12 +5,16 @@ import { Suspense } from 'react'
 import { ClimbingShoe } from './ClimbingShoe'
 import { cn } from '@/lib/utils'
 import { colors } from '@/lib/colors'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { getSceneMotionConfig } from './sceneMotionConfig'
 
 interface SceneProps {
   className?: string
 }
 
 export function Scene({ className }: SceneProps) {
+  const motion = getSceneMotionConfig({ reduced: usePrefersReducedMotion() })
+
   return (
     <div className={cn('relative', className)}>
       {/* Ambient glow - large, soft, centered */}
@@ -52,11 +56,7 @@ export function Scene({ className }: SceneProps) {
           {/* Accent light - secondary color for visual interest */}
           <pointLight position={[-3, 3, 0]} intensity={0.3} color={colors.scene.lighting.rim} />
 
-          <Float
-            speed={1.5}
-            rotationIntensity={0.5}
-            floatIntensity={0.5}
-          >
+          <Float {...motion.float}>
             <ClimbingShoe />
           </Float>
 
@@ -74,7 +74,7 @@ export function Scene({ className }: SceneProps) {
         <OrbitControls
           enableZoom={false}
           enablePan={false}
-          autoRotate
+          autoRotate={motion.autoRotate}
           autoRotateSpeed={0.5}
         />
       </Canvas>

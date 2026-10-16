@@ -8,7 +8,7 @@ import { getToonGradientMap } from '@/lib/three/toon'
 import { createOutlineGeometry } from '@/lib/three/outline'
 import { useSceneRoom } from './useSceneRoom'
 import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
-import { SEAM_FLASH_MS } from '../config/seamStyle'
+import { DURATION, EASING } from '@/lib/motion'
 import { getBlurredPlywoodTexture, getPlywoodTexture } from '../utils/wallTexture'
 import { applyFaceUvTransform, PLYWOOD_UV } from '../utils/faceUv'
 import { panelGeometry, panelShape } from '../utils/panelGeometry'
@@ -67,7 +67,8 @@ export function useWallFaceAppearance(
     from: { glow: cutAt ? 1 : 0 },
     to: { glow: 0 },
     reset: true,
-    config: { duration: SEAM_FLASH_MS },
+    /* Colour only, so it plays under reduced motion too: it says where the cut is */
+    config: { duration: DURATION.emphasis, easing: EASING.standard },
   })
   const seamColor = glow.to((k) => `#${INK.clone().lerp(BRIGHT, k).getHexString()}`)
 

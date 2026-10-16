@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWallStore, type Wall } from '@/stores/wallStore'
-import { CAMERA, CAMERA_EASE } from '../constants/editor3d'
+import { CAMERA } from '../constants/editor3d'
+import { SPRING, stepSpring } from '@/lib/motion'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { springVector } from '../utils/cameraSpring'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import { computeFaceTransforms } from '@crimp-studio/wall-geometry'
 import { computeWallProfile } from '../utils/faceProfile'
@@ -45,7 +48,8 @@ export function useEditorCamera(): THREE.Vector3 {
  * frame would fight the user's own orbit and zoom.
  */
 function useProfileFraming(): THREE.Vector3 {
-  const { camera, get } = useThree()
+  const { camera, get, gl } = useThree()
+  const reduced = usePrefersReducedMotion()
   const faces = useWallStore((state) => state.wall.faces)
   const width = useWallStore((state) => state.wall.width)
   const height = useWallStore((state) => state.wall.height)
@@ -57,13 +61,39 @@ function useProfileFraming(): THREE.Vector3 {
   const refitting = useRef(true)
   /** Set by a reset: the framing also turns the camera back to straight on */
   const straighten = useRef(false)
+  /* Spring velocities, carried between frames and zeroed whenever a move
+     starts or is taken over, so a new move never inherits an old one's speed */
+  const motion = useRef<CameraMotion>({
+    target: new THREE.Vector3(),
+    direction: new THREE.Vector3(),
+    distance: 0,
+  })
   const cameraRequest = useWallStore((state) => state.cameraRequest)
 
   useEffect(() => {
     if (cameraRequest?.kind !== 'frameWall') return
     refitting.current = true
     straighten.current = true
+    stopMotion(motion.current)
   }, [cameraRequest])
+
+  /* The hand always wins, as it does for the swing: a press or a wheel during a
+     refit or a reset hands the camera straight back */
+  useEffect(() => {
+    const canvas = gl.domElement
+    const release = () => {
+      refitting.current = false
+      straighten.current = false
+      stopMotion(motion.current)
+    }
+
+    canvas.addEventListener('pointerdown', release)
+    canvas.addEventListener('wheel', release, { passive: true })
+    return () => {
+      canvas.removeEventListener('pointerdown', release)
+      canvas.removeEventListener('wheel', release)
+    }
+  }, [gl])
 
   const framing = useMemo(() => profileFraming(faces, width, height), [faces, width, height])
 
@@ -83,32 +113,60 @@ function useProfileFraming(): THREE.Vector3 {
     if (shape !== lastShape.current) {
       lastShape.current = shape
       const cropped = camera.position.distanceTo(target) < distance * (1 - DISTANCE_SLACK)
-      if (cropped || target.distanceTo(center) > TARGET_SLACK) refitting.current = true
+      if (cropped || target.distanceTo(center) > TARGET_SLACK) {
+        if (!refitting.current) stopMotion(motion.current)
+        refitting.current = true
+      }
     }
     if (!refitting.current) return
 
-    const ease = Math.min(1, delta * CAMERA_EASE)
-    target.lerp(center, ease)
-
+    /* Offset taken before the target moves, so the camera travels with it */
     const offset = camera.position.clone().sub(target)
-    const eased = THREE.MathUtils.lerp(offset.length(), distance, ease)
     const direction = offset.clone().normalize()
-    if (straighten.current) direction.lerp(STRAIGHT_ON, ease).normalize()
-    camera.position.copy(target).addScaledVector(direction, eased)
+    const sprung = { value: offset.length(), velocity: motion.current.distance }
+
+    if (reduced) {
+      target.copy(center)
+      sprung.value = distance
+      if (straighten.current) direction.copy(STRAIGHT_ON)
+    } else {
+      springVector(target, motion.current.target, center, SPRING.camera, delta)
+      stepSpring(sprung, distance, SPRING.camera, delta)
+      motion.current.distance = sprung.velocity
+      if (straighten.current) {
+        springVector(direction, motion.current.direction, STRAIGHT_ON, SPRING.camera, delta)
+        direction.normalize()
+      }
+    }
+
+    camera.position.copy(target).addScaledVector(direction, sprung.value)
     camera.lookAt(target)
     controls?.copy(target)
 
     if (
       target.distanceTo(center) < SETTLED &&
-      Math.abs(eased - distance) < SETTLED &&
+      Math.abs(sprung.value - distance) < SETTLED &&
       (!straighten.current || direction.angleTo(STRAIGHT_ON) < SETTLED)
     ) {
       refitting.current = false
       straighten.current = false
+      stopMotion(motion.current)
     }
   })
 
   return target
+}
+
+interface CameraMotion {
+  target: THREE.Vector3
+  direction: THREE.Vector3
+  distance: number
+}
+
+function stopMotion(motion: CameraMotion) {
+  motion.target.set(0, 0, 0)
+  motion.direction.set(0, 0, 0)
+  motion.distance = 0
 }
 
 /** The orbit controls' own target, when there are controls that have one */
