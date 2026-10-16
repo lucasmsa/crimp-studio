@@ -148,3 +148,44 @@ it('brings a panned orbit target back to the wall on reset, so the camera looks 
   expect(scene.camera!.position.clone().sub(scene.controls.target).normalize().z).toBeCloseTo(1, 2)
 })
 
+function frames(count: number, delta: number) {
+  act(() => {
+    for (let i = 0; i < count; i++) scene.frames.slice(-2).forEach((frame) => frame({}, delta))
+  })
+}
+
+it('lets go of a reset the moment the hand presses the canvas', () => {
+  const { result } = renderHook(() => useEditorCamera())
+  settle()
+  act(() => scene.camera!.position.set(result.current.x + 3, result.current.y + 1, result.current.z + 2))
+  act(() => useWallStore.getState().requestCamera('frameWall'))
+  frames(3, 1 / 60)
+
+  act(() => { scene.canvas!.dispatchEvent(new Event('pointerdown')) })
+  const grabbed = scene.camera!.position.clone()
+  frames(60, 1 / 60)
+
+  expect(scene.camera!.position.distanceTo(grabbed)).toBeLessThan(1e-6)
+})
+
+it('finishes Reset view in about half a second at 60 frames a second', () => {
+  const { result } = renderHook(() => useEditorCamera())
+  settle()
+  const fitted = scene.camera!.position.distanceTo(result.current)
+  act(() => scene.camera!.position.set(result.current.x + 3, result.current.y + 1, result.current.z + 2))
+  act(() => useWallStore.getState().requestCamera('frameWall'))
+
+  let seconds = 0
+  const framed = () => {
+    const offset = scene.camera!.position.clone().sub(result.current)
+    return offset.clone().normalize().z > 0.999 && Math.abs(offset.length() - fitted) < fitted * 0.01
+  }
+  while (!framed() && seconds < 5) {
+    frames(1, 1 / 60)
+    seconds += 1 / 60
+  }
+
+  expect(seconds).toBeGreaterThan(0.3)
+  expect(seconds).toBeLessThan(0.7)
+})
+
