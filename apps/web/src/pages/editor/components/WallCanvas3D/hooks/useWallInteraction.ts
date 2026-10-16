@@ -144,16 +144,71 @@ export function useWallInteraction() {
     document.body.style.cursor = 'grabbing'
   }, [])
 
+  /* Shared by hold carries and seam aiming */
+  const raycaster = useRef(new THREE.Raycaster())
+  const intersectPoint = useRef(new THREE.Vector3())
+
+  const faceUnderPointer = useCallback((): { faceId: string; point: THREE.Vector3 } | null => {
+    const meshes = [...faceMeshes.current.entries()]
+    const hits = raycaster.current.intersectObjects(
+      meshes.map(([, mesh]) => mesh),
+      false,
+    )
+    if (hits.length === 0) return null
+
+    const entry = meshes.find(([, mesh]) => mesh === hits[0].object)
+    return entry ? { faceId: entry[0], point: hits[0].point } : null
+  }, [])
+
+  /* Whichever panel the pointer is over takes the hold, which is how a hold
+     crosses a seam onto its neighbour. Runs every frame of a carry, and once
+     more on release so the drop is judged where the hand let go */
+  const carryHoldToPointer = useCallback(() => {
+    const holdId = draggingHoldIdRef.current
+    if (!holdId) return
+
+    const state = useWallStore.getState()
+    const hold = state.wall.holds.find((h) => h.id === holdId)
+    if (!hold) return
+    const heldFaceId = state.heldHolds[0]?.faceId ?? hold.faceId
+
+    raycaster.current.setFromCamera(pointerNDC.current, camera)
+
+    /* Over a panel, the hold goes there. Past the edge of the wall it keeps
+       sliding on the plane of the panel it is already on, so a drag that leaves
+       the wall clamps at the edge instead of stopping dead */
+    const over = faceUnderPointer()
+    const target =
+      over ??
+      (raycaster.current.ray.intersectPlane(dragPlaneRef.current, intersectPoint.current)
+        ? { faceId: heldFaceId, point: intersectPoint.current }
+        : null)
+    if (!target) return
+
+    const coords = worldToFaceCoords(target.faceId, target.point)
+    /* The hold goes where the pointer goes and says what it is sitting on,
+       rather than being stopped by it (ADR-007, amended) */
+    if (coords) useWallStore.getState().holdHold(holdId, coords.u, coords.v, target.faceId)
+
+    /* The plane follows the panel the hold is over, so leaving the wall from a
+       bent panel slides along that panel rather than the one it started on */
+    if (over && over.faceId !== heldFaceId) setupDragPlane(over.faceId)
+  }, [camera, faceUnderPointer, worldToFaceCoords, setupDragPlane])
+
   /* Track pointer position in NDC via native DOM events on the canvas */
   useEffect(() => {
     const canvas = gl.domElement
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (activePointerIdRef.current !== null && (e.pointerId ?? 1) !== activePointerIdRef.current) return
+    const aimAt = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect()
       pointerNDC.current.x = ((e.clientX - rect.left) / rect.width) * 2 - 1
       pointerNDC.current.y = -((e.clientY - rect.top) / rect.height) * 2 + 1
       pointerClientY.current = e.clientY
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (activePointerIdRef.current !== null && (e.pointerId ?? 1) !== activePointerIdRef.current) return
+      aimAt(e)
 
       startBendIfDragged(e)
     }
@@ -181,8 +236,14 @@ export function useWallInteraction() {
       if (down && !bendDragRef.current && isTap(down, e)) resolveTap(down)
 
       /* Letting go is what commits the move. A hold let go over a neighbour
-         has nowhere to land, and springs back to where it was picked up */
-      if (draggingHoldIdRef.current) useWallStore.getState().dropHold()
+         has nowhere to land, and springs back to where it was picked up. The
+         last move and the release can arrive before a frame has run, so the
+         drop is judged where the hand let go, not where the last frame left it */
+      if (draggingHoldIdRef.current) {
+        aimAt(e)
+        carryHoldToPointer()
+        useWallStore.getState().dropHold()
+      }
 
       finishGesture()
     }
@@ -225,24 +286,7 @@ export function useWallInteraction() {
       window.removeEventListener('keydown', onKeyDown, true)
       finishGesture()
     }
-  }, [gl.domElement, startBendIfDragged, finishGesture])
-
-  /* Every frame while dragging: whichever panel the pointer is over takes the
-     hold, which is how a hold crosses a seam onto its neighbour */
-  const raycaster = useRef(new THREE.Raycaster())
-  const intersectPoint = useRef(new THREE.Vector3())
-
-  const faceUnderPointer = useCallback((): { faceId: string; point: THREE.Vector3 } | null => {
-    const meshes = [...faceMeshes.current.entries()]
-    const hits = raycaster.current.intersectObjects(
-      meshes.map(([, mesh]) => mesh),
-      false,
-    )
-    if (hits.length === 0) return null
-
-    const entry = meshes.find(([, mesh]) => mesh === hits[0].object)
-    return entry ? { faceId: entry[0], point: hits[0].point } : null
-  }, [])
+  }, [gl.domElement, startBendIfDragged, finishGesture, carryHoldToPointer])
 
   /* Every frame while drawing a seam: the line runs through where the panel
      was pressed and where the pointer is now, on that panel. Past the panel's
@@ -288,35 +332,7 @@ export function useWallInteraction() {
       return
     }
 
-    const holdId = draggingHoldIdRef.current
-    if (!holdId) return
-
-    const state = useWallStore.getState()
-    const hold = state.wall.holds.find((h) => h.id === holdId)
-    if (!hold) return
-    const heldFaceId = state.heldHolds[0]?.faceId ?? hold.faceId
-
-    raycaster.current.setFromCamera(pointerNDC.current, camera)
-
-    /* Over a panel, the hold goes there. Past the edge of the wall it keeps
-       sliding on the plane of the panel it is already on, so a drag that leaves
-       the wall clamps at the edge instead of stopping dead */
-    const over = faceUnderPointer()
-    const target =
-      over ??
-      (raycaster.current.ray.intersectPlane(dragPlaneRef.current, intersectPoint.current)
-        ? { faceId: heldFaceId, point: intersectPoint.current }
-        : null)
-    if (!target) return
-
-    const coords = worldToFaceCoords(target.faceId, target.point)
-    /* The hold goes where the pointer goes and says what it is sitting on,
-       rather than being stopped by it (ADR-007, amended) */
-    if (coords) useWallStore.getState().holdHold(holdId, coords.u, coords.v, target.faceId)
-
-    /* The plane follows the panel the hold is over, so leaving the wall from a
-       bent panel slides along that panel rather than the one it started on */
-    if (over && over.faceId !== heldFaceId) setupDragPlane(over.faceId)
+    carryHoldToPointer()
   })
 
   /* Face press: remembered, then resolved on release. With a blade or trim

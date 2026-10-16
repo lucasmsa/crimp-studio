@@ -455,5 +455,37 @@ describe('hold drag interruption', () => {
     expect(useWallStore.getState().wall).toBe(undone)
     expect(useWallStore.temporal.getState().futureStates).toHaveLength(1)
   })
-})
 
+  it('lands a hold where it is let go when the last move and the release come before any frame', () => {
+    const wall = createDefaultWall()
+    wall.holds = [
+      { id: 'h', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100, v: 100 },
+      { id: 'n', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 200, v: 100 },
+    ]
+    useWallStore.getState().replaceWall(wall)
+    scene.camera!.position.set(2, 1, 6)
+    scene.camera!.updateMatrixWorld()
+    vi.spyOn(scene.canvas!, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 400, right: 400, bottom: 400, x: 0, y: 0, toJSON: () => ({}) })
+    const halfHeight = 6 * Math.tan(THREE.MathUtils.degToRad(25))
+    const client = (u: number, v: number) => ({ clientX: 200 + ((u / 100 - 2) / halfHeight) * 200, clientY: 200 - ((v / 100 - 1) / halfHeight) * 200 })
+    const hook = renderHook(() => useWallInteraction())
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(20, 20))
+    panel.updateMatrixWorld()
+    hook.result.current.registerFaceMesh(wall.faces.rootId)(panel)
+
+    act(() => hook.result.current.handleHoldPointerDown('h')(press()))
+    act(() => {
+      scene.canvas!.dispatchEvent(new MouseEvent('pointermove', { ...client(200, 100), bubbles: true }))
+      scene.frame()
+    })
+    expect(useWallStore.getState().heldHolds[0]).toMatchObject({ clear: false })
+    act(() => {
+      scene.canvas!.dispatchEvent(new MouseEvent('pointermove', { ...client(300, 100), bubbles: true }))
+      window.dispatchEvent(pointerEvent('pointerup', client(300, 100).clientY, { clientX: client(300, 100).clientX }))
+    })
+
+    const landed = useWallStore.getState().wall.holds.find((hold) => hold.id === 'h')!
+    expect(landed.u).toBeCloseTo(300, 0)
+    expect(landed.v).toBeCloseTo(100, 0)
+  })
+})
