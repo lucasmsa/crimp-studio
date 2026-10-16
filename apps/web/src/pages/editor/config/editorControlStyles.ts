@@ -1,7 +1,7 @@
 /** Sticker-style states for the hold type selector (ADR-005) */
 
 export const holdTypeButtonBase =
-  'flex items-center justify-center gap-1.5 border-2 border-foreground px-1.5 py-2 ' +
+  'flex items-center justify-center gap-1.5 border-2 border-foreground px-1.5 py-2 md:py-1.5 ' +
   'font-heading text-xs font-semibold uppercase tracking-wide cursor-pointer transition-all'
 
 export const holdTypeButtonStates = {
@@ -23,6 +23,16 @@ export const holdTypeButtonStates = {
 export function controlState(state: { selected?: boolean; unavailable?: boolean }): string {
   if (state.unavailable) return holdTypeButtonStates.unavailable
   return state.selected ? holdTypeButtonStates.selected : holdTypeButtonStates.idle
+}
+
+/**
+ * States for a joined segmented control: fill only. A pressed sticker shifts by
+ * its shadow, which on joined segments knocks the selected one out of line.
+ */
+export function segmentState(state: { selected?: boolean }): string {
+  return state.selected
+    ? 'bg-primary text-primary-foreground'
+    : 'bg-card text-foreground hover:bg-primary/10'
 }
 
 /**
@@ -53,3 +63,20 @@ export const readoutLine =
 export const swatchAction =
   'cursor-pointer text-left font-body text-xs font-medium text-foreground underline ' +
   'decoration-2 underline-offset-4 hover:decoration-primary'
+
+/** A picture button on the hold card: a baked render with its name under it */
+export const pictureTile =
+  'flex min-w-0 cursor-pointer flex-col items-stretch border-2 border-foreground transition-all ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
+
+export const pictureTileLabel =
+  'truncate px-0.5 py-0.5 text-center font-heading text-[11px] font-semibold uppercase leading-[14px]'
+
+/** A short button on the hold card: smaller type than the rail so three sit on a row */
+export const cardChip =
+  'flex min-w-0 items-center justify-center gap-1 whitespace-nowrap border-2 border-foreground px-1 py-1.5 ' +
+  'font-heading text-[11px] font-semibold uppercase leading-[14px] cursor-pointer transition-all ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground'
+
+/** Model tile grid by column count; literal classes so Tailwind keeps both */
+export const modelTileGrid = { 3: 'grid-cols-3', 4: 'grid-cols-4' } as const

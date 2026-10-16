@@ -4,7 +4,8 @@ import {
   measureHoldFootprint,
   measureWorstCaseFootprint,
 } from '../../WallCanvas3D/utils/holdFootprint'
-import { getModelVariants } from '../../WallCanvas3D/utils/holdModels'
+import { getFamilyVariants } from '../../WallCanvas3D/utils/holdModels'
+import { volumeFamilyOf } from '../../../config/volumeFamilies'
 import { holdChangesFit, refitHold, rotatedHold } from '../../WallCanvas3D/utils/holdRefit'
 
 /**
@@ -40,10 +41,10 @@ export function variantChangeFits(
   return holdChangesFit(faces, holds, changed)
 }
 
-/** Whether every selected hold has some other model of its type that fits where it sits */
+/** Whether every selected hold has some other model of its type, in its family, that fits where it sits */
 export function rollFits(faces: FaceTree, holds: Hold[], members: Hold[]): boolean {
   return members.length > 0 && members.every((hold) =>
-    getModelVariants(hold.type).some((model) =>
+    getFamilyVariants(hold.type, volumeFamilyOf(hold.variant)).some((model) =>
       model.variant !== hold.variant && variantChangeFits(faces, holds, [hold], model.variant)))
 }
 

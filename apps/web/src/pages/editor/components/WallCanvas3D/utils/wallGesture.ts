@@ -1,10 +1,13 @@
 import type { EditorMode } from '@/stores/wallStore'
+import { isPlacedSelection } from '../../../utils/placedSelection'
 
 export type WallTapAction = 'deselectHold' | 'selectFace' | 'place'
 
 interface WallTapOptions {
   mode: EditorMode
   selectedHoldIds: string[]
+  /** The hold the last tap placed, which a placing tap moves on from */
+  placedHoldId?: string | null
   /** The face under the pointer */
   hitFaceId: string
 }
@@ -15,10 +18,12 @@ interface WallTapOptions {
  * intentions, and inferring them from click order made the first click on
  * every panel do something other than what it looked like. With a blade or
  * trim armed a tap that drew no seam still picks the panel, so the bend
- * controls stay one tap away.
+ * controls stay one tap away. A hold the last tap placed is selected only so
+ * its card shows, so the next tap keeps placing rather than letting go of it.
  */
-export function resolveWallTap({ mode, selectedHoldIds }: WallTapOptions): WallTapAction {
+export function resolveWallTap({ mode, selectedHoldIds, placedHoldId = null }: WallTapOptions): WallTapAction {
   if (mode !== 'holds') return 'selectFace'
+  if (isPlacedSelection(selectedHoldIds, placedHoldId)) return 'place'
   if (selectedHoldIds.length) return 'deselectHold'
   return 'place'
 }

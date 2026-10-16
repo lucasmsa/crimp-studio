@@ -421,9 +421,9 @@ function isTap(down: PointerDown, up: PointerEvent): boolean {
 }
 
 function resolveTap(down: PointerDown) {
-  const { editorMode, selectedHoldIds, selectHold, selectFace, addHold } = useWallStore.getState()
+  const { editorMode, selectedHoldIds, placedHoldId, selectHold, selectFace, addHold } = useWallStore.getState()
 
-  const action = resolveWallTap({ mode: editorMode, selectedHoldIds, hitFaceId: down.faceId })
+  const action = resolveWallTap({ mode: editorMode, selectedHoldIds, placedHoldId, hitFaceId: down.faceId })
 
   if (action === 'deselectHold') selectHold(null)
   else if (action === 'selectFace') selectFace(down.faceId)

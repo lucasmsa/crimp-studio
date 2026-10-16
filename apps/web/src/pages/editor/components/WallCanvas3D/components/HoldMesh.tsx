@@ -16,6 +16,8 @@ import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
 import { CM_TO_M, HOLD_EMBED_DEPTH } from '@crimp-studio/wall-geometry'
 import { useHoldHover } from '../hooks/useHoldHover'
 import { useReportCollisionBox } from '../hooks/useReportCollisionBox'
+import { useHoldSurface } from '../hooks/useHoldSurface'
+import { HoldSurfaceLayers } from './HoldSurfaceLayers'
 
 /** How far a hold on an unfocused panel fades toward the background */
 const DIM_AMOUNT = 0.45
@@ -89,6 +91,7 @@ export function HoldMesh({
   })
 
   useReportCollisionBox(hold, geometry)
+  const surface = useHoldSurface(hold, geometry)
 
   /* GLB hold geometry is STL-derived and has no UVs; sampling the grip maps
      without them corrupts the shading (flat plastic look, black under some
@@ -157,7 +160,7 @@ export function HoldMesh({
       {/* Visible hold mesh */}
       <animated.mesh
         ref={isDeleting ? undefined : meshRef}
-        geometry={geometry}
+        geometry={surface.geometry}
         rotation-z={rz}
         scale={scale}
         castShadow
@@ -166,13 +169,25 @@ export function HoldMesh({
       >
         {SCENE_STYLE === 'toon' ? (
           <>
+            {/* Keyed on the map: three compiles a material with or without one,
+                so gaining a texture needs a new material, not a new prop */}
             <meshToonMaterial
+              key={surface.map ? surface.map.uuid : 'untextured'}
               color={visual.colorOverride ?? holdColor}
+              map={surface.map}
               gradientMap={getToonGradientMap(toonConfig.gradientSteps)}
               emissive={visual.colorOverride ?? '#ffffff'}
               emissiveIntensity={visual.emissiveIntensity}
               transparent={visual.opacity < 1}
               opacity={visual.opacity}
+            />
+            <HoldSurfaceLayers
+              layers={surface.layers}
+              color={visual.colorOverride ?? holdColor}
+              emissive={visual.colorOverride ?? '#ffffff'}
+              emissiveIntensity={visual.emissiveIntensity}
+              opacity={visual.opacity}
+              fade={isDimmed ? 1 - DIM_AMOUNT : 1}
             />
             {/* Inverted hull baked along smoothed normals for a uniform stroke.
                 Every hold keeps it: without the stroke an unfocused hold stops

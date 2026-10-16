@@ -84,7 +84,19 @@
     "holdCount_one": "{{count}} hold",
     "model": {
       "label": "Model",
-      "random": "Random"
+      "random": "Random",
+      "randomHint": "Each new hold rolls its own model",
+      "familyLabel": "Volume family",
+      "families": {
+        "plywood": "Ply",
+        "fibreglass": "Fibre",
+        "macro": "Macro"
+      },
+      "familyNames": {
+        "plywood": "Plywood",
+        "fibreglass": "Fibreglass",
+        "macro": "Macro"
+      }
     },
     "face": {
       "presets": {
@@ -253,6 +265,24 @@
         "occupied-side": "A side carrying holds cannot collapse or turn inside out. Move or remove those holds first."
       },
       "needsDepth": "Set a depth first: front size and tilt shape a prow or recess, so they wait until the panel has one."
+    },
+    "look": {
+      "label": "Look",
+      "finish": "Finish",
+      "finishes": {
+        "plain": "Plain",
+        "dualtex": "Dual-tex",
+        "wood": "Wood"
+      },
+      "chalk": "Chalk",
+      "chalkEveryHold": "Chalk every hold",
+      "dualtexEveryHold": "Dual-tex every hold"
+    },
+    "woodSwatches": {
+      "birch": "Birch",
+      "beech": "Beech",
+      "oak": "Oak",
+      "walnut": "Walnut"
     }
   },
   "about": {

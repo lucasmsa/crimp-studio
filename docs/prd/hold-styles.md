@@ -44,12 +44,16 @@ memory stays bounded.
 
 ## Flow
 
+Amended 2026-10-15: model and look moved from the rail to the hold card, shown as
+baked pictures, and LOOK no longer collapses. See ADR-015's amendment; the sketch below
+is the original plan.
+
 The tool rail arms the next placement; the hold popover edits the selection
 (ADR-008). Both show:
 
 ```
 TYPE   JUG CRIMP SLOPER PINCH POCKET VOLUME
-MODEL  [PLY | GLASS | MACRO]            (volumes only)
+MODEL  [PLY | FIBRE | MACRO]            (volumes only)
        TETRA SQUAT RIDGE RAIL RAMP BOX RANDOM
 LOOK   (colour dot) Blue, dual-tex, chalked     v
   COLOUR  swatches (wood tones when Wood)

@@ -313,73 +313,217 @@
         "variant": "vol_tetra_tall",
         "path": "/models/holds/volume/vol_tetra_tall.glb",
         "pack": "crimp-studio",
-        "faces": 4,
+        "faces": 3174,
         "sizeMeters": [
           0.32,
           0.84,
           0.22
         ],
-        "fileBytes": 1168
+        "fileBytes": 105672
       },
       {
         "variant": "vol_tetra_squat",
         "path": "/models/holds/volume/vol_tetra_squat.glb",
         "pack": "crimp-studio",
-        "faces": 4,
+        "faces": 4442,
         "sizeMeters": [
           0.6,
           0.56,
           0.28
         ],
-        "fileBytes": 1172
+        "fileBytes": 147292
       },
       {
         "variant": "vol_tetra_ridge",
         "path": "/models/holds/volume/vol_tetra_ridge.glb",
         "pack": "crimp-studio",
-        "faces": 4,
+        "faces": 3906,
         "sizeMeters": [
           0.84,
           0.64,
           0.18
         ],
-        "fileBytes": 1172
+        "fileBytes": 130468
       },
       {
         "variant": "vol_rail_long",
         "path": "/models/holds/volume/vol_rail_long.glb",
         "pack": "crimp-studio",
-        "faces": 12,
+        "faces": 4246,
         "sizeMeters": [
           0.34,
           1.15,
           0.17
         ],
-        "fileBytes": 1500
+        "fileBytes": 139536
       },
       {
         "variant": "vol_ramp",
         "path": "/models/holds/volume/vol_ramp.glb",
         "pack": "crimp-studio",
-        "faces": 8,
+        "faces": 6426,
         "sizeMeters": [
           0.36,
           1.0,
           0.24
         ],
-        "fileBytes": 1296
+        "fileBytes": 213152
       },
       {
         "variant": "vol_box",
         "path": "/models/holds/volume/vol_box.glb",
         "pack": "crimp-studio",
-        "faces": 12,
+        "faces": 4310,
         "sizeMeters": [
           0.62,
           0.62,
           0.2
         ],
-        "fileBytes": 1488
+        "fileBytes": 141180
+      },
+      {
+        "variant": "vol_glass_tetra_tall",
+        "path": "/models/holds/volume/vol_glass_tetra_tall.glb",
+        "pack": "crimp-studio",
+        "faces": 7783,
+        "sizeMeters": [
+          0.32,
+          0.84,
+          0.22
+        ],
+        "fileBytes": 154904
+      },
+      {
+        "variant": "vol_glass_tetra_squat",
+        "path": "/models/holds/volume/vol_glass_tetra_squat.glb",
+        "pack": "crimp-studio",
+        "faces": 7774,
+        "sizeMeters": [
+          0.6,
+          0.56,
+          0.28
+        ],
+        "fileBytes": 149020
+      },
+      {
+        "variant": "vol_glass_tetra_ridge",
+        "path": "/models/holds/volume/vol_glass_tetra_ridge.glb",
+        "pack": "crimp-studio",
+        "faces": 7777,
+        "sizeMeters": [
+          0.84,
+          0.64,
+          0.18
+        ],
+        "fileBytes": 151272
+      },
+      {
+        "variant": "vol_glass_rail_long",
+        "path": "/models/holds/volume/vol_glass_rail_long.glb",
+        "pack": "crimp-studio",
+        "faces": 7783,
+        "sizeMeters": [
+          0.34,
+          1.15,
+          0.17
+        ],
+        "fileBytes": 147148
+      },
+      {
+        "variant": "vol_glass_ramp",
+        "path": "/models/holds/volume/vol_glass_ramp.glb",
+        "pack": "crimp-studio",
+        "faces": 7797,
+        "sizeMeters": [
+          0.36,
+          1.0,
+          0.24
+        ],
+        "fileBytes": 146692
+      },
+      {
+        "variant": "vol_glass_box",
+        "path": "/models/holds/volume/vol_glass_box.glb",
+        "pack": "crimp-studio",
+        "faces": 7790,
+        "sizeMeters": [
+          0.62,
+          0.62,
+          0.2
+        ],
+        "fileBytes": 144872
+      },
+      {
+        "variant": "vol_macro_tetra_tall",
+        "path": "/models/holds/volume/vol_macro_tetra_tall.glb",
+        "pack": "crimp-studio",
+        "faces": 7797,
+        "sizeMeters": [
+          0.32,
+          0.84,
+          0.22
+        ],
+        "fileBytes": 147812
+      },
+      {
+        "variant": "vol_macro_tetra_squat",
+        "path": "/models/holds/volume/vol_macro_tetra_squat.glb",
+        "pack": "crimp-studio",
+        "faces": 7799,
+        "sizeMeters": [
+          0.6,
+          0.56,
+          0.28
+        ],
+        "fileBytes": 147036
+      },
+      {
+        "variant": "vol_macro_tetra_ridge",
+        "path": "/models/holds/volume/vol_macro_tetra_ridge.glb",
+        "pack": "crimp-studio",
+        "faces": 7800,
+        "sizeMeters": [
+          0.84,
+          0.64,
+          0.18
+        ],
+        "fileBytes": 149080
+      },
+      {
+        "variant": "vol_macro_rail_long",
+        "path": "/models/holds/volume/vol_macro_rail_long.glb",
+        "pack": "crimp-studio",
+        "faces": 7799,
+        "sizeMeters": [
+          0.34,
+          1.15,
+          0.17
+        ],
+        "fileBytes": 147052
+      },
+      {
+        "variant": "vol_macro_ramp",
+        "path": "/models/holds/volume/vol_macro_ramp.glb",
+        "pack": "crimp-studio",
+        "faces": 7800,
+        "sizeMeters": [
+          0.36,
+          1.0,
+          0.24
+        ],
+        "fileBytes": 145100
+      },
+      {
+        "variant": "vol_macro_box",
+        "path": "/models/holds/volume/vol_macro_box.glb",
+        "pack": "crimp-studio",
+        "faces": 7799,
+        "sizeMeters": [
+          0.62,
+          0.62,
+          0.2
+        ],
+        "fileBytes": 145240
       }
     ]
   }

@@ -24,7 +24,8 @@ export function SelectionCard({ label, testId, cardRef, children }: SelectionCar
         ref={trapRef}
         role="dialog"
         aria-label={label}
-        className={cn('relative max-h-[42dvh] w-full space-y-2 overflow-y-auto overscroll-contain p-3 md:max-h-[calc(100dvh-14rem)] md:w-72', chromePanel)}
+        tabIndex={-1}
+        className={cn('relative max-h-[42dvh] outline-none w-full space-y-2 overflow-y-auto overscroll-contain p-3 md:max-h-[calc(100dvh-14rem)] md:w-80', chromePanel)}
         data-testid={testId}
       >
         <div className="flex justify-end">

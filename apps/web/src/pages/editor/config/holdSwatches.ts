@@ -37,3 +37,22 @@ export const HOLD_SWATCHES: HoldSwatch[] = [
   { key: 'grey', hex: '#7D7F7D', source: 'RAL 7037 dusty grey' },
   { key: 'white', hex: '#F7F9EF', source: 'RAL 9010 pure white' },
 ]
+
+/**
+ * Wood tones, offered in place of the colours when a hold's finish is Wood.
+ * Nominal: no hold maker publishes a measured colour for wooden holds, so these
+ * are picked to read as four common timbers side by side, pale to dark. A wood
+ * hold keeps its tone in the same `color` field a plastic one does (ADR-015).
+ */
+export const WOOD_SWATCHES: HoldSwatch[] = [
+  { key: 'birch', hex: '#E3C9A0', source: 'nominal' },
+  { key: 'beech', hex: '#D2A16E', source: 'nominal' },
+  { key: 'oak', hex: '#B07F4B', source: 'nominal' },
+  { key: 'walnut', hex: '#6B4A32', source: 'nominal' },
+]
+
+export function isWoodTone(color: string | undefined): boolean {
+  if (color === undefined) return false
+  const hex = color.toUpperCase()
+  return WOOD_SWATCHES.some((swatch) => swatch.hex === hex)
+}

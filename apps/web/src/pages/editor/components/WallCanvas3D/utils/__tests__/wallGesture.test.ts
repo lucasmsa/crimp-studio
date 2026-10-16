@@ -32,6 +32,18 @@ describe('resolveWallTap', () => {
       resolveWallTap({ mode: 'holds', selectedHoldIds: ['hold_1'], hitFaceId: 'face_1' }),
     ).toBe('deselectHold')
   })
+
+  it('keeps placing while the selection is only the hold the last tap placed', () => {
+    expect(
+      resolveWallTap({ mode: 'holds', selectedHoldIds: ['hold_1'], placedHoldId: 'hold_1', hitFaceId: 'face_1' }),
+    ).toBe('place')
+    expect(
+      resolveWallTap({ mode: 'holds', selectedHoldIds: ['hold_1', 'hold_2'], placedHoldId: 'hold_1', hitFaceId: 'face_1' }),
+    ).toBe('deselectHold')
+    expect(
+      resolveWallTap({ mode: 'holds', selectedHoldIds: ['hold_2'], placedHoldId: 'hold_1', hitFaceId: 'face_1' }),
+    ).toBe('deselectHold')
+  })
 })
 
 describe('resolveSelectionGesture', () => {

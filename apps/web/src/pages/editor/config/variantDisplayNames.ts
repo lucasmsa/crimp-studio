@@ -32,9 +32,9 @@ export const variantDisplayNames: Record<string, string> = {
   rockhold_t2_06: 'BOULDER',
   rockhold_t3_06: 'SHIELD',
   // Volumes
-  vol_tetra_tall: 'TETRA TALL',
-  vol_tetra_squat: 'TETRA',
-  vol_tetra_ridge: 'TETRA WIDE',
+  vol_tetra_tall: 'TETRA',
+  vol_tetra_squat: 'SQUAT',
+  vol_tetra_ridge: 'RIDGE',
   vol_rail_long: 'RAIL',
   vol_ramp: 'RAMP',
   vol_box: 'BOX',

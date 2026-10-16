@@ -117,11 +117,31 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   never drawn under 19cm so each is about 24px at the default framing; volumes at their
   modelled size. They used to draw 3 to 4 times real.
 - [ ] Custom colour picker behind a "custom" swatch, for the colour the curated sets do not have
-- [ ] Hold styles (shaped 2026-09-25, PRD `docs/prd/hold-styles.md`, ADR-015): three volume
-  families (Plywood, Fibreglass, Macro) as model variants with family tabs, and a finish
-  for every hold (Plain, Dual-tex, Wood) plus a chalk toggle, behind a collapsible LOOK row.
-  Candidate generator in `tools/holds/volume_styles/` (`gen.py -- <A|B|C> <outdir>`, run
-  under Blender headless); its GLBs are not wired into the app yet.
+- [x] Hold styles (2026-10-03, PRD `docs/prd/hold-styles.md`, ADR-015): three volume
+  families (Plywood, Fibreglass, Macro) built by `tools/holds/volume_styles/gen.py` to one
+  footprint per shape, family tabs in the rail, and a finish (Plain, Dual-tex, Wood) plus
+  chalk for every hold behind a collapsible LOOK row in rail and popover. Found on the way:
+  fine grit and chalk at real scale vanish at the default framing, so grit is drawn coarse
+  and each texture has its own real-world tile (chalk at 12cm repeated as polka dots on a
+  volume); and the rail's options column scrolled sideways by 2px whenever focus moved,
+  clipping every label, because a pressed button's offset overflowed it.
+  Review fixes (2026-10-15): the outline thinned to nothing along every hold's base
+  (the base face dominated the rim normals; a white gap on Fibreglass), collapsed LOOK
+  made the rail scroll at 1440x900 (desktop chips now 32px), chalk on a jug showed a
+  corner of a 35cm tile (now sized per hold), and Dual-tex wrapped (finishes on a
+  two-column grid). The package `typecheck` script checks no files.
+  Rail and card split (2026-10-15, picked from rendered options): the rail keeps tools,
+  hold type and Clear Holds and is 492px tall for every type; model and look moved to
+  the hold card as pictures baked from the editor (`tools/thumbs/capture.mjs`, 47 WebPs,
+  about 1.5KB each, loaded lazily), with round swatches and finishes led by a crop of
+  themselves. A placed hold becomes the selection without taking focus, and the next tap
+  keeps placing with what the card last set. Volume shapes take the PRD names (TETRA,
+  SQUAT, RIDGE). The card went from 288 to 320px: "Dupla textura" needed 283px of 260.
+  Card icons (2026-10-16): the family and finish crops read as identical grey discs, so
+  they became drawn two-tone glyphs (ADR-015); the seven dot WebPs are gone (11.7KB).
+  Last review (2026-10-16): a type with four models lays them out in one row rather than
+  leaving one alone on a second, and the fibreglass tab reads Fibre (Glass suggested a
+  see-through volume; gym fibreglass is gel-coated and opaque).
 - [ ] Holds bolted onto volumes, as gyms do (noted 2026-10-15). Today a hold attaches
   only to a wall face ({faceId, u, v}, ADR-006) and a volume is itself a hold, so
   nothing can sit on one. Each volume face becomes a surface a hold can mount on:

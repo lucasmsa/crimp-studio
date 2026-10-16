@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { createRootFaceTree, outlineCentroid, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
+import { createRootFaceTree, findWallOverlaps, outlineCentroid, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
+import { lookOf } from '@/stores/utils/holdLook'
+import { volumeFamilyOf } from '@/pages/editor/config/volumeFamilies'
 import type { Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import {
@@ -249,5 +251,68 @@ describe('version 3 shaped surfaces', () => {
       shape: { depth: 30, taper: 1, tilt: 0, sideColors: [] },
     })
     expect(roundTrip(source)).toEqual({ ok: false, reason: 'not-a-wall' })
+  })
+})
+
+describe('hold styles (ADR-015)', () => {
+  /* A wall as the editor wrote it before families and finishes existed */
+  function savedBeforeStyles(): string {
+    const faces = createRootFaceTree(300, 400, PANEL)
+    return JSON.stringify({
+      version: WALL_DOCUMENT_VERSION,
+      id: 'old',
+      name: 'Old Wall',
+      savedAt: SAVED_AT,
+      wall: {
+        width: 300,
+        height: 400,
+        faces,
+        holds: [
+          { id: 'v1', type: 'volume', faceId: faces.rootId, u: 80, v: 120, size: 10, variant: 'vol_tetra_squat' },
+          { id: 'v2', type: 'volume', faceId: faces.rootId, u: 220, v: 300, size: 10, variant: 'vol_rail_long', rotation: 90 },
+          { id: 'j1', type: 'jug', faceId: faces.rootId, u: 250, v: 80, size: 10, variant: 'ch1_xs', color: '#C1121C' },
+        ],
+      },
+    })
+  }
+
+  it('loads an older wall with Plywood volumes and plain, clean holds at the boxes they had', () => {
+    const parsed = parseDocument(savedBeforeStyles())
+    if (!parsed.ok) throw new Error(parsed.reason)
+
+    const holds = fromDocument(parsed.document).holds
+
+    expect(holds.filter((hold) => hold.type === 'volume').map((hold) => volumeFamilyOf(hold.variant))).toEqual(['plywood', 'plywood'])
+    expect(holds.map((hold) => lookOf(hold))).toEqual([
+      { color: undefined, finish: 'plain', chalk: false },
+      { color: undefined, finish: 'plain', chalk: false },
+      { color: '#C1121C', finish: 'plain', chalk: false },
+    ])
+    /* The Plywood rebuild kept each shape's box (60 x 56 x 28 cm, 34 x 115 x 17 cm) */
+    const [squat, rail] = holds.map((hold) => hold.collisionBox!)
+    expect([squat.halfW, squat.halfH, squat.depth].map((cm) => Math.round(cm * 100) / 100)).toEqual([30, 28, 28])
+    expect(rail.halfW).toBeCloseTo(57.5)
+    expect(findWallOverlaps(parsed.document.wall.faces, holds)).toEqual([])
+  })
+
+  it('round trips a finish and chalk', () => {
+    const source = wall()
+    source.holds[0] = { ...source.holds[0], finish: 'dualtex', chalk: true }
+
+    const parsed = parseDocument(JSON.stringify(toDocument(source, 'Cave Project', SAVED_AT)))
+    if (!parsed.ok) throw new Error(parsed.reason)
+
+    expect(parsed.document.wall.holds[0]).toMatchObject({ finish: 'dualtex', chalk: true })
+  })
+
+  it.each([
+    ['an unknown finish', { finish: 'glitter' }],
+    ['a finish that is not a string', { finish: 3 }],
+    ['chalk that is not a flag', { chalk: 'yes' }],
+  ])('refuses a hold with %s', (_label, change) => {
+    const document = toDocument(wall(), 'Cave Project', SAVED_AT)
+    Object.assign(document.wall.holds[0], change)
+
+    expect(parseDocument(JSON.stringify(document))).toEqual({ ok: false, reason: 'not-a-wall' })
   })
 })

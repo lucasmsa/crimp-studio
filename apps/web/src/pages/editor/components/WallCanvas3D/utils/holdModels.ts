@@ -2,6 +2,7 @@ import type { CollisionBox, HoldType } from '@/stores/wallStore'
 import { holdModelVariants, type HoldModelVariant } from '../config/holdModelConfig.generated'
 import { DEFAULT_HOLD_SIZE, holdGeometryConfigs, LEGIBLE_FOOTPRINT_CM, NATIVE_SIZE_TYPES } from '../config/holdGeometryConfig'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
+import { VOLUME_SHAPES, volumeFamilyOf, volumeShapeOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 
 /**
  * How wide each procedural geometry measures per unit of scale, so the
@@ -31,6 +32,19 @@ export function getModelVariants(type: HoldType): HoldModelVariant[] {
   return holdModelVariants[type] ?? []
 }
 
+/**
+ * The models a chip row and a random roll choose among: a volume's own family,
+ * in shape order, and every model of any other type, which has no families.
+ */
+export function getFamilyVariants(type: HoldType, family: VolumeFamily | null): HoldModelVariant[] {
+  const variants = getModelVariants(type)
+  if (type !== 'volume') return variants
+  const shapeRank = (variant: string) => (VOLUME_SHAPES as readonly string[]).indexOf(volumeShapeOf(variant))
+  return variants
+    .filter((model) => volumeFamilyOf(model.variant) === (family ?? 'plywood'))
+    .sort((a, b) => shapeRank(a.variant) - shapeRank(b.variant))
+}
+
 /** Every GLB path in the registry, for editor-mount preloading */
 export function getAllModelPaths(): string[] {
   return Object.values(holdModelVariants).flatMap((variants) => variants.map((v) => v.path))
@@ -43,18 +57,23 @@ export function getModelVariant(type: HoldType, variant?: string): HoldModelVari
 
 /**
  * Deterministically picks a model variant for a new hold from its id,
- * so placement spreads across variants without randomness in the store.
+ * so placement spreads across variants without randomness in the store. A
+ * volume stays inside the family it is placed in.
  * Returns undefined for types without models (procedural geometry is used).
  */
-export function pickModelVariant(holdId: string, type: HoldType): string | undefined {
-  const variants = getModelVariants(type)
+export function pickModelVariant(holdId: string, type: HoldType, family: VolumeFamily | null = null): string | undefined {
+  const variants = getFamilyVariants(type, family)
   if (variants.length === 0) return undefined
+  return variants[hashHoldId(holdId) % variants.length].variant
+}
 
+/** A stable non-negative number for a hold id, for spreading holds over a fixed set */
+export function hashHoldId(holdId: string): number {
   let hash = 0
   for (const char of holdId) {
     hash = (hash * 31 + char.charCodeAt(0)) | 0
   }
-  return variants[Math.abs(hash) % variants.length].variant
+  return Math.abs(hash)
 }
 
 /**

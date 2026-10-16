@@ -94,7 +94,10 @@ export function ToolRail() {
         </button>
       </div>
 
-      <div id="mobile-tool-options" className={cn('max-h-[38dvh] space-y-3 overflow-y-auto overscroll-contain md:max-h-none md:min-h-0 md:flex-1', mobileOptionsOpen ? 'mt-3 block' : 'hidden', collapsed ? 'md:hidden' : 'md:block')}>
+      {/* -mr-1 pr-1: a pressed button shifts 2px right; without room for it the
+          column overflows sideways, and focus or scrollIntoView then scrolls it,
+          clipping every label on the left edge */}
+      <div id="mobile-tool-options" className={cn('-mr-1 max-h-[38dvh] space-y-3 overflow-y-auto overscroll-contain pr-1 md:max-h-none md:min-h-0 md:flex-1', mobileOptionsOpen ? 'mt-3 block' : 'hidden', collapsed ? 'md:hidden' : 'md:block')}>
         {showPlacementOptions && <PlacementOptions />}
         {hintKey && <p className="text-xs text-muted-foreground" data-testid={`${editorMode}-tool-hint`}>{t(hintKey)}</p>}
 

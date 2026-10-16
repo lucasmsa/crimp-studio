@@ -5,7 +5,7 @@ import { SCENE_STYLE } from '../config/sceneStyleConfig'
  * Toon rig: one hard key + flat ambient. The cel bands come from the
  * gradient map, so fill lights would only wash the steps out.
  */
-function ToonLights() {
+function ToonLights({ shadowHalfSpan }: { shadowHalfSpan: number }) {
   return (
     <>
       {/* This is what paints the wall. The key is raked well off the panel
@@ -34,10 +34,10 @@ function ToonLights() {
         castShadow
         shadow-mapSize-width={8192}
         shadow-mapSize-height={8192}
-        shadow-camera-left={-5}
-        shadow-camera-right={5}
-        shadow-camera-top={5}
-        shadow-camera-bottom={-5}
+        shadow-camera-left={-shadowHalfSpan}
+        shadow-camera-right={shadowHalfSpan}
+        shadow-camera-top={shadowHalfSpan}
+        shadow-camera-bottom={-shadowHalfSpan}
         shadow-camera-near={0.1}
         shadow-camera-far={24}
         shadow-bias={-0.0003}
@@ -87,6 +87,12 @@ function StandardLights() {
   )
 }
 
-export function EditorLights() {
-  return SCENE_STYLE === 'toon' ? <ToonLights /> : <StandardLights />
+interface EditorLightsProps {
+  /** Half the toon key's shadow frustum, in metres. The wall needs all 5; a
+      close-up of one hold takes a smaller one so its shadow edge stays smooth */
+  shadowHalfSpan?: number
+}
+
+export function EditorLights({ shadowHalfSpan = 5 }: EditorLightsProps = {}) {
+  return SCENE_STYLE === 'toon' ? <ToonLights shadowHalfSpan={shadowHalfSpan} /> : <StandardLights />
 }

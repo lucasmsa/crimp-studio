@@ -3,10 +3,12 @@ import { temporal } from 'zundo'
 import { colors } from '@/lib/colors'
 import { historyEquality, type LastEdit } from './utils/historyEquality'
 import { sharedHoldType } from './utils/sharedHoldType'
+import { lookOf, PLAIN_LOOK, sameLook, wearing, withChalk, withColor, withFinish, type HoldLook } from './utils/holdLook'
+import { inFamily, volumeFamilyOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
+  getFamilyVariants,
   getModelVariant,
-  getModelVariants,
   pickModelVariant,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
@@ -48,6 +50,11 @@ import {
 
 export type HoldType = 'jug' | 'crimp' | 'sloper' | 'pinch' | 'pocket' | 'volume'
 
+/** A hold's surface, apart from its colour and shape (ADR-015) */
+export const HOLD_FINISHES = ['plain', 'dualtex', 'wood'] as const
+
+export type HoldFinish = (typeof HOLD_FINISHES)[number]
+
 export interface CollisionBox {
   halfW: number  // half-width in cm (u extent)
   halfH: number  // half-height in cm (v extent)
@@ -63,7 +70,11 @@ export interface Hold {
   v: number       // cm from the face's bottom edge
   rotation?: number
   size: number
-  color?: string   // optional per-hold color override
+  color?: string   // optional per-hold color override; a wood tone when the finish is wood
+  /** Absent means plain */
+  finish?: HoldFinish
+  /** Chalk and rubber marks over the finish. Absent means clean */
+  chalk?: boolean
   /** GLB model variant for this hold; undefined = procedural geometry */
   variant?: string
   /** XY bounding box measured from actual geometry, set by Hold3D after mount */
@@ -157,6 +168,12 @@ interface WallState {
   wall: Wall
   editorMode: EditorMode
   selectedHoldIds: string[]
+  /**
+   * The hold the last tap placed, while it is the whole selection. Placing
+   * selects the new hold so its card opens on it, and a selection that came
+   * from placing does not stand between the next tap and the wall
+   */
+  placedHoldId: string | null
   /** The face being shaped; clicks inside it place holds */
   selectedFaceId: string | null
   /** A seam under the pointer, before the drag lands. Null when none is being drawn */
@@ -178,6 +195,10 @@ interface WallState {
    * holds take the model their id hashes to (ADR-008)
    */
   variantByType: Partial<Record<HoldType, string | null>>
+  /** The volume family the rail shows and the next volume is built in */
+  volumeFamily: VolumeFamily
+  /** Colour, finish and chalk the next hold is placed with; no colour means the type's own */
+  armedLook: HoldLook
   /** Holds playing their pop-off exit animation; removed on animation rest */
   deletingHoldIds: string[]
   /** Holds that stopped the last bend, so the editor can point at them */
@@ -257,8 +278,18 @@ interface WallState {
   setHoldsVariant: (ids: string[], variant: string) => void
   /** Rolls a hold onto a different model of its type that fits where it sits */
   rollHoldVariant: (id: string) => void
-  /** Rolls each hold onto its own different model, or none if any has no other that fits */
+  /** Rolls each hold onto its own different model in its family, or none if any has no other that fits */
   rollHoldsVariant: (ids: string[]) => void
+  /** Arms a volume family; an armed shape follows into the new family */
+  setVolumeFamily: (family: VolumeFamily) => void
+  /** Rebuilds every selected volume in the family, each keeping its shape and footprint, as one edit */
+  setHoldsFamily: (ids: string[], family: VolumeFamily) => void
+  /** What the next hold is placed with. Not an edit */
+  setArmedLook: (look: HoldLook) => void
+  /** Gives every hold the finish as one edit. Wood brings a wood tone; leaving wood drops it */
+  setHoldsFinish: (ids: string[], finish: HoldFinish) => void
+  /** Chalks or cleans every hold as one edit */
+  setHoldsChalk: (ids: string[], chalk: boolean) => void
   /** Paints one panel. Colour lives on the face, so neighbours keep theirs */
   setFaceColor: (faceId: string, color: string) => void
   /** Paints every panel front and every prow or recess side, as one edit */
@@ -303,12 +334,31 @@ const DEFAULT_SHAPE: PanelShape = { depth: 0, taper: 1, tilt: 0 }
  * across placements while a type is on random.
  */
 function armedVariant(
-  variantByType: Partial<Record<HoldType, string | null>>,
+  state: Pick<WallState, 'variantByType' | 'volumeFamily'>,
   type: HoldType,
   holdId: string,
 ): string | undefined {
-  const armed = variantByType[type]
-  return armed && getModelVariant(type, armed) ? armed : pickModelVariant(holdId, type)
+  const armed = state.variantByType[type]
+  return armed && getModelVariant(type, armed) ? armed : pickModelVariant(holdId, type, state.volumeFamily)
+}
+
+/** Puts every named hold in a new look as one edit, leaving the wall alone when none changes */
+function restyleHolds(
+  state: WallState,
+  ids: string[],
+  restyle: (look: HoldLook) => HoldLook,
+  key: string,
+): Partial<WallState> {
+  const targets = new Set(ids.filter((id) => !state.deletingHoldIds.includes(id)))
+  const holds = state.wall.holds.map((hold) => {
+    if (!targets.has(hold.id)) return hold
+    /* Compared by the colour you see, so painting a hold its own default is no edit */
+    const before = { ...lookOf(hold), color: hold.color ?? colors.holds[hold.type] }
+    const after = restyle(lookOf(hold))
+    return sameLook(before, { ...after, color: after.color ?? colors.holds[hold.type] }) ? hold : wearing(hold, after)
+  })
+  if (holds.every((hold, index) => hold === state.wall.holds[index])) return state
+  return edit({ ...state.wall, holds }, key, `${key}:${++editGesture}`)
 }
 
 /** Every hold named in a list of overlapping pairs */
@@ -385,6 +435,7 @@ export const useWallStore = create<WallState>()(
   wall: createDefaultWall(),
   editorMode: 'holds',
   selectedHoldIds: [],
+  placedHoldId: null,
   /* The wall opens with nothing selected: controls come to a selection, so an
      editor that opens with a popover already up has nothing to show it about */
   selectedFaceId: null,
@@ -395,6 +446,8 @@ export const useWallStore = create<WallState>()(
   leavingPanels: [],
   selectedHoldType: 'jug',
   variantByType: {},
+  volumeFamily: 'plywood',
+  armedLook: PLAIN_LOOK,
   deletingHoldIds: [],
   blockingHoldIds: [],
   heldHolds: [],
@@ -409,7 +462,7 @@ export const useWallStore = create<WallState>()(
       const face = resolveWallSurfaces(state.wall.faces).byId[faceId]
       if (!face) return state
 
-      const variant = armedVariant(state.variantByType, type, id)
+      const variant = armedVariant(state, type, id)
       const collisionBox = measureHoldFootprint(type, variant, size)
 
       /* Keep the full extents on the face, not just the center point */
@@ -418,39 +471,65 @@ export const useWallStore = create<WallState>()(
       if (!holdFitsSurface(face, candidate)) return state
       if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, candidate)) return state
 
-      return edit(
-        {
-          ...state.wall,
-          holds: [
-            ...state.wall.holds,
-            {
-              id,
-              type,
-              faceId,
-              u: clamped.u,
-              v: clamped.v,
-              size,
-              variant,
-              collisionBox,
-            },
-          ],
-        },
-        `addHold:${id}`,
-      )
+      /* The new hold becomes the selection without arming its model, so a
+         type on random stays on random for the next tap */
+      return {
+        ...edit(
+          {
+            ...state.wall,
+            holds: [
+              ...state.wall.holds,
+              wearing({
+                id,
+                type,
+                faceId,
+                u: clamped.u,
+                v: clamped.v,
+                size,
+                variant,
+                collisionBox,
+              }, state.armedLook),
+            ],
+          },
+          `addHold:${id}`,
+        ),
+        selectedHoldIds: [id],
+        selectedFaceId: null,
+        placedHoldId: id,
+      }
     }),
 
   setHoldColor: (id, color) => get().setHoldsColor([id], color),
 
   setHoldsColor: (ids, color) =>
+    set((state) => restyleHolds(state, ids, (look) => withColor(look, color), 'setHoldsColor')),
+
+  setHoldsFinish: (ids, finish) =>
+    set((state) => restyleHolds(state, ids, (look) => withFinish(look, finish), 'setHoldsFinish')),
+
+  setHoldsChalk: (ids, chalk) =>
+    set((state) => restyleHolds(state, ids, (look) => withChalk(look, chalk), 'setHoldsChalk')),
+
+  setArmedLook: (look) => set({ armedLook: look }),
+
+  setVolumeFamily: (family) =>
     set((state) => {
-      const targets = new Set(ids.filter((id) => !state.deletingHoldIds.includes(id)))
-      const holds = state.wall.holds.map((hold) =>
-        targets.has(hold.id) && (hold.color ?? colors.holds[hold.type]).toUpperCase() !== color.toUpperCase()
-          ? { ...hold, color }
-          : hold,
-      )
-      if (holds.every((hold, index) => hold === state.wall.holds[index])) return state
-      return edit({ ...state.wall, holds }, 'setHoldsColor', `paint:${++editGesture}`)
+      const armed = state.variantByType.volume
+      return {
+        volumeFamily: family,
+        variantByType: armed ? { ...state.variantByType, volume: inFamily(armed, family) } : state.variantByType,
+      }
+    }),
+
+  /* No room check is needed in principle, since every family builds a shape
+     to the same box, but the change still goes through the same commit as any
+     other model change so a mismatched model could never slip a clip in */
+  setHoldsFamily: (ids, family) =>
+    set((state) => {
+      const holds = holdsNamed(state, ids).filter((hold) =>
+        hold.type === 'volume' && hold.variant && volumeFamilyOf(hold.variant) !== family)
+      const changed = holds.map((hold) => refitAs(state, hold, { variant: inFamily(hold.variant!, family) }))
+      return commitHolds(state, changed, groupKey('setHoldsFamily', holds))
     }),
 
   reportCollisionBox: (id, collisionBox) =>
@@ -603,10 +682,12 @@ export const useWallStore = create<WallState>()(
       const sharedType = sharedHoldType(selected)
       return {
         selectedHoldIds,
+        placedHoldId: null,
         selectedFaceId: selectedHoldIds.length ? null : state.selectedFaceId,
         ...(sharedType ? { selectedHoldType: sharedType } : {}),
         ...(hold ? {
           variantByType: { ...state.variantByType, [hold.type]: hold.variant ?? null },
+          volumeFamily: volumeFamilyOf(hold.type === 'volume' ? hold.variant : undefined) ?? state.volumeFamily,
         } : {}),
       }
     }),
@@ -858,7 +939,7 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       const holds = holdsNamed(state, ids).filter((hold) => hold.type !== type)
       const retyped = holds.map((hold) =>
-        refitAs(state, hold, { type, variant: armedVariant(state.variantByType, type, hold.id) }))
+        refitAs(state, hold, { type, variant: armedVariant(state, type, hold.id) }))
       return commitHolds(state, retyped, holds.length === 1 ? `setHoldType:${holds[0].id}` : groupKey('setHoldsType', holds))
     }),
 
@@ -884,7 +965,7 @@ export const useWallStore = create<WallState>()(
       const holds = holdsNamed(state, ids)
       const rolled: Hold[] = []
       for (const hold of holds) {
-        const reachable = getModelVariants(hold.type)
+        const reachable = getFamilyVariants(hold.type, volumeFamilyOf(hold.variant))
           .filter((model) => model.variant !== hold.variant)
           .map((model) => refitAs(state, hold, { variant: model.variant }))
           .filter((candidate) => holdChangesFit(state.wall.faces, state.wall.holds, [...rolled, candidate]))
