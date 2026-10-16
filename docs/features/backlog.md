@@ -231,8 +231,9 @@ retina screen, box select and group drag run 33ms frames at p95 (60 fps needs
 - [x] Box-select rectangle state out of the Canvas; memoising it took box select
   p95 from 27.6 to 15.5ms (audit 2). 2026-10-16: a small store, p95 23 to 28ms down
   to 11 to 13ms, no long tasks
-- [ ] Pixel ratio, MSAA and shadow map size, compared side by side first since it
-  changes how the wall looks (audit 3)
+- [x] Pixel ratio, MSAA and shadow map size, compared side by side first since it
+  changes how the wall looks (audit 3). Decided 2026-10-16: unchanged, today's
+  settings kept after the side-by-side comparison
 - [x] Lazy routes and the model preload moved to the editor mount; every page
   fetches 41 GLBs today (audit 4). 2026-10-16: `/` 1 GLB, `/about` none, `/editor` 28,
   Fibre and Macro when a volume card opens
