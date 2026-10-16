@@ -5,7 +5,7 @@ import { useWallStore } from '@/stores/wallStore'
 import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { holdDragAnchors, projectHoldDrag, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
 import { wallChangedBeyondMeasurements } from '../utils/wallMeasurement'
-import { boxSelection, resolveSelectionGesture, selectionGestureCursor, tapSelection } from '../utils/wallGesture'
+import { boxSelection, resolveSelectionGesture, selectionGestureCursor, tapSelection, type PressTarget } from '../utils/wallGesture'
 
 export type HoldSelectionRectangle = SelectionRectangle
 
@@ -40,16 +40,30 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       return { camera, canvasSize: { width: bounds.width, height: bounds.height }, holdMeshes: liveHolds, panelMeshes: panelMeshes.current.values() }
     }
     const modifiers = { shiftKey: false, additive: false }
-    const gestureFor = (shiftKey: boolean, additive: boolean) => {
+    let hover: { x: number; y: number } | null = null
+    /* Only Select with a selection, or Place Holds with a group, asks what is
+       under the pointer; every other case decides without a hit test */
+    const pressAt = (at: { x: number; y: number } | null): { target: PressTarget; id: string | null } => {
       const state = useWallStore.getState()
-      return resolveSelectionGesture({ mode: state.editorMode, shiftKey, additive, selectedCount: state.selectedHoldIds.length })
+      const selectedCount = state.selectedHoldIds.length
+      const asks = (state.editorMode === 'select' && selectedCount > 0) || (state.editorMode === 'holds' && selectedCount > 1)
+      if (!asks || !at) return { target: null, id: null }
+      const id = selectVisibleHoldAtPoint({ ...selectionOptions(), point: at })
+      if (!id) return { target: null, id: null }
+      return { target: state.selectedHoldIds.includes(id) ? 'selected' : 'other', id }
+    }
+    const gestureFor = (shiftKey: boolean, additive: boolean, pressed: PressTarget) => {
+      const state = useWallStore.getState()
+      return resolveSelectionGesture({ mode: state.editorMode, shiftKey, additive, selectedCount: state.selectedHoldIds.length, pressed })
     }
     const readModifiers = (event: { shiftKey: boolean; metaKey: boolean; ctrlKey: boolean }) => {
       modifiers.shiftKey = event.shiftKey
       modifiers.additive = event.metaKey || event.ctrlKey
     }
     const refreshCursor = () => {
-      if (!gesture.current) canvas.style.setProperty('cursor', selectionGestureCursor(gestureFor(modifiers.shiftKey, modifiers.additive)))
+      if (gesture.current) return
+      const pressed = modifiers.shiftKey || modifiers.additive ? null : pressAt(hover).target
+      canvas.style.setProperty('cursor', selectionGestureCursor(gestureFor(modifiers.shiftKey, modifiers.additive, pressed)))
     }
     const cancel = () => {
       const pointerId = gesture.current?.pointerId
@@ -71,19 +85,23 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       /* Right and middle buttons belong to orbit (pan, dolly) in every tool */
       if (event.button !== 0) return
       const additive = event.metaKey || event.ctrlKey
-      const kind = gestureFor(event.shiftKey, additive)
+      const start = point(event)
+      const press = event.shiftKey || additive ? { target: null, id: null } : pressAt(start)
+      const kind = gestureFor(event.shiftKey, additive, press.target)
       if (!kind) return
       stop(event)
       if (gesture.current) { cancel(); return }
       if (event.isPrimary === false) return
+      /* Grab what you press: a hold outside the selection becomes the selection
+         before it is carried, so the card and the cord follow it */
+      if (kind === 'moveHold' && press.id) useWallStore.getState().selectHolds([press.id])
       const controls = get().controls
       if (controls && 'enabled' in controls && typeof controls.enabled === 'boolean') {
         orbit.current = { controls: controls as { enabled: boolean }, enabled: controls.enabled }
         controls.enabled = false
       }
-      const start = point(event)
       const state = useWallStore.getState()
-      const dragging = kind === 'moveGroup'
+      const dragging = kind !== 'rectangle'
       const selected = state.wall.holds.filter((hold) => state.selectedHoldIds.includes(hold.id))
       const anchors = dragging ? holdDragAnchors(selected, panelMeshes.current, camera, selectionOptions().canvasSize) : null
       // If a panel has not mounted yet, preserve selection but do not move a subset.
@@ -110,6 +128,9 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
     }
     const move = (event: PointerEvent) => {
       readModifiers(event)
+      const at = point(event)
+      const bounds = canvas.getBoundingClientRect()
+      hover = at.x >= 0 && at.y >= 0 && at.x <= bounds.width && at.y <= bounds.height ? at : null
       if (!gesture.current) { refreshCursor(); return }
       if (event.pointerId !== gesture.current.pointerId) return
       stop(event)

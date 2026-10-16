@@ -9,8 +9,9 @@ export function useSelectionPanel() {
   const overlayRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const ropeRef = useRef<SVGPathElement>(null)
-  useSelectionRope(ropeRef, cardRef, overlayRef)
+  const frameRef = useRef<SVGPathElement>(null)
+  useSelectionRope(ropeRef, cardRef, overlayRef, frameRef)
 
   const holds = wall.holds.filter((item) => selectedHoldIds.includes(item.id))
-  return { overlayRef, cardRef, ropeRef, holds, hasHolds: holds.length > 0, showsCard: holds.length > 0 || selectedFaceId !== null }
+  return { overlayRef, cardRef, ropeRef, frameRef, holds, hasHolds: holds.length > 0, showsCard: holds.length > 0 || selectedFaceId !== null }
 }

@@ -68,3 +68,27 @@ it('follows all preview members and restores the cord when movement is cancelled
   act(() => scene.frame())
   expect(selectionAnchor.x).toBeCloseTo(original)
 })
+
+it('frames a selected group on screen, and leaves one selected hold unframed', () => {
+  const wall = useWallStore.getState().wall
+  const holds = [100, 300].map((u, index) => ({ id: `hold-${index}`, faceId: wall.faces.rootId, type: 'crimp' as const, u, v: 200, size: 10 }))
+  useWallStore.setState({ wall: { ...wall, holds }, selectedHoldIds: [holds[0].id] })
+  renderHook(() => useSelectionAnchorProbe())
+  act(() => scene.frame())
+  const left = selectionAnchor.x
+  expect(selectionAnchor.frame).toBeNull()
+
+  act(() => useWallStore.getState().selectHold(holds[1].id))
+  act(() => scene.frame())
+  const right = selectionAnchor.x
+  act(() => useWallStore.getState().selectHolds(holds.map((hold) => hold.id)))
+  act(() => scene.frame())
+
+  const frame = selectionAnchor.frame
+  expect(frame).not.toBeNull()
+  expect(frame!.left).toBeLessThan(left)
+  expect(frame!.right).toBeGreaterThan(right)
+  expect(frame!.top).toBeLessThan(selectionAnchor.y)
+  expect(frame!.bottom).toBeGreaterThan(selectionAnchor.y)
+})
+

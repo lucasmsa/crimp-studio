@@ -14,14 +14,19 @@ import { ROPE_INK_WIDTH, ROPE_LINE_WIDTH } from './config/ropeStyle'
  * you watch rather than something you work out.
  */
 export function SelectionPanel() {
-  const { overlayRef, cardRef, ropeRef, holds, hasHolds, showsCard } = useSelectionPanel()
+  const { overlayRef, cardRef, ropeRef, frameRef, holds, hasHolds, showsCard } = useSelectionPanel()
 
   return (
     <div ref={overlayRef} className="pointer-events-none absolute inset-3 z-20 md:inset-4">
       <svg className="absolute inset-0 hidden h-full w-full md:block" aria-hidden>
         <defs>
           <path ref={ropeRef} id="selection-rope" fill="none" />
+          <path ref={frameRef} id="selection-frame" d="" fill="none" />
         </defs>
+        {/* A selected group's frame: solid ink dashes at the cord's ink width, a
+            dash through every corner. The cord's light core is left off: on a
+            dash it splits each one into two thin lines */}
+        <use href="#selection-frame" fill="none" stroke={colors.scene.outline} strokeWidth={ROPE_INK_WIDTH} strokeLinejoin="miter" data-testid="selection-frame" />
         {/* Ink first, cord on top: the same stroke idiom the wall uses (ADR-005) */}
         <use
           href="#selection-rope"

@@ -98,6 +98,9 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Shift-drag selection and grab everywhere (2026-09-23): Shift-drag draws the
   selection rectangle from Place Holds or Select; with holds selected the canvas shows
   grab and a drag anywhere moves the group. Rules in `resolveSelectionGesture`.
+  Changed 2026-10-16 (ADR-008 amended): a drag grabs what it presses. A selected hold
+  carries the selection, another hold is carried alone and becomes the selection, bare
+  wall draws a new box. A group selection is framed in ink and the cord ends on the frame.
 - [x] Paint a problem and paint every panel (2026-09-25): Cmd or Ctrl click and box add
   to the selection, "Select all holds this color" picks up the rest of a problem, and
   group paint repaints it. The panel card paints every panel and prow or recess side

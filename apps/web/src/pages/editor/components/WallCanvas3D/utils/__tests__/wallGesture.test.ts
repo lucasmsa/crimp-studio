@@ -47,10 +47,19 @@ describe('resolveWallTap', () => {
 })
 
 describe('resolveSelectionGesture', () => {
-  it('draws a box in Select until something is selected, then carries the selection from anywhere', () => {
+  it('draws a box in Select while nothing is selected, wherever the press lands', () => {
     expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 0 })).toBe('rectangle')
-    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 1 })).toBe('moveGroup')
-    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 4 })).toBe('moveGroup')
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 0, pressed: 'other' })).toBe('rectangle')
+  })
+
+  it('draws a new box from bare wall in Select even with holds selected', () => {
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 1, pressed: null })).toBe('rectangle')
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 4, pressed: null })).toBe('rectangle')
+  })
+
+  it('grabs what the press lands on in Select: the selection from a selected hold, one hold from any other', () => {
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 4, pressed: 'selected' })).toBe('moveGroup')
+    expect(resolveSelectionGesture({ mode: 'select', shiftKey: false, selectedCount: 4, pressed: 'other' })).toBe('moveHold')
   })
 
   it('draws a fresh box with Shift, whatever is selected', () => {
@@ -59,10 +68,12 @@ describe('resolveSelectionGesture', () => {
     expect(resolveSelectionGesture({ mode: 'holds', shiftKey: true, selectedCount: 3 })).toBe('rectangle')
   })
 
-  it('leaves Place Holds its own presses until a group is selected there', () => {
+  it('leaves Place Holds its own presses except a group carried from one of its holds', () => {
     expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 0 })).toBeNull()
-    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 1 })).toBeNull()
-    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 2 })).toBe('moveGroup')
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 1, pressed: 'selected' })).toBeNull()
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 2, pressed: 'selected' })).toBe('moveGroup')
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 2, pressed: 'other' })).toBeNull()
+    expect(resolveSelectionGesture({ mode: 'holds', shiftKey: false, selectedCount: 2, pressed: null })).toBeNull()
   })
 
   it('never takes the panel tools', () => {
@@ -73,6 +84,7 @@ describe('resolveSelectionGesture', () => {
 
   it('shows grab for carrying, a crosshair for a box, and hands back otherwise', () => {
     expect(selectionGestureCursor('moveGroup')).toBe('grab')
+    expect(selectionGestureCursor('moveHold')).toBe('grab')
     expect(selectionGestureCursor('rectangle')).toBe('crosshair')
     expect(selectionGestureCursor(null)).toBe('')
   })
