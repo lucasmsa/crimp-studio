@@ -4,13 +4,10 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- Satoshi and Clash Display come from here rather than an @import in
-         index.css: Tailwind inlines itself ahead of that import, which puts it
-         past the top of the stylesheet and postcss drops it. One link each,
-         because fontshare answers a two-family query with the first family only -->
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&display=swap" />
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600,700&display=swap" />
+    <!-- Satoshi and Clash Display are self-hosted (index.css); the two faces the
+         first screen draws in are preloaded so text paints in its own face -->
+    <link rel="preload" href="/fonts/fontshare/Satoshi-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/fontshare/ClashDisplay-Semibold.woff2" as="font" type="font/woff2" crossorigin />
     <title>web</title>
   </head>
   <body>

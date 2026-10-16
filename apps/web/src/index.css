@@ -9,8 +9,57 @@
 }
 
 /* Fonts */
-/* Satoshi and Clash Display load from the stylesheet link in index.html; only
-   the self-hosted faces belong here */
+/* Satoshi and Clash Display are self-hosted from public/fonts/fontshare, which
+   tools/fonts/fetch-fontshare.mjs fills before dev and build (ignored by git: the
+   ITF Free Font License allows self-hosting but not a public repository) */
+
+@font-face {
+  font-family: 'Satoshi';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/fontshare/Satoshi-Regular.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Satoshi';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/fontshare/Satoshi-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Satoshi';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/fontshare/Satoshi-Bold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Clash Display';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/fontshare/ClashDisplay-Medium.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Clash Display';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/fontshare/ClashDisplay-Semibold.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Clash Display';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/fontshare/ClashDisplay-Bold.woff2') format('woff2');
+}
 
 @font-face {
   font-family: 'Anton';
