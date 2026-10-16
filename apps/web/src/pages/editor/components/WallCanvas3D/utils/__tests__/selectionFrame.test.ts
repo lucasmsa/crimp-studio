@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cordEnd, frameAround, keepInside, nearestOnFrame } from '../selectionFrame'
+import { cordEnd, dashedFrame, frameAround, framePath, keepInside, nearestOnFrame } from '../selectionFrame'
 
 describe('frameAround', () => {
   it('covers every hold, silhouette included, with padding on each side', () => {
@@ -69,3 +69,35 @@ describe('cordEnd', () => {
   })
 })
 
+
+describe('dashedFrame', () => {
+  const rect = { left: 10, top: 20, right: 210, bottom: 120 }
+  const corners = [[10, 20], [210, 20], [210, 120], [10, 120]]
+  const length = (a: number[], b: number[]) => Math.hypot(b[0] - a[0], b[1] - a[1])
+
+  it('puts a dash through every corner, so no corner is left as a gap', () => {
+    const strokes = dashedFrame(rect, 8, 6)
+
+    for (const corner of corners) {
+      expect(strokes.some((stroke) => stroke.some(([x, y]) => x === corner[0] && y === corner[1]))).toBe(true)
+    }
+  })
+
+  it('spaces the dashes along each side evenly, close to the asked gap', () => {
+    const strokes = dashedFrame(rect, 8, 6)
+    const straight = strokes.filter((stroke) => stroke.length === 2)
+
+    for (const stroke of straight) expect(length(stroke[0], stroke[1])).toBeCloseTo(8)
+    expect(straight.length).toBeGreaterThan(10)
+  })
+
+  it('draws a side too short to hold a dash and a gap as one solid stroke', () => {
+    const strokes = dashedFrame({ left: 0, top: 0, right: 12, bottom: 12 }, 8, 6)
+
+    expect(strokes).toEqual([[[0, 0], [12, 0], [12, 12], [0, 12], [0, 0]]])
+  })
+
+  it('writes the strokes as one SVG path', () => {
+    expect(framePath([[[0, 0], [4, 0]], [[6, 0], [6, 3]]])).toBe('M0 0L4 0M6 0L6 3')
+  })
+})

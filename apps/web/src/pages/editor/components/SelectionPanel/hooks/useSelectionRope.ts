@@ -1,24 +1,17 @@
 import { useEffect, useRef } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { selectionAnchor } from '../../WallCanvas3D/utils/selectionAnchor'
-import { cordEnd, type ScreenRect } from '../../WallCanvas3D/utils/selectionFrame'
+import { cordEnd, dashedFrame, framePath, type ScreenRect } from '../../WallCanvas3D/utils/selectionFrame'
+import { FRAME_DASH, FRAME_GAP } from '../config/ropeStyle'
 import type { RopePoint } from '../utils/rope'
 import { createRope, ROPE, ropeFor, ropePath, stepRope } from '../utils/rope'
 
 /** How far above the overlay's bottom edge the cord may sag, in pixels */
 const FLOOR_MARGIN = 12
 
-function drawFrame(rect: SVGRectElement | null, frame: ScreenRect | null) {
-  if (!rect) return
-  if (!frame) {
-    rect.setAttribute('width', '0')
-    rect.setAttribute('height', '0')
-    return
-  }
-  rect.setAttribute('x', String(frame.left))
-  rect.setAttribute('y', String(frame.top))
-  rect.setAttribute('width', String(frame.right - frame.left))
-  rect.setAttribute('height', String(frame.bottom - frame.top))
+function drawFrame(path: SVGPathElement | null, frame: ScreenRect | null) {
+  if (!path) return
+  path.setAttribute('d', frame ? framePath(dashedFrame(frame, FRAME_DASH, FRAME_GAP)) : '')
 }
 
 /**
@@ -33,7 +26,7 @@ export function useSelectionRope(
   pathRef: React.RefObject<SVGPathElement | null>,
   cardRef: React.RefObject<HTMLElement | null>,
   overlayRef: React.RefObject<HTMLElement | null>,
-  frameRef: React.RefObject<SVGRectElement | null>,
+  frameRef: React.RefObject<SVGPathElement | null>,
 ) {
   const rope = useRef<RopePoint[] | null>(null)
   const reduced = usePrefersReducedMotion()
