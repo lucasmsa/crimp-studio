@@ -23,7 +23,7 @@ export function useThumbView(shot: ThumbShot, canvasPx: number): Hold {
   }), [shot])
 
   useLayoutEffect(() => {
-    const view = frameHold(measureHoldFootprint(shot.type, shot.variant, hold.size), shot.frame, canvasPx)
+    const view = frameHold(measureHoldFootprint(shot.type, shot.variant, hold.size), canvasPx)
     const { camera } = getState()
     camera.position.set(...view.position)
     camera.zoom = view.zoom

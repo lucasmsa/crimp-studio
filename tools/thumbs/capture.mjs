@@ -5,8 +5,8 @@
  *   node tools/thumbs/capture.mjs   [file-prefix ...]
  *
  * Opens the development-only /__thumbs page once per picture, waits for the
- * hold to load and settle, and writes WebPs to apps/web/public/thumbs/: 128px
- * for every picture, plus @2x (256px) and @3x (384px) for the model tiles.
+ * hold to load and settle, and writes WebPs to apps/web/public/thumbs/: each
+ * model tile at 128px, @2x (256px) and @3x (384px).
  * The list of pictures comes from the page itself (buildThumbCatalog), so the
  * app and this script never disagree on what exists. Uses the installed Chrome
  * on Metal: the bundled browser's SwiftShader renders at a few frames a second.
@@ -34,7 +34,7 @@ for (const shot of shots) {
   const query = new URLSearchParams({ ...shot, chalk: String(shot.chalk) })
   await page.goto(`${BASE_URL}/__thumbs?${query}`)
   await page.waitForFunction(() => window.__thumbReady === true, null, { timeout: 30_000 })
-  const densities = await page.evaluate((entry) => window.__thumbDensities(entry), shot)
+  const densities = await page.evaluate(() => window.__thumbDensities())
   for (const density of densities) {
     const dataUrl = await page.evaluate((size) => window.__thumbWebp(size), SIZE * density)
     const bytes = Buffer.from(dataUrl.split(',')[1], 'base64')

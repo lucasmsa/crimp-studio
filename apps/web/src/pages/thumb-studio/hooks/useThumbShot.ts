@@ -10,7 +10,7 @@ declare global {
     /** The canvas as a square WebP data URL of the given size */
     __thumbWebp?: (size: number) => string
     /** The pixel densities a shot is baked at */
-    __thumbDensities?: (shot: ThumbShot) => readonly number[]
+    __thumbDensities?: () => readonly number[]
   }
 }
 
