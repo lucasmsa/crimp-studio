@@ -71,6 +71,17 @@ export function holdSelectionAnchor(transforms: FaceTransforms, hold: Hold): THR
   return faceLocalToWorld(transforms[hold.faceId], hold.u, hold.v, depth + HOLD_CLEARANCE)
 }
 
+/**
+ * A point at the edge of a hold's reach, level with its anchor: its measured
+ * half-extent along the panel, so the screen distance from the anchor is how
+ * far the hold's silhouette spreads around it.
+ */
+export function holdReachPoint(transforms: FaceTransforms, hold: Hold): THREE.Vector3 {
+  const depth = (hold.collisionBox?.depth ?? UNMEASURED_DEPTH) * CM_TO_M
+  const reach = hold.collisionBox ? Math.max(hold.collisionBox.halfW, hold.collisionBox.halfH) : hold.size / 2
+  return faceLocalToWorld(transforms[hold.faceId], hold.u + reach, hold.v, depth + HOLD_CLEARANCE)
+}
+
 /** One cord targets the group's world-space center even across different panels. */
 export function holdsSelectionAnchor(transforms: FaceTransforms, holds: Hold[]): THREE.Vector3 | null {
   const anchors = holds.filter((hold) => transforms[hold.faceId]).map((hold) => holdSelectionAnchor(transforms, hold))

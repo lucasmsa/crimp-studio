@@ -1,11 +1,25 @@
 import { useEffect, useRef } from 'react'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { selectionAnchor } from '../../WallCanvas3D/utils/selectionAnchor'
+import { cordEnd, type ScreenRect } from '../../WallCanvas3D/utils/selectionFrame'
 import type { RopePoint } from '../utils/rope'
 import { createRope, ROPE, ropeFor, ropePath, stepRope } from '../utils/rope'
 
 /** How far above the overlay's bottom edge the cord may sag, in pixels */
 const FLOOR_MARGIN = 12
+
+function drawFrame(rect: SVGRectElement | null, frame: ScreenRect | null) {
+  if (!rect) return
+  if (!frame) {
+    rect.setAttribute('width', '0')
+    rect.setAttribute('height', '0')
+    return
+  }
+  rect.setAttribute('x', String(frame.left))
+  rect.setAttribute('y', String(frame.top))
+  rect.setAttribute('width', String(frame.right - frame.left))
+  rect.setAttribute('height', String(frame.bottom - frame.top))
+}
 
 /**
  * Runs the rope between the pinned card and whatever is selected.
@@ -19,6 +33,7 @@ export function useSelectionRope(
   pathRef: React.RefObject<SVGPathElement | null>,
   cardRef: React.RefObject<HTMLElement | null>,
   overlayRef: React.RefObject<HTMLElement | null>,
+  frameRef: React.RefObject<SVGRectElement | null>,
 ) {
   const rope = useRef<RopePoint[] | null>(null)
   const reduced = usePrefersReducedMotion()
@@ -44,6 +59,7 @@ export function useSelectionRope(
          line and falling again */
       if (!card || !overlay || !selectionAnchor.onScreen) {
         path.setAttribute('d', '')
+        drawFrame(frameRef.current, null)
         return
       }
 
@@ -55,7 +71,17 @@ export function useSelectionRope(
         x: cardBox.left - overlayBox.left + cardBox.width * 0.75,
         y: cardBox.bottom - overlayBox.top,
       }
-      const to = { x: selectionAnchor.x, y: selectionAnchor.y }
+      /* A group gets an ink frame around its holds and the cord ends on it,
+         where it faces the card; one hold takes the cord on itself */
+      /* The anchor is in canvas pixels and the overlay is its own inset box,
+         so the canvas's offset inside it moves the anchor onto the holds */
+      const canvasBox = overlay.parentElement?.querySelector('canvas')?.getBoundingClientRect()
+      const canvasOffset = canvasBox
+        ? { x: canvasBox.left - overlayBox.left, y: canvasBox.top - overlayBox.top }
+        : { x: 0, y: 0 }
+      const end = cordEnd(selectionAnchor, from, { width: overlayBox.width, height: overlayBox.height }, canvasOffset)
+      drawFrame(frameRef.current, end.frame)
+      const to = end.to
 
       /* Reduced motion: a straight cord, no swing */
       if (reduced) {
@@ -70,5 +96,5 @@ export function useSelectionRope(
 
     frame = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(frame)
-  }, [pathRef, cardRef, overlayRef, reduced])
+  }, [pathRef, cardRef, overlayRef, frameRef, reduced])
 }
