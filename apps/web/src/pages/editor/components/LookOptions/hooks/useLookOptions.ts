@@ -1,7 +1,7 @@
 import { useWallStore } from '@/stores/wallStore'
 import { withChalk, withColor, withFinish } from '@/stores/utils/holdLook'
 import { HOLD_SWATCHES, WOOD_SWATCHES } from '../../../config/holdSwatches'
-import { CHALK_THUMB_URL, finishThumbUrl } from '../../../utils/holdThumbs'
+import { FINISH_GLYPHS } from '../../../config/holdGlyphs'
 import { sharedLook } from '../utils/sharedLook'
 import { FINISH_ORDER } from '../config/finishOrder'
 
@@ -38,7 +38,7 @@ export function useLookOptions() {
     },
     finishes: FINISH_ORDER.map((finish) => ({
       finish,
-      thumb: finishThumbUrl(finish),
+      glyph: FINISH_GLYPHS[finish],
       active: look.finish === finish,
       pick: () => {
         setArmedLook(withFinish(armedLook, finish))
@@ -46,7 +46,7 @@ export function useLookOptions() {
       },
     })),
     chalk: {
-      thumb: CHALK_THUMB_URL,
+      glyph: FINISH_GLYPHS.chalk,
       active: look.chalk,
       toggle: () => {
         setArmedLook(withChalk(armedLook, !look.chalk))

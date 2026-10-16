@@ -9,10 +9,10 @@ import {
   pictureTileLabel,
   sectionLabel,
   swatchAction,
-  textureDot,
 } from '../../../config/editorControlStyles'
 import { THUMB_SIZE, TILE_SIZES_ATTR } from '../../../utils/holdThumbs'
 import { useHoldModelOptions } from '../hooks/useHoldModelOptions'
+import { HoldGlyph } from '../../HoldGlyph'
 
 /**
  * The selected holds' model as pictures: family tabs for volumes, then every
@@ -61,7 +61,7 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
               )}
               data-testid={`volume-family-${option.family}`}
             >
-              <img src={option.thumb} alt="" width={16} height={16} loading="lazy" className={textureDot} />
+              <HoldGlyph layers={option.glyph} testId={`volume-family-glyph-${option.family}`} />
               {t(`editor.model.families.${option.family}`)}
             </button>
           ))}

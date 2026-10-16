@@ -46,6 +46,17 @@ export const colors = {
     volume: '#7D7F7D', // grey
   },
 
+  /* Fills for the hold card's family and finish glyphs. Each starts from its
+     swatch (grey, blue, beech) and moves only in lightness until the glyph's
+     outline clears 3:1 against it in every colour the outline takes: ink and
+     cream text, on idle and selected buttons, in both themes. Only a narrow
+     band of mid-tones clears both ink and cream, hence the shift */
+  glyphs: {
+    volume: '#878987', // grey swatch #7D7F7D
+    hold: '#3A8ED3',   // blue swatch #2874B2
+    wood: '#BA7B3A',   // beech swatch #D2A16E
+  },
+
   // Wall editor canvas
   wall: {
     /* Panels start painted rather than raw: most gyms paint every panel, and

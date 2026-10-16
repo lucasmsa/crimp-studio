@@ -1,8 +1,9 @@
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { ColorSwatches } from '../ColorSwatches'
-import { cardChip, controlState, sectionLabel, swatchAction, textureDot } from '../../config/editorControlStyles'
+import { cardChip, controlState, sectionLabel, swatchAction } from '../../config/editorControlStyles'
 import { useLookOptions } from './hooks/useLookOptions'
+import { HoldGlyph } from '../HoldGlyph'
 
 /**
  * Colour, finish and chalk for the selected holds (ADR-015). Each finish leads
@@ -35,7 +36,7 @@ export function LookOptions() {
             className={cn(cardChip, 'flex-auto', controlState({ selected: option.active }))}
             data-testid={`hold-look-finish-${option.finish}`}
           >
-            <img src={option.thumb} alt="" width={16} height={16} loading="lazy" className={textureDot} />
+            <HoldGlyph layers={option.glyph} testId={`hold-look-finish-glyph-${option.finish}`} />
             {t(`editor.look.finishes.${option.finish}`)}
           </button>
         ))}
@@ -47,7 +48,7 @@ export function LookOptions() {
         className={cn(cardChip, 'w-full', controlState({ selected: look.chalk.active }))}
         data-testid="hold-look-chalk"
       >
-        <img src={look.chalk.thumb} alt="" width={16} height={16} loading="lazy" className={textureDot} />
+        <HoldGlyph layers={look.chalk.glyph} testId="hold-look-chalk-glyph" />
         {t('editor.look.chalk')}
       </button>
 

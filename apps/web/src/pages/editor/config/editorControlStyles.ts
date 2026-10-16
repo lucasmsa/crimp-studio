@@ -72,10 +72,6 @@ export const pictureTile =
 export const pictureTileLabel =
   'truncate px-0.5 py-0.5 text-center font-heading text-[11px] font-semibold uppercase leading-[14px]'
 
-/** A round crop of a surface, leading a button so the finish shows before its name */
-export const textureDot =
-  'h-4 w-4 shrink-0 rounded-full border-[1.5px] border-current object-cover'
-
 /** A short button on the hold card: smaller type than the rail so three sit on a row */
 export const cardChip =
   'flex min-w-0 items-center justify-center gap-1 whitespace-nowrap border-2 border-foreground px-1 py-1.5 ' +

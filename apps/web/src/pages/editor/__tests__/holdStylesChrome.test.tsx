@@ -171,12 +171,30 @@ describe('hold styles on the rail and the hold card', () => {
     expect(screen.getByTestId('volume-family-fibreglass')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('leads every finish and chalk with a picture of it', () => {
+  it('leads every finish and chalk with a drawn glyph, not a picture', () => {
     render(<SelectionPanel />)
     act(() => store().addHold(root(), 200, 250))
 
-    expect(screen.getByTestId('hold-look-finish-dualtex').querySelector('img')).toHaveAttribute('src', '/thumbs/finish-dualtex.webp')
-    expect(screen.getByTestId('hold-look-chalk').querySelector('img')).toHaveAttribute('src', '/thumbs/chalk.webp')
+    for (const finish of ['plain', 'dualtex', 'wood']) {
+      const button = screen.getByTestId(`hold-look-finish-${finish}`)
+      expect(button.querySelector(`[data-testid="hold-look-finish-glyph-${finish}"]`)).toHaveAttribute('aria-hidden', 'true')
+      expect(button.querySelector('img')).toBeNull()
+    }
+    expect(screen.getByTestId('hold-look-chalk').querySelector('[data-testid="hold-look-chalk-glyph"]')).not.toBeNull()
+    expect(screen.getByTestId('hold-look-chalk').querySelector('img')).toBeNull()
+  })
+
+  it('leads every volume family with its glyph', () => {
+    placeVolumes()
+    store().setEditorMode('select')
+    store().selectHolds([store().wall.holds[0].id])
+    render(<SelectionPanel />)
+
+    for (const family of ['plywood', 'fibreglass', 'macro']) {
+      const segment = screen.getByTestId(`volume-family-${family}`)
+      expect(segment.querySelector(`[data-testid="volume-family-glyph-${family}"]`)).toHaveAttribute('aria-hidden', 'true')
+      expect(segment.querySelector('img')).toBeNull()
+    }
   })
 
   it('swaps the colours for wood tones on Wood, and a colour pick returns the hold to plain', () => {

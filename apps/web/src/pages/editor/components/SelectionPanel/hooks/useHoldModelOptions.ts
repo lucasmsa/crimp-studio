@@ -4,12 +4,13 @@ import { sharedHoldType } from '@/stores/utils/sharedHoldType'
 import { getFamilyVariants } from '../../WallCanvas3D/utils/holdModels'
 import { VOLUME_FAMILIES, volumeFamilyOf, type VolumeFamily } from '../../../config/volumeFamilies'
 import { formatVariantLabel } from '../../../utils/variantLabel'
-import { familyThumbUrl, modelThumbSrcSet, modelThumbUrl } from '../../../utils/holdThumbs'
+import { modelThumbSrcSet, modelThumbUrl } from '../../../utils/holdThumbs'
+import { FAMILY_GLYPHS, type GlyphLayer } from '../../../config/holdGlyphs'
 import { rollFits, variantChangeFits } from '../../ToolRail/utils/holdChangeFits'
 
 export interface FamilyOption {
   family: VolumeFamily
-  thumb: string
+  glyph: GlyphLayer[]
   active: boolean
 }
 
@@ -52,7 +53,7 @@ export function useHoldModelOptions(holds: Hold[]) {
 
   const families: FamilyOption[] = type !== 'volume' ? [] : VOLUME_FAMILIES.map((family) => ({
     family,
-    thumb: familyThumbUrl(family),
+    glyph: FAMILY_GLYPHS[family],
     active: sharedFamily === family,
   }))
 
