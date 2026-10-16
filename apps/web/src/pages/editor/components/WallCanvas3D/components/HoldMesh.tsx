@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
-import { animated, useSpring } from '@react-spring/three'
+import { animated } from '@react-spring/three'
 import type { Hold } from '@/stores/wallStore'
 import { useWallStore } from '@/stores/wallStore'
 import { colors } from '@/lib/colors'
@@ -17,6 +17,7 @@ import { CM_TO_M, HOLD_EMBED_DEPTH } from '@crimp-studio/wall-geometry'
 import { useHoldHover } from '../hooks/useHoldHover'
 import { useReportCollisionBox } from '../hooks/useReportCollisionBox'
 import { useHoldSurface } from '../hooks/useHoldSurface'
+import { useHoldSpring } from '../hooks/useHoldSpring'
 import { HoldSurfaceLayers } from './HoldSurfaceLayers'
 
 /** How far a hold on an unfocused panel fades toward the background */
@@ -121,27 +122,14 @@ export function HoldMesh({
 
   const rotationZ = THREE.MathUtils.degToRad(hold.rotation ?? 0)
 
-  const { scale, px, py, rz } = useSpring({
-    /* Delete: plain shrink to zero, then remove on rest */
-    scale: isDeleting ? 0 : visual.scale,
-    rz: rotationZ,
-    px: posX,
-    py: posY,
-    /* A hold mounts by growing in. One mounted already leaving, which is a
-       hold history just took off the wall, starts full size and shrinks */
-    from: { scale: isDeleting ? visual.scale : 0, px: posX, py: posY, rz: rotationZ },
-    /* Snappy spring; the delete shrink clamps so scale never overshoots
-       below zero (which flips the mesh inside-out for a frame) */
-    config: (key: string) =>
-      key === 'scale' && isDeleting
-        ? { tension: 300, friction: 26, clamp: true }
-        : { tension: 300, friction: 15 },
-    immediate: (key: string) => (key === 'px' || key === 'py') && isDraggingAny.current,
-    onRest: () => {
-      if (!isDeleting) return
-      if (onLeft) onLeft()
-      else removeHold(hold.id)
-    },
+  const { scale, px, py, rz } = useHoldSpring({
+    holdId: hold.id,
+    visualScale: visual.scale,
+    isDeleting,
+    posX,
+    posY,
+    rotationZ,
+    onLeft: onLeft ?? (() => removeHold(hold.id)),
   })
 
   return (
