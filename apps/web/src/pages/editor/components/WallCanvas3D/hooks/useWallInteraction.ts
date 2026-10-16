@@ -9,7 +9,7 @@ import { resolveWallTap } from '../utils/wallGesture'
 import { BEND_AFFORDANCES } from '../../../config/bendAffordances'
 import type { BendDrag } from '../utils/bendDrag'
 import { beginBendDrag, bendDragAngle } from '../utils/bendDrag'
-import { useHoldBoxSelection, type HoldSelectionRectangle } from './useHoldBoxSelection'
+import { useHoldBoxSelection } from './useHoldBoxSelection'
 import { KEYBOARD_SHORTCUTS } from '../constants/editor3d'
 
 /** A press that moves further or lasts longer than this is a drag, not a tap */
@@ -39,9 +39,9 @@ interface PointerDown {
  * plus a window-level pointerup so the drag ends even if the mouse
  * leaves the canvas entirely.
  */
-export function useWallInteraction(onSelectionRectangleChange?: (rectangle: HoldSelectionRectangle | null) => void) {
+export function useWallInteraction() {
   const faceMeshes = useRef(new Map<string, THREE.Mesh>())
-  const selection = useHoldBoxSelection(faceMeshes, onSelectionRectangleChange)
+  const selection = useHoldBoxSelection(faceMeshes)
   const dragPlaneRef = useRef(new THREE.Plane(new THREE.Vector3(0, 0, 1), 0))
   const draggingHoldIdRef = useRef<string | null>(null)
   /** The face a seam is being drawn on, while a blade or trim drag is in progress */
