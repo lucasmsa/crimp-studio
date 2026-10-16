@@ -1,7 +1,8 @@
 # ADR-016: Rive draws the illustrated moments, chrome keeps CSS and springs
 
 ## Status
-Accepted; not yet implemented.
+Accepted. Implemented 2026-10-16 for loading, the empty wall, the empty library and
+both stamps; the landing hero waits on the hand-drawn file.
 
 ## Context
 
@@ -52,3 +53,34 @@ compiled file and a state machine contract to maintain. Pausing off screen and
 during drags needs one shared visibility and interaction signal rather than per
 component checks. The hero blocks on a hand-made file; its placeholder must stay
 visibly a placeholder so it cannot ship by accident.
+
+## Implementation (2026-10-16)
+
+| Moment | Direction | Where | Trigger |
+|---|---|---|---|
+| Loading | Rope: a carabiner clips along a rope as the models preload | under the loading title | drei preload progress drives `progress` |
+| Empty wall | Bolt wave across a panel of T-nuts | over the wall, clicks pass through | wall has no holds; leaves on the first, returns on Clear Holds |
+| Empty library | Fanned blank cards | in the library card | nothing saved |
+| Saved, cut | Gym tape unrolls and lifts away | over the top of the wall | the library write resolving in storage; a blade cut committing |
+
+- Each direction was picked from three rendered candidates; the others are gone
+  from `design/rive`, apart from the three hero options kept for comparison.
+- The empty wall is a DOM canvas over the 3D canvas, not a texture in the scene.
+  At 0 holds on a retina screen, three alternating runs each: no moment 7.6ms
+  p50 and 8.5ms p95 idle, DOM overlay 7.6 and 8.5, texture 10.9 and 11.9. The
+  texture re-uploads every frame.
+- A failed save never stamps: the stamp keys off `lastWrite` in the library
+  store, set only after `wallStorage.write` reports success.
+- Every moment also pauses while any pointer is held, since an orbit or pan is a
+  drag the wall store does not track.
+- Under reduced motion every moment shows its final pose: the rope stops
+  swaying but still follows progress, the bolt wave and cards hold still, and a
+  stamp fades in and out without the unroll.
+- Bundle: the runtime (200KB, 57KB gzip) and the wasm (1.96MB, 804KB gzip) load
+  with the first moment, which in the editor is the loading rope, so the wasm
+  downloads alongside the hold models. The entry chunk carries only the wiring:
+  three lazy stubs, Vite's preload helper, the save timestamp, and the loading
+  fallback. It grew 2.1KB raw (1.0KB gzip) against main, which is over the
+  "unchanged" budget above; the per-route chunks from the performance pass move
+  the editor wiring out of the entry.
+
