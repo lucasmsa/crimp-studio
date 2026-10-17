@@ -59,22 +59,30 @@ visibly a placeholder so it cannot ship by accident.
 | Moment | Direction | Where | Trigger |
 |---|---|---|---|
 | Loading | Rope: a carabiner clips along a rope as the models preload | under the loading title | drei preload progress drives `progress` |
-| Empty wall | Bolt wave across a panel of T-nuts | over the wall, clicks pass through | wall has no holds; leaves on the first, returns on Clear Holds |
 | Empty library | Fanned blank cards | in the library card | nothing saved |
 | Saved, cut | Gym tape unrolls and lifts away | over the top of the wall | the library write resolving in storage; a blade cut committing |
 
 - Each direction was picked from three rendered candidates; the others are gone
   from `design/rive`, apart from the three hero options kept for comparison.
-- The empty wall is a DOM canvas over the 3D canvas, not a texture in the scene.
-  At 0 holds on a retina screen, three alternating runs each: no moment 7.6ms
-  p50 and 8.5ms p95 idle, DOM overlay 7.6 and 8.5, texture 10.9 and 11.9. The
-  texture re-uploads every frame.
+- The empty wall is not a Rive moment. A framed bolt wave over the middle of the
+  wall read as a dialog and confused more than it helped, so it was replaced
+  (2026-10-17) by a pointer glow drawn on the wall itself: with Place Holds armed
+  and no holds, the T-nuts within three bolts of the pointer darken and a dashed
+  ring the size of the armed hold's footprint marks where the click lands. It is
+  a patch on the panel materials driven by shared uniforms in world space, so it
+  runs across seams and bent panels. Placement does not snap to T-nuts, so the
+  ring sits on the landing point and the nearest bolt is the darkest. It writes
+  uniforms on pointer moves and runs a frame loop only during its 150ms fades;
+  at 0 holds, three alternating runs each, idle p50/p95 was 7.1/8.0ms before and
+  7.1 to 7.4/7.7 to 8.2ms after, hovering 7.0 to 7.6/7.9 to 8.4 before and 7.2
+  to 7.7/7.9 to 8.8 after, with no React commits while hovering. Where nothing
+  hovers it grows once from the wall's centre, holds 1.2s and fades.
 - A failed save never stamps: the stamp keys off `lastWrite` in the library
   store, set only after `wallStorage.write` reports success.
 - Every moment also pauses while any pointer is held, since an orbit or pan is a
   drag the wall store does not track.
 - Under reduced motion every moment shows its final pose: the rope stops
-  swaying but still follows progress, the bolt wave and cards hold still, and a
+  swaying but still follows progress, the cards hold still, and a
   stamp fades in and out without the unroll.
 - Bundle: the runtime (200KB, 57KB gzip) and the wasm (1.96MB, 804KB gzip) load
   with the first moment, which in the editor is the loading rope, so the wasm

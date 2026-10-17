@@ -254,11 +254,14 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [x] Rive pipeline (2026-10-16): lazy `@rive-app/canvas` with the wasm served by the
   app, one pause signal (hidden tab, off screen, a carried hold, drawn seam, shape
   preview, or any held pointer), RML generator and `rive` CLI build in `design/rive/`
-- [x] Loading rope, empty wall bolt wave, empty library cards, and gym-tape stamps for
-  wall saved and cut made (2026-10-16, picked from three candidates each). The empty
-  wall is a DOM overlay: a texture in the scene cost 3.3ms a frame at 0 holds, the
-  overlay nothing measurable. The saved stamp waits for the storage write, so a
-  failed save never stamps. The entry chunk grew 2.1KB raw of wiring (ADR-016)
+- [x] Loading rope, empty library cards, and gym-tape stamps for wall saved and cut
+  made (2026-10-16, picked from three candidates each). The saved stamp waits for the
+  storage write, so a failed save never stamps. The entry chunk grew 2.1KB raw of
+  wiring (ADR-016). The library cards rest still and lift only on hover
+- [x] Empty wall pointer glow (2026-10-17, ADR-016): the framed Rive bolt wave read as
+  a dialog and was removed. With Place Holds armed on an empty wall, T-nuts near the
+  pointer darken and a dashed ring marks where the click lands, drawn on the panels in
+  world space so it follows seams and bends. No measurable frame cost at 0 holds
 - [x] Landing hero contract (`design/rive/hero-contract.md`) and three generated
   options to compare with the hand-drawn file
 - [ ] Landing hero: integrate the hand-drawn `.riv` when it arrives
