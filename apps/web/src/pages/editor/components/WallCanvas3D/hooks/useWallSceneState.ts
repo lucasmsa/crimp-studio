@@ -7,6 +7,7 @@ import { useWallStore } from '@/stores/wallStore'
 import { faceBendIsLocked } from '@/stores/utils/faceStructureIsLocked'
 import { useWallInteraction } from './useWallInteraction'
 import { useFaceAngleSprings } from './useFaceAngleSprings'
+import { useEmptyWallGlow } from './useEmptyWallGlow'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { heldHoldsOnFace, heldHoldWarnings } from '../utils/heldHold'
@@ -89,6 +90,12 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     handleHoldPointerDown,
   } = useWallInteraction()
 
+  const { wallRef, onPointerMove: aimEmptyWallGlow, onPointerLeave: dropEmptyWallGlow } = useEmptyWallGlow()
+  const onFacePointerLeave = useCallback(() => {
+    handleFacePointerLeave()
+    dropEmptyWallGlow()
+  }, [handleFacePointerLeave, dropEmptyWallGlow])
+
   /* Sync isDragging ref to callback so OrbitControls toggle stays responsive */
   const prevDraggingRef = useRef(false)
   useFrame(() => {
@@ -127,11 +134,12 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     registerHoldMesh,
     onPointerDown: handleFacePointerDown(face.id),
     onPointerEnter: handleFacePointerEnter(face.id),
-    onPointerLeave: handleFacePointerLeave,
+    onPointerMove: aimEmptyWallGlow,
+    onPointerLeave: onFacePointerLeave,
     onHoldPointerDown: handleHoldPointerDown,
     onHoldLeft: dismissLeaving,
     onPanelLeft: dismissLeavingPanel,
   }))
 
-  return { panels, centering }
+  return { panels, centering, wallRef }
 }
