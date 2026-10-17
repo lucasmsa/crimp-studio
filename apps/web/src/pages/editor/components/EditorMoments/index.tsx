@@ -1,4 +1,3 @@
-import { EditorEmptyWall } from './EditorEmptyWall'
 import { EditorStamps } from './EditorStamps'
 
 /**
@@ -6,10 +5,5 @@ import { EditorStamps } from './EditorStamps'
  * mounts. The runtime itself loads only once a moment actually shows.
  */
 export default function EditorMoments() {
-  return (
-    <>
-      <EditorEmptyWall />
-      <EditorStamps />
-    </>
-  )
+  return <EditorStamps />
 }

@@ -1,5 +1,0 @@
-name: empty-wall-bolt-wave
-main: EmptyWallBoltWave
-logs:
-  file: build/rive.log
-  problems: build/problems.log

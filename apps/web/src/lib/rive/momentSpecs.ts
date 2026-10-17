@@ -8,7 +8,6 @@ const RIVE_DIR = `${import.meta.env.BASE_URL}rive/`
  */
 export const MOMENT_SPECS = {
   loading: { src: `${RIVE_DIR}loading.riv`, artboard: 'LoadingRope', stateMachine: 'Loading' },
-  emptyWall: { src: `${RIVE_DIR}empty-wall.riv`, artboard: 'EmptyWallBoltWave', stateMachine: 'Empty' },
   emptyLibrary: { src: `${RIVE_DIR}empty-library.riv`, artboard: 'EmptyLibraryCards', stateMachine: 'Empty' },
 } satisfies Record<string, RiveMomentSpec>
 

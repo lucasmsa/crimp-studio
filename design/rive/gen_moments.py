@@ -59,37 +59,13 @@ def loading_rope():
     return "LoadingRope", document(i, "LoadingRope", W, H, sm_xml, sm, vm_xml, vm, inst, stops + loops, scene)
 
 
-# ================================================================ empty wall
+# ================================================================ wall panel (hero)
 
 def wall_panel(i, w, h, x, y, cols, rows):
     pitch = min(w / (cols + 1), h / (rows + 1))
     x0 = x - (cols - 1) * pitch / 2
     y0 = y - (rows - 1) * pitch / 2
     return tnut_grid(i, cols, rows, pitch, x0, y0) + plate(i, w, h, color=WALL, x=x, y=y)
-
-
-def empty_wall_bolt_wave():
-    """The T-nuts light up in a diagonal wave across an empty panel: every bolt is a place a hold can go."""
-    i = Ids()
-    W, H = 320, 220
-    vm_xml, vm, inst, p = view_model(i, "EmptyWallVM", [("reduceMotion", "boolean", "false")])
-    cols, rows, pitch = 8, 5, 30
-    x0, y0 = W / 2 - (cols - 1) * pitch / 2, H / 2 - (rows - 1) * pitch / 2
-    nuts = [(i(), c, r) for c in range(cols) for r in range(rows)]
-    scene = "".join(shape(nid, "T-nut", ellipse(6, 6), fill(INK), x=x0 + c * pitch, y=y0 + r * pitch, opacity=0.35) for nid, c, r in nuts)
-    scene += plate(i, 280, 180, color=WALL, x=W / 2, y=H / 2)
-    loop_id, still_id = i(), i()
-    span = 120
-    body = ""
-    for nid, c, r in nuts:
-        t = (c + r) * 6
-        body += keyed(nid, SX, [kf(1, 0, "hold"), kf(1, t, STANDARD), kf(1.9, t + 12, STANDARD), kf(1, t + 30, "hold"), kf(1, span)])
-        body += keyed(nid, SY, [kf(1, 0, "hold"), kf(1, t, STANDARD), kf(1.9, t + 12, STANDARD), kf(1, t + 30, "hold"), kf(1, span)])
-        body += keyed(nid, OPACITY, [kf(0.35, 0, "hold"), kf(0.35, t, STANDARD), kf(1, t + 12, STANDARD), kf(0.35, t + 30, "hold"), kf(0.35, span)])
-    stillb = "".join(hold_keys(nid, SX, 1) + hold_keys(nid, SY, 1) + hold_keys(nid, OPACITY, 0.6) for nid, _, _ in nuts)
-    anims = anim(loop_id, "Wave", span, body, loop=True) + anim(still_id, "Still", 1, stillb)
-    sm = i()
-    return "EmptyWallBoltWave", document(i, "EmptyWallBoltWave", W, H, machine(sm, "Empty", [loop_layer(i, "Idle", p, loop_id, still_id)]), sm, vm_xml, vm, inst, anims, scene)
 
 
 # ================================================================ empty wall library
@@ -290,7 +266,6 @@ def hero_profile():
 # What the app plays, one file per moment, copied to apps/web/public/rive/<moment>.riv
 MOMENTS = {
     "loading": loading_rope,
-    "empty-wall": empty_wall_bolt_wave,
     "empty-library": empty_library_cards,
     "stamp-saved": lambda: stamp_tape("saved"),
     "stamp-cut": lambda: stamp_tape("cut"),
