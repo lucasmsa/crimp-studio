@@ -86,9 +86,9 @@ visibly a placeholder so it cannot ship by accident.
   stamp fades in and out without the unroll.
 - Bundle: the runtime (200KB, 57KB gzip) and the wasm (1.96MB, 804KB gzip) load
   with the first moment, which in the editor is the loading rope, so the wasm
-  downloads alongside the hold models. The entry chunk carries only the wiring:
-  three lazy stubs, Vite's preload helper, the save timestamp, and the loading
-  fallback. It grew 2.1KB raw (1.0KB gzip) against main, which is over the
-  "unchanged" budget above; the per-route chunks from the performance pass move
-  the editor wiring out of the entry.
+  downloads alongside the hold models. With the per-route chunks from the
+  performance pass, the editor wiring lives in the lazy editor chunk. The entry
+  chunk is 30 bytes raw (17 gzip) larger than at 517f3f0, measured 2026-10-17 on
+  production builds: Vite exports its preload helper once the editor chunk has
+  lazy imports of its own. No Rive code is in the entry.
 
