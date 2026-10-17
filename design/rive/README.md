@@ -48,7 +48,7 @@ comparison and are never copied there. Sizes are the compiled files.
 |---|---|---|---|---|---|---|
 | Loading | loading-rope | LoadingRope | Loading | progress, reduceMotion | A carabiner clips along a rope drawn in ink behind it; the rope sways while waiting | 1.3 KB |
 | Empty wall | empty-wall-bolt-wave | EmptyWallBoltWave | Empty | reduceMotion | The T-nuts light up in a diagonal wave | 14.6 KB |
-| Empty library | empty-library-cards | EmptyLibraryCards | Empty | reduceMotion | Three blank cards fanned; the top one lifts and settles | 1.2 KB |
+| Empty library | empty-library-cards | EmptyLibraryCards | Empty | hover, reduceMotion | Three blank cards fanned, at rest; while `hover` is true the top card lifts and the fan opens over 200ms, and settles when it goes false. Under `reduceMotion` it stays at rest | 1.2 KB |
 | Saved | stamp-saved-tape | StampSavedTape | Stamp | stamp, reduceMotion; `Word` | Gym tape unrolls with the word, then lifts away | 10.1 KB |
 | Cut | stamp-cut-tape | StampCutTape | Stamp | stamp, reduceMotion | The tape with the seam pictogram | 1.7 KB |
 | Hero option | hero-route | HeroRoute | Hero | enter (trigger), hover, reduceMotion | Holds bolt on in turn, then the route line draws through them | 10.5 KB |

@@ -38,3 +38,9 @@ export function riveShouldPlay({ pageHidden, onScreen, gestureActive, pointerHel
 export const STAMP_VISIBLE_MS = 1400
 
 export type StampKind = 'saved' | 'cut'
+
+/** True on devices whose main pointer cannot hover (touch), read once at mount */
+export function deviceHasNoHover(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: none)').matches
+}

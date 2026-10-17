@@ -95,22 +95,36 @@ def empty_wall_bolt_wave():
 # ================================================================ empty wall library
 
 def empty_library_cards():
-    """Three blank cards fanned out; the top one lifts and settles, as if offering a slot."""
+    """Three blank cards fanned out, at rest. On hover the top card lifts and the fan opens, as if offering a slot; it settles when the pointer leaves."""
     i = Ids()
     W, H = 280, 180
-    vm_xml, vm, inst, p = view_model(i, "EmptyLibraryVM", [("reduceMotion", "boolean", "false")])
-    top = i()
-    back = group(i(), "Back", W / 2 - 30, H / 2 + 6, [plate(i, 110, 80, color=SAND)], rot=-0.16)
-    mid = group(i(), "Middle", W / 2 + 30, H / 2 + 6, [plate(i, 110, 80, color=PAPER)], rot=0.14)
+    vm_xml, vm, inst, p = view_model(i, "EmptyLibraryVM", [("hover", "boolean", "false"), ("reduceMotion", "boolean", "false")])
+    top, back_id, mid_id = i(), i(), i()
+    back = group(back_id, "Back", W / 2 - 30, H / 2 + 6, [plate(i, 110, 80, color=SAND)], rot=-0.16)
+    mid = group(mid_id, "Middle", W / 2 + 30, H / 2 + 6, [plate(i, 110, 80, color=PAPER)], rot=0.14)
     front = group(top, "Top", W / 2, H / 2, [shape(i(), "Plus", poly([(-10, 0), (10, 0)], False), stroke(STEEL, 4)),
                                              shape(i(), "Plus", poly([(0, -10), (0, 10)], False), stroke(STEEL, 4)), plate(i, 110, 80)])
     scene = front + mid + back
-    loop_id, still_id = i(), i()
-    anims = (anim(loop_id, "Lift", 150, keyed(top, Y, [kf(H / 2, 0, "hold"), kf(H / 2, 40, OUT), kf(H / 2 - 14, 64, STANDARD), kf(H / 2, 96, "hold"), kf(H / 2, 150)])
-                  + keyed(top, ROT, [kf(0, 0, "hold"), kf(0, 40, OUT), kf(-0.05, 64, STANDARD), kf(0, 96, "hold"), kf(0, 150)]), loop=True)
-             + anim(still_id, "Still", 1, hold_keys(top, Y, H / 2) + hold_keys(top, ROT, 0)))
+
+    def pose(lift, spread):
+        return (hold_keys(top, Y, H / 2 - lift) + hold_keys(top, ROT, -0.05 if lift else 0)
+                + hold_keys(back_id, ROT, -0.16 - spread) + hold_keys(mid_id, ROT, 0.14 + spread))
+
+    rest_id, lifted_id = i(), i()
+    anims = anim(rest_id, "Rest", 1, pose(0, 0)) + anim(lifted_id, "Lifted", 1, pose(14, 0.06))
+    layer, s_rest, s_lift = i(), i(), i()
+    ms = int(BASE * 1000 / 60)
+    to_lift = f'<StateTransition stateToId="{s_lift}" duration="{ms}">{cond_bool(p["hover"], "true")}{cond_bool(p["reduceMotion"], "false")}</StateTransition>'
+    to_rest = (f'<StateTransition stateToId="{s_rest}" duration="{ms}">{cond_bool(p["hover"], "false")}</StateTransition>'
+               f'<StateTransition stateToId="{s_rest}">{cond_bool(p["reduceMotion"], "true")}</StateTransition>')
+    hover_layer = f"""<StateMachineLayer name="Hover" id="{layer}">
+            <AnyState x="0" y="-120"/><ExitState x="480" y="0"/>
+            <EntryState x="0" y="0"><StateTransition stateToId="{s_rest}"/></EntryState>
+            <AnimationState x="240" y="-80" animationId="{rest_id}" id="{s_rest}">{to_lift}</AnimationState>
+            <AnimationState x="240" y="80" animationId="{lifted_id}" id="{s_lift}">{to_rest}</AnimationState>
+        </StateMachineLayer>"""
     sm = i()
-    return "EmptyLibraryCards", document(i, "EmptyLibraryCards", W, H, machine(sm, "Empty", [loop_layer(i, "Idle", p, loop_id, still_id)]), sm, vm_xml, vm, inst, anims, scene)
+    return "EmptyLibraryCards", document(i, "EmptyLibraryCards", W, H, machine(sm, "Empty", [hover_layer]), sm, vm_xml, vm, inst, anims, scene)
 
 
 # ================================================================ feedback stamps

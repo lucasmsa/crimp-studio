@@ -9,10 +9,14 @@ interface RiveMomentProps {
   label?: string
   className?: string
   testId?: string
+  onPointerEnter?: () => void
+  onPointerLeave?: () => void
+  onFocus?: () => void
+  onBlur?: () => void
 }
 
 /** The canvas a Rive moment draws on (ADR-016) */
-export function RiveMoment({ canvasRef, status, label, className, testId }: RiveMomentProps) {
+export function RiveMoment({ canvasRef, status, label, className, testId, ...handlers }: RiveMomentProps) {
   return (
     <canvas
       ref={canvasRef}
@@ -22,6 +26,7 @@ export function RiveMoment({ canvasRef, status, label, className, testId }: Rive
       data-status={status}
       data-testid={testId}
       className={cn('block h-full w-full', className)}
+      {...handlers}
     />
   )
 }
