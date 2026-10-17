@@ -4,7 +4,7 @@ const PIXELS_PER_METER = 256
 /** Plywood sheets are 1.22m (4ft) square, so seams land every 1.22m */
 export const PANEL_WIDTH_M = 1.22
 /** Real walls drill T-nuts on a 6 inch grid, which fits a sheet exactly 8 times */
-const TNUTS_PER_PANEL = 8
+export const TNUTS_PER_PANEL = 8
 
 /**
  * One plywood sheet: white base (so the material color tints it), a T-nut grid

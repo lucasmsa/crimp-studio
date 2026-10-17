@@ -98,6 +98,9 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Shift-drag selection and grab everywhere (2026-09-23): Shift-drag draws the
   selection rectangle from Place Holds or Select; with holds selected the canvas shows
   grab and a drag anywhere moves the group. Rules in `resolveSelectionGesture`.
+  Changed 2026-10-16 (ADR-008 amended): a drag grabs what it presses. A selected hold
+  carries the selection, another hold is carried alone and becomes the selection, bare
+  wall draws a new box. A group selection is framed in ink and the cord ends on the frame.
 - [x] Paint a problem and paint every panel (2026-09-25): Cmd or Ctrl click and box add
   to the selection, "Select all holds this color" picks up the rest of a problem, and
   group paint repaints it. The panel card paints every panel and prow or recess side
@@ -248,14 +251,19 @@ Lands after the motion tokens above. Every moment meets the ADR-016 budget befor
 it ships: no first-load cost, no frame lost at 200 holds, paused when hidden or
 during a drag, under 50KB, a `reduceMotion` input.
 
-- [ ] Rive pipeline: lazy `@rive-app/canvas` loader, one shared visibility and
-  drag signal that pauses every canvas, RML generator and `rive` CLI build under
-  `design/rive/`
-- [ ] Editor loading overlay as a Rive moment
-- [ ] Empty states: empty wall before the first hold, empty wall library
-- [ ] Feedback stamps: wall saved, cut made (graded problem waits for generation)
-- [ ] Landing hero contract (artboard, state machine, inputs, drop path), a
-  labelled placeholder, and generated options to compare with the hand-drawn file
+- [x] Rive pipeline (2026-10-16): lazy `@rive-app/canvas` with the wasm served by the
+  app, one pause signal (hidden tab, off screen, a carried hold, drawn seam, shape
+  preview, or any held pointer), RML generator and `rive` CLI build in `design/rive/`
+- [x] Loading rope, empty library cards, and gym-tape stamps for wall saved and cut
+  made (2026-10-16, picked from three candidates each). The saved stamp waits for the
+  storage write, so a failed save never stamps. The entry chunk grew 2.1KB raw of
+  wiring (ADR-016). The library cards rest still and lift only on hover
+- [x] Empty wall pointer glow (2026-10-17, ADR-016): the framed Rive bolt wave read as
+  a dialog and was removed. With Place Holds armed on an empty wall, T-nuts near the
+  pointer darken and a dashed ring marks where the click lands, drawn on the panels in
+  world space so it follows seams and bends. No measurable frame cost at 0 holds
+- [x] Landing hero contract (`design/rive/hero-contract.md`) and three generated
+  options to compare with the hand-drawn file
 - [ ] Landing hero: integrate the hand-drawn `.riv` when it arrives
 
 ### Problem generation

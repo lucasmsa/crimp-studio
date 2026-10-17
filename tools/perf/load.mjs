@@ -20,7 +20,7 @@ export async function runLoad({ port, runs = 3 }) {
         /* The editor is its own chunk: wait for it to mount before waiting for its overlay to leave */
         await page.waitForSelector('[data-testid="tool-rail"]', { timeout: 60000 })
         await page.waitForSelector('[data-testid="editor-loading"]', { state: 'detached', timeout: 60000 })
-        r.editorReady = Math.round(await page.evaluate(() => performance.now()))
+        r.editorReady = Math.round(await page.evaluate(() => window.__perf.overlayGoneAt ?? performance.now()))
       }
       all.push({ ...r, glbBytes: bytes.glb, jsBytes: bytes.js, totalBytes: bytes.total })
       await browser.close()

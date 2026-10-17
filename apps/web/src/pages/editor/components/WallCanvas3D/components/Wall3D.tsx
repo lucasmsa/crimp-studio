@@ -1,6 +1,7 @@
 import { WallFace3D } from './WallFace3D'
 import { SelectionAnchorProbe } from './SelectionAnchorProbe'
 import { SeamAngleProbe } from './SeamAngleProbe'
+import { EmptyWallTouchCue } from './EmptyWallTouchCue'
 import { useWallSceneState } from '../hooks/useWallSceneState'
 
 interface Wall3DProps {
@@ -8,13 +9,14 @@ interface Wall3DProps {
 }
 
 export function Wall3D({ onDragStateChange }: Wall3DProps) {
-  const { panels, centering } = useWallSceneState(onDragStateChange)
+  const { panels, centering, wallRef } = useWallSceneState(onDragStateChange)
 
   return (
-    <group position={centering}>
+    <group ref={wallRef} position={centering}>
       {panels.map((panel) => <WallFace3D key={panel.face.id} {...panel} />)}
       <SelectionAnchorProbe />
       <SeamAngleProbe />
+      <EmptyWallTouchCue wallRef={wallRef} />
     </group>
   )
 }

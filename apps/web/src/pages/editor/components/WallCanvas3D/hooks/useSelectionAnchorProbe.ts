@@ -3,7 +3,8 @@ import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
 import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
-import { faceSelectionAnchor, holdSelectionAnchor, holdsSelectionAnchor } from '../utils/selectionAnchorPoint'
+import { faceSelectionAnchor, holdReachPoint, holdSelectionAnchor, holdsSelectionAnchor } from '../utils/selectionAnchorPoint'
+import { frameAround, type ScreenDisc } from '../utils/selectionFrame'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { publishSelectionAnchor } from '../utils/selectionAnchor'
@@ -36,12 +37,16 @@ export function useSelectionAnchorProbe() {
     })
     if (selectedHolds.length > 1) {
       const groupAnchor = holdsSelectionAnchor(transforms, selectedHolds)
-      if (groupAnchor) return groupAnchor
+      const members = selectedHolds.filter((hold) => transforms[hold.faceId]).map((hold) => ({
+        center: holdSelectionAnchor(transforms, hold),
+        reach: holdReachPoint(transforms, hold),
+      }))
+      if (groupAnchor) return { point: groupAnchor, members }
     }
     const hold = selectedHolds[0]
 
-    if (hold && transforms[hold.faceId]) return holdSelectionAnchor(transforms, hold)
-    if (selectedFaceId && byId[selectedFaceId]) return faceSelectionAnchor(faces, transforms, selectedFaceId)
+    if (hold && transforms[hold.faceId]) return { point: holdSelectionAnchor(transforms, hold), members: [] }
+    if (selectedFaceId && byId[selectedFaceId]) return { point: faceSelectionAnchor(faces, transforms, selectedFaceId), members: [] }
     return null
   }, [wall.faces, wall.holds, selectedHoldIds, selectedFaceId, heldHolds, shapePreview])
 
@@ -50,18 +55,31 @@ export function useSelectionAnchorProbe() {
     [wall.width, wall.height],
   )
 
+  const toScreen = (point: THREE.Vector3) => {
+    projected.current.copy(point).add(centering).project(camera)
+    return {
+      x: ((projected.current.x + 1) / 2) * size.width,
+      y: ((1 - projected.current.y) / 2) * size.height,
+      inFront: projected.current.z < 1,
+    }
+  }
+
   useFrame(() => {
     if (!anchor) {
       publishSelectionAnchor(0, 0, false)
       return
     }
 
-    projected.current.copy(anchor).add(centering).project(camera)
-    publishSelectionAnchor(
-      ((projected.current.x + 1) / 2) * size.width,
-      ((1 - projected.current.y) / 2) * size.height,
-      projected.current.z < 1,
-    )
+    /* A group is framed from each hold's reach, so the frame hugs what is
+       selected and the cord can end on it rather than on bare wall between */
+    const discs: ScreenDisc[] = []
+    for (const member of anchor.members) {
+      const center = toScreen(member.center)
+      const reach = toScreen(member.reach)
+      if (center.inFront) discs.push({ x: center.x, y: center.y, r: Math.hypot(reach.x - center.x, reach.y - center.y) })
+    }
+    const point = toScreen(anchor.point)
+    publishSelectionAnchor(point.x, point.y, point.inFront, frameAround(discs))
   })
 
   return null

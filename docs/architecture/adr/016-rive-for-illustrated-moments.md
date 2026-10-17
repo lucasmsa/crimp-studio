@@ -1,7 +1,8 @@
 # ADR-016: Rive draws the illustrated moments, chrome keeps CSS and springs
 
 ## Status
-Accepted; not yet implemented.
+Accepted. Implemented 2026-10-16 for loading, the empty wall, the empty library and
+both stamps; the landing hero waits on the hand-drawn file.
 
 ## Context
 
@@ -52,3 +53,42 @@ compiled file and a state machine contract to maintain. Pausing off screen and
 during drags needs one shared visibility and interaction signal rather than per
 component checks. The hero blocks on a hand-made file; its placeholder must stay
 visibly a placeholder so it cannot ship by accident.
+
+## Implementation (2026-10-16)
+
+| Moment | Direction | Where | Trigger |
+|---|---|---|---|
+| Loading | Rope: a carabiner clips along a rope as the models preload | under the loading title | drei preload progress drives `progress` |
+| Empty library | Fanned blank cards | in the library card | nothing saved |
+| Saved, cut | Gym tape unrolls and lifts away | over the top of the wall | the library write resolving in storage; a blade cut committing |
+
+- Each direction was picked from three rendered candidates; the others are gone
+  from `design/rive`, apart from the three hero options kept for comparison.
+- The empty wall is not a Rive moment. A framed bolt wave over the middle of the
+  wall read as a dialog and confused more than it helped, so it was replaced
+  (2026-10-17) by a pointer glow drawn on the wall itself: with Place Holds armed
+  and no holds, the T-nuts within three bolts of the pointer darken and a dashed
+  ring the size of the armed hold's footprint marks where the click lands. It is
+  a patch on the panel materials driven by shared uniforms in world space, so it
+  runs across seams and bent panels. Placement does not snap to T-nuts, so the
+  ring sits on the landing point and the nearest bolt is the darkest. It writes
+  uniforms on pointer moves and runs a frame loop only during its 150ms fades;
+  at 0 holds, three alternating runs each, idle p50/p95 was 7.1/8.0ms before and
+  7.1 to 7.4/7.7 to 8.2ms after, hovering 7.0 to 7.6/7.9 to 8.4 before and 7.2
+  to 7.7/7.9 to 8.8 after, with no React commits while hovering. Where nothing
+  hovers it grows once from the wall's centre, holds 1.2s and fades.
+- A failed save never stamps: the stamp keys off `lastWrite` in the library
+  store, set only after `wallStorage.write` reports success.
+- Every moment also pauses while any pointer is held, since an orbit or pan is a
+  drag the wall store does not track.
+- Under reduced motion every moment shows its final pose: the rope stops
+  swaying but still follows progress, the cards hold still, and a
+  stamp fades in and out without the unroll.
+- Bundle: the runtime (200KB, 57KB gzip) and the wasm (1.96MB, 804KB gzip) load
+  with the first moment, which in the editor is the loading rope, so the wasm
+  downloads alongside the hold models. The entry chunk carries only the wiring:
+  three lazy stubs, Vite's preload helper, the save timestamp, and the loading
+  fallback. It grew 2.1KB raw (1.0KB gzip) against main, which is over the
+  "unchanged" budget above; the per-route chunks from the performance pass move
+  the editor wiring out of the entry.
+

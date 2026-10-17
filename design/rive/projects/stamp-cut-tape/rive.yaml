@@ -1,0 +1,5 @@
+name: stamp-cut-tape
+main: StampCutTape
+logs:
+  file: build/rive.log
+  problems: build/problems.log

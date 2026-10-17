@@ -15,6 +15,7 @@ import { SCENE_STYLE } from '../config/sceneStyleConfig'
 import { SEAM_LIFT, SEAM_WIDTH } from '../config/seamStyle'
 
 import { useWallFaceAppearance } from '../hooks/useWallFaceAppearance'
+import { emptyWallGlowCacheKey, patchEmptyWallGlow } from '../utils/emptyWallGlowShader'
 
 interface WallFace3DProps {
   face: WallFace
@@ -46,6 +47,8 @@ interface WallFace3DProps {
   meshRef?: React.Ref<THREE.Mesh>
   onPointerDown: (e: ThreeEvent<PointerEvent>) => void
   onPointerEnter: (e: ThreeEvent<PointerEvent>) => void
+  /** Aims the empty-wall glow; never changes what a press does */
+  onPointerMove: (e: ThreeEvent<PointerEvent>) => void
   onPointerLeave: () => void
   onHoldPointerDown: (holdId: string) => (e: ThreeEvent<PointerEvent>) => void
   onHoldLeft: (holdId: string) => void
@@ -84,6 +87,7 @@ export function WallFace3D({
   meshRef,
   onPointerDown,
   onPointerEnter,
+  onPointerMove,
   onPointerLeave,
   onHoldPointerDown,
   onHoldLeft,
@@ -155,6 +159,7 @@ export function WallFace3D({
         ref={meshRef}
         onPointerDown={onPointerDown}
         onPointerEnter={onPointerEnter}
+        onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
         castShadow
         receiveShadow
@@ -169,6 +174,8 @@ export function WallFace3D({
               map={texture}
               gradientMap={gradientMap}
               shadowSide={THREE.BackSide}
+              onBeforeCompile={patchEmptyWallGlow}
+              customProgramCacheKey={emptyWallGlowCacheKey}
             />
             {/* Inverted hull rim around the panel */}
             <mesh geometry={outlineGeometry!} raycast={() => null}>
@@ -181,6 +188,8 @@ export function WallFace3D({
             map={texture}
             roughness={0.85}
             metalness={0.05}
+            onBeforeCompile={patchEmptyWallGlow}
+            customProgramCacheKey={emptyWallGlowCacheKey}
           />
         )}
       </mesh>

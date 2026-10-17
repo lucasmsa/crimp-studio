@@ -8,17 +8,22 @@
  * changes every frame the camera moves, and neither side wants a re-render for
  * that.
  */
+import type { ScreenRect } from './selectionFrame'
+
 export interface SelectionAnchorPoint {
   x: number
   y: number
   /** False while nothing is selected, or the anchor sits behind the camera */
   onScreen: boolean
+  /** The ink frame around a selected group, in canvas pixels; null for one hold or a panel */
+  frame: ScreenRect | null
 }
 
-export const selectionAnchor: SelectionAnchorPoint = { x: 0, y: 0, onScreen: false }
+export const selectionAnchor: SelectionAnchorPoint = { x: 0, y: 0, onScreen: false, frame: null }
 
-export function publishSelectionAnchor(x: number, y: number, onScreen: boolean): void {
+export function publishSelectionAnchor(x: number, y: number, onScreen: boolean, frame: ScreenRect | null = null): void {
   selectionAnchor.x = x
   selectionAnchor.y = y
   selectionAnchor.onScreen = onScreen
+  selectionAnchor.frame = frame
 }

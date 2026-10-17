@@ -1,4 +1,6 @@
+import { Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
+import { EmptyLibraryMoment } from '@/components/rive/lazyMoments'
 import {
   Dialog,
   DialogContent,
@@ -122,9 +124,17 @@ function SavedWalls({
 
   if (library.saved.length === 0) {
     return (
-      <p className={readoutLine} data-testid="wall-library-empty">
-        {t(copy.emptyKey)}
-      </p>
+      <div className="space-y-2">
+        {/* Box sized to the artboard so the card does not jump when the moment loads */}
+        <div className="mx-auto h-[180px] w-[280px] max-w-full">
+          <Suspense fallback={null}>
+            <EmptyLibraryMoment />
+          </Suspense>
+        </div>
+        <p className={readoutLine} data-testid="wall-library-empty">
+          {t(copy.emptyKey)}
+        </p>
+      </div>
     )
   }
 
