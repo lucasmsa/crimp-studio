@@ -1,22 +1,19 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { useSpring } from '@react-spring/three'
 import { hingeSegment } from '@crimp-studio/wall-geometry'
 import type { WallFace } from '@crimp-studio/wall-geometry'
 import { colors } from '@/lib/colors'
 import { getToonGradientMap } from '@/lib/three/toon'
 import { createOutlineGeometry } from '@/lib/three/outline'
 import { useSceneRoom } from './useSceneRoom'
+import { useSeamFlash } from './useSeamFlash'
 import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
-import { DURATION, EASING } from '@/lib/motion'
 import { getBlurredPlywoodTexture, getPlywoodTexture } from '../utils/wallTexture'
 import { applyFaceUvTransform, PLYWOOD_UV } from '../utils/faceUv'
 import { panelGeometry, panelShape } from '../utils/panelGeometry'
 
 const DIM_AMOUNT = 0.45
 const DOOM_AMOUNT = 0.5
-const INK = new THREE.Color(colors.scene.outline)
-const BRIGHT = new THREE.Color(colors.wall.surface)
 
 export function useWallFaceAppearance(
   face: WallFace, isDimmed: boolean, isDoomed: boolean, cutAt: number | null, canBend: boolean, isSelected = false,
@@ -62,15 +59,7 @@ export function useWallFaceAppearance(
 
   const seam = canBend && face.parentId ? hingeSegment(face) : null
 
-  /* A seam a blade just made flashes bright, then is ink like the others */
-  const { glow } = useSpring({
-    from: { glow: cutAt ? 1 : 0 },
-    to: { glow: 0 },
-    reset: true,
-    /* Colour only, so it plays under reduced motion too: it says where the cut is */
-    config: { duration: DURATION.emphasis, easing: EASING.standard },
-  })
-  const seamColor = glow.to((k) => `#${INK.clone().lerp(BRIGHT, k).getHexString()}`)
+  const { seamColor } = useSeamFlash(cutAt)
 
   const outlineColor = isSelected ? colors.scene.selection : colors.scene.outline
 
