@@ -276,9 +276,13 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [x] Landing hero contract (`design/rive/hero-contract.md`) and three generated
   options to compare with the hand-drawn file
 - [ ] Landing hero: integrate the hand-drawn `.riv` when it arrives
-- [ ] Pointer glow for every placement, not only the first hold (asked 2026-10-18):
-  T-nuts near the pointer and the footprint ring show whenever Place Holds is armed.
-  After the render-on-demand change, since the glow's fades run their own frame loop
+- [x] Pointer glow for every placement, not only the first hold (asked and done
+  2026-10-18, ADR-016): whenever a click would place a hold, T-nuts near the pointer
+  darken and the footprint ring sits where the hold lands, red where the wall would
+  refuse it, from the same check the click makes. Hidden while a button is down or a
+  gesture runs, while another hold is selected, and over a hold. At 200 holds the
+  check costs 0.1ms per pointer move and hover work per drawn frame stayed within
+  noise of the previous build (p50 8.0 and 7.7ms against 8.0 and 8.5ms)
 
 ### Problem generation
 

@@ -77,6 +77,21 @@ visibly a placeholder so it cannot ship by accident.
   7.1 to 7.4/7.7 to 8.2ms after, hovering 7.0 to 7.6/7.9 to 8.4 before and 7.2
   to 7.7/7.9 to 8.8 after, with no React commits while hovering. Where nothing
   hovers it grows once from the wall's centre, holds 1.2s and fades.
+- Since 2026-10-18 the same glow follows the pointer whenever a click would place
+  a hold, whatever is already on the wall. The ring sits where the hold will land,
+  kept whole on its panel, and turns red where the click would be refused; both
+  come from the check `addHold` makes (`planHoldPlacement`). The red is fall-red
+  a quarter of the way to ink: plain fall-red is 2.9:1 against the plywood as it
+  renders, under the 3:1 a thin graphic needs, and the inked ring renders at 4.1:1. The
+  glow hides while a button is down or a carry, box or seam is under way, while a
+  hold other than the one just placed is selected (a click deselects it), and
+  over a hold (a click selects it); after a placement it waits for the next
+  move. With no model armed the ring is the widest model of the type, so red
+  means that one has no room and a smaller roll might still fit. The touch cue
+  still plays only on an empty wall. The check costs 0.1ms per pointer move at
+  200 holds (p95 0.33ms, Node); hovering a 200-hold wall with Place Holds armed,
+  work per drawn frame p50 was 8.0 and 7.7ms against 8.0 and 8.5ms on the
+  previous build, run alternately at load averages 10 to 16.
 - A failed save never stamps: the stamp keys off `lastWrite` in the library
   store, set only after `wallStorage.write` reports success.
 - Every moment also pauses while any pointer is held, since an orbit or pan is a

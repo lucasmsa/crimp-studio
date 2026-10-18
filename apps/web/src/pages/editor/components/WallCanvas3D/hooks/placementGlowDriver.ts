@@ -5,7 +5,7 @@ import { PLACEMENT_GLOW_UNIFORMS as U } from '../utils/placementGlowShader'
 import { advanceFade, BOLT_PITCH_M, nearestBolt } from '../utils/placementGlow'
 
 const INK = new THREE.Color(PLACEMENT_GLOW.ink)
-const REFUSED = new THREE.Color(PLACEMENT_GLOW.refused)
+const REFUSED = new THREE.Color(PLACEMENT_GLOW.refused).lerp(INK, PLACEMENT_GLOW.refusedInk)
 
 /** Where the next hold would land, and whether the wall would take it there */
 export interface LandingRing {

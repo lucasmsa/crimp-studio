@@ -14,6 +14,11 @@ export const PLACEMENT_GLOW = {
   ink: colors.scene.outline,
   /** The ring where a click would be refused: the red a blocked hold turns */
   refused: colors.error,
+  /**
+   * How far the refused red goes toward ink. Plain fall-red on lit plywood is
+   * 2.9:1, under the 3:1 a thin graphic needs; a quarter of ink makes it 4.3:1
+   */
+  refusedInk: 0.25,
   fadeMs: DURATION.fast,
   touch: {
     growMs: DURATION.emphasis,

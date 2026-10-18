@@ -92,7 +92,9 @@ describe('placementGlowDriver', () => {
 
     placementGlowDriver.aim(new THREE.Vector3(1, 1, 0), mesh, { center: new THREE.Vector3(1, 1, 0), refused: true })
 
-    expect(PLACEMENT_GLOW_UNIFORMS.uRingColor.value.getHexString()).toBe(new THREE.Color(colors.error).getHexString())
+    const red = new THREE.Color(colors.error)
+    expect(PLACEMENT_GLOW_UNIFORMS.uRingColor.value.r).toBeGreaterThan(PLACEMENT_GLOW_UNIFORMS.uRingColor.value.g * 2)
+    expect(PLACEMENT_GLOW_UNIFORMS.uRingColor.value.r).toBeLessThan(red.r)
   })
 
   it('puts the ring where the hold will land, not under the pointer', () => {
