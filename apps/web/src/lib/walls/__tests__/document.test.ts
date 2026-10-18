@@ -11,6 +11,9 @@ import {
   summarise,
   toDocument,
 } from '../document'
+import { faceMount } from '@crimp-studio/wall-geometry'
+import { mountedFaceId } from '@crimp-studio/wall-geometry'
+import { wallPlacements } from '@/stores/utils/holdMounts'
 
 const PANEL = '#E8D5B7'
 const SAVED_AT = '2026-08-28T12:00:00.000Z'
@@ -27,7 +30,7 @@ function wall(): Wall {
       {
         id: 'hold_1',
         type: 'jug',
-        faceId: faces.rootId,
+        mount: faceMount(faces.rootId),
         u: 100,
         v: 250,
         size: 10,
@@ -151,7 +154,7 @@ describe('parseDocument', () => {
 
   it.each(['missing-side', 'toString', 'constructor', '__proto__'])('refuses a hold naming missing surface %s', (surfaceId) => {
     const document = toDocument(wall(), 'Cave Project', SAVED_AT)
-    document.wall.holds[0].faceId = surfaceId
+    document.wall.holds[0].mount = faceMount(surfaceId)
     expect(parseDocument(JSON.stringify(document))).toEqual({ ok: false, reason: 'not-a-wall' })
   })
 
@@ -195,7 +198,7 @@ describe('version 3 shaped surfaces', () => {
     face.shape = { depth: 70, taper: 0.8, tilt: 5, sideColors: { [sideId]: '#123456' } }
     const side = resolveWallSurfaces(source.faces).byId[sideId]
     const [u, v] = outlineCentroid(side.outline)
-    source.holds[0] = { ...source.holds[0], faceId: side.id, u, v }
+    source.holds[0] = { ...source.holds[0], mount: faceMount(side.id), u, v }
 
     const document = toDocument(source, source.name, SAVED_AT)
     const json = JSON.stringify(document)
@@ -204,7 +207,7 @@ describe('version 3 shaped surfaces', () => {
     if (!parsed.ok) throw new Error(parsed.reason)
     const restored = fromDocument(parsed.document)
     expect(restored.faces).toEqual(source.faces)
-    expect(restored.holds[0]).toMatchObject({ faceId: sideId, u, v })
+    expect(restored.holds[0]).toMatchObject({ mount: faceMount(sideId), u, v })
     expect(resolveWallSurfaces(restored.faces).byId[sideId].color).toBe('#123456')
     expect(json).not.toContain('collisionBox')
     expect(json).not.toContain('transform')
@@ -213,9 +216,11 @@ describe('version 3 shaped surfaces', () => {
   })
 
   it('migrates version 2 without moving or renaming existing front holds', () => {
-    const document = { ...toDocument(wall(), 'Legacy', SAVED_AT), version: 2 }
+    const current = toDocument(wall(), 'Legacy', SAVED_AT)
+    const holds = current.wall.holds.map(({ mount, ...hold }) => ({ ...hold, faceId: mountedFaceId({ mount })! }))
+    const document = { ...current, version: 2, wall: { ...current.wall, holds } }
     const parsed = parseDocument(JSON.stringify(document))
-    expect(parsed).toEqual({ ok: true, document: { ...document, version: 3 } })
+    expect(parsed).toEqual({ ok: true, document: JSON.parse(JSON.stringify(current)) })
   })
 
   it('retains cached side paint on a flattened section, but refuses holds on its absent sides', () => {
@@ -224,7 +229,7 @@ describe('version 3 shaped surfaces', () => {
     const sideId = `${face.id}:side:1:0`
     face.shape = { depth: 0, taper: 1, tilt: 0, sideColors: { [sideId]: '#123456' } }
     expect(roundTrip(source).ok).toBe(true)
-    source.holds[0].faceId = sideId
+    source.holds[0].mount = faceMount(sideId)
     expect(roundTrip(source)).toEqual({ ok: false, reason: 'not-a-wall' })
   })
 
@@ -268,9 +273,9 @@ describe('hold styles (ADR-015)', () => {
         height: 400,
         faces,
         holds: [
-          { id: 'v1', type: 'volume', faceId: faces.rootId, u: 80, v: 120, size: 10, variant: 'vol_tetra_squat' },
-          { id: 'v2', type: 'volume', faceId: faces.rootId, u: 220, v: 300, size: 10, variant: 'vol_rail_long', rotation: 90 },
-          { id: 'j1', type: 'jug', faceId: faces.rootId, u: 250, v: 80, size: 10, variant: 'ch1_xs', color: '#C1121C' },
+          { id: 'v1', type: 'volume', mount: faceMount(faces.rootId), u: 80, v: 120, size: 10, variant: 'vol_tetra_squat' },
+          { id: 'v2', type: 'volume', mount: faceMount(faces.rootId), u: 220, v: 300, size: 10, variant: 'vol_rail_long', rotation: 90 },
+          { id: 'j1', type: 'jug', mount: faceMount(faces.rootId), u: 250, v: 80, size: 10, variant: 'ch1_xs', color: '#C1121C' },
         ],
       },
     })
@@ -292,7 +297,7 @@ describe('hold styles (ADR-015)', () => {
     const [squat, rail] = holds.map((hold) => hold.collisionBox!)
     expect([squat.halfW, squat.halfH, squat.depth].map((cm) => Math.round(cm * 100) / 100)).toEqual([30, 28, 28])
     expect(rail.halfW).toBeCloseTo(57.5)
-    expect(findWallOverlaps(parsed.document.wall.faces, holds)).toEqual([])
+    expect(findWallOverlaps(parsed.document.wall.faces, wallPlacements(holds))).toEqual([])
   })
 
   it('round trips a finish and chalk', () => {

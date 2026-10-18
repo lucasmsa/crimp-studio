@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useSelectionAnchorProbe } from '../useSelectionAnchorProbe'
 import { selectionAnchor } from '../../utils/selectionAnchor'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const scene = vi.hoisted(() => ({ camera: null as THREE.PerspectiveCamera | null, frame: () => {} }))
 vi.mock('@react-three/fiber', () => ({
@@ -40,7 +41,7 @@ it('projects a side selection and hides its anchor when a preview collapses that
 
 it('projects a group anchor between its selected holds', () => {
   const wall = useWallStore.getState().wall
-  const holds = [100, 300].map((u, index) => ({ id: `hold-${index}`, faceId: wall.faces.rootId, type: 'crimp' as const, u, v: 200, size: 10 }))
+  const holds = [100, 300].map((u, index) => ({ id: `hold-${index}`, mount: faceMount(wall.faces.rootId), type: 'crimp' as const, u, v: 200, size: 10 }))
   useWallStore.setState({ wall: { ...wall, holds }, selectedHoldIds: [holds[0].id] })
   renderHook(() => useSelectionAnchorProbe())
   act(() => scene.frame())
@@ -56,12 +57,12 @@ it('projects a group anchor between its selected holds', () => {
 
 it('follows all preview members and restores the cord when movement is cancelled', () => {
   const wall = useWallStore.getState().wall
-  const holds = [100, 200].map((u, index) => ({ id: `hold-${index}`, faceId: wall.faces.rootId, type: 'crimp' as const, u, v: 200, size: 10 }))
+  const holds = [100, 200].map((u, index) => ({ id: `hold-${index}`, mount: faceMount(wall.faces.rootId), type: 'crimp' as const, u, v: 200, size: 10 }))
   useWallStore.setState({ wall: { ...wall, holds }, selectedHoldIds: holds.map((hold) => hold.id) })
   renderHook(() => useSelectionAnchorProbe())
   act(() => scene.frame())
   const original = selectionAnchor.x
-  act(() => useWallStore.getState().holdGroup(holds.map((hold) => ({ ...hold, u: hold.u + 50, onWall: true }))))
+  act(() => useWallStore.getState().holdGroup(holds.map((hold) => ({ id: hold.id, faceId: wall.faces.rootId, u: hold.u + 50, v: hold.v, onWall: true }))))
   act(() => scene.frame())
   expect(selectionAnchor.x).toBeGreaterThan(original)
   act(() => useWallStore.getState().cancelHoldDrag())
@@ -71,7 +72,7 @@ it('follows all preview members and restores the cord when movement is cancelled
 
 it('frames a selected group on screen, and leaves one selected hold unframed', () => {
   const wall = useWallStore.getState().wall
-  const holds = [100, 300].map((u, index) => ({ id: `hold-${index}`, faceId: wall.faces.rootId, type: 'crimp' as const, u, v: 200, size: 10 }))
+  const holds = [100, 300].map((u, index) => ({ id: `hold-${index}`, mount: faceMount(wall.faces.rootId), type: 'crimp' as const, u, v: 200, size: 10 }))
   useWallStore.setState({ wall: { ...wall, holds }, selectedHoldIds: [holds[0].id] })
   renderHook(() => useSelectionAnchorProbe())
   act(() => scene.frame())

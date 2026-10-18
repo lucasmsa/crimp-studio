@@ -7,6 +7,7 @@ import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/uti
 import { getFamilyVariants } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
 import { volumeFamilyOf, volumeShapeOf } from '@/pages/editor/config/volumeFamilies'
 import { HOLD_SWATCHES, WOOD_SWATCHES } from '@/pages/editor/config/holdSwatches'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const BLUE = HOLD_SWATCHES.find((swatch) => swatch.key === 'blue')!.hex
 const OAK = WOOD_SWATCHES.find((swatch) => swatch.key === 'oak')!.hex
@@ -37,7 +38,7 @@ function seed(...holds: Array<Partial<Hold> & { type: HoldType; u: number; v: nu
         const variant = hold.variant ?? getFamilyVariants(hold.type, null)[0].variant
         return {
           id: `hold_${index}`,
-          faceId: state.wall.faces.rootId,
+          mount: faceMount(state.wall.faces.rootId),
           size: 10,
           ...hold,
           variant,
@@ -81,7 +82,7 @@ describe('hold styles', () => {
       const after = holdsNow()
       expect(after.map((hold) => hold.variant)).toEqual(['vol_macro_ramp', 'vol_macro_box', before[2].variant])
       after.forEach((hold, index) => {
-        expect([hold.faceId, hold.u, hold.v, hold.rotation]).toEqual([before[index].faceId, before[index].u, before[index].v, before[index].rotation])
+        expect([hold.mount, hold.u, hold.v, hold.rotation]).toEqual([before[index].mount, before[index].u, before[index].v, before[index].rotation])
         const footprint = ({ halfW, halfH, depth }: CollisionBox) => ({ halfW, halfH, depth })
         expect(footprint(hold.collisionBox!)).toEqual(footprint(before[index].collisionBox!))
       })

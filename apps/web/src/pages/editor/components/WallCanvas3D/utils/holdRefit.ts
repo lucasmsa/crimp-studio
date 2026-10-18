@@ -4,6 +4,7 @@ import type { CollisionBox, Hold } from '@/stores/wallStore'
 import { clampHoldToFace } from './holdBounds'
 import { measureHoldFootprint } from './holdFootprint'
 import { getNextRotation } from './holdActions'
+import { placementOf, wallPlacements } from '@/stores/utils/holdMounts'
 
 /**
  * A hold as it would be wearing a different box.
@@ -11,7 +12,8 @@ import { getNextRotation } from './holdActions'
  * Changing a hold's type or model changes how much plywood it covers, so the
  * hold is pulled back onto its face when the new box would hang past an edge,
  * the way turning one already does. Whether it then clears its neighbours is a
- * separate question, for the geometry package.
+ * separate question, for the geometry package. A hold on a volume keeps its
+ * spot until facets carry outlines to pull it back onto (ADR-018).
  */
 export function refitHold(
   faces: FaceTree,
@@ -19,7 +21,8 @@ export function refitHold(
   collisionBox: CollisionBox,
   changes: Partial<Hold> = {},
 ): Hold {
-  const face = resolveWallSurfaces(faces).byId[hold.faceId]
+  if (hold.mount.kind !== 'face') return { ...hold, ...changes, collisionBox }
+  const face = resolveWallSurfaces(faces).byId[hold.mount.faceId]
   const { u, v } = clampHoldToFace(hold.u, hold.v, collisionBox, face.outline)
 
   return { ...hold, ...changes, collisionBox, u, v }
@@ -41,13 +44,16 @@ export function withChangedHolds(holds: Hold[], changed: Hold[]): Hold[] {
 /**
  * Whether every changed hold fits its panel and clears the wall with all the
  * changes in place at once, so two members of a group cannot each fit beside
- * the other's old self and then collide.
+ * the other's old self and then collide. Holds on volumes are not wall
+ * placements yet (ADR-018), so only the ones on plywood are asked.
  */
 export function holdChangesFit(faces: FaceTree, holds: Hold[], changed: Hold[]): boolean {
-  const next = withChangedHolds(holds, changed)
+  const next = wallPlacements(withChangedHolds(holds, changed))
   const surfaces = resolveWallSurfaces(faces).byId
   return changed.every((hold) => {
-    const surface = surfaces[hold.faceId]
-    return Boolean(surface) && holdFitsSurface(surface, hold) && holdPlacementIsClear(faces, next, hold)
+    const placement = placementOf(hold)
+    if (!placement) return true
+    const surface = surfaces[placement.faceId]
+    return Boolean(surface) && holdFitsSurface(surface, placement) && holdPlacementIsClear(faces, next, placement)
   })
 }

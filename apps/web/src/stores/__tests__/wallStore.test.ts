@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { useWallStore } from '../wallStore'
-import type { HoldType } from '../wallStore'
+import type { Hold, HoldType } from '../wallStore'
 import { createRootFaceTree, findWallOverlaps, rectOutline, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import {
   measureHoldFootprint,
   measureWorstCaseFootprint,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
+import { faceMount } from '@crimp-studio/wall-geometry'
+import { mountedFaceId } from '@crimp-studio/wall-geometry'
+import { wallPlacements } from '@/stores/utils/holdMounts'
 
 const PANEL = '#E8D5B7'
 
@@ -76,7 +79,7 @@ function seedHolds(...positions: Array<{ u: number; v: number }>) {
       holds: positions.map(({ u, v }, index) => ({
         id: `hold_${index}`,
         type: 'jug' as const,
-        faceId: state.wall.faces.rootId,
+        mount: faceMount(state.wall.faces.rootId),
         size: 10,
         u,
         v,
@@ -88,8 +91,11 @@ function seedHolds(...positions: Array<{ u: number; v: number }>) {
 
 const holdsNow = () => useWallStore.getState().wall.holds
 
+/** A hold as a carried position on its surface, which is what a group drag hands the store */
+const positionOf = (hold: Hold) => ({ id: hold.id, faceId: mountedFaceId(hold)!, u: hold.u, v: hold.v, onWall: true })
+
 const wallOverlaps = () =>
-  findWallOverlaps(useWallStore.getState().wall.faces, useWallStore.getState().wall.holds)
+  findWallOverlaps(useWallStore.getState().wall.faces, wallPlacements(useWallStore.getState().wall.holds))
 
 /* The widest volume, since the small types all draw at the same legible floor */
 function wideVolume() {
@@ -116,7 +122,7 @@ describe('wallStore', () => {
       expect(holds).toHaveLength(1)
       expect(holds[0].u).toBe(100)
       expect(holds[0].v).toBe(200)
-      expect(holds[0].faceId).toBe(rootFaceId())
+      expect(holds[0].mount).toEqual(faceMount(rootFaceId()))
       expect(holds[0].type).toBe('jug')
       expect(holds[0].size).toBe(10)
     })
@@ -264,7 +270,7 @@ describe('wallStore', () => {
       seedHolds({ u: 100, v: 150 }, { u: 150, v: 150 })
       useWallStore.temporal.getState().clear()
       const original = useWallStore.getState().wall
-      const positions = original.holds.map((hold) => ({ ...hold, u: hold.u + 50, onWall: true }))
+      const positions = original.holds.map((hold) => ({ ...positionOf(hold), u: hold.u + 50 }))
       useWallStore.getState().holdGroup(positions)
       expect(useWallStore.getState().heldHolds.every((hold) => hold.clear)).toBe(true)
       expect(useWallStore.getState().wall).toBe(original)
@@ -280,7 +286,7 @@ describe('wallStore', () => {
       seedHolds({ u: 100, v: 150 }, { u: 150, v: 150 }, { u: 200, v: 250 })
       useWallStore.temporal.getState().clear()
       const original = useWallStore.getState().wall
-      const positions = original.holds.slice(0, 2).map((hold) => ({ ...hold, v: 250, onWall: true }))
+      const positions = original.holds.slice(0, 2).map((hold) => ({ ...positionOf(hold), v: 250 }))
       if (reason === 'edge') positions[0].u = -30
       if (reason === 'collision') positions[0].u = 200
       if (reason === 'missing-target') positions[0].onWall = false
@@ -295,7 +301,7 @@ describe('wallStore', () => {
 
     it('revalidates on release and cancels without editing', () => {
       seedHolds({ u: 100, v: 150 }, { u: 150, v: 150 }, { u: 200, v: 250 })
-      const positions = holdsNow().slice(0, 2).map((hold) => ({ ...hold, v: 250, onWall: true }))
+      const positions = holdsNow().slice(0, 2).map((hold) => ({ ...positionOf(hold), v: 250 }))
       useWallStore.getState().holdGroup(positions)
       expect(useWallStore.getState().heldHolds.every((hold) => hold.clear)).toBe(true)
       useWallStore.setState((state) => ({ wall: { ...state.wall, holds: state.wall.holds.map((hold, i) => i === 2 ? { ...hold, u: 100 } : hold) } }))
@@ -378,7 +384,7 @@ describe('wallStore', () => {
       useWallStore.getState().holdHold(hold.id, 150, 60, upperId)
       useWallStore.getState().dropHold()
 
-      expect(useWallStore.getState().wall.holds[0].faceId).toBe(upperId)
+      expect(useWallStore.getState().wall.holds[0].mount).toEqual(faceMount(upperId))
     })
 
     it('does nothing on a drop that never started', () => {
@@ -490,7 +496,7 @@ describe('wallStore', () => {
             return {
               id: `hold_${index}`,
               type,
-              faceId: state.wall.faces.rootId,
+              mount: faceMount(state.wall.faces.rootId),
               size: 10,
               u,
               v,
@@ -725,7 +731,7 @@ describe('wallStore', () => {
 
       const { wall } = useWallStore.getState()
       expect(wall.faces.byId[rootFaceId()].angle).toBeLessThan(60)
-      expect(findWallOverlaps(wall.faces, wall.holds)).toHaveLength(0)
+      expect(findWallOverlaps(wall.faces, wallPlacements(wall.holds))).toHaveLength(0)
     })
 
     it('points at the hold that stopped a bend', () => {
@@ -789,7 +795,7 @@ describe('wallStore', () => {
       useWallStore.getState().moveHold(hold.id, 150, 60, upperId)
 
       expect(useWallStore.getState().wall.holds[0]).toMatchObject({
-        faceId: upperId,
+        mount: faceMount(upperId),
         u: 150,
         v: 60,
       })
@@ -804,7 +810,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().moveHold(moving.id, 150, 60, upperId)
 
-      expect(useWallStore.getState().wall.holds[0].faceId).toBe(rootFaceId())
+      expect(useWallStore.getState().wall.holds[0].mount).toEqual(faceMount(rootFaceId()))
     })
 
     it('re-measures a hold when it turns, since a turned box covers different plywood', () => {
@@ -974,7 +980,7 @@ describe('wallStore', () => {
       cutLevel(250)
 
       const hold = useWallStore.getState().wall.holds[0]
-      expect(hold.faceId).toBe(useWallStore.getState().selectedFaceId)
+      expect(hold.mount).toEqual(faceMount(useWallStore.getState().selectedFaceId!))
       expect(hold.v).toBe(100)
     })
 

@@ -5,6 +5,7 @@ import { historyEquality, type LastEdit } from './utils/historyEquality'
 import { sharedHoldType } from './utils/sharedHoldType'
 import { lookOf, PLAIN_LOOK, sameLook, wearing, withChalk, withColor, withFinish, type HoldLook } from './utils/holdLook'
 import { planHoldPlacement } from './utils/holdPlacement'
+import { holdsMountedOn, onFace, placementOf, wallPlacements, withoutOrphanedMounts } from './utils/holdMounts'
 import { inFamily, volumeFamilyOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
@@ -20,9 +21,10 @@ import {
   withChangedHolds,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdRefit'
 import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
-import type { FaceTree, HoldHull, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
+import type { FaceTree, HoldHull, HoldMount, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
 import {
   createRootFaceTree,
+  faceMount,
   findLegalFaceAngle,
   findWallOverlaps,
   findHoldObstruction,
@@ -68,10 +70,13 @@ export interface CollisionBox {
 export interface Hold {
   id: string
   type: HoldType
-  /** Resolved front or side surface; its footprint never crosses that surface's seams. */
-  faceId: string
-  u: number       // cm from the face's left edge
-  v: number       // cm from the face's bottom edge
+  /**
+   * A resolved front or side surface, whose seams its footprint never crosses,
+   * or a flat facet of a volume on one (ADR-018)
+   */
+  mount: HoldMount
+  u: number       // cm from the face's frame origin, or from the facet's centre
+  v: number
   rotation?: number
   size: number
   color?: string   // optional per-hold color override; a wood tone when the finish is wood
@@ -396,9 +401,14 @@ function refitAs(
  * repeat of the same key within the window reads as one edit still going
  * (ADR-012). Every recording action returns through here; a write that does
  * not is a measurement or a load.
+ *
+ * It is also where a hold bolted to a volume leaves with it: whatever takes a
+ * volume off the wall or turns it into something else, the holds on it go in
+ * the same edit, so one undo brings them all back (ADR-018).
  */
 function edit(wall: Wall, key: string, gestureId?: string): Pick<WallState, 'wall' | 'lastEdit'> {
-  return { wall, lastEdit: { key, at: Date.now(), gestureId } }
+  const holds = withoutOrphanedMounts(wall.holds)
+  return { wall: holds === wall.holds ? wall : { ...wall, holds }, lastEdit: { key, at: Date.now(), gestureId } }
 }
 
 /** Puts changed holds back on the wall together, or leaves the wall alone if any does not fit */
@@ -481,7 +491,7 @@ export const useWallStore = create<WallState>()(
               wearing({
                 id,
                 type,
-                faceId,
+                mount: faceMount(faceId),
                 u: clamped.u,
                 v: clamped.v,
                 size,
@@ -551,12 +561,14 @@ export const useWallStore = create<WallState>()(
   moveHold: (id, u, v, faceId) =>
     set((state) => {
       const hold = state.wall.holds.find((h) => h.id === id)
-      if (!hold) return state
+      /* A hold on a volume moves with its volume until facets take drags (ADR-018) */
+      const from = hold && placementOf(hold)
+      if (!hold || !from) return state
 
-      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? hold.faceId]
+      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? from.faceId]
       if (!face) return state
       const clamped = clampHoldToFace(u, v, hold.collisionBox, face.outline)
-      const to = { ...hold, faceId: face.id, u: clamped.u, v: clamped.v }
+      const to = { ...from, faceId: face.id, u: clamped.u, v: clamped.v }
       if (!holdFitsSurface(face, to)) return state
 
       /* Never snapping back on release: every frame of a drag is a committed
@@ -564,15 +576,15 @@ export const useWallStore = create<WallState>()(
          far toward it as it fits and slides along whatever stopped it */
       const reached = findLegalHoldMove({
         faces: state.wall.faces,
-        holds: state.wall.holds,
-        from: hold,
+        holds: wallPlacements(state.wall.holds),
+        from,
         to,
       })
-      if (reached.faceId === hold.faceId && reached.u === hold.u && reached.v === hold.v) {
+      if (reached.faceId === from.faceId && reached.u === hold.u && reached.v === hold.v) {
         return state
       }
 
-      const moved = { ...hold, ...reached }
+      const moved = onFace(hold, reached.faceId, reached.u, reached.v)
 
       return edit(
         { ...state.wall, holds: state.wall.holds.map((h) => (h.id === id ? moved : h)) },
@@ -616,7 +628,9 @@ export const useWallStore = create<WallState>()(
 
   removeHolds: (ids) =>
     set((state) => {
-      const targets = new Set(ids)
+      /* The holds on a volume leave with it, so they pop off with it too */
+      const named = new Set(ids)
+      const targets = new Set([...named, ...holdsMountedOn(named, state.wall.holds).map((hold) => hold.id)])
       const removed = state.wall.holds.filter((hold) => targets.has(hold.id))
       if (removed.length === 0) return state
       return {
@@ -835,7 +849,7 @@ export const useWallStore = create<WallState>()(
     const shape = { ...(face.shape ?? DEFAULT_SHAPE) }
     return { shapePreview: {
       faceId, shape, gestureId: gestureId ?? `shape:${++editGesture}`,
-      ...validatePanelShape(state.wall.faces, state.wall.holds, faceId, shape),
+      ...validatePanelShape(state.wall.faces, wallPlacements(state.wall.holds), faceId, shape),
     } }
   }),
 
@@ -847,7 +861,7 @@ export const useWallStore = create<WallState>()(
     const proposed = { ...shape, sideColors: owner.shape?.sideColors }
     return { shapePreview: {
       ...preview, shape: proposed,
-      ...validatePanelShape(state.wall.faces, state.wall.holds, preview.faceId, proposed),
+      ...validatePanelShape(state.wall.faces, wallPlacements(state.wall.holds), preview.faceId, proposed),
     } }
   }),
 
@@ -857,7 +871,7 @@ export const useWallStore = create<WallState>()(
     const owner = state.wall.faces.byId[preview.faceId]
     if (!owner) return { shapePreview: null }
     const shape = { ...preview.shape, sideColors: owner.shape?.sideColors }
-    const check = validatePanelShape(state.wall.faces, state.wall.holds, owner.id, shape)
+    const check = validatePanelShape(state.wall.faces, wallPlacements(state.wall.holds), owner.id, shape)
     const previous = owner.shape ?? DEFAULT_SHAPE
     if (!check.clear || (previous.depth === shape.depth && previous.taper === shape.taper && previous.tilt === shape.tilt)) {
       return { shapePreview: null }
@@ -886,7 +900,7 @@ export const useWallStore = create<WallState>()(
          the floor, rather than passing through it (ADR-007) */
       const limit = findLegalFaceAngle({
         faces: state.wall.faces,
-        holds: state.wall.holds,
+        holds: wallPlacements(state.wall.holds),
         faceId,
         from: face.angle,
         to: requested,
@@ -1028,9 +1042,10 @@ export const useWallStore = create<WallState>()(
   holdHold: (id, u, v, faceId) =>
     set((state) => {
       const hold = state.wall.holds.find((h) => h.id === id)
-      if (!hold) return state
+      const from = hold && placementOf(hold)
+      if (!hold || !from) return state
 
-      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? state.heldHolds[0]?.faceId ?? hold.faceId]
+      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? state.heldHolds[0]?.faceId ?? from.faceId]
       if (!face) return { heldHolds: [] }
       /* The panel edge stays a wall: a hold off the plywood is bolted to
          nothing, which is a different thing from one too close to a neighbour */
@@ -1039,9 +1054,9 @@ export const useWallStore = create<WallState>()(
       const current = state.heldHolds
       if (current.length === 1 && current[0].id === id && current[0].faceId === face.id &&
         current[0].u === clamped.u && current[0].v === clamped.v) return state
-      const candidate = { ...hold, faceId: face.id, u: clamped.u, v: clamped.v }
+      const candidate = { ...from, faceId: face.id, u: clamped.u, v: clamped.v }
 
-      const obstruction = findHoldObstruction(state.wall.faces, state.wall.holds, candidate)
+      const obstruction = findHoldObstruction(state.wall.faces, wallPlacements(state.wall.holds), candidate)
 
       return {
         heldHolds: [{
@@ -1059,10 +1074,10 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       if (sameHeldPositions(state.heldHolds, positions)) return state
       const byId = new Map(positions.map((position) => [position.id, position]))
-      const candidates = state.wall.holds.map((hold) => {
+      const candidates = wallPlacements(state.wall.holds.map((hold) => {
         const position = byId.get(hold.id)
-        return position ? { ...hold, faceId: position.faceId, u: position.u, v: position.v } : hold
-      })
+        return position ? onFace(hold, position.faceId, position.u, position.v) : hold
+      }))
       const surfaces = resolveWallSurfaces(state.wall.faces).byId
       const finite = (position: { u: number; v: number }) => Number.isFinite(position.u) && Number.isFinite(position.v)
       /* One build of the wall's solids for the whole group, not one per held hold */
@@ -1091,18 +1106,20 @@ export const useWallStore = create<WallState>()(
       const positions = new Map(held.map((hold) => [hold.id, hold]))
       const holds = state.wall.holds.map((hold) => {
         const position = positions.get(hold.id)
-        return position ? { ...hold, faceId: position.faceId, u: position.u, v: position.v } : hold
+        return position ? onFace(hold, position.faceId, position.u, position.v) : hold
       })
+      const placements = wallPlacements(holds)
       const surfaces = resolveWallSurfaces(state.wall.faces).byId
       for (const position of held) {
-        const candidate = holds.find((hold) => hold.id === position.id)
+        const candidate = placements.find((hold) => hold.id === position.id)
         const surface = surfaces[position.faceId]
         if (!candidate || !surface || !holdFitsSurface(surface, candidate) ||
-          !holdPlacementIsClear(state.wall.faces, holds, candidate)) return { heldHolds: [] }
+          !holdPlacementIsClear(state.wall.faces, placements, candidate)) return { heldHolds: [] }
       }
-      const changed = holds.some((hold, index) => {
-        const previous = state.wall.holds[index]
-        return hold.faceId !== previous.faceId || hold.u !== previous.u || hold.v !== previous.v
+      const changed = held.some((position) => {
+        const before = state.wall.holds.find((hold) => hold.id === position.id)
+        const previous = before && placementOf(before)
+        return !previous || position.faceId !== previous.faceId || position.u !== previous.u || position.v !== previous.v
       })
       if (!changed) return { heldHolds: [] }
       return {
@@ -1126,7 +1143,7 @@ export const useWallStore = create<WallState>()(
       leavingPanels: [],
       deletingHoldIds: [],
       leavingHolds: [],
-      blockingHoldIds: holdsInOverlaps(findWallOverlaps(wall.faces, wall.holds)),
+      blockingHoldIds: holdsInOverlaps(findWallOverlaps(wall.faces, wallPlacements(wall.holds))),
     }),
 
   clearHolds: () =>

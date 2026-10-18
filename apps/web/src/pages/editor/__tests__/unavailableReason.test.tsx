@@ -8,6 +8,7 @@ import { ToolRail } from '../components/ToolRail'
 import { SelectionPanel } from '../components/SelectionPanel'
 import { measureHoldFootprint, measureWorstCaseFootprint } from '../components/WallCanvas3D/utils/holdFootprint'
 import { getModelVariants } from '../components/WallCanvas3D/utils/holdModels'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const store = () => useWallStore.getState()
 const NO_ROOM = 'There is no room for that where this hold sits'
@@ -17,7 +18,7 @@ function crimp(id: string, u: number, v: number): Hold {
   return {
     id,
     type: 'crimp',
-    faceId: store().wall.faces.rootId,
+    mount: faceMount(store().wall.faces.rootId),
     u,
     v,
     size: 10,

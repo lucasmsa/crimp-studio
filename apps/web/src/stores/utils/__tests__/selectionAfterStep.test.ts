@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createRootFaceTree, rectOutline } from '@crimp-studio/wall-geometry'
 import type { Hold, Wall } from '@/stores/wallStore'
 import { selectionAfterStep } from '../selectionAfterStep'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 function wall(holds: Hold[] = []): Wall {
   return {
@@ -15,7 +16,7 @@ function wall(holds: Hold[] = []): Wall {
 }
 
 function hold(id: string, faceId: string, u = 100, v = 100): Hold {
-  return { id, type: 'jug', faceId, u, v, size: 10 }
+  return { id, type: 'jug', mount: faceMount(faceId), u, v, size: 10 }
 }
 
 describe('selectionAfterStep', () => {

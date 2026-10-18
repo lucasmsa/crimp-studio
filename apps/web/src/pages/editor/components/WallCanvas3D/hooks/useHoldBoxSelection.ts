@@ -6,6 +6,7 @@ import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { holdDragAnchors, projectHoldDrag, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
 import { wallChangedBeyondMeasurements } from '../utils/wallMeasurement'
 import { boxSelection, resolveSelectionGesture, selectionGestureCursor, tapSelection, type PressTarget } from '../utils/wallGesture'
+import { wallPlacements } from '@/stores/utils/holdMounts'
 
 export type HoldSelectionRectangle = SelectionRectangle
 
@@ -103,7 +104,7 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       const state = useWallStore.getState()
       const dragging = kind !== 'rectangle'
       const selected = state.wall.holds.filter((hold) => state.selectedHoldIds.includes(hold.id))
-      const anchors = dragging ? holdDragAnchors(selected, panelMeshes.current, camera, selectionOptions().canvasSize) : null
+      const anchors = dragging ? holdDragAnchors(wallPlacements(selected), panelMeshes.current, camera, selectionOptions().canvasSize) : null
       // If a panel has not mounted yet, preserve selection but do not move a subset.
       gesture.current = { pointerId: event.pointerId, start, anchors: anchors?.length === selected.length ? anchors : dragging ? [] : null, moved: false, additive }
       if (dragging) canvas.style.cursor = 'grabbing'

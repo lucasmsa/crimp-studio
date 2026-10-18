@@ -3,6 +3,7 @@ import { createRootFaceTree } from '@crimp-studio/wall-geometry'
 import type { Wall } from '@/stores/wallStore'
 import { browserWallStorage } from '../browserWallStorage'
 import { toDocument } from '../document'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const PANEL = '#E8D5B7'
 
@@ -51,7 +52,7 @@ describe('browserWallStorage', () => {
     const root = source.faces.byId[source.faces.rootId]
     const sideId = `${root.id}:side:1:0`
     root.shape = { depth: 80, taper: 0.8, tilt: 0, sideColors: { [sideId]: '#123456' } }
-    source.holds = [{ id: 'side-hold', faceId: sideId, u: 100, v: 20, type: 'crimp', size: 10 }]
+    source.holds = [{ id: 'side-hold', mount: faceMount(sideId), u: 100, v: 20, type: 'crimp', size: 10 }]
     const saved = toDocument(source, 'Prow study', '2026-09-17T12:00:00.000Z')
     expect(await walls.write(saved)).toEqual({ ok: true })
     expect(await walls.writeCurrent(saved)).toEqual({ ok: true })

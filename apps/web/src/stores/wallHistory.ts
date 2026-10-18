@@ -48,7 +48,7 @@ function step(move: () => void): void {
      than vanishing. A hold whose panel also went has nowhere to be drawn */
   showLeaving(
     before.holds.filter(
-      (hold) => !after.holds.some((h) => h.id === hold.id) && hold.faceId in surfaces,
+      (hold) => !after.holds.some((h) => h.id === hold.id) && hold.mount.kind === 'face' && hold.mount.faceId in surfaces,
     ),
   )
 

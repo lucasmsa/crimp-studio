@@ -3,6 +3,7 @@ import type { FaceTree } from '@crimp-studio/wall-geometry'
 import { createRootFaceTree, edgeLength, getFace, rectOutline } from '@crimp-studio/wall-geometry'
 import type { SavedHold } from '@/lib/walls'
 import { panelPoints, wallSilhouette } from '../wallSilhouette'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const PANEL = '#E8D5B7'
 const holdColor = (hold: SavedHold) => hold.color ?? '#25E712'
@@ -38,7 +39,7 @@ const RIGHT = 1
 const hold = (faceId: string, u: number, v: number, color?: string): SavedHold => ({
   id: `hold_${u}_${v}`,
   type: 'jug',
-  faceId,
+  mount: faceMount(faceId),
   u,
   v,
   size: 10,

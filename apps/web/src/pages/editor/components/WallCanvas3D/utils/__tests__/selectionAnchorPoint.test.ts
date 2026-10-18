@@ -3,6 +3,8 @@ import type { Hold } from '@/stores/wallStore'
 import { computeFaceTransforms, createRootFaceTree, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { cutFaceAlong } from '../faceCut'
 import { faceSelectionAnchor, holdSelectionAnchor, holdsSelectionAnchor } from '../selectionAnchorPoint'
+import { holdFramesOn } from '../holdFrames'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const PANEL = '#E8D5B7'
 
@@ -55,6 +57,7 @@ describe('faceSelectionAnchor', () => {
 describe('holdSelectionAnchor', () => {
   const tree = createRootFaceTree(400, 500, PANEL)
   const transforms = computeFaceTransforms(tree)
+  const frameOf = (hold: Hold) => holdFramesOn([hold], transforms)(hold)!
 
   /* A volume is a long thin wedge at a random angle, so the edge of its box at
      the hold's centre height is air beside it. The only point every silhouette
@@ -62,13 +65,13 @@ describe('holdSelectionAnchor', () => {
   it('sits over the centre of the hold, whatever its silhouette', () => {
     const wedge = {
       id: 'h1',
-      faceId: tree.rootId,
+      mount: faceMount(tree.rootId),
       u: 120,
       v: 250,
       collisionBox: { halfW: 42, halfH: 38, depth: 20 },
     } as Hold
 
-    const anchor = holdSelectionAnchor(transforms, wedge)
+    const anchor = holdSelectionAnchor(frameOf(wedge), wedge)
 
     expect(anchor.x).toBeCloseTo(1.2)
     expect(anchor.y).toBeCloseTo(2.5)
@@ -77,22 +80,22 @@ describe('holdSelectionAnchor', () => {
   it('clears the front of the hold, so the cord lands on it rather than inside it', () => {
     const wedge = {
       id: 'h1',
-      faceId: tree.rootId,
+      mount: faceMount(tree.rootId),
       u: 120,
       v: 250,
       collisionBox: { halfW: 42, halfH: 38, depth: 20 },
     } as Hold
 
-    const anchor = holdSelectionAnchor(transforms, wedge)
+    const anchor = holdSelectionAnchor(frameOf(wedge), wedge)
 
     expect(anchor.z).toBeGreaterThan(0.2)
     expect(anchor.z).toBeLessThan(0.3)
   })
 
   it('still lifts off the panel before the hold has been measured', () => {
-    const unmeasured = { id: 'h2', faceId: tree.rootId, u: 120, v: 250 } as Hold
+    const unmeasured = { id: 'h2', mount: faceMount(tree.rootId), u: 120, v: 250 } as Hold
 
-    const anchor = holdSelectionAnchor(transforms, unmeasured)
+    const anchor = holdSelectionAnchor(frameOf(unmeasured), unmeasured)
 
     expect(anchor.x).toBeCloseTo(1.2)
     expect(anchor.z).toBeGreaterThan(0)
@@ -105,11 +108,12 @@ it('centers a hold group across front and connecting side frames', () => {
   tree.byId[tree.rootId].shape = { depth: 100, taper: 1, tilt: 0 }
   const { transforms } = resolveWallSurfaces(tree)
   const holds: Hold[] = [
-    { id: 'front', faceId: tree.rootId, type: 'crimp', size: 10, u: 100, v: 200 },
-    { id: 'side', faceId: `${tree.rootId}:side:1:0`, type: 'crimp', size: 10, u: 50, v: 30 },
+    { id: 'front', mount: faceMount(tree.rootId), type: 'crimp', size: 10, u: 100, v: 200 },
+    { id: 'side', mount: faceMount(`${tree.rootId}:side:1:0`), type: 'crimp', size: 10, u: 50, v: 30 },
   ]
-  const expected = holdSelectionAnchor(transforms, holds[0]).add(holdSelectionAnchor(transforms, holds[1])).divideScalar(2)
-  expect(holdsSelectionAnchor(transforms, holds)?.distanceTo(expected)).toBeCloseTo(0)
-  expect(holdsSelectionAnchor(transforms, [])).toBeNull()
-  expect(holdsSelectionAnchor({}, holds)).toBeNull()
+  const frameOf = holdFramesOn(holds, transforms)
+  const expected = holdSelectionAnchor(frameOf(holds[0])!, holds[0]).add(holdSelectionAnchor(frameOf(holds[1])!, holds[1])).divideScalar(2)
+  expect(holdsSelectionAnchor(frameOf, holds)?.distanceTo(expected)).toBeCloseTo(0)
+  expect(holdsSelectionAnchor(frameOf, [])).toBeNull()
+  expect(holdsSelectionAnchor(holdFramesOn(holds, {}), holds)).toBeNull()
 })

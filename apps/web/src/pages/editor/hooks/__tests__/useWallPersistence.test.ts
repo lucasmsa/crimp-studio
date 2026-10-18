@@ -24,7 +24,7 @@ describe('shaped wall autosave', () => {
     act(() => { store.addHold(faceId, 100, 200); store.addHold(faceId, 200, 200) })
     await act(async () => vi.advanceTimersByTimeAsync(400))
     const before = localStorage.getItem('crimp.wall.current')
-    const positions = useWallStore.getState().wall.holds.map((hold) => ({ ...hold, v: 250, onWall: true }))
+    const positions = useWallStore.getState().wall.holds.map((hold) => ({ id: hold.id, faceId: faceId, u: hold.u, v: 250, onWall: true }))
     act(() => store.holdGroup(positions))
     await act(async () => vi.advanceTimersByTimeAsync(600))
     expect(localStorage.getItem('crimp.wall.current')).toBe(before)

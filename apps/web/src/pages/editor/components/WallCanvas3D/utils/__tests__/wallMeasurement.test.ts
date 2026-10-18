@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultWall } from '@/stores/wallStore'
 import { wallChangedBeyondMeasurements } from '../wallMeasurement'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 function wallWithHold() {
   const wall = createDefaultWall()
-  wall.holds = [{ id: 'h', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100, v: 100 }]
+  wall.holds = [{ id: 'h', mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 100, v: 100 }]
   return wall
 }
 

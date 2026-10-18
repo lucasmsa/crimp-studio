@@ -1,0 +1,98 @@
+{
+  "version": 3,
+  "id": "wall-v3",
+  "name": "Board night",
+  "savedAt": "2026-10-18T12:00:00.000Z",
+  "wall": {
+    "width": 400,
+    "height": 500,
+    "faces": {
+      "rootId": "face_jz69coq",
+      "byId": {
+        "face_jz69coq": {
+          "id": "face_jz69coq",
+          "parentId": null,
+          "seamEdge": null,
+          "outline": [
+            [
+              0,
+              0
+            ],
+            [
+              400,
+              0
+            ],
+            [
+              400,
+              250
+            ],
+            [
+              0,
+              250
+            ]
+          ],
+          "angle": 0,
+          "color": "#F6F4F0",
+          "childIds": [
+            "face_8gkpvpb"
+          ]
+        },
+        "face_8gkpvpb": {
+          "id": "face_8gkpvpb",
+          "parentId": "face_jz69coq",
+          "seamEdge": 2,
+          "outline": [
+            [
+              0,
+              0
+            ],
+            [
+              400,
+              0
+            ],
+            [
+              400,
+              250
+            ],
+            [
+              0,
+              250
+            ]
+          ],
+          "angle": 0,
+          "color": "#F6F4F0",
+          "childIds": []
+        }
+      }
+    },
+    "holds": [
+      {
+        "id": "jjak4we",
+        "type": "jug",
+        "faceId": "face_jz69coq",
+        "u": 100,
+        "v": 100,
+        "size": 10,
+        "variant": "ch1_xs"
+      },
+      {
+        "id": "72rni70",
+        "type": "volume",
+        "faceId": "face_8gkpvpb",
+        "u": 200,
+        "v": 100,
+        "size": 10,
+        "variant": "vol_rail_long"
+      },
+      {
+        "id": "tvd3kp3",
+        "type": "crimp",
+        "faceId": "face_8gkpvpb",
+        "u": 60,
+        "v": 150,
+        "size": 10,
+        "variant": "bh_5x5_25"
+      }
+    ]
+  }
+}

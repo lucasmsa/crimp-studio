@@ -1,11 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import type { HeldHold, Hold } from '@/stores/wallStore'
 import { heldHoldWarnings, heldHoldsOnFace } from '../heldHold'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const hold = (id: string, faceId: string, u: number, v: number): Hold => ({
   id,
   type: 'jug',
-  faceId,
+  mount: faceMount(faceId),
   u,
   v,
   size: 10,

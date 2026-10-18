@@ -5,6 +5,7 @@ import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useHoldBoxSelection } from '../useHoldBoxSelection'
 import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { useEditorKeyboard } from '../useEditorKeyboard'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const scene = vi.hoisted(() => ({
   canvas: null as HTMLCanvasElement | null,
@@ -46,7 +47,7 @@ describe('Select canvas gesture', () => {
     scene.camera.updateMatrixWorld()
     scene.controls.enabled = true
     const wall = createDefaultWall()
-    wall.holds = ['left', 'right'].map((id, index) => ({ id, faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100 + index * 100, v: 100 }))
+    wall.holds = ['left', 'right'].map((id, index) => ({ id, mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 100 + index * 100, v: 100 }))
     useWallStore.getState().replaceWall(wall)
     useWallStore.getState().setEditorMode('select')
     useWallStore.getState().selectHolds(['left'])
