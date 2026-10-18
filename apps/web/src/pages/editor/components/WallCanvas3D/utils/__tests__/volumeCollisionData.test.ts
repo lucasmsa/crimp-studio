@@ -9,6 +9,8 @@ import { ConvexHull } from 'three/addons/math/ConvexHull.js'
 import { holdModelVariants, type HoldModelVariant } from '../../config/holdModelConfig.generated'
 
 const PUBLIC = resolve(__dirname, '../../../../../../../public')
+/* Facets stay in the generator's data until mounting reads them (ADR-018 increment 3) */
+const VOLUMES_JSON = resolve(__dirname, '../../../../../../../../../tools/holds/volumes.json')
 
 /** Rounding in the exported numbers, metres */
 const ROUNDING = 5e-5
@@ -162,6 +164,11 @@ function cornerOvershoot(vertices: [number, number, number][], points: THREE.Vec
 }
 
 const volumes = holdModelVariants.volume ?? []
+const facetsByVariant = new Map<string, (Facet & { index: number })[]>(
+  (JSON.parse(readFileSync(VOLUMES_JSON, 'utf8')) as { variant: string; facets: (Facet & { index: number })[] }[])
+    .map((entry) => [entry.variant, entry.facets]),
+)
+const facetsOf = (model: HoldModelVariant) => facetsByVariant.get(model.variant)!
 const isMacro = (model: HoldModelVariant) => model.variant.startsWith('vol_macro_')
 const isFibre = (model: HoldModelVariant) => model.variant.startsWith('vol_glass_')
 const byName = (name: string) => volumes.find((model) => model.variant === name)!
@@ -204,7 +211,7 @@ describe('volume collision data (ADR-018)', () => {
   })
 
   it('leaves Macro without facets, since its surface has no flat part', () => {
-    for (const model of volumes.filter(isMacro)) expect(model.facets, model.variant).toEqual([])
+    for (const model of volumes.filter(isMacro)) expect(facetsOf(model), model.variant).toEqual([])
   })
 
   it.each(volumes.filter((model) => !isMacro(model)).map((model) => [model.variant, model] as const))(
@@ -214,9 +221,9 @@ describe('volume collision data (ADR-018)', () => {
       const band = isFibre(model) ? FACET_BAND.fibre : FACET_BAND.plywood
       /* A facet seated on Fibre's noise peaks can stand that far past the box at an edge */
       const bounds = new THREE.Box3().setFromPoints(shipped.points).expandByScalar(band + ROUNDING)
-      expect(model.facets!.length).toBeGreaterThan(0)
+      expect(facetsOf(model).length).toBeGreaterThan(0)
 
-      for (const facet of model.facets!) {
+      for (const facet of facetsOf(model)) {
         const label = `${model.variant} facet ${facet.index}`
         for (const [x, y, z] of facet.polygon) expect(bounds.containsPoint(new THREE.Vector3(x, y, z)), label).toBe(true)
 
@@ -230,7 +237,7 @@ describe('volume collision data (ADR-018)', () => {
   it('finds no support under a facet lifted off the model, nor room under one sunk into it', async () => {
     const model = byName('vol_box')
     const shipped = await loadModel(model.path)
-    const facet = model.facets![0]
+    const facet = facetsOf(model)[0]
     const moved = (by: number): Facet => ({
       normal: facet.normal,
       polygon: facet.polygon.map(([x, y, z]) => [
