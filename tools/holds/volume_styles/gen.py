@@ -2,11 +2,13 @@
 
   Blender --background --python gen.py              # all families into the app
   Blender --background --python gen.py -- A <outdir> # one family, for a look check
+  Blender --background --python gen.py -- data        # facets and hulls into volumes.json, no GLBs written
 
 A is Plywood (keeps the original variant ids, so saved walls need no migration),
 B is Fibreglass (vol_glass_*), C is Macro (vol_macro_*). Every shape is fitted to
 the same bounding box in every family, so switching family never moves a footprint.
-Writing into the app also rewrites ../volumes.json; run convert.py --codegen-only after.
+Writing into the app also rewrites ../volumes.json without the collision data, so
+run `-- data` next, then convert.py --codegen-only (ADR-018).
 """
 import sys, math, random, json
 from pathlib import Path
@@ -454,12 +456,442 @@ def build_family(style, out, prefix):
     return report
 
 
+# ---- Mounting and collision data (ADR-018) ----
+#
+# Measured on the shipped GLBs rather than on a rebuild: a rebuild in another
+# Blender version can differ from the file, and the bevel does not keep a shape's
+# facets where its hull put them. At acute base corners it pushes the mesh out by
+# up to a few centimetres, and fit() then scales the whole volume back into its
+# box, so the flat parts end up a little inside the planes they were cut from.
+
+ROUND = 5
+# Per family: a triangle within the angle of a facet's direction can belong to its
+# flat part, and the flat part is the band of them within the depth of the most
+# common height. Plywood's flat parts are exactly flat, its 3-segment bevel turns
+# at least 8 degrees per step (25 over 3), and fit() tilts a facet off the
+# direction it was cut along by a few degrees. Fibre's surface noise (2.2mm
+# strength over 11mm) tilts its small triangles by up to about 11 degrees and
+# spreads them over about 2.2mm.
+FACET_CONE_DEG = {"A": 6.0, "B": 20.0}
+FACET_BAND = {"A": 0.0015, "B": 0.003}
+# Smaller flat parts are a sliver the bevel left, not somewhere a hold can go
+FACET_MIN_AREA = 0.002
+# A hold's footprint stays this far inside the flat part's outline: the least
+# that leaves the bevel's first shallow steps out, tried in turn
+FACET_MARGINS = (0.005, 0.01, 0.015, 0.02, 0.03, 0.04)
+# Share of a facet the model must fill at its plane: bolt and T-nut bores are holes in it.
+# The app's test checks 0.8 on its own sample grid; the extra covers where the grids differ
+FACET_SUPPORT = 0.85
+# Height windows the flat part's plane is fitted through, widest first, before the family's depth
+FACET_FIT_WINDOWS = (0.02, 0.008)
+# Once fitted the plane carries no tilt, so Plywood can tell apart neighbouring facets
+# less than the first cone apart; Fibre's noise still needs the wide one
+FACET_FIT_CONE_DEG = {"A": 3.0, "B": 20.0}
+HULL_TOLERANCE = 0.004
+HULL_MAX_FACES = 64
+
+
+def glb_mesh(path):
+    """Positions and triangles exactly as stored in the GLB, which is what the app reads."""
+    import numpy as np
+    import struct
+    data = Path(path).read_bytes()
+    json_len = struct.unpack_from("<I", data, 12)[0]
+    doc = json.loads(data[20:20 + json_len])
+    bin_start = 20 + json_len + 8
+    primitive = doc["meshes"][0]["primitives"][0]
+
+    def read(accessor_index, dtype, width):
+        accessor = doc["accessors"][accessor_index]
+        view = doc["bufferViews"][accessor["bufferView"]]
+        offset = bin_start + view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        values = np.frombuffer(data, dtype=dtype, count=accessor["count"] * width, offset=offset)
+        return values.reshape(-1, width) if width > 1 else values
+
+    positions = read(primitive["attributes"]["POSITION"], "<f4", 3).astype(float)
+    index_type = {5121: "<u1", 5123: "<u2", 5125: "<u4"}[doc["accessors"][primitive["indices"]]["componentType"]]
+    triangles = read(primitive["indices"], index_type, 1).astype(np.int64).reshape(-1, 3)
+    return positions, triangles
+
+
+def pre_bevel_directions(style, name, size):
+    """The directions of the facets each volume was cut from, which say where to look for flat parts."""
+    reset()
+    if style == "C":
+        points = macro_points(name, random.Random("macro" + name))
+    elif style == "B":
+        rng = random.Random(name)
+        points = [(x + rng.uniform(-0.04, 0.04), y + rng.uniform(-0.04, 0.04), z * rng.uniform(0.92, 1.0) if z else 0)
+                  for x, y, z in base_points(name)]
+    else:
+        points = base_points(name)
+    obj = hull_object(name, points, size)
+    return [normal.copy() for _c, normal, _v, _a in face_planes(obj)]
+
+
+def convex_outline(points2):
+    """Monotone chain: the convex outline of 2D points, counter-clockwise."""
+    pts = sorted(set(points2))
+    if len(pts) < 3:
+        return pts
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def inset_outline(outline, margin):
+    """Moves every edge of a counter-clockwise convex outline inward; None when it collapses."""
+    import numpy as np
+    pts = np.array(outline)
+    n = len(pts)
+    lines = []
+    for i in range(n):
+        a, b = pts[i], pts[(i + 1) % n]
+        d = (b - a) / np.linalg.norm(b - a)
+        inward = np.array([-d[1], d[0]])
+        lines.append((a + inward * margin, d))
+    out = []
+    for i in range(n):
+        (p0, d0), (p1, d1) = lines[i - 1], lines[i]
+        denom = d0[0] * d1[1] - d0[1] * d1[0]
+        if abs(denom) < 1e-12:
+            out.append(p1)
+            continue
+        t = ((p1 - p0)[0] * d1[1] - (p1 - p0)[1] * d1[0]) / denom
+        out.append(p0 + d0 * t)
+    out = np.array(out)
+    if outline_area(out) <= 0:
+        return None
+    # A margin wider than the outline turns it inside out: every inset corner must stay inside
+    for i in range(n):
+        a, d = lines[i]
+        if ((out - a) @ np.array([-d[1], d[0]]) < -1e-9).any():
+            return None
+    return out
+
+
+def outline_area(pts):
+    """Signed area of a 2D outline, positive counter-clockwise."""
+    import numpy as np
+    x, y = pts[:, 0], pts[:, 1]
+    return 0.5 * float((x * np.roll(y, -1) - np.roll(x, -1) * y).sum())
+
+
+def facet_records(style, directions, positions, triangles):
+    """Each facet's flat part, measured on the model: where a hold can sit flush.
+
+    Triangles facing about the way a facet was cut, in the height band holding the
+    most area, with all three corners within the family's depth of the plane fitted
+    through them, make the flat part: that leaves out most of the bevel and any
+    other face pointing the same way. Its outline is their convex outline, inset by
+    the least of FACET_MARGINS at which the model fills FACET_SUPPORT of it at the
+    plane. The plane sits at the band's typical height, raised to the highest point
+    of the model over the outline, which is where a hold rests (on the high points
+    of Fibre's noise). A facet no margin makes flush is left out: what the bevel
+    left of it cannot carry a hold.
+    """
+    import numpy as np
+    corners = positions[triangles]
+    cross = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
+    double_area = np.linalg.norm(cross, axis=1)
+    usable = double_area > 1e-12
+    normals = np.zeros_like(cross)
+    normals[usable] = cross[usable] / double_area[usable, None]
+    areas = double_area / 2
+    centroids = corners.mean(axis=1)
+    cone = math.cos(math.radians(FACET_CONE_DEG[style]))
+    fit_cone = math.cos(math.radians(FACET_FIT_CONE_DEG[style]))
+    depth = FACET_BAND[style]
+
+    records = []
+    for index, direction in enumerate(directions):
+        d = np.array(tuple(direction))
+        d = d / np.linalg.norm(d)
+        candidates = np.flatnonzero(usable & (normals @ d > cone) & (centroids[:, 2] > 0.002))
+        if len(candidates) == 0:
+            continue
+
+        # fit() tilts the flat part a few degrees off the direction it was cut along,
+        # and across a 40cm facet a few degrees is centimetres of height. So the plane
+        # is fitted, not read along the cut: the band with the most area in a wide
+        # window first, then a plane through it, narrowed and refitted down to depth
+        heights = centroids[candidates] @ d
+        band = candidates[densest_window(heights, areas[candidates], FACET_FIT_WINDOWS[0])]
+        normal, offset = d, 0.0
+        for width in FACET_FIT_WINDOWS[1:] + (depth,):
+            normal, offset = fitted_plane(style, normals[band], centroids[band], areas[band], normal)
+            facing = np.flatnonzero(usable & (normals @ normal > fit_cone) & (centroids[:, 2] > 0.002))
+            band = facing[np.abs(centroids[facing] @ normal - offset) <= width / 2]
+            if len(band) < 3:
+                break
+        corner_offsets = corners[band] @ normal - offset
+        band = band[(np.abs(corner_offsets) <= depth).all(axis=1)]
+        if areas[band].sum() < FACET_MIN_AREA:
+            continue
+
+        u = np.cross(normal, [0.0, 0.0, 1.0] if abs(normal[2]) < 0.9 else [1.0, 0.0, 0.0])
+        u /= np.linalg.norm(u)
+        w = np.cross(normal, u)
+        flat = lambda pts: np.stack([pts @ u, pts @ w], axis=-1)
+
+        outline = convex_outline([tuple(p) for p in flat(positions[np.unique(triangles[band])])])
+        if len(outline) < 3:
+            continue
+
+        # The height most of the band's area sits at; Plywood's flat triangles are large
+        # with corners only on their edges, so a vertex inside the outline (Fibre's noise
+        # peaks) can only raise it to where a hold would really rest
+        band_heights = centroids[band] @ normal
+        by_height = np.argsort(band_heights)
+        half = np.searchsorted(np.cumsum(areas[band][by_height]), areas[band].sum() / 2)
+        median_height = float(band_heights[by_height[half]])
+
+        seat = None
+        for margin in FACET_MARGINS:
+            inset = inset_outline(outline, margin)
+            if inset is None or outline_area(inset) < FACET_MIN_AREA:
+                break
+            plane = median_height
+            over = inside_outline(flat(positions), inset)
+            if over.any():
+                plane = max(plane, float((positions[over] @ normal).max()))
+            if flush_share(inset, plane, normal, flat, positions, triangles, depth) >= FACET_SUPPORT:
+                seat = inset, plane
+                break
+        if seat is None:
+            continue
+
+        inset, plane = seat
+        polygon = [normal * plane + u * x + w * y for x, y in inset]
+        records.append({
+            "index": index,
+            "normal": [round(float(x), ROUND) for x in normal],
+            "polygon": [[round(float(x), ROUND) for x in p] for p in polygon],
+            "areaM2": round(outline_area(inset), ROUND),
+        })
+    return records
+
+
+def flush_share(outline, plane, normal, flat, positions, triangles, depth, spacing=0.004):
+    """Share of a facet's outline where the model's top surface lies within depth of the plane.
+
+    Sampled on a grid: at each point, the highest triangle over it is the surface a
+    hold would rest on there. Bores are holes, so their points find a deeper surface.
+    """
+    import numpy as np
+    lo, hi = outline.min(axis=0), outline.max(axis=0)
+    gx, gy = np.meshgrid(np.arange(lo[0], hi[0], spacing), np.arange(lo[1], hi[1], spacing))
+    samples = np.stack([gx.ravel(), gy.ravel()], axis=1)
+    samples = samples[inside_outline(samples, outline)]
+    if len(samples) == 0:
+        return 0.0
+
+    corners = positions[triangles]
+    flat_corners = flat(corners)
+    heights = corners @ normal
+    reach = heights.max(axis=1)
+    # Only triangles that reach the plane's neighbourhood can be the top surface there
+    near = reach >= plane - 2 * depth - 0.01
+    flat_corners, heights = flat_corners[near], heights[near]
+
+    a, b, c = flat_corners[:, 0], flat_corners[:, 1], flat_corners[:, 2]
+    v0, v1 = b - a, c - a
+    denom = v0[:, 0] * v1[:, 1] - v1[:, 0] * v0[:, 1]
+    ok = np.abs(denom) > 1e-14
+    a, v0, v1, denom, heights = a[ok], v0[ok], v1[ok], denom[ok], heights[ok]
+
+    top = np.full(len(samples), -np.inf)
+    for start in range(0, len(samples), 256):
+        chunk = samples[start:start + 256]
+        r = chunk[:, None, :] - a[None, :, :]
+        s1 = (r[..., 0] * v1[None, :, 1] - v1[None, :, 0] * r[..., 1]) / denom[None, :]
+        s2 = (v0[None, :, 0] * r[..., 1] - r[..., 0] * v0[None, :, 1]) / denom[None, :]
+        covered = (s1 >= -1e-9) & (s2 >= -1e-9) & (s1 + s2 <= 1 + 1e-9)
+        h = heights[None, :, 0] + s1 * (heights[None, :, 1] - heights[None, :, 0]) + s2 * (heights[None, :, 2] - heights[None, :, 0])
+        top[start:start + 256] = np.where(covered, h, -np.inf).max(axis=1)
+    return float((plane - top <= depth).mean())
+
+
+def densest_window(values, weights, width):
+    """Indices of the values in the window of the given width that holds the most weight."""
+    import numpy as np
+    order = np.argsort(values)
+    sorted_values, running = values[order], np.cumsum(weights[order])
+    upper = np.searchsorted(sorted_values, sorted_values + width, side="right") - 1
+    held = running[upper] - np.concatenate(([0.0], running))[:len(order)]
+    start = int(held.argmax())
+    return order[start:upper[start] + 1]
+
+
+def fitted_plane(style, triangle_normals, centres, weights, facing):
+    """The plane of a set of triangles, at their area-weighted mean height.
+
+    Plywood: their area-weighted mean normal. Its flat parts are exact, and often
+    two or three large triangles whose centres are too few to fix a plane.
+    Fibre: the least-squares plane through their centres. Its noise tilts each
+    small triangle, and the bevel's first steps lean the mean of their normals,
+    while the remesh spreads hundreds of centres over every flat part.
+    """
+    import numpy as np
+    centre = (centres * weights[:, None]).sum(axis=0) / weights.sum()
+    if style == "A":
+        normal = (triangle_normals * weights[:, None]).sum(axis=0)
+        normal /= np.linalg.norm(normal)
+    else:
+        spread = centres - centre
+        _, vectors = np.linalg.eigh((spread * weights[:, None]).T @ spread)
+        normal = vectors[:, 0] if vectors[:, 0] @ facing >= 0 else -vectors[:, 0]
+    return normal, float(centre @ normal)
+
+
+def inside_outline(points2, outline):
+    """Which 2D points lie inside a counter-clockwise convex outline."""
+    import numpy as np
+    inside = np.ones(len(points2), dtype=bool)
+    for i in range(len(outline)):
+        a, b = outline[i], outline[(i + 1) % len(outline)]
+        inside &= (b[0] - a[0]) * (points2[:, 1] - a[1]) - (b[1] - a[1]) * (points2[:, 0] - a[0]) >= 0
+    return inside
+
+
+def exact_hull_planes(pts):
+    """The convex hull of the points as (unit normals, offsets), one row per face.
+
+    A sliver face's normal comes out a little off, and the plane through its own
+    corners then cuts into the points. Each offset is the points' real reach along
+    the normal instead, so every plane touches the points and none cuts them.
+    """
+    import numpy as np
+    bm = bmesh.new()
+    for p in pts:
+        bm.verts.new(tuple(p))
+    bmesh.ops.convex_hull(bm, input=bm.verts)
+    bm.normal_update()
+    normals = np.array([tuple(f.normal) for f in bm.faces if f.calc_area() > 1e-9])
+    bm.free()
+    return normals, (pts @ normals.T).max(axis=0)
+
+
+def envelope_hull(directions, pts):
+    """A small convex polyhedron that contains every point.
+
+    The exact hull of a bevelled, remeshed volume has hundreds of faces, and the
+    collision test pays for every face and edge direction. The facet directions
+    the volume was cut from, plus its base, each pushed out to the farthest point
+    along it, give back roughly the shape it was cut from. A sharp corner rounded
+    off leaves the most air, so the corner that stands furthest out is cut by the
+    exact hull's plane it crosses most, until none stands out by more than
+    HULL_TOLERANCE or the hull has HULL_MAX_FACES faces. Every plane holds all the
+    points, so the result stays outside the volume however many are added.
+    """
+    import numpy as np
+    exact_n, exact_d = exact_hull_planes(pts)
+    plane_n, plane_d = [], []
+
+    def add(n):
+        n = np.asarray(n, dtype=float)
+        n = n / np.linalg.norm(n)
+        if any(n @ m > 1 - 1e-6 for m in plane_n):
+            return False
+        plane_n.append(n)
+        plane_d.append(float((pts @ n).max()))
+        return True
+
+    for direction in list(directions) + [(0.0, 0.0, -1.0)]:
+        add(tuple(direction))
+
+    while True:
+        corners = plane_corners(np.array(plane_n), np.array(plane_d))
+        stand_out = corners @ exact_n.T - exact_d
+        if stand_out.max() <= HULL_TOLERANCE or len(plane_n) >= HULL_MAX_FACES:
+            break
+        # A plane already in the set cannot cut further; stop rather than spin
+        if not add(exact_n[np.unravel_index(stand_out.argmax(), stand_out.shape)[1]]):
+            break
+
+    overshoot = float((corners @ exact_n.T - exact_d).max())
+    return polyhedron_record(np.array(plane_n), np.array(plane_d), corners), overshoot
+
+
+def plane_corners(normals, offsets):
+    """Every corner of the polyhedron the planes bound: triples of planes that meet inside all the others."""
+    import numpy as np
+    from itertools import combinations
+    triples = np.array(list(combinations(range(len(normals)), 3)))
+    n1, n2, n3 = (normals[triples[:, i]] for i in range(3))
+    d1, d2, d3 = (offsets[triples[:, i]][:, None] for i in range(3))
+    # Cramer's rule by cross products: thousands of 3x3 systems without a solver call each
+    c23, c31, c12 = np.cross(n2, n3), np.cross(n3, n1), np.cross(n1, n2)
+    det = (n1 * c23).sum(axis=1)
+    keep = np.abs(det) > 1e-9
+    x = (c23 * d1 + c31 * d2 + c12 * d3)[keep] / det[keep][:, None]
+    x = x[(x @ normals.T - offsets <= 1e-7).all(axis=1)]
+    # Planes that nearly meet in one point give the same corner many times; a micron grid merges them
+    _, first = np.unique(np.round(x / 1e-6).astype(np.int64), axis=0, return_index=True)
+    return x[np.sort(first)]
+
+
+def polyhedron_record(normals, offsets, corners):
+    """Corners and, per plane that carries a face, its corners in order around it."""
+    import numpy as np
+    faces = []
+    for n, d in zip(normals, offsets):
+        on = [int(i) for i in np.flatnonzero(np.abs(corners @ n - d) < 1e-6)]
+        if len(on) < 3:
+            continue
+        c = corners[on].mean(axis=0)
+        u = corners[on[0]] - c
+        u = u / np.linalg.norm(u)
+        w = np.cross(n, u)
+        on.sort(key=lambda i: math.atan2((corners[i] - c) @ w, (corners[i] - c) @ u))
+        faces.append(on)
+    return {
+        "vertices": [[round(float(x), ROUND) for x in v] for v in corners],
+        "faces": faces,
+    }
+
+
+def build_data(entries):
+    by_variant = {entry["variant"]: entry for entry in entries}
+    for style, prefix in FAMILY_PREFIX.items():
+        for name, size in SIZES.items():
+            variant = prefix + name.removeprefix("vol_")
+            entry = by_variant[variant]
+            positions, triangles = glb_mesh(APP_DIR / f"{variant}.glb")
+            directions = pre_bevel_directions(style, name, size)
+            entry["facets"] = facet_records(style, directions, positions, triangles) if style != "C" else []
+            entry["hull"], overshoot = envelope_hull(directions, positions)
+            print("DATA", variant, len(entry["facets"]), "facets",
+                  round(sum(f["areaM2"] for f in entry["facets"]) * 1e4), "cm2",
+                  len(entry["hull"]["faces"]), "hull faces", f"overshoot {overshoot * 1000:.1f}mm", flush=True)
+    return entries
+
+
+def write_volumes(report):
+    """One variant per line: the hull and facet arrays would otherwise run to thousands of lines."""
+    VOLUMES_JSON.write_text("[\n" + ",\n".join(json.dumps(entry) for entry in report) + "\n]\n")
+
+
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-if args:
+if args == ["data"]:
+    report = build_data(json.loads(VOLUMES_JSON.read_text()))
+    write_volumes(report)
+elif args:
     style, out = args[0], Path(args[1])
     report = build_family(style, out, "vol_")
     (out / "report.json").write_text(json.dumps(report, indent=1))
 else:
     report = [entry for style, prefix in FAMILY_PREFIX.items() for entry in build_family(style, APP_DIR, prefix)]
-    VOLUMES_JSON.write_text(json.dumps(report, indent=2) + "\n")
+    write_volumes(report)
 print("REPORT", json.dumps(report))
