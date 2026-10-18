@@ -253,11 +253,11 @@ retina screen, box select and group drag run 33ms frames at p95 (60 fps needs
 - [x] Lazy routes and the model preload moved to the editor mount; every page
   fetches 41 GLBs today (audit 4). 2026-10-16: `/` 1 GLB, `/about` none, `/editor` 28,
   Fibre and Macro when a volume card opens
-- [x] Render on demand instead of every frame (audit 5). 2026-10-17: a still wall of
+- [x] Render on demand instead of every frame (audit 5). 2026-10-18: a still wall of
   200 holds draws no frames (275 to 289 in 3 s before); edits, springs, camera moves
   and drags ask for the frames they need, and rest frames match the old loop pixel for
   pixel
-- [x] Shared geometry per model and size (audit 7). 2026-10-17: geometry, outline and
+- [x] Shared geometry per model and size (audit 7). 2026-10-18: geometry, outline and
   textured surface built once per shape, disposed with the last hold using it; at 200
   holds 1,516 live WebGL buffers to 283, JS heap at rest after the bench 175 to 237 MB to 57.2 to 58.5 MB
 - [ ] Instancing per model variant (audit 6)
