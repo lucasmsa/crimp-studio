@@ -213,9 +213,12 @@ which also proposes a motion token set to land first so the fixes share values.
   finding 6)
 - [x] Theme switch cross-fades the whole page over 200ms with no mixed frame;
   loading overlay fades out (2026-10-16, findings 7 and 8)
-- [ ] A blade cut shows which piece is new from the straight-on view (finding 9)
-- [ ] Landing Studio card copy, and drop the unused `landing.features` strings that
-  promise generation (finding 10)
+- [x] A blade cut shows which piece is new from the straight-on view (finding 9).
+  Closed 2026-10-18 without code: the cut selects the new piece, so the focus dim
+  marks it, and the seam flash already eases (audit status)
+- [x] Landing Studio card copy, and drop the unused `landing.features` strings that
+  promise generation (finding 10). 2026-10-18: the card says what the editor does
+  today; the hero already carries the pillar sentence
 - [ ] Touch: unavailable-control reasons readable without hover, 40 to 44px header
   targets on coarse pointers (findings 11 and 12)
 

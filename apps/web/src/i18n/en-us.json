@@ -27,19 +27,8 @@
       "learnMore": "Learn More",
       "scanSoon": "Scan (soon)"
     },
-    "features": {
-      "generate": {
-        "title": "Generate Routes",
-        "description": "Our genetic algorithm creates diverse, climbable boulder problems tailored to your wall."
-      },
-      "customize": {
-        "title": "Customize Difficulty",
-        "description": "Set your target grade from V0 to V10 and let the AI do the rest."
-      },
-      "design": {
-        "title": "Design Your Wall",
-        "description": "Place holds manually or let the algorithm suggest complete layouts."
-      }
+    "studio": {
+      "description": "Cut panels with the blade and set their angles, bolt on holds from real 3D-printable packs and add volumes, paint them in gym colours and save each wall in this browser."
     }
   },
   "editor": {

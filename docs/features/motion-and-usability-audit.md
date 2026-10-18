@@ -72,6 +72,13 @@ restated `from` as the next animation's start, so `rz` went 0 to 350 in one
 frame; and `immediate` read the gesture's drag flag, which `finishGesture`
 clears after `dropHold` has already sent the hold home.
 
+## Status (2026-10-18)
+
+| Finding | Outcome |
+|---|---|
+| 9. Blade straight on | Closed without code. A blade cut selects the new piece (`selectedFaceId: cut.newFaceId` in the blade branch of `releaseSeam`, `stores/wallStore.ts`, there since 61ae372 on 2026-08-14), so the panel focus dims every other panel 45% toward the scene colour (`useWallSceneState.ts`) and the new piece stays marked until the selection changes. The seam flash eases over `DURATION.emphasis` (350ms) with `EASING.standard` since a4cf332 (2026-10-16), once per cut since baf3847. Checked on straight-on frames of a blade cut on main 8ea261a: the premise below, that the linear flash carries the whole signal, no longer holds |
+| 10. Landing copy | The Studio card has its own line on what the editor does today (`landing.studio.description`). `about.pillars.studio.description` was not reused: the hero subtitle already says that sentence word for word. The unused `landing.features` strings are gone from all three locales |
+
 ## Findings, ranked
 
 ### 1. Reset view takes the camera back from the user for about 4 seconds (S)
