@@ -3,7 +3,9 @@
 ## Status
 Accepted 2026-10-18. Amends ADR-006 (what a hold is attached to) and ADR-007 (the
 solid a volume collides as). Increment 1 (facet data, volumes colliding as their
-hull) implemented on `volumes/hull` (2026-10-18); mounting and placement are not.
+hull) implemented on `volumes/hull` (2026-10-18). Increment 2 (`Hold.mount`,
+document version 4, the mount chain, holds leaving with their volume) implemented on
+`volumes/mount` (2026-10-18). Placing on facets is not.
 
 ## Context
 
@@ -118,3 +120,33 @@ tested against everything except its own volume, which it touches by design.
   3.55ms before the sphere and the cache). In the browser at 200 holds the group
   drag p95 read 14.8ms before and 16.0ms after, inside the 12.3 to 17.9ms spread of
   the earlier before runs; the machine's load average was 294 to 337 throughout.
+
+## Implementation (increment 2, 2026-10-18)
+
+- `HoldMount` and the chain live in `packages/wall-geometry` (`holdMount.ts`).
+  `holdSurfaceFrame` gives the surface frame at a hold's (u, v): through its face, or
+  through its face, its volume turned by the volume's rotation about the face
+  normal, and the facet. The hold's own rotation is left to the caller, as on a
+  face. A hold on a volume that is itself on a volume has no frame.
+- A facet frame has its origin at the facet polygon's centroid, +Z along its
+  normal and +X along the model's +X laid onto it (its +Y where the facet faces
+  along X), so a hold's u and v on a facet are measured from the centroid.
+  `facetFrameFromPolygon` builds one from the data in `volumes.json`.
+- Facet frames are an input to the chain. The app passes none until placing on
+  facets ships them in the bundle, so a hold on a volume has no world frame yet:
+  it is not drawn, collided or dragged, and only an edited saved file can hold one.
+  `holdFramesOn` is the one place that will pass them in.
+- The geometry layer's `HoldPlacement` stays a placement on a wall surface. The
+  store hands it the holds bolted to plywood (`wallPlacements`, one conversion per
+  holds array).
+- Every recorded edit drops the holds whose volume is gone, is no longer a volume,
+  or is itself on a volume (`edit()` in the store). Delete, group delete, a type
+  change, trim and clear therefore take a volume's holds in the same undo step, and
+  a trim lists them among the holds leaving with the offcut. A blade or a merge
+  that carries a volume to another panel leaves its holds' mounts as they were.
+- Version 4: a version 1 to 3 hold's `faceId` becomes a face mount, with u and v
+  unchanged. A wall is refused when a volume mount names a hold it lacks, a hold
+  that is not a volume, or a volume that is not on a surface, when a volume is on a
+  volume, or when a facet is not a whole number from zero. The facet index is not
+  checked against the model, since the facets are not in the bundle.
+- A hold on a volume does not move on its own (move, drag) until increment 4.

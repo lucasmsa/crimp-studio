@@ -153,11 +153,13 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
     2026-10-18: both measured on the shipped GLBs; hulls of 14 to 64 faces within
     4mm of the exact hull (Macro 8.4mm at the cap), group-move obstruction 3.04ms
     against 2.35ms with boxes (ADR-018)
-  - [ ] `Hold.mount` replaces `faceId`, document version 4 migration, world transforms
-    through face, volume, hold
+  - [x] `Hold.mount` replaces `faceId`, document version 4 migration, world transforms
+    through face, volume, hold. 2026-10-18: deleting a volume, changing its type or
+    trimming it away takes its holds in the same undo step; the chain is tested but
+    gets no facet frames until placement ships them (ADR-018)
   - [ ] Place on a facet: click bolts there, pointer glow and ring on the facet plane
-  - [ ] Volume delete, move and turn carry its holds; drag across facet, volume and
-    wall edges re-mounts
+  - [ ] Volume move and turn carry its holds, all or nothing; drag across facet,
+    volume and wall edges re-mounts
   - [ ] Shape and family swaps re-seat by world position and drop misfits, with the
     count in the hint line and the dropped holds tinted red before the click
 - [ ] Hold resizing: drag border handles to scale, live preview
