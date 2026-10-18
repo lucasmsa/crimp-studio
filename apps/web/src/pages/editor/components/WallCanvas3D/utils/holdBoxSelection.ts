@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
+import { isHoldProxy } from './holdProxy'
 
 export interface SelectionRectangle {
   start: { x: number; y: number }
@@ -157,7 +158,8 @@ function visibleHoldAt(
 }
 
 function isRendered(mesh: THREE.Mesh, camera: THREE.Camera): boolean {
-  if (!mesh.layers.test(camera.layers)) return false
+  /* A batched hold's stand-in is off the camera's layers, but the batch draws it */
+  if (!mesh.layers.test(camera.layers) && !isHoldProxy(mesh)) return false
   for (let object: THREE.Object3D | null = mesh; object; object = object.parent) {
     if (!object.visible) return false
   }

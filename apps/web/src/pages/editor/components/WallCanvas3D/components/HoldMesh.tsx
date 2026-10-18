@@ -7,18 +7,20 @@ import { useWallStore } from '@/stores/wallStore'
 import { colors } from '@/lib/colors'
 import { useSceneRoom } from '../hooks/useSceneRoom'
 import { createGripTexture } from '../utils/holdGeometry'
-import { getToonGradientMap } from '@/lib/three/toon'
 import { computeHitCenter, computeHitRadius } from '../utils/holdHitArea'
 import { holdGeometryConfigs } from '../config/holdGeometryConfig'
 import { getHoldVisualState } from '../config/holdVisualConfig'
-import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
+import { SCENE_STYLE } from '../config/sceneStyleConfig'
 import { CM_TO_M, HOLD_EMBED_DEPTH } from '@crimp-studio/wall-geometry'
 import type { HoldGeometrySet } from '../utils/holdGeometrySet'
 import { useHoldHover } from '../hooks/useHoldHover'
 import { useReportCollisionBox } from '../hooks/useReportCollisionBox'
 import { useHoldSurface } from '../hooks/useHoldSurface'
 import { useHoldSpring } from '../hooks/useHoldSpring'
-import { HoldSurfaceLayers } from './HoldSurfaceLayers'
+import { HoldOwnMesh } from './HoldOwnMesh'
+import { useHoldInstanceBatches } from '../hooks/useHoldInstanceScope'
+import { useHoldInstance } from '../hooks/useHoldInstance'
+import { HOLD_PROXY_LAYERS, HOLD_PROXY_MATERIAL } from '../utils/holdProxy'
 
 /** How far a hold on an unfocused panel fades toward the background */
 const DIM_AMOUNT = 0.45
@@ -113,6 +115,24 @@ export function HoldMesh({
 
   const rotationZ = THREE.MathUtils.degToRad(hold.rotation ?? 0)
 
+  /* What the hold's material shows, whether it draws itself or a batch draws it */
+  const look = {
+    color: visual.colorOverride ?? holdColor,
+    emissive: visual.colorOverride ?? '#ffffff',
+    emissiveIntensity: visual.emissiveIntensity,
+    opacity: visual.opacity,
+    fade: isDimmed ? 1 - DIM_AMOUNT : 1,
+  }
+
+  /* Under a panel the hold is drawn by that panel's batches, and its own mesh
+     is a stand-in that springs, measures and is picked as before */
+  const batches = useHoldInstanceBatches()
+  const proxyRef = useHoldInstance(
+    batches,
+    { geometry: surface.geometry, map: surface.map, layers: surface.layers, outline: outlineGeometry, ...look },
+    isDeleting ? undefined : meshRef,
+  )
+
   const { scale, px, py, rz } = useHoldSpring({
     holdId: hold.id,
     visualScale: visual.scale,
@@ -136,61 +156,28 @@ export function HoldMesh({
         <sphereGeometry args={[hitRadius, 8, 8]} />
       </mesh>
 
-      {/* Visible hold mesh */}
-      <animated.mesh
-        ref={isDeleting ? undefined : meshRef}
-        geometry={surface.geometry}
-        rotation-z={rz}
-        scale={scale}
-        castShadow
-        receiveShadow
-        raycast={() => null}
-      >
-        {SCENE_STYLE === 'toon' ? (
-          <>
-            {/* Keyed on the map: three compiles a material with or without one,
-                so gaining a texture needs a new material, not a new prop */}
-            <meshToonMaterial
-              key={surface.map ? surface.map.uuid : 'untextured'}
-              color={visual.colorOverride ?? holdColor}
-              map={surface.map}
-              gradientMap={getToonGradientMap(toonConfig.gradientSteps)}
-              emissive={visual.colorOverride ?? '#ffffff'}
-              emissiveIntensity={visual.emissiveIntensity}
-              transparent={visual.opacity < 1}
-              opacity={visual.opacity}
-            />
-            <HoldSurfaceLayers
-              layers={surface.layers}
-              color={visual.colorOverride ?? holdColor}
-              emissive={visual.colorOverride ?? '#ffffff'}
-              emissiveIntensity={visual.emissiveIntensity}
-              opacity={visual.opacity}
-              fade={isDimmed ? 1 - DIM_AMOUNT : 1}
-            />
-            {/* Inverted hull baked along smoothed normals for a uniform stroke.
-                Every hold keeps it: without the stroke an unfocused hold stops
-                looking like a hold at all, which is worse than looking sharp */}
-            <mesh geometry={outlineGeometry!} raycast={() => null}>
-              <meshBasicMaterial color={colors.scene.outline} side={THREE.BackSide} />
-            </mesh>
-          </>
-        ) : (
-          <meshStandardMaterial
-            color={visual.colorOverride ?? holdColor}
-            roughness={0.75}
-            metalness={0.05}
-            flatShading={flatShading}
-            bumpMap={gripTexture ?? undefined}
-            bumpScale={gripTexture ? 1.0 : 0}
-            roughnessMap={gripTexture ?? undefined}
-            emissive={visual.colorOverride ?? '#ffffff'}
-            emissiveIntensity={visual.emissiveIntensity}
-            transparent={visual.opacity < 1}
-            opacity={visual.opacity}
-          />
-        )}
-      </animated.mesh>
+      {batches ? (
+        <animated.mesh
+          ref={proxyRef}
+          geometry={surface.geometry}
+          rotation-z={rz}
+          scale={scale}
+          layers={HOLD_PROXY_LAYERS}
+          material={HOLD_PROXY_MATERIAL}
+          raycast={() => null}
+        />
+      ) : (
+        <HoldOwnMesh
+          meshRef={isDeleting ? undefined : meshRef}
+          surface={surface}
+          outline={outlineGeometry}
+          rotationZ={rz}
+          scale={scale}
+          flatShading={flatShading}
+          gripTexture={gripTexture}
+          {...look}
+        />
+      )}
     </animated.group>
   )
 }
