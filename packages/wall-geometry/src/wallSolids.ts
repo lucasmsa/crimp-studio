@@ -3,9 +3,20 @@ import type { FaceTree, WallFace } from './faceTree'
 import type { FaceTransform, FaceTransforms } from './faceTransform'
 import { computeFaceTransforms } from './faceTransform'
 import type { Prism } from './prism'
-import { boxPrism, polygonPrism } from './prism'
+import { boxPrism, convexPolyhedron, polygonPrism } from './prism'
 import { CM_TO_M, WALL_DEPTH } from './units'
 import { resolveWallSurfaces } from './resolvedSurfaces'
+
+/**
+ * A volume's real shape (ADR-018): a convex polyhedron in the hold's own frame,
+ * in cm, already turned with the hold. x runs along the panel's u, y along its
+ * v, z out of the surface from the volume's base.
+ */
+export interface HoldHull {
+  vertices: readonly (readonly [number, number, number])[]
+  /** Corner indices around each face */
+  faces: readonly (readonly number[])[]
+}
 
 /** A hold's footprint on its panel, in cm, plus how far it stands off it */
 export interface HoldBox {
@@ -13,6 +24,8 @@ export interface HoldBox {
   halfH: number
   /** How far the hold protrudes from the surface, cm */
   depth: number
+  /** A volume collides as this instead of the box; the box still bounds its footprint */
+  hull?: HoldHull
 }
 
 /** What the geometry layer needs to know about a hold. The store's holds fit this */
@@ -73,6 +86,8 @@ export function panelSolid(face: WallFace, transform: FaceTransform): WallSolid 
  */
 export function holdSolid(hold: HoldPlacement, transform: FaceTransform): WallSolid {
   const box = hold.collisionBox ?? FALLBACK_BOX
+  if (box.hull) return { solid: hullSolid(hold, box.hull, transform), kind: 'hold', id: hold.id, faceId: hold.faceId }
+
   const depthM = box.depth * CM_TO_M
   const standoff = SURFACE_CLEARANCE + depthM / 2
 
@@ -90,6 +105,20 @@ export function holdSolid(hold: HoldPlacement, transform: FaceTransform): WallSo
     id: hold.id,
     faceId: hold.faceId,
   }
+}
+
+/**
+ * A volume as the polyhedron it really is, rather than the box around it: a
+ * tapered volume's box reserves the air beside its slopes. Raised off the
+ * surface by the same hair as a box, for the same reason.
+ */
+function hullSolid(hold: HoldPlacement, hull: HoldHull, transform: FaceTransform): Prism {
+  const vertices = hull.vertices.map(([x, y, z]) =>
+    new THREE.Vector3((hold.u + x) * CM_TO_M, (hold.v + y) * CM_TO_M, SURFACE_CLEARANCE + z * CM_TO_M)
+      .applyQuaternion(transform.quaternion)
+      .add(transform.position),
+  )
+  return convexPolyhedron(vertices, hull.faces)
 }
 
 export function floorSolid(): WallSolid {

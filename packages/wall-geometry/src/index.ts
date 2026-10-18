@@ -40,9 +40,9 @@ export {
 } from './faceTransform'
 
 export type { Prism } from './prism'
-export { boxPrism, polygonPrism, prismsIntersect } from './prism'
+export { boxPrism, convexPolyhedron, polygonPrism, prismsIntersect } from './prism'
 
-export type { HoldBox, HoldPlacement, WallSolid } from './wallSolids'
+export type { HoldBox, HoldHull, HoldPlacement, WallSolid } from './wallSolids'
 export { collectWallSolids, floorSolid, holdSolid, panelSolid } from './wallSolids'
 
 export type { AngleLimit, HoldObstruction, HoldPosition, SolidPair, PanelShapeValidation } from './wallLegality'

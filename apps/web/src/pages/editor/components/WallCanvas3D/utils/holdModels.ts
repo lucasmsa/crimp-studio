@@ -1,7 +1,7 @@
 import type { CollisionBox, HoldType } from '@/stores/wallStore'
 import { holdModelVariants, type HoldModelVariant } from '../config/holdModelConfig.generated'
 import { DEFAULT_HOLD_SIZE, holdGeometryConfigs, LEGIBLE_FOOTPRINT_CM, NATIVE_SIZE_TYPES } from '../config/holdGeometryConfig'
-import { CM_TO_M } from '@crimp-studio/wall-geometry'
+import { CM_TO_M, type HoldHull } from '@crimp-studio/wall-geometry'
 import { VOLUME_SHAPES, volumeFamilyOf, volumeShapeOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 
 /**
@@ -120,9 +120,43 @@ export function measureModelCollisionBox(
   const cos = Math.abs(Math.cos(rad))
   const sin = Math.abs(Math.sin(rad))
 
-  return {
+  const box = {
     halfW: (halfWMeters * cos + halfHMeters * sin) / CM_TO_M,
     halfH: (halfWMeters * sin + halfHMeters * cos) / CM_TO_M,
     depth: (model.sizeMeters[2] * scaleFactor) / CM_TO_M,
   }
+  const hull = modelCollisionHull(model, scaleFactor, rotationDeg)
+  return hull ? { ...box, hull } : box
+}
+
+/* One hull per model, scale and turn, so a hold measured twice reports the same
+   object and the store can tell nothing changed */
+const hullCache = new Map<string, HoldHull>()
+
+/**
+ * A volume's collision hull in the hold's frame and in cm: the model's hull
+ * scaled like its geometry and turned the way the mesh turns (ADR-018).
+ */
+export function modelCollisionHull(
+  model: HoldModelVariant,
+  scaleFactor: number,
+  rotationDeg = 0,
+): HoldHull | undefined {
+  if (!model.hull) return undefined
+
+  const key = `${model.variant}:${scaleFactor}:${rotationDeg}`
+  const cached = hullCache.get(key)
+  if (cached) return cached
+
+  const rad = (rotationDeg * Math.PI) / 180
+  const cos = Math.cos(rad)
+  const sin = Math.sin(rad)
+  const toCm = scaleFactor / CM_TO_M
+  const hull: HoldHull = {
+    vertices: model.hull.vertices.map(([x, y, z]) =>
+      [(x * cos - y * sin) * toCm, (x * sin + y * cos) * toCm, z * toCm] as const),
+    faces: model.hull.faces,
+  }
+  hullCache.set(key, hull)
+  return hull
 }

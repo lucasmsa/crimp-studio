@@ -1,5 +1,6 @@
 import type { CollisionBox, HoldType } from '@/stores/wallStore'
-import { getModelVariant, getModelVariants, measureModelCollisionBox, proceduralHoldScale } from './holdModels'
+import { getModelScaleFactor, getModelVariant, getModelVariants, measureModelCollisionBox, modelCollisionHull, proceduralHoldScale } from './holdModels'
+import type { HoldHull } from '@crimp-studio/wall-geometry'
 import { measureCollisionBox } from './holdGeometry'
 
 /**
@@ -43,4 +44,15 @@ export function measureWorstCaseFootprint(
     halfH: Math.max(...boxes.map((box) => box.halfH)),
     depth: Math.max(...boxes.map((box) => box.depth)),
   }
+}
+
+/** What a volume collides as, turned with the hold; undefined for a hold that collides as its box */
+export function measureHoldHull(
+  type: HoldType,
+  variant: string | undefined,
+  size: number,
+  rotationDeg = 0,
+): HoldHull | undefined {
+  const model = getModelVariant(type, variant)
+  return model ? modelCollisionHull(model, getModelScaleFactor(model, type, size), rotationDeg) : undefined
 }

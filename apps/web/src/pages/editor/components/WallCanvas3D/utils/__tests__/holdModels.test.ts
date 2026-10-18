@@ -149,3 +149,35 @@ describe('measureModelCollisionBox', () => {
     expect(rotated.halfW).toBeLessThanOrEqual(base.halfW + base.halfH)
   })
 })
+
+describe('measureModelCollisionBox for a volume (ADR-018)', () => {
+  const volume = getModelVariant('volume', 'vol_tetra_tall')!
+
+  it('carries the volume hull in cm, scaled like the geometry', () => {
+    const box = measureModelCollisionBox(volume, 'volume', 100, 0)
+    const scale = getModelScaleFactor(volume, 'volume', 100) * 100
+
+    expect(box.hull).toBeDefined()
+    expect(box.hull!.vertices[0][0]).toBeCloseTo(volume.hull!.vertices[0][0] * scale, 6)
+    expect(box.hull!.vertices[0][2]).toBeCloseTo(volume.hull!.vertices[0][2] * scale, 6)
+  })
+
+  it('turns the hull the way the mesh turns', () => {
+    const [x, y] = measureModelCollisionBox(volume, 'volume', 100, 0).hull!.vertices[0]
+    const [tx, ty] = measureModelCollisionBox(volume, 'volume', 100, 90).hull!.vertices[0]
+
+    expect(tx).toBeCloseTo(-y, 6)
+    expect(ty).toBeCloseTo(x, 6)
+  })
+
+  it('hands back the same hull for the same model, size and turn, so a remeasure changes nothing', () => {
+    expect(measureModelCollisionBox(volume, 'volume', 100, 30).hull)
+      .toBe(measureModelCollisionBox(volume, 'volume', 100, 30).hull)
+  })
+
+  it('gives a hold that is not a volume no hull', () => {
+    const jug = getModelVariants('jug')[0]
+
+    expect(measureModelCollisionBox(jug, 'jug', 100, 0).hull).toBeUndefined()
+  })
+})
