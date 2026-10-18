@@ -145,13 +145,18 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   Last review (2026-10-16): a type with four models lays them out in one row rather than
   leaving one alone on a second, and the fibreglass tab reads Fibre (Glass suggested a
   see-through volume; gym fibreglass is gel-coated and opaque).
-- [ ] Holds bolted onto volumes, as gyms do (noted 2026-10-15). Today a hold attaches
-  only to a wall face ({faceId, u, v}, ADR-006) and a volume is itself a hold, so
-  nothing can sit on one. Each volume face becomes a surface a hold can mount on:
-  the hold stores its parent volume and face, moves and turns with it, and
-  collides with the volume's faces like a panel's. Needs shaping first (ADR-006
-  and ADR-007 change): what happens to mounted holds when a volume is deleted,
-  swapped to another shape or family, or dragged into a spot they no longer fit.
+- [ ] Holds bolted onto volumes, as gyms do (noted 2026-10-15, shaped 2026-10-18 in
+  ADR-018). Plywood and Fibre volumes take holds anywhere they fit on a flat facet;
+  Macro has no flat facets and takes none. Increments:
+  - [ ] Generator exports each variant's facets (inset polygon, normal) to
+    `volumes.json`; volumes collide as the convex hull of their GLB (ADR-007 upgrade)
+  - [ ] `Hold.mount` replaces `faceId`, document version 3 migration, world transforms
+    through face, volume, hold
+  - [ ] Place on a facet: click bolts there, pointer glow and ring on the facet plane
+  - [ ] Volume delete, move and turn carry its holds; drag across facet, volume and
+    wall edges re-mounts
+  - [ ] Shape and family swaps re-seat by world position and drop misfits, with the
+    count in the hint line and the dropped holds tinted red before the click
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle
@@ -271,6 +276,9 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [x] Landing hero contract (`design/rive/hero-contract.md`) and three generated
   options to compare with the hand-drawn file
 - [ ] Landing hero: integrate the hand-drawn `.riv` when it arrives
+- [ ] Pointer glow for every placement, not only the first hold (asked 2026-10-18):
+  T-nuts near the pointer and the footprint ring show whenever Place Holds is armed.
+  After the render-on-demand change, since the glow's fades run their own frame loop
 
 ### Problem generation
 
