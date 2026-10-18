@@ -15,7 +15,7 @@ import { SCENE_STYLE } from '../config/sceneStyleConfig'
 import { SEAM_LIFT, SEAM_WIDTH } from '../config/seamStyle'
 
 import { useWallFaceAppearance } from '../hooks/useWallFaceAppearance'
-import { emptyWallGlowCacheKey, patchEmptyWallGlow } from '../utils/emptyWallGlowShader'
+import { placementGlowCacheKey, patchPlacementGlow } from '../utils/placementGlowShader'
 
 interface WallFace3DProps {
   face: WallFace
@@ -174,8 +174,8 @@ export function WallFace3D({
               map={texture}
               gradientMap={gradientMap}
               shadowSide={THREE.BackSide}
-              onBeforeCompile={patchEmptyWallGlow}
-              customProgramCacheKey={emptyWallGlowCacheKey}
+              onBeforeCompile={patchPlacementGlow}
+              customProgramCacheKey={placementGlowCacheKey}
             />
             {/* Inverted hull rim around the panel */}
             <mesh geometry={outlineGeometry!} raycast={() => null}>
@@ -188,8 +188,8 @@ export function WallFace3D({
             map={texture}
             roughness={0.85}
             metalness={0.05}
-            onBeforeCompile={patchEmptyWallGlow}
-            customProgramCacheKey={emptyWallGlowCacheKey}
+            onBeforeCompile={patchPlacementGlow}
+            customProgramCacheKey={placementGlowCacheKey}
           />
         )}
       </mesh>

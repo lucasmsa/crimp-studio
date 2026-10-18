@@ -4,22 +4,25 @@ import type { FaceTransform } from './faceTransform'
 import { faceLocalToWorld, faceNormal } from './faceTransform'
 
 /**
- * A solid in world space: a convex polygon with a thickness.
+ * A convex solid in world space.
  *
- * Panels are plywood cut to a convex outline and holds are measured as boxes,
- * so one shape covers both; a box is the four-vertex case. What the separating
- * axis test below needs is precomputed here: the face normal, the directions
- * of the front face's edges, the normals of the sides, and every corner.
+ * Mostly a convex polygon with a thickness: panels are plywood cut to a convex
+ * outline and holds are measured as boxes, the four-vertex case. A volume is a
+ * general convex polyhedron (ADR-018), which fits the same record: what the
+ * separating axis test below needs is one face normal, the other face normals,
+ * the edge directions and every corner.
  */
 export interface Prism {
-  /** Unit, out of the front face */
+  /** Unit, out of the front face; for a polyhedron, its first face */
   normal: THREE.Vector3
-  /** Unit directions of the front face's edges plus the normal, parallels merged */
+  /** Unit edge directions, parallels merged; a prism's include its normal, which its side edges run along */
   edgeDirs: THREE.Vector3[]
-  /** Unit normals of the side faces, parallels merged */
+  /** Unit normals of every other face, parallels merged */
   sideNormals: THREE.Vector3[]
-  /** Front corners then back corners */
+  /** Every corner; a prism's front corners then its back corners */
   vertices: THREE.Vector3[]
+  /** A polyhedron's bounding sphere, so a distant pair skips its dozens of axes */
+  bound?: THREE.Sphere
 }
 
 /** Cross products of near-parallel edges are noise rather than an axis */
@@ -80,6 +83,58 @@ function buildPrism(front: THREE.Vector3[], back: THREE.Vector3[], normal: THREE
   return { normal, edgeDirs, sideNormals, vertices: [...front, ...back] }
 }
 
+/**
+ * A convex polyhedron from its corners and faces, each face a list of corner
+ * indices around it. The winding does not matter: the test reads axes, not
+ * which way they point.
+ */
+export function convexPolyhedron(vertices: THREE.Vector3[], faces: readonly (readonly number[])[]): Prism {
+  const normals: THREE.Vector3[] = []
+  const edgeDirs: THREE.Vector3[] = []
+
+  for (const face of faces) {
+    const normal = polygonNormal(face.map((index) => vertices[index]))
+    if (normal) addAxis(normals, normal)
+
+    for (let i = 0; i < face.length; i++) {
+      const dir = vertices[face[(i + 1) % face.length]].clone().sub(vertices[face[i]])
+      if (dir.lengthSq() < PARALLEL_EPSILON) continue
+      addAxis(edgeDirs, dir.normalize())
+    }
+  }
+
+  const [normal, ...sideNormals] = normals
+  return { normal, edgeDirs, sideNormals, vertices, bound: new THREE.Sphere().setFromPoints(vertices) }
+}
+
+/**
+ * A solid moved by a rigid transform (rotation and translation, no scale): its
+ * corners and sphere moved, its axes turned. Building a polyhedron's axes means
+ * merging every parallel edge, so a shape that only moves is built once.
+ */
+export function movedPrism(prism: Prism, transform: THREE.Matrix4): Prism {
+  return {
+    normal: prism.normal.clone().transformDirection(transform),
+    edgeDirs: prism.edgeDirs.map((dir) => dir.clone().transformDirection(transform)),
+    sideNormals: prism.sideNormals.map((axis) => axis.clone().transformDirection(transform)),
+    vertices: prism.vertices.map((vertex) => vertex.clone().applyMatrix4(transform)),
+    bound: prism.bound?.clone().applyMatrix4(transform),
+  }
+}
+
+/** Newell's method: robust for a polygon whose corners are a little off one plane */
+function polygonNormal(corners: THREE.Vector3[]): THREE.Vector3 | null {
+  const normal = new THREE.Vector3()
+  for (let i = 0; i < corners.length; i++) {
+    const a = corners[i]
+    const b = corners[(i + 1) % corners.length]
+    normal.x += (a.y - b.y) * (a.z + b.z)
+    normal.y += (a.z - b.z) * (a.x + b.x)
+    normal.z += (a.x - b.x) * (a.y + b.y)
+  }
+  return normal.lengthSq() < PARALLEL_EPSILON ? null : normal.normalize()
+}
+
 function addAxis(axes: THREE.Vector3[], axis: THREE.Vector3): void {
   if (!axes.some((known) => Math.abs(known.dot(axis)) > SAME_AXIS)) axes.push(axis)
 }
@@ -88,17 +143,22 @@ function addAxis(axes: THREE.Vector3[], axis: THREE.Vector3): void {
  * Whether two solids come within `gap` metres of each other.
  *
  * The separating-axis theorem: two convex bodies are apart exactly when some
- * axis exists on which their projections do not meet. For two prisms it is
- * enough to test each body's face normals and the cross products of their
- * edge directions. One separating axis proves they are clear, so two distant
- * panels usually exit on the first axis.
+ * axis exists on which their projections do not meet. For two convex
+ * polyhedra, prisms included, it is enough to test each body's face normals
+ * and the cross products of their edge directions. One separating axis proves
+ * they are clear, so two distant panels usually exit on the first axis.
  *
  * The gap widens the first body's projection, which is exact along its face
  * axes and slightly conservative near a corner. A wall that keeps a centimetre
  * of air is the point rather than the last millimetre of it. A negative gap is
  * a tolerance: bodies that only touch are not counted as meeting.
+ *
+ * A pair with a polyhedron first compares bounding spheres: spheres further
+ * apart than the gap prove the bodies are, and a distant volume would otherwise
+ * project its hundred-odd corners on every one of its axes.
  */
 export function prismsIntersect(a: Prism, b: Prism, gap = 0): boolean {
+  if ((a.bound || b.bound) && spheresApart(a, b, gap)) return false
   if (separatedAlong(a.normal, a, b, gap) || separatedAlong(b.normal, a, b, gap)) return false
 
   for (const axis of a.sideNormals) {
@@ -120,6 +180,15 @@ export function prismsIntersect(a: Prism, b: Prism, gap = 0): boolean {
   }
 
   return true
+}
+
+/* Scratch for the sphere of a solid that has none; only one side can lack it */
+const scratchSphere = new THREE.Sphere()
+
+function spheresApart(a: Prism, b: Prism, gap: number): boolean {
+  const first = a.bound ?? scratchSphere.setFromPoints(a.vertices)
+  const second = b.bound ?? scratchSphere.setFromPoints(b.vertices)
+  return first.center.distanceTo(second.center) > first.radius + second.radius + gap
 }
 
 function separatedAlong(axis: THREE.Vector3, a: Prism, b: Prism, gap: number): boolean {

@@ -77,6 +77,10 @@ A/B batch, idle p50/p95 at 200 holds, baseline 9.1/10.4 and 10.0/10.6:
 - Cause: `WallCanvas3D/index.tsx:22` uses the default `"always"` loop.
 - Fix: `frameloop="demand"`, with `invalidate()` from drag, spring and camera paths that mutate in `useFrame`. OrbitControls already invalidates.
 - Expected gain: zero GPU work at rest, which matters for laptop battery and fan noise more than for frame time.
+- Result (2026-10-18): `frameloop="demand"`, with `useDemandFrames` asking for a frame on every wall store change and again after every frame in which a react-spring spring moved. A sprung value applied mid-frame never asks on its own (R3F only invalidates when no frame is pending, and one always is), so the scene asks for it through `Globals.willAdvance`. The camera refit, the selection swing and the bend springs ask for their next frame until they land; a carry, seam or bend asks on each pointer move; the empty-wall glow asks when it writes its uniforms. Reset view, the selection swing and the seam flash also ask from the effect that starts them, since that effect can run after the frame the store change asked for.
+- Measured at 200 holds on one build carrying this and finding 7, before and after builds served side by side and run alternately, three runs each, one-minute load average 158 to 306 at the start of each run. Idle drew 275 to 289 frames in 3 s before and none after, and main-thread time at idle fell from about 1,000 ms per second (the harness runs uncapped) to 13 to 17. Box select drew 28 to 33 frames in 3 s instead of 3,085 to 3,690, since its rectangle is DOM. Work per drawn frame is unchanged, as it should be with 777 draw calls still in every frame: group drag p95 10.6 to 11.5 ms before, 10.0 to 10.2 after.
+- Animations still play. On a 30-hold wall, placing a hold drew 84 frames, nine rotate steps 69, Reset view 96, a blade cut 73 and a trim 117, and each drew none once it had settled. With the camera pinned (reduced motion, then Reset view), the 200-hold wall, a 30-hold wall and that wall after a blade cut and a trim match before and after pixel for pixel; two loads of the before build match each other the same way, and the 30-hold wall before and after its cuts differs in 19.6% of pixels, so the comparison can see a change.
+- The harness now also reports work per drawn frame and main-thread time per second, because a rAF interval stops measuring work once an idle tick costs nothing.
 
 ### 6. Per-frame CPU is draw-call overhead (L)
 
@@ -91,6 +95,8 @@ A/B batch, idle p50/p95 at 200 holds, baseline 9.1/10.4 and 10.0/10.6:
 - Causes: `useHoldGeometry.ts:40` clones and scales the model per hold, `HoldMesh.tsx:107` builds an outline hull per hold, `useHoldSurface.ts:25` builds a non-indexed surface copy per textured hold. All three depend only on model and size.
 - Fix: cache geometry, outline and surface by `variant:size`; dispose on last use.
 - Expected gain: memory roughly flat in hold count; faster mount for large walls. Prerequisite for finding 6.
+- Result (2026-10-18): `holdGeometries` (`utils/holdGeometrySet.ts`) keeps one geometry, outline hull and textured surface per model and scale, and every hold of that shape draws them. Holds count themselves in from an effect; the last one out disposes all three a microtask later, so a hold unmounting while another of the same model mounts in the same commit does not rebuild it. Procedural shapes are randomised as they are built, so their key carries the hold id. Before this, the per-hold clone and outline were never disposed.
+- Measured in the same alternating runs as finding 5, at 200 holds after the bench's interactions: live WebGL buffers 1,516 before and 283 after, JS heap 175 to 237 MB before and 57.2 to 58.5 MB after. The editor's loading overlay left 2,464 to 2,636 ms after load before and 1,528 to 1,851 ms after.
 
 ### 8. Group drag rebuilds every collision solid per held hold (S)
 

@@ -5,6 +5,7 @@ import { LookOptions } from '../../LookOptions'
 import { sectionLabel, swatchAction } from '../../../config/editorControlStyles'
 import { useHoldControls } from '../hooks/useHoldControls'
 import { ModelOptions } from './ModelOptions'
+import { UnavailableReason } from '../../UnavailableReason'
 import { SelectionCard } from './SelectionCard'
 
 interface HoldControlsProps {
@@ -19,7 +20,7 @@ interface HoldControlsProps {
  */
 export function HoldControls({ holds, cardRef }: HoldControlsProps) {
   const { t } = useTranslation()
-  const { label, groupControls, rotateBlocked, selectSameColor, rotate, remove } = useHoldControls(holds)
+  const { label, groupControls, rotateBlocked, rotateReason, selectSameColor, rotate, remove } = useHoldControls(holds)
 
   return (
     <SelectionCard label={label} testId="hold-popover" cardRef={cardRef}>
@@ -37,8 +38,8 @@ export function HoldControls({ holds, cardRef }: HoldControlsProps) {
           variant="outline"
           size="sm"
           onClick={rotate}
-          disabled={rotateBlocked}
-          title={rotateBlocked ? t('editor.hold.wontFit', { count: holds.length }) : undefined}
+          aria-disabled={rotateBlocked || undefined}
+          title={rotateReason}
           data-testid="hold-rotate"
         >
           {t('editor.actions.rotate')}
@@ -47,6 +48,7 @@ export function HoldControls({ holds, cardRef }: HoldControlsProps) {
           {t('editor.actions.delete')}
         </Button>
       </div>
+      <UnavailableReason surface="hold" />
     </SelectionCard>
   )
 }

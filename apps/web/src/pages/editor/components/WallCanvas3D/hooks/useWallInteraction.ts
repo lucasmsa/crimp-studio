@@ -1,7 +1,7 @@
 import { useRef, useCallback, useEffect } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
-import { useFrame, useThree } from '@react-three/fiber'
+import { invalidate, useFrame, useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
 import { faceBendIsLocked } from '@/stores/utils/faceStructureIsLocked'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
@@ -99,6 +99,14 @@ export function useWallInteraction() {
     },
     [],
   )
+
+  /** The face a mesh draws, or null for anything that is not a panel */
+  const faceIdOfMesh = useCallback((object: THREE.Object3D): string | null => {
+    for (const [faceId, mesh] of faceMeshes.current) {
+      if (mesh === object) return faceId
+    }
+    return null
+  }, [])
 
   /* The mesh is built in its face's own frame, so its local coordinates are
      the face's, in metres */
@@ -209,6 +217,9 @@ export function useWallInteraction() {
     const onPointerMove = (e: PointerEvent) => {
       if (activePointerIdRef.current !== null && (e.pointerId ?? 1) !== activePointerIdRef.current) return
       aimAt(e)
+      /* A carry, seam or bend follows the pointer from the frame loop, which
+         only runs when asked */
+      if (activePointerIdRef.current !== null) invalidate()
 
       startBendIfDragged(e)
     }
@@ -422,6 +433,7 @@ export function useWallInteraction() {
 
   return {
     registerFaceMesh,
+    faceIdOfMesh,
     ...selection,
     isDragging: isDraggingRef,
     handleFacePointerDown,

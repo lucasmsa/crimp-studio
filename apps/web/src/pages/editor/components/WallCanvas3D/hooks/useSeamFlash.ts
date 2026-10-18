@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import * as THREE from 'three'
 import { useSpring } from '@react-spring/three'
+import { invalidate } from '@react-three/fiber'
 import { colors } from '@/lib/colors'
 import { DURATION, EASING } from '@/lib/motion'
 
@@ -20,6 +21,8 @@ export function useSeamFlash(cutAt: number | null) {
     if (!cutAt) return
     /* Colour only, so it plays under reduced motion too: it says where the cut is */
     api.start({ from: { glow: 1 }, to: { glow: 0 }, config: { duration: DURATION.emphasis, easing: EASING.standard } })
+    /* The canvas draws on demand; the flash's first step needs a frame */
+    invalidate()
   }, [cutAt, api])
 
   const seamColor = glow.to((k) => `#${INK.clone().lerp(BRIGHT, k).getHexString()}`)

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import type { Hold } from '@/stores/wallStore'
 import { useWallStore } from '@/stores/wallStore'
 import { sharedHoldType } from '@/stores/utils/sharedHoldType'
@@ -8,6 +9,7 @@ import { formatVariantLabel } from '../../../utils/variantLabel'
 import { modelThumbSrcSet, modelThumbUrl } from '../../../utils/holdThumbs'
 import { FAMILY_GLYPHS, type GlyphLayer } from '../../../config/holdGlyphs'
 import { rollFits, variantChangeFits } from '../../ToolRail/utils/holdChangeFits'
+import { useUnavailableReason } from '../../../hooks/useUnavailableReason'
 
 export interface FamilyOption {
   family: VolumeFamily
@@ -24,6 +26,10 @@ export interface ModelOption {
   active: boolean
   /** The wall cannot take this model where the selected holds sit */
   unavailable: boolean
+  /** Why it is unavailable, for the tooltip and for a press */
+  reason?: string
+  /** Picks the model, or says why it cannot */
+  press: () => void
 }
 
 /**
@@ -39,6 +45,8 @@ export interface ModelOption {
 const LATER_FAMILY_MODELS = [...getFamilyModelPaths('fibreglass'), ...getFamilyModelPaths('macro')]
 
 export function useHoldModelOptions(holds: Hold[]) {
+  const { t } = useTranslation()
+  const { explain } = useUnavailableReason('hold')
   const wall = useWallStore((state) => state.wall)
   const variantByType = useWallStore((state) => state.variantByType)
   const volumeFamily = useWallStore((state) => state.volumeFamily)
@@ -62,14 +70,32 @@ export function useHoldModelOptions(holds: Hold[]) {
     active: sharedFamily === family,
   }))
 
-  const models: ModelOption[] = type === null ? [] : getFamilyVariants(type, shownFamily).map(({ variant }) => ({
-    variant,
-    label: formatVariantLabel(variant),
-    thumb: modelThumbUrl(variant),
-    thumbSrcSet: modelThumbSrcSet(variant),
-    active: holds.every((hold) => hold.variant === variant),
-    unavailable: !variantChangeFits(wall.faces, wall.holds, holds, variant),
-  }))
+  const wontFit = t('editor.hold.wontFit', { count: Math.max(holds.length, 1) })
+  const pickModel = (variant: string) => {
+    setSelectedVariant(variant)
+    setHoldsVariant(ids, variant)
+  }
+  const pickRandom = () => {
+    setSelectedVariant(null)
+    rollHoldsVariant(ids)
+  }
+
+  const models: ModelOption[] = type === null ? [] : getFamilyVariants(type, shownFamily).map(({ variant }) => {
+    const unavailable = !variantChangeFits(wall.faces, wall.holds, holds, variant)
+    const label = formatVariantLabel(variant)
+    return {
+      variant,
+      label,
+      thumb: modelThumbUrl(variant),
+      thumbSrcSet: modelThumbSrcSet(variant),
+      active: holds.every((hold) => hold.variant === variant),
+      unavailable,
+      reason: unavailable ? wontFit : undefined,
+      press: unavailable ? () => explain(wontFit) : () => pickModel(variant),
+    }
+  })
+  /* Spent when any member has no other model that would fit */
+  const randomUnavailable = !rollFits(wall.faces, wall.holds, holds)
 
   usePreloadModels(type === 'volume' ? LATER_FAMILY_MODELS : null)
 
@@ -77,26 +103,18 @@ export function useHoldModelOptions(holds: Hold[]) {
     families,
     models,
     mixedTypes: holds.length > 0 && type === null,
-    holdCount: Math.max(holds.length, 1),
     random: {
       /* Lit while the next tap rolls its own model; the tiles still say what
          each selected hold is */
       active: type !== null && (variantByType[type] ?? null) === null,
-      /* Spent when any member has no other model that would fit */
-      unavailable: !rollFits(wall.faces, wall.holds, holds),
-    },
-    pickModel: (variant: string) => {
-      setSelectedVariant(variant)
-      setHoldsVariant(ids, variant)
+      unavailable: randomUnavailable,
+      title: randomUnavailable ? wontFit : t('editor.model.randomHint'),
+      press: randomUnavailable ? () => explain(wontFit) : pickRandom,
     },
     /* Every family builds each shape to the same box, so a tab is never greyed out */
     pickFamily: (family: VolumeFamily) => {
       setVolumeFamily(family)
       setHoldsFamily(ids, family)
-    },
-    pickRandom: () => {
-      setSelectedVariant(null)
-      rollHoldsVariant(ids)
     },
   }
 }

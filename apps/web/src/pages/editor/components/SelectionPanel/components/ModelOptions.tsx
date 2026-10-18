@@ -22,8 +22,7 @@ import { HoldGlyph } from '../../HoldGlyph'
  */
 export function ModelOptions({ holds }: { holds: Hold[] }) {
   const { t } = useTranslation()
-  const { families, models, mixedTypes, holdCount, random, pickModel, pickFamily, pickRandom } = useHoldModelOptions(holds)
-  const wontFit = t('editor.hold.wontFit', { count: holdCount })
+  const { families, models, mixedTypes, random, pickFamily } = useHoldModelOptions(holds)
 
   if (mixedTypes) {
     return <p className="text-xs text-muted-foreground" data-testid="mixed-hold-types">{t('editor.selection.mixedTypes')}</p>
@@ -35,9 +34,9 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
         <h3 className={sectionLabel}>{t('editor.model.label')}</h3>
         <button
           type="button"
-          onClick={pickRandom}
-          disabled={random.unavailable}
-          title={random.unavailable ? wontFit : t('editor.model.randomHint')}
+          onClick={random.press}
+          aria-disabled={random.unavailable || undefined}
+          title={random.title}
           aria-pressed={random.active}
           className={cn(swatchAction, random.active && 'font-bold decoration-primary', random.unavailable && 'cursor-not-allowed opacity-40')}
           data-testid="place-variant-random"
@@ -74,9 +73,9 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
           <button
             key={option.variant}
             type="button"
-            onClick={() => pickModel(option.variant)}
-            disabled={option.unavailable}
-            title={option.unavailable ? wontFit : option.label}
+            onClick={option.press}
+            aria-disabled={option.unavailable || undefined}
+            title={option.reason ?? option.label}
             aria-pressed={option.active}
             className={cn(pictureTile, controlState({ selected: option.active, unavailable: option.unavailable }))}
             data-testid={`place-variant-${option.variant}`}

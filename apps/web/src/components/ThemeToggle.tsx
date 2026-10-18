@@ -17,6 +17,7 @@ export function ThemeToggle() {
     <Button
       variant="outline"
       size="icon-sm"
+      className="touch-target"
       onClick={cycleTheme}
       aria-label={t('common.theme.label', { theme: t(`common.theme.${theme}`) })}
       title={t('common.theme.label', { theme: t(`common.theme.${theme}`) })}

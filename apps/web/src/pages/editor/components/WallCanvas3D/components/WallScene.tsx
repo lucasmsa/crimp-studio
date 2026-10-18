@@ -6,6 +6,7 @@ import { EditorLights } from './EditorLights'
 import { useEditorCamera } from '../hooks/useEditorCamera'
 import { useEditorKeyboard } from '../hooks/useEditorKeyboard'
 import { useBlockingHoldFlash } from '../hooks/useBlockingHoldFlash'
+import { useDemandFrames } from '../hooks/useDemandFrames'
 import { ORBIT_CONTROLS } from '../constants/editor3d'
 
 export function WallScene() {
@@ -14,6 +15,7 @@ export function WallScene() {
   const wallCenter = useEditorCamera()
   useEditorKeyboard()
   useBlockingHoldFlash()
+  useDemandFrames()
 
   const handleDragStateChange = useCallback((isDragging: boolean) => {
     setOrbitEnabled(!isDragging)

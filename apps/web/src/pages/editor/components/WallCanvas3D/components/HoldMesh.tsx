@@ -8,12 +8,12 @@ import { colors } from '@/lib/colors'
 import { useSceneRoom } from '../hooks/useSceneRoom'
 import { createGripTexture } from '../utils/holdGeometry'
 import { getToonGradientMap } from '@/lib/three/toon'
-import { createOutlineGeometry } from '@/lib/three/outline'
 import { computeHitCenter, computeHitRadius } from '../utils/holdHitArea'
 import { holdGeometryConfigs } from '../config/holdGeometryConfig'
 import { getHoldVisualState } from '../config/holdVisualConfig'
 import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
 import { CM_TO_M, HOLD_EMBED_DEPTH } from '@crimp-studio/wall-geometry'
+import type { HoldGeometrySet } from '../utils/holdGeometrySet'
 import { useHoldHover } from '../hooks/useHoldHover'
 import { useReportCollisionBox } from '../hooks/useReportCollisionBox'
 import { useHoldSurface } from '../hooks/useHoldSurface'
@@ -33,7 +33,8 @@ function getGripTexture(): THREE.CanvasTexture {
 export interface HoldMeshProps {
   hold: Hold
   meshRef?: React.Ref<import('three').Mesh>
-  geometry: THREE.BufferGeometry
+  /** Geometry shared with every hold of the same model and size */
+  shapes: HoldGeometrySet
   flatShading: boolean
   isSelected: boolean
   isBlocking?: boolean
@@ -54,12 +55,12 @@ export interface HoldMeshProps {
 /**
  * Shared visual for a hold on the wall: hit sphere, spring animations, and
  * the textured mesh. Geometry comes pre-built (procedural or GLB-backed)
- * with its back face at z=0.
+ * with its back face at z=0, and is never disposed here: other holds draw it.
  */
 export function HoldMesh({
   hold,
   meshRef,
-  geometry,
+  shapes,
   flatShading,
   isSelected,
   isBlocking,
@@ -91,26 +92,16 @@ export function HoldMesh({
     isBlocking,
   })
 
+  const { geometry } = shapes
   useReportCollisionBox(hold, geometry)
-  const surface = useHoldSurface(hold, geometry)
+  const surface = useHoldSurface(hold, shapes)
 
   /* GLB hold geometry is STL-derived and has no UVs; sampling the grip maps
      without them corrupts the shading (flat plastic look, black under some
      rigs). Only procedural geometries get the grip texture. */
   const hasUVs = geometry.hasAttribute('uv')
   const gripTexture = useMemo(() => (hasUVs ? getGripTexture() : null), [hasUVs])
-  /* minZ must clear HOLD_EMBED_DEPTH: the hold sits that far into the wall,
-     so a hull floor below it is depth-culled and the stroke detaches wherever
-     the silhouette relies on the base ring (bulging holds, upper contours) */
-  const outlineGeometry = useMemo(
-    () =>
-      SCENE_STYLE === 'toon'
-        ? createOutlineGeometry(geometry, toonConfig.holdOutline, {
-            minZ: HOLD_EMBED_DEPTH + 0.002,
-          })
-        : null,
-    [geometry],
-  )
+  const outlineGeometry = SCENE_STYLE === 'toon' ? shapes.outline() : null
   const hitRadius = useMemo(() => computeHitRadius(geometry), [geometry])
   const hitCenter = useMemo(() => computeHitCenter(geometry), [geometry])
 

@@ -11,6 +11,7 @@ const scene = vi.hoisted(() => ({
   camera: null as THREE.PerspectiveCamera | null,
   controls: { enabled: true },
   frame: () => {},
+  invalidate: vi.fn(),
 }))
 
 vi.mock('@react-three/fiber', () => ({
@@ -20,6 +21,7 @@ vi.mock('@react-three/fiber', () => ({
     get: () => ({ controls: scene.controls }),
   }),
   useFrame: (frame: () => void) => { scene.frame = frame },
+  invalidate: () => scene.invalidate(),
 }))
 
 function pointerEvent(type: string, clientY = 200, options: PointerEventInit = {}) {
@@ -487,5 +489,18 @@ describe('hold drag interruption', () => {
     const landed = useWallStore.getState().wall.holds.find((hold) => hold.id === 'h')!
     expect(landed.u).toBeCloseTo(300, 0)
     expect(landed.v).toBeCloseTo(100, 0)
+  })
+
+  it('asks the canvas for a frame on each move of a carry, and not for a pointer just passing over', () => {
+    carry()
+    scene.invalidate.mockClear()
+
+    act(() => { scene.canvas!.dispatchEvent(new MouseEvent('pointermove', { clientX: 210, clientY: 200, bubbles: true })) })
+    expect(scene.invalidate).toHaveBeenCalledOnce()
+
+    act(() => window.dispatchEvent(pointerEvent('pointerup')))
+    scene.invalidate.mockClear()
+    act(() => { scene.canvas!.dispatchEvent(new MouseEvent('pointermove', { clientX: 220, clientY: 200, bubbles: true })) })
+    expect(scene.invalidate).not.toHaveBeenCalled()
   })
 })

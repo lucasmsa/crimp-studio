@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useRef } from 'react'
+import * as THREE from 'three'
+import type { ThreeEvent } from '@react-three/fiber'
+import { CM_TO_M } from '@crimp-studio/wall-geometry'
+import { useWallStore } from '@/stores/wallStore'
+import type { WallState } from '@/stores/wallStore'
+import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
+import { gestureInProgress } from '@/stores/utils/gestureInProgress'
+import { planHoldPlacement } from '@/stores/utils/holdPlacement'
+import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { deviceHasNoHover } from '@/lib/rive/moments'
+import { useEditorLoading } from '../../../hooks/useEditorLoading'
+import { PLACEMENT_GLOW } from '../config/placementGlowConfig'
+import { landingRingRadius, placementFootprint, showsEmptyWallGlow, showsPlacementGlow } from '../utils/placementGlow'
+import { placementGlowDriver as driver } from './placementGlowDriver'
+
+const emptyWallCue = (state: WallState) => showsEmptyWallGlow(state.wall.holds.length, state.editorMode)
+const armedVariantOf = (state: WallState) => state.variantByType[state.selectedHoldType]
+const ringRadiusOf = (state: WallState) => landingRingRadius(state.selectedHoldType, armedVariantOf(state))
+
+/** The pointer as the glow last saw it: on which panel, where, and with what in front */
+interface PointerOnWall {
+  point: THREE.Vector3
+  mesh: THREE.Object3D
+  faceId: string
+  pointerHeld: boolean
+  overHold: boolean
+}
+
+/** Whether the empty-wall touch cue may play right now */
+export function useEmptyWallGlowVisible(): boolean {
+  return useWallStore(emptyWallCue)
+}
+
+/**
+ * Puts the glow where the pointer is and the ring where a click would land,
+ * red where the wall would refuse it, or lets both go when a click would not
+ * place a hold at all
+ */
+function aimAt(pointer: PointerOnWall) {
+  const state = useWallStore.getState()
+  const shows = showsPlacementGlow({
+    mode: state.editorMode,
+    selectedHoldIds: state.selectedHoldIds,
+    placedHoldId: state.placedHoldId,
+    faceId: pointer.faceId,
+    pointerHeld: pointer.pointerHeld,
+    gestureInProgress: gestureInProgress(state) || useSelectionRectangleStore.getState().rectangle !== null,
+    overHold: pointer.overHold,
+  })
+  const local = pointer.mesh.worldToLocal(pointer.point.clone())
+  const plan = shows
+    ? planHoldPlacement(state.wall, pointer.faceId, local.x / CM_TO_M, local.y / CM_TO_M, placementFootprint(state.selectedHoldType, armedVariantOf(state)))
+    : null
+  if (!plan) {
+    driver.fadeTo(0, PLACEMENT_GLOW.fadeMs)
+    return
+  }
+
+  const center = pointer.mesh.localToWorld(new THREE.Vector3(plan.u * CM_TO_M, plan.v * CM_TO_M, local.z))
+  driver.aim(pointer.point, pointer.mesh, { center, refused: !plan.fits })
+}
+
+/**
+ * The pointer glow while Place Holds is armed: T-nuts near the pointer darken
+ * and a dashed ring marks where the next hold lands, in ink where it fits and
+ * red where the click would be refused. Reads the store at event time and
+ * through subscriptions, not selectors, so it never re-renders the wall. It
+ * never handles a click.
+ */
+export function usePlacementGlow(faceIdOfMesh: (object: THREE.Object3D) => string | null) {
+  const reduced = usePrefersReducedMotion()
+  const wallRef = useRef<THREE.Group>(null)
+  const lastPointer = useRef<PointerOnWall | null>(null)
+
+  useEffect(() => driver.setReduced(reduced), [reduced])
+
+  useEffect(() => {
+    driver.setRingRadius(ringRadiusOf(useWallStore.getState()))
+    const unsubscribe = useWallStore.subscribe((state, previous) => {
+      if (ringRadiusOf(state) !== ringRadiusOf(previous)) driver.setRingRadius(ringRadiusOf(state))
+      /* A hold that just landed sits under the pointer, which only the next
+         move can see; anything else (tool, type, selection) re-reads in place */
+      if (state.wall.holds !== previous.wall.holds) {
+        lastPointer.current = null
+        driver.fadeTo(0, PLACEMENT_GLOW.fadeMs)
+      } else if (lastPointer.current) {
+        aimAt(lastPointer.current)
+      }
+    })
+    return () => {
+      unsubscribe()
+      driver.stop()
+    }
+  }, [])
+
+  const onPointerMove = useCallback((e: ThreeEvent<PointerEvent>) => {
+    if (e.pointerType === 'touch') return
+    const faceId = faceIdOfMesh(e.object)
+    const nearest = e.intersections[0]?.object
+    /* A nearer panel answers this move from its own handler */
+    if (!faceId || (nearest && nearest !== e.object && faceIdOfMesh(nearest))) return
+
+    lastPointer.current = {
+      point: e.point.clone(),
+      mesh: e.object,
+      faceId,
+      pointerHeld: e.nativeEvent.buttons !== 0,
+      overHold: Boolean(nearest && nearest !== e.object),
+    }
+    aimAt(lastPointer.current)
+  }, [faceIdOfMesh])
+
+  const onPointerLeave = useCallback(() => {
+    lastPointer.current = null
+    driver.fadeTo(0, PLACEMENT_GLOW.fadeMs)
+  }, [])
+
+  return { wallRef, onPointerMove, onPointerLeave }
+}
+
+/**
+ * Where nothing can hover, the glow grows once from the wall's centre after
+ * the editor has loaded, holds and fades, so the cue is not lost on touch.
+ */
+export function useEmptyWallTouchCue(wallRef: React.RefObject<THREE.Group | null>) {
+  const visible = useEmptyWallGlowVisible()
+  const { gone: loaded } = useEditorLoading()
+  const played = useRef(false)
+
+  useEffect(() => {
+    if (!visible || !loaded || played.current || !deviceHasNoHover() || !wallRef.current) return
+    played.current = true
+    driver.growFrom(new THREE.Box3().setFromObject(wallRef.current).getCenter(new THREE.Vector3()))
+    const timer = setTimeout(
+      () => driver.fadeTo(0, PLACEMENT_GLOW.touch.fadeMs),
+      PLACEMENT_GLOW.touch.growMs + PLACEMENT_GLOW.touch.holdMs,
+    )
+    return () => clearTimeout(timer)
+  }, [visible, loaded, wallRef])
+}

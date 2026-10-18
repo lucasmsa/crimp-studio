@@ -148,9 +148,12 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [ ] Holds bolted onto volumes, as gyms do (noted 2026-10-15, shaped 2026-10-18 in
   ADR-018). Plywood and Fibre volumes take holds anywhere they fit on a flat facet;
   Macro has no flat facets and takes none. Increments:
-  - [ ] Generator exports each variant's facets (inset polygon, normal) to
-    `volumes.json`; volumes collide as the convex hull of their GLB (ADR-007 upgrade)
-  - [ ] `Hold.mount` replaces `faceId`, document version 3 migration, world transforms
+  - [x] Generator exports each variant's facets (inset polygon, normal) to
+    `volumes.json`; volumes collide as the convex hull of their GLB (ADR-007 upgrade).
+    2026-10-18: both measured on the shipped GLBs; hulls of 14 to 64 faces within
+    4mm of the exact hull (Macro 8.4mm at the cap), group-move obstruction 3.04ms
+    against 2.35ms with boxes (ADR-018)
+  - [ ] `Hold.mount` replaces `faceId`, document version 4 migration, world transforms
     through face, volume, hold
   - [ ] Place on a facet: click bolts there, pointer glow and ring on the facet plane
   - [ ] Volume delete, move and turn carry its holds; drag across facet, volume and
@@ -218,11 +221,16 @@ which also proposes a motion token set to land first so the fixes share values.
   finding 6)
 - [x] Theme switch cross-fades the whole page over 200ms with no mixed frame;
   loading overlay fades out (2026-10-16, findings 7 and 8)
-- [ ] A blade cut shows which piece is new from the straight-on view (finding 9)
-- [ ] Landing Studio card copy, and drop the unused `landing.features` strings that
-  promise generation (finding 10)
-- [ ] Touch: unavailable-control reasons readable without hover, 40 to 44px header
-  targets on coarse pointers (findings 11 and 12)
+- [x] A blade cut shows which piece is new from the straight-on view (finding 9).
+  Closed 2026-10-18 without code: the cut selects the new piece, so the focus dim
+  marks it, and the seam flash already eases (audit status)
+- [x] Landing Studio card copy, and drop the unused `landing.features` strings that
+  promise generation (finding 10). 2026-10-18: the card says what the editor does
+  today; the hero already carries the pillar sentence
+- [x] Touch: unavailable-control reasons readable without hover, 40 to 44px header
+  targets on coarse pointers (findings 11 and 12). 2026-10-18: a press on a greyed
+  control writes its reason beside it for 4s (ADR-008); header, card close, rail
+  toggle and swatches get 44px hit areas on coarse pointers, desktop unchanged
 
 ### Performance pass
 
@@ -245,8 +253,14 @@ retina screen, box select and group drag run 33ms frames at p95 (60 fps needs
 - [x] Lazy routes and the model preload moved to the editor mount; every page
   fetches 41 GLBs today (audit 4). 2026-10-16: `/` 1 GLB, `/about` none, `/editor` 28,
   Fibre and Macro when a volume card opens
-- [ ] Render on demand instead of every frame (audit 5)
-- [ ] Shared geometry per model, then instancing (audit 7 and 6)
+- [x] Render on demand instead of every frame (audit 5). 2026-10-18: a still wall of
+  200 holds draws no frames (275 to 289 in 3 s before); edits, springs, camera moves
+  and drags ask for the frames they need, and rest frames match the old loop pixel for
+  pixel
+- [x] Shared geometry per model and size (audit 7). 2026-10-18: geometry, outline and
+  textured surface built once per shape, disposed with the last hold using it; at 200
+  holds 1,516 live WebGL buffers to 283, JS heap at rest after the bench 175 to 237 MB to 57.2 to 58.5 MB
+- [ ] Instancing per model variant (audit 6)
 - [x] Group drag builds collision solids once per move (audit 8). 2026-10-16:
   obstruction work per move 6.37 to 1.57ms for 64 of 200 holds
 
@@ -270,9 +284,13 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [x] Landing hero contract (`design/rive/hero-contract.md`) and three generated
   options to compare with the hand-drawn file
 - [ ] Landing hero: integrate the hand-drawn `.riv` when it arrives
-- [ ] Pointer glow for every placement, not only the first hold (asked 2026-10-18):
-  T-nuts near the pointer and the footprint ring show whenever Place Holds is armed.
-  After the render-on-demand change, since the glow's fades run their own frame loop
+- [x] Pointer glow for every placement, not only the first hold (asked and done
+  2026-10-18, ADR-016): whenever a click would place a hold, T-nuts near the pointer
+  darken and the footprint ring sits where the hold lands, red where the wall would
+  refuse it, from the same check the click makes. Hidden while a button is down or a
+  gesture runs, while another hold is selected, and over a hold. At 200 holds the
+  check costs 0.1ms per pointer move and hover work per drawn frame stayed within
+  noise of the previous build (p50 8.0 and 7.7ms against 8.0 and 8.5ms)
 
 ### Problem generation
 

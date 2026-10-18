@@ -1,6 +1,6 @@
 import * as THREE from 'three'
-import { EMPTY_WALL_GLOW } from '../config/emptyWallGlowConfig'
-import { BOLT_PITCH_M } from './emptyWallGlow'
+import { PLACEMENT_GLOW } from '../config/placementGlowConfig'
+import { BOLT_PITCH_M } from './placementGlow'
 import { TNUTS_PER_PANEL } from './wallTexture'
 
 /**
@@ -8,17 +8,18 @@ import { TNUTS_PER_PANEL } from './wallTexture'
  * reaches every panel at once and the glow runs across seams and bends in
  * world space. At rest the strengths are 0 and the shader skips the work.
  */
-export const EMPTY_WALL_GLOW_UNIFORMS = {
+export const PLACEMENT_GLOW_UNIFORMS = {
   uGlowStrength: { value: 0 },
   uGlowCenter: { value: new THREE.Vector3() },
-  uGlowRadius: { value: EMPTY_WALL_GLOW.radiusBolts * BOLT_PITCH_M },
+  uGlowRadius: { value: PLACEMENT_GLOW.radiusBolts * BOLT_PITCH_M },
   uTargetBolt: { value: new THREE.Vector3() },
   uRingStrength: { value: 0 },
   uRingCenter: { value: new THREE.Vector3() },
   uRingAxisX: { value: new THREE.Vector3(1, 0, 0) },
   uRingAxisY: { value: new THREE.Vector3(0, 1, 0) },
   uRingRadius: { value: 0.1 },
-  uGlowInk: { value: new THREE.Color(EMPTY_WALL_GLOW.ink) },
+  uGlowInk: { value: new THREE.Color(PLACEMENT_GLOW.ink) },
+  uRingColor: { value: new THREE.Color(PLACEMENT_GLOW.ink) },
 }
 
 const VERTEX_DECLARATIONS = /* glsl */ `
@@ -41,6 +42,7 @@ uniform vec3 uRingAxisX;
 uniform vec3 uRingAxisY;
 uniform float uRingRadius;
 uniform vec3 uGlowInk;
+uniform vec3 uRingColor;
 `
 
 /* T-nuts come from the texture's own grid (TNUTS_PER_PANEL cells per tile),
@@ -55,30 +57,30 @@ if (uGlowStrength > 0.001 || uRingStrength > 0.001) {
   float reach = 1.0 - smoothstep(uGlowRadius * 0.45, uGlowRadius, distance(vGlowWorld, uGlowCenter));
   float onTarget = 1.0 - step(${BOLT_PITCH_M.toFixed(5)} * 0.5, distance(vGlowWorld, uTargetBolt));
   float lit = max(reach, onTarget);
-  float boltRadius = max(mix(0.008, ${EMPTY_WALL_GLOW.litBoltRadiusM.toFixed(4)}, lit), metresPerPixel * 2.2 * lit);
+  float boltRadius = max(mix(0.008, ${PLACEMENT_GLOW.litBoltRadiusM.toFixed(4)}, lit), metresPerPixel * 2.2 * lit);
   float bolt = 1.0 - smoothstep(boltRadius - metresPerPixel, boltRadius + metresPerPixel, fromBolt);
-  diffuseColor.rgb = mix(diffuseColor.rgb, uGlowInk, bolt * lit * uGlowStrength * ${EMPTY_WALL_GLOW.darken.toFixed(2)});
+  diffuseColor.rgb = mix(diffuseColor.rgb, uGlowInk, bolt * lit * uGlowStrength * ${PLACEMENT_GLOW.darken.toFixed(2)});
 
   vec3 fromRing = vGlowWorld - uRingCenter;
   vec2 onRing = vec2(dot(fromRing, uRingAxisX), dot(fromRing, uRingAxisY));
   float offPlane = abs(dot(fromRing, normalize(cross(uRingAxisX, uRingAxisY))));
   float ringDistance = abs(length(onRing) - uRingRadius) / max(metresPerPixel, 1e-5);
   float ring = 1.0 - smoothstep(1.0, 2.0, ringDistance);
-  float dash = step(0.5, fract(atan(onRing.y, onRing.x) / 6.28318 * ${EMPTY_WALL_GLOW.ringDashes.toFixed(1)}));
+  float dash = step(0.5, fract(atan(onRing.y, onRing.x) / 6.28318 * ${PLACEMENT_GLOW.ringDashes.toFixed(1)}));
   ring *= dash * (1.0 - step(0.02, offPlane));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uGlowInk, ring * uRingStrength);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uRingColor, ring * uRingStrength);
 }
 #endif
 `
 
 /** Stable key so every patched wall material shares one compiled program */
-export function emptyWallGlowCacheKey(): string {
-  return 'empty-wall-glow'
+export function placementGlowCacheKey(): string {
+  return 'placement-glow'
 }
 
 /** Patches a wall panel material (toon or standard) with the empty-wall glow */
-export function patchEmptyWallGlow(shader: Parameters<THREE.Material['onBeforeCompile']>[0]): void {
-  Object.assign(shader.uniforms, EMPTY_WALL_GLOW_UNIFORMS)
+export function patchPlacementGlow(shader: Parameters<THREE.Material['onBeforeCompile']>[0]): void {
+  Object.assign(shader.uniforms, PLACEMENT_GLOW_UNIFORMS)
 
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', `#include <common>\n${VERTEX_DECLARATIONS}`)

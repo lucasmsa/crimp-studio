@@ -29,6 +29,9 @@ export function WallCanvas3D() {
            turns a white painted panel grey and softens the cel bands it is
            supposed to keep hard */
         gl={{ antialias: true, toneMapping: THREE.NoToneMapping }}
+        /* Draws only when something changes or moves (useDemandFrames), so a
+           still wall leaves the GPU idle */
+        frameloop="demand"
         onPointerMissed={handleMissed}
       >
         <Suspense fallback={null}>

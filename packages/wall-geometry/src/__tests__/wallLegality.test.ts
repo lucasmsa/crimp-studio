@@ -242,6 +242,79 @@ describe('holdPlacementIsClear', () => {
   })
 })
 
+/**
+ * A tetrahedral volume 60cm across and 25cm deep, colliding as ADR-018 has it: a
+ * right-triangle base whose long edge runs corner to corner of its box, and its
+ * peak over the right angle. The box's far corner is empty air.
+ */
+const tetraVolume = (faceId: string, u: number, v: number): HoldPlacement => ({
+  id: 'volume',
+  faceId,
+  u,
+  v,
+  collisionBox: {
+    halfW: 30,
+    halfH: 30,
+    depth: 25,
+    hull: {
+      vertices: [
+        [-30, -30, 0],
+        [30, -30, 0],
+        [-30, 30, 0],
+        [-20, -20, 25],
+      ],
+      faces: [
+        [0, 2, 1],
+        [0, 1, 3],
+        [1, 2, 3],
+        [2, 0, 3],
+      ],
+    },
+  },
+})
+
+/** A 10cm hold whose corner nearest the volume's long edge stands `clear` cm off it */
+const holdOffTheEdge = (faceId: string, clear: number): HoldPlacement => {
+  const offset = 5 + clear / Math.SQRT2
+  return { id: 'small', faceId, u: 200 + offset, v: 250 + offset, collisionBox: { halfW: 5, halfH: 5, depth: 5 } }
+}
+
+describe('volumes collide as their hull (ADR-018)', () => {
+  it('lets a hold into the air beside a tapered volume that its box used to reserve', () => {
+    const flat = createRootFaceTree(400, 500, PANEL)
+    const volume = tetraVolume(flat.rootId, 200, 250)
+    const boxedVolume = { ...volume, collisionBox: { halfW: 30, halfH: 30, depth: 25 } }
+    const inTheCorner = holdOffTheEdge(flat.rootId, 20)
+
+    expect(holdPlacementIsClear(flat, [volume], inTheCorner)).toBe(true)
+    /* Negative control: the same spot beside the box the volume used to be */
+    expect(holdPlacementIsClear(flat, [boxedVolume], inTheCorner)).toBe(false)
+  })
+
+  it('refuses a hold that crosses into the volume', () => {
+    const flat = createRootFaceTree(400, 500, PANEL)
+
+    expect(holdPlacementIsClear(flat, [tetraVolume(flat.rootId, 200, 250)], holdOffTheEdge(flat.rootId, -4))).toBe(false)
+  })
+
+  it('keeps the build gap between a hold and the volume', () => {
+    const flat = createRootFaceTree(400, 500, PANEL)
+    const volume = tetraVolume(flat.rootId, 200, 250)
+
+    expect(holdPlacementIsClear(flat, [volume], holdOffTheEdge(flat.rootId, 0.5))).toBe(false)
+    expect(holdPlacementIsClear(flat, [volume], holdOffTheEdge(flat.rootId, 2))).toBe(true)
+  })
+
+  it('turns with the face it is bolted to', () => {
+    const base = createRootFaceTree(400, 200, PANEL)
+    const roof = attach(base, base.rootId, RECT.top, 500, 90)
+    const volume = tetraVolume(roof.id, 200, 250)
+
+    expect(holdPlacementIsClear(roof.tree, [volume], holdOffTheEdge(roof.id, 20))).toBe(true)
+    expect(holdPlacementIsClear(roof.tree, [volume], holdOffTheEdge(roof.id, -4))).toBe(false)
+  })
+})
+
 describe('findHoldObstruction', () => {
   const flat = () => createRootFaceTree(400, 500, PANEL)
 

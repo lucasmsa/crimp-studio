@@ -1,9 +1,19 @@
 import * as THREE from 'three'
-import { EMPTY_WALL_GLOW } from '../config/emptyWallGlowConfig'
-import { EMPTY_WALL_GLOW_UNIFORMS as U } from '../utils/emptyWallGlowShader'
-import { advanceFade, BOLT_PITCH_M, nearestBolt } from '../utils/emptyWallGlow'
+import { invalidate } from '@react-three/fiber'
+import { PLACEMENT_GLOW } from '../config/placementGlowConfig'
+import { PLACEMENT_GLOW_UNIFORMS as U } from '../utils/placementGlowShader'
+import { advanceFade, BOLT_PITCH_M, nearestBolt } from '../utils/placementGlow'
 
-const FULL_RADIUS = EMPTY_WALL_GLOW.radiusBolts * BOLT_PITCH_M
+const INK = new THREE.Color(PLACEMENT_GLOW.ink)
+const REFUSED = new THREE.Color(PLACEMENT_GLOW.refused).lerp(INK, PLACEMENT_GLOW.refusedInk)
+
+/** Where the next hold would land, and whether the wall would take it there */
+export interface LandingRing {
+  center: THREE.Vector3
+  refused: boolean
+}
+
+const FULL_RADIUS = PLACEMENT_GLOW.radiusBolts * BOLT_PITCH_M
 /** Parks the target bolt off the wall when there is no pointer to aim it */
 const FAR = 1e6
 
@@ -18,9 +28,9 @@ interface Fade {
  * aiming and fading never re-render the wall; a frame loop runs only while a
  * fade is in flight, so a still wall costs nothing.
  */
-function createEmptyWallGlowDriver() {
-  const glow: Fade = { value: 0, target: 0, durationMs: EMPTY_WALL_GLOW.fadeMs }
-  const radius: Fade = { value: 1, target: 1, durationMs: EMPTY_WALL_GLOW.touch.growMs }
+function createPlacementGlowDriver() {
+  const glow: Fade = { value: 0, target: 0, durationMs: PLACEMENT_GLOW.fadeMs }
+  const radius: Fade = { value: 1, target: 1, durationMs: PLACEMENT_GLOW.touch.growMs }
   let ring = 0
   let reduced = false
   let frame: number | null = null
@@ -30,6 +40,8 @@ function createEmptyWallGlowDriver() {
     U.uGlowStrength.value = glow.value
     U.uGlowRadius.value = radius.value * FULL_RADIUS
     U.uRingStrength.value = glow.value * ring
+    /* Uniforms change nothing React can see, so the canvas is asked to draw */
+    invalidate()
   }
 
   function tick(now: number) {
@@ -61,11 +73,15 @@ function createEmptyWallGlowDriver() {
       U.uRingRadius.value = metres
     },
     fadeTo,
-    /** Points the glow and ring at a spot on a panel, from that panel's mesh */
-    aim(point: THREE.Vector3, mesh: THREE.Object3D) {
+    /**
+     * Points the glow at the pointer on a panel, from that panel's mesh, and
+     * the ring at where the hold would land, inked or red by whether it fits
+     */
+    aim(point: THREE.Vector3, mesh: THREE.Object3D, landing: LandingRing) {
       const quaternion = mesh.getWorldQuaternion(new THREE.Quaternion())
       U.uGlowCenter.value.copy(point)
-      U.uRingCenter.value.copy(point)
+      U.uRingCenter.value.copy(landing.center)
+      U.uRingColor.value.copy(landing.refused ? REFUSED : INK)
       U.uRingAxisX.value.set(1, 0, 0).applyQuaternion(quaternion)
       U.uRingAxisY.value.set(0, 1, 0).applyQuaternion(quaternion)
       const local = mesh.worldToLocal(point.clone())
@@ -75,7 +91,7 @@ function createEmptyWallGlowDriver() {
       radius.value = 1
       radius.target = 1
       write()
-      fadeTo(1, EMPTY_WALL_GLOW.fadeMs)
+      fadeTo(1, PLACEMENT_GLOW.fadeMs)
     },
     /** The touch cue: no ring, the reach grows from a centre point */
     growFrom(center: THREE.Vector3) {
@@ -84,8 +100,8 @@ function createEmptyWallGlowDriver() {
       ring = 0
       radius.value = 0
       radius.target = 1
-      radius.durationMs = EMPTY_WALL_GLOW.touch.growMs
-      fadeTo(1, EMPTY_WALL_GLOW.fadeMs)
+      radius.durationMs = PLACEMENT_GLOW.touch.growMs
+      fadeTo(1, PLACEMENT_GLOW.fadeMs)
     },
     stop() {
       if (frame !== null) cancelAnimationFrame(frame)
@@ -96,4 +112,4 @@ function createEmptyWallGlowDriver() {
   }
 }
 
-export const emptyWallGlowDriver = createEmptyWallGlowDriver()
+export const placementGlowDriver = createPlacementGlowDriver()

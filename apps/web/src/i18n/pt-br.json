@@ -27,19 +27,8 @@
       "learnMore": "Saiba Mais",
       "scanSoon": "Scan (em breve)"
     },
-    "features": {
-      "generate": {
-        "title": "Gere Vias",
-        "description": "Nosso algoritmo genético cria problemas de boulder diversos e escaláveis para sua parede."
-      },
-      "customize": {
-        "title": "Personalize a Dificuldade",
-        "description": "Defina seu grau alvo de V0 a V10 e deixe a IA fazer o resto."
-      },
-      "design": {
-        "title": "Projete Sua Parede",
-        "description": "Posicione agarras manualmente ou deixe o algoritmo sugerir layouts completos."
-      }
+    "studio": {
+      "description": "Corte painéis com a lâmina e ajuste os ângulos, aparafuse agarras de packs imprimíveis reais e acrescente volumes, pinte nas cores da academia e salve cada parede neste navegador."
     }
   },
   "editor": {

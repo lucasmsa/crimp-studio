@@ -27,19 +27,8 @@
       "learnMore": "Saber Más",
       "scanSoon": "Scan (pronto)"
     },
-    "features": {
-      "generate": {
-        "title": "Genera Rutas",
-        "description": "Nuestro algoritmo genético crea problemas de boulder diversos y escalables para tu muro."
-      },
-      "customize": {
-        "title": "Personaliza la Dificultad",
-        "description": "Define tu grado objetivo de V0 a V10 y deja que la IA haga el resto."
-      },
-      "design": {
-        "title": "Diseña Tu Muro",
-        "description": "Coloca presas manualmente o deja que el algoritmo sugiera diseños completos."
-      }
+    "studio": {
+      "description": "Corta paneles con la cuchilla y ajusta sus ángulos, atornilla presas de packs imprimibles reales y agrega volúmenes, píntalos con colores de gimnasio y guarda cada muro en este navegador."
     }
   },
   "editor": {

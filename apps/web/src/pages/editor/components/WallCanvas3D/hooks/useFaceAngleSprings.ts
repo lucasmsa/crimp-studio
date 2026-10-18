@@ -43,7 +43,7 @@ export function useFaceAngleSprings(
     [faces],
   )
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     /* A long frame (tab wake-up, heavy load) would overshoot the spring */
     const step = Math.min(delta, 1 / 30)
     let moving = false
@@ -73,6 +73,7 @@ export function useFaceAngleSprings(
     const treeChanged = writtenFaces.current !== faces
     if (!moving && !treeChanged) return
     writtenFaces.current = faces
+    if (moving) state.invalidate()
 
     const structural = computeFaceTransforms(withSprungAngles(faces, springs.current))
     const { transforms } = resolveWallSurfaces(faces, structural)

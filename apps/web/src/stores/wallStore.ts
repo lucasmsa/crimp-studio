@@ -4,6 +4,7 @@ import { colors } from '@/lib/colors'
 import { historyEquality, type LastEdit } from './utils/historyEquality'
 import { sharedHoldType } from './utils/sharedHoldType'
 import { lookOf, PLAIN_LOOK, sameLook, wearing, withChalk, withColor, withFinish, type HoldLook } from './utils/holdLook'
+import { planHoldPlacement } from './utils/holdPlacement'
 import { inFamily, volumeFamilyOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
@@ -19,7 +20,7 @@ import {
   withChangedHolds,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdRefit'
 import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
-import type { FaceTree, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
+import type { FaceTree, HoldHull, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
 import {
   createRootFaceTree,
   findLegalFaceAngle,
@@ -60,6 +61,8 @@ export interface CollisionBox {
   halfW: number  // half-width in cm (u extent)
   halfH: number  // half-height in cm (v extent)
   depth: number  // how far the hold stands off the panel, cm
+  /** A volume collides as its hull rather than this box (ADR-018) */
+  hull?: HoldHull
 }
 
 export interface Hold {
@@ -460,17 +463,12 @@ export const useWallStore = create<WallState>()(
       const type = state.selectedHoldType
       const size = 10
       const id = createId()
-      const face = resolveWallSurfaces(state.wall.faces).byId[faceId]
-      if (!face) return state
-
       const variant = armedVariant(state, type, id)
       const collisionBox = measureHoldFootprint(type, variant, size)
 
-      /* Keep the full extents on the face, not just the center point */
-      const clamped = clampHoldToFace(u, v, collisionBox, face.outline)
-      const candidate = { id, faceId, u: clamped.u, v: clamped.v, collisionBox }
-      if (!holdFitsSurface(face, candidate)) return state
-      if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, candidate)) return state
+      /* Keeps the full extents on the face, not just the center point */
+      const clamped = planHoldPlacement(state.wall, faceId, u, v, collisionBox, id)
+      if (!clamped?.fits) return state
 
       /* The new hold becomes the selection without arming its model, so a
          type on random stays on random for the next tap */
@@ -539,8 +537,8 @@ export const useWallStore = create<WallState>()(
       const hold = state.wall.holds.find((h) => h.id === id)
       if (!hold) return state
       const previous = hold.collisionBox
-      if (previous && previous.halfW === collisionBox.halfW &&
-        previous.halfH === collisionBox.halfH && previous.depth === collisionBox.depth) return state
+      if (previous && previous.halfW === collisionBox.halfW && previous.halfH === collisionBox.halfH &&
+        previous.depth === collisionBox.depth && previous.hull === collisionBox.hull) return state
 
       return {
         wall: {

@@ -7,7 +7,7 @@ import { useWallStore } from '@/stores/wallStore'
 import { faceBendIsLocked } from '@/stores/utils/faceStructureIsLocked'
 import { useWallInteraction } from './useWallInteraction'
 import { useFaceAngleSprings } from './useFaceAngleSprings'
-import { useEmptyWallGlow } from './useEmptyWallGlow'
+import { usePlacementGlow } from './usePlacementGlow'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { heldHoldsOnFace, heldHoldWarnings } from '../utils/heldHold'
@@ -82,6 +82,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
 
   const {
     registerFaceMesh,
+    faceIdOfMesh,
     registerHoldMesh,
     isDragging,
     handleFacePointerDown,
@@ -90,11 +91,11 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     handleHoldPointerDown,
   } = useWallInteraction()
 
-  const { wallRef, onPointerMove: aimEmptyWallGlow, onPointerLeave: dropEmptyWallGlow } = useEmptyWallGlow()
+  const { wallRef, onPointerMove: aimPlacementGlow, onPointerLeave: dropPlacementGlow } = usePlacementGlow(faceIdOfMesh)
   const onFacePointerLeave = useCallback(() => {
     handleFacePointerLeave()
-    dropEmptyWallGlow()
-  }, [handleFacePointerLeave, dropEmptyWallGlow])
+    dropPlacementGlow()
+  }, [handleFacePointerLeave, dropPlacementGlow])
 
   /* Sync isDragging ref to callback so OrbitControls toggle stays responsive */
   const prevDraggingRef = useRef(false)
@@ -134,7 +135,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     registerHoldMesh,
     onPointerDown: handleFacePointerDown(face.id),
     onPointerEnter: handleFacePointerEnter(face.id),
-    onPointerMove: aimEmptyWallGlow,
+    onPointerMove: aimPlacementGlow,
     onPointerLeave: onFacePointerLeave,
     onHoldPointerDown: handleHoldPointerDown,
     onHoldLeft: dismissLeaving,

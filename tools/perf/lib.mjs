@@ -61,6 +61,21 @@ const INSTRUMENT = () => {
   }
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) P.longTasks.push({ t: e.startTime, d: e.duration }) }).observe({ entryTypes: ['longtask'] }) } catch {}
 
+  /* Time inside rAF callbacks, per frame, kept for frames that drew. With frameloop
+     "demand" the rAF interval stops measuring work, since an idle tick costs nothing,
+     so the work in frames that drew is what compares across both loops */
+  const nativeRaf = window.requestAnimationFrame.bind(window)
+  P.frameWork = []
+  let frameT = -1, frameMs = 0, frameDraws = 0
+  window.requestAnimationFrame = (cb) => nativeRaf((t) => {
+    if (t !== frameT) {
+      if (frameT >= 0 && P.sampling && P.draws !== frameDraws) P.frameWork.push(frameMs)
+      frameT = t; frameMs = 0; frameDraws = P.draws
+    }
+    const s = performance.now()
+    try { cb(t) } finally { frameMs += performance.now() - s }
+  })
+
   let last = 0
   const tick = (t) => { if (P.sampling) { if (last) P.frameTimes.push(t - last); last = t } else last = 0; P.frames++; requestAnimationFrame(tick) }
   requestAnimationFrame(tick)
@@ -80,6 +95,9 @@ export async function open({ port, dpr = 2, w = 1440, h = 900, wall = null, path
   await ctx.addInitScript(INSTRUMENT)
   if (wall) await ctx.addInitScript((doc) => { try { localStorage.setItem('crimp.wall.current', doc) } catch {} }, JSON.stringify(wall))
   const page = await ctx.newPage()
+  /* Main-thread task time, which counts pointer handlers as well as frames */
+  page.cdp = await ctx.newCDPSession(page)
+  await page.cdp.send('Performance.enable')
   const bytes = { glb: 0, glbCount: 0, js: 0, total: 0 }
   page.on('response', async (r) => {
     try {
@@ -93,14 +111,18 @@ export async function open({ port, dpr = 2, w = 1440, h = 900, wall = null, path
   return { browser, ctx, page, bytes, t0 }
 }
 
-/** Sample rAF intervals and GL work for `ms` while `during` runs */
+const taskSeconds = async (page) => (await page.cdp.send('Performance.getMetrics')).metrics.find((m) => m.name === 'TaskDuration').value
+
+/** Sample rAF intervals, work per drawn frame, main-thread time and GL work for `ms` while `during` runs */
 export async function sample(page, ms, during = async () => {}) {
-  await page.evaluate(() => { const P = window.__perf; P.frameTimes = []; P.sampling = true; P._d0 = P.draws; P._t0 = P.tris; P._f0 = P.frames; P._c0 = { ...P.commits }; P._lt0 = P.longTasks.length; P._tc0 = P.texCreated; P._b0 = P.bufLive })
+  const task0 = await taskSeconds(page)
+  await page.evaluate(() => { const P = window.__perf; P.frameWork = []; P.frameTimes = []; P.sampling = true; P._d0 = P.draws; P._t0 = P.tris; P._f0 = P.frames; P._c0 = { ...P.commits }; P._lt0 = P.longTasks.length; P._tc0 = P.texCreated; P._b0 = P.bufLive })
   const start = Date.now()
   await during()
   const left = ms - (Date.now() - start)
   if (left > 0) await page.waitForTimeout(left)
-  return page.evaluate(() => {
+  const busyMsPerSec = +((await taskSeconds(page) - task0) * 1000 / ((Date.now() - start) / 1000)).toFixed(1)
+  const measured = await page.evaluate(() => {
     const P = window.__perf; P.sampling = false
     const ft = [...P.frameTimes].sort((a, b) => a - b)
     const q = (p) => ft.length ? +ft[Math.min(ft.length - 1, Math.floor(p * ft.length))].toFixed(2) : null
@@ -109,7 +131,10 @@ export async function sample(page, ms, during = async () => {}) {
     const commits = {}
     for (const k of Object.keys(P.commits)) commits[P.rendererNames[k] || k] = +(((P.commits[k] - (P._c0[k] || 0)) / dur).toFixed(1))
     const lt = P.longTasks.slice(P._lt0)
+    const work = [...P.frameWork].sort((a, b) => a - b)
+    const w = (p) => work.length ? +work[Math.min(work.length - 1, Math.floor(p * work.length))].toFixed(2) : null
     return {
+      drawnFrames: work.length, workP50: w(0.5), workP95: w(0.95), drawsPerDrawnFrame: work.length ? Math.round((P.draws - P._d0) / work.length) : 0,
       fps: +(ft.length / dur).toFixed(1), p50: q(0.5), p95: q(0.95), p99: q(0.99), max: q(1),
       drawsPerFrame: Math.round((P.draws - P._d0) / frames), trisPerFrame: Math.round((P.tris - P._t0) / frames),
       commitsPerSec: commits, longTasks: lt.length, longTaskMs: Math.round(lt.reduce((a, b) => a + b.d, 0)),
@@ -117,4 +142,5 @@ export async function sample(page, ms, during = async () => {}) {
       texLive: P.texLive, bufLive: P.bufLive, programs: P.programs, texCreatedPerSec: +((P.texCreated - P._tc0) / dur).toFixed(1), bufDelta: P.bufLive - P._b0,
     }
   })
+  return { ...measured, busyMsPerSec }
 }
