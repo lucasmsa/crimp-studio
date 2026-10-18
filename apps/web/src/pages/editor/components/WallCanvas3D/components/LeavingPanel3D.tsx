@@ -12,6 +12,7 @@ import { applyFaceUvTransform, PLYWOOD_UV } from '../utils/faceUv'
 import { panelGeometry } from '../utils/panelGeometry'
 import { getPlywoodTexture } from '../utils/wallTexture'
 import { Hold3D } from './Hold3D'
+import { NoHoldInstances } from './HoldInstanceScope'
 
 /** How far the offcut swings about its seam before it is gone, in radians */
 const FALL_RAD = (120 * Math.PI) / 180
@@ -96,16 +97,20 @@ export function LeavingPanel3D({ panel, isDraggingAny, onLeft }: LeavingPanel3DP
             />
           )}
         </mesh>
-        {panel.holds.map((hold) => (
-          <Hold3D
-            key={hold.id}
-            hold={hold}
-            isSelected={false}
-            isDimmed
-            isDraggingAny={isDraggingAny}
-            onPointerDown={ignorePointer}
-          />
-        ))}
+        {/* Swung by this component's own frame callback, which a batch on the
+            panel would read a frame late */}
+        <NoHoldInstances>
+          {panel.holds.map((hold) => (
+            <Hold3D
+              key={hold.id}
+              hold={hold}
+              isSelected={false}
+              isDimmed
+              isDraggingAny={isDraggingAny}
+              onPointerDown={ignorePointer}
+            />
+          ))}
+        </NoHoldInstances>
       </group>
     </group>
   )
