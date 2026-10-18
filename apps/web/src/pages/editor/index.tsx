@@ -26,16 +26,16 @@ export function EditorPage() {
       <AppHeader />
       <div className="relative z-40 flex shrink-0 items-center justify-between gap-2 border-b-2 border-foreground px-3 py-2 md:px-6" data-testid="editor-toolbar">
         <h1 className="min-w-0 font-poster text-lg uppercase tracking-wide md:text-2xl">{t('editor.title')}</h1>
-        <div className="flex shrink-0 items-center gap-2">
-          <Button variant="outline" size="icon-sm" className="md:w-auto md:px-3" onClick={resetView} aria-label={t('editor.actions.resetView')} title={t('editor.actions.resetViewHint')} data-testid="reset-view">
+        <div className="flex shrink-0 items-center gap-2 pointer-coarse:gap-3">
+          <Button variant="outline" size="icon-sm" className="touch-target md:w-auto md:px-3" onClick={resetView} aria-label={t('editor.actions.resetView')} title={t('editor.actions.resetViewHint')} data-testid="reset-view">
             <Focus />
             <span className="hidden md:inline">{t('editor.actions.resetView')}</span>
           </Button>
-          <Button variant="outline" size="icon-sm" className="md:w-auto md:px-3" onClick={undo} disabled={!canUndo} aria-label={t('editor.actions.undo')} title={t('editor.actions.undo')} data-testid="undo">
+          <Button variant="outline" size="icon-sm" className="touch-target md:w-auto md:px-3" onClick={undo} disabled={!canUndo} aria-label={t('editor.actions.undo')} title={t('editor.actions.undo')} data-testid="undo">
             <Undo2 />
             <span className="hidden md:inline">{t('editor.actions.undo')}</span>
           </Button>
-          <Button variant="outline" size="icon-sm" className="md:w-auto md:px-3" onClick={redo} disabled={!canRedo} aria-label={t('editor.actions.redo')} title={t('editor.actions.redo')} data-testid="redo">
+          <Button variant="outline" size="icon-sm" className="touch-target md:w-auto md:px-3" onClick={redo} disabled={!canRedo} aria-label={t('editor.actions.redo')} title={t('editor.actions.redo')} data-testid="redo">
             <Redo2 />
             <span className="hidden md:inline">{t('editor.actions.redo')}</span>
           </Button>
@@ -45,11 +45,11 @@ export function EditorPage() {
           <Button variant="outline" size="sm" className="hidden md:inline-flex" onClick={openLoad} data-testid="open-load">
             {t('editor.actions.load')}
           </Button>
-          <Button size="sm" onClick={openSave} data-testid="open-save">
+          <Button size="sm" className="touch-target" onClick={openSave} data-testid="open-save">
             {t('editor.actions.save')}
           </Button>
           <details ref={fileMenuRef} className="relative md:hidden" data-testid="file-menu">
-            <summary className="flex size-8 cursor-pointer list-none items-center justify-center border-2 border-foreground bg-card text-foreground shadow-[2px_2px_0_0_var(--color-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden" aria-label={t('editor.actions.more')} title={t('editor.actions.more')} data-testid="file-menu-toggle">
+            <summary className="touch-target flex size-8 cursor-pointer list-none items-center justify-center border-2 border-foreground bg-card text-foreground shadow-[2px_2px_0_0_var(--color-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden" aria-label={t('editor.actions.more')} title={t('editor.actions.more')} data-testid="file-menu-toggle">
               <MoreHorizontal size={16} aria-hidden />
             </summary>
             <div className="absolute right-0 top-full mt-3 flex min-w-36 flex-col gap-2 border-2 border-foreground bg-card p-2 shadow-[4px_4px_0_0_var(--color-foreground)]">

@@ -17,7 +17,7 @@ import {
  */
 export function ToolRail() {
   const { t } = useTranslation()
-  const { editorMode, tools, showPlacementOptions, hintKey, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen, toggleMobileOptions } = useToolRail()
+  const { editorMode, tools, showPlacementOptions, hint, collapsed, toggleCollapsed, clearHolds, mobileOptionsOpen, toggleMobileOptions } = useToolRail()
 
   return (
     <div
@@ -87,7 +87,7 @@ export function ToolRail() {
           aria-label={t(mobileOptionsOpen ? 'editor.rail.collapse' : 'editor.rail.expand')}
           aria-expanded={mobileOptionsOpen}
           aria-controls="mobile-tool-options"
-          className={cn(holdTypeButtonBase, holdTypeButtonStates.idle, 'h-12 w-10 shrink-0 md:hidden')}
+          className={cn(holdTypeButtonBase, holdTypeButtonStates.idle, 'touch-target h-12 w-10 shrink-0 md:hidden')}
           data-testid="mobile-rail-toggle"
         >
           <SlidersHorizontal size={16} />
@@ -99,7 +99,7 @@ export function ToolRail() {
           clipping every label on the left edge */}
       <div id="mobile-tool-options" className={cn('-mr-1 max-h-[38dvh] space-y-3 overflow-y-auto overscroll-contain pr-1 md:max-h-none md:min-h-0 md:flex-1', mobileOptionsOpen ? 'mt-3 block' : 'hidden', collapsed ? 'md:hidden' : 'md:block')}>
         {showPlacementOptions && <PlacementOptions />}
-        {hintKey && <p className="text-xs text-muted-foreground" data-testid={`${editorMode}-tool-hint`}>{t(hintKey)}</p>}
+        <p role="status" className="text-xs text-muted-foreground empty:hidden" data-testid={`${editorMode}-tool-hint`}>{hint}</p>
 
         <div className="border-t-2 border-border pt-3">
           <Button

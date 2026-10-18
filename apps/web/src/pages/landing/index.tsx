@@ -13,9 +13,9 @@ export function LandingPage() {
       <main className="mx-auto max-w-7xl px-6 pb-12 lg:px-10">
         <Hero />
         <section aria-label={t('about.pillars.title')} className="grid gap-8 pt-6 sm:grid-cols-2 sm:gap-10">
-          <article className="border-t-2 border-foreground pt-5">
+          <article className="border-t-2 border-foreground pt-5" data-testid="landing-studio-card">
             <h2 className="font-heading text-2xl font-semibold">{t('about.pillars.studio.title')}</h2>
-            <p className="mt-3 text-base leading-relaxed text-muted-foreground">{t('about.subtitle')}</p>
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground">{t('landing.studio.description')}</p>
             <Button variant="link" asChild className="mt-3 px-0 font-body normal-case tracking-normal">
               <Link to="/editor">{t('landing.cta.openEditor')}</Link>
             </Button>

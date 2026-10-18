@@ -24,9 +24,9 @@ const defaultState: HoldVisualState = {
 }
 
 /**
- * Collision state: hold keeps its original scale, goes semi-transparent
- * with a strong red emissive glow so it clearly reads as "warning/error"
- * rather than just a red-colored hold.
+ * Collision state: the hold grows 10% and turns red with a strong emissive
+ * glow, fully opaque, so it reads as "warning/error" rather than as a hold
+ * that happens to be painted red.
  */
 const blockingState: HoldVisualState = {
   scale: 1.1,

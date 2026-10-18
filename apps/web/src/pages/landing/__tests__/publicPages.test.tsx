@@ -39,6 +39,21 @@ describe('Public studio pages', () => {
     expect(screen.getAllByRole('link', { name: 'Open Editor' }).every((link) => link.getAttribute('href') === '/editor')).toBe(true)
   })
 
+  it('describes what the editor does today on the Studio card, not the project or the hero line again', () => {
+    renderPublicPages()
+
+    const card = screen.getByTestId('landing-studio-card')
+    expect(within(card).getByText(/Cut panels with the blade/)).toBeInTheDocument()
+    expect(within(card).queryByText('A personal project built by a climber, for climbers.')).not.toBeInTheDocument()
+    expect(within(card).queryByText(/soon generate them procedurally/)).not.toBeInTheDocument()
+  })
+
+  it('carries no landing feature strings that promise generation', () => {
+    for (const lng of ['en-US', 'pt-BR', 'es-MX']) {
+      expect(i18n.exists('landing.features', { lng })).toBe(false)
+    }
+  })
+
   it('opens About from the landing CTA while retaining asset credits and the roadmap', () => {
     renderPublicPages()
 

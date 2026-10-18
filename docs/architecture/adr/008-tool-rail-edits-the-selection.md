@@ -158,3 +158,16 @@ A multi-hold selection gets an ink frame around its holds on screen, and the cor
 the card ends on that frame's nearest edge rather than at the group's centre, which is
 often bare wall. One selected hold keeps the cord on the hold.
 
+
+## Amendment (2026-10-18): a press says why
+
+A tooltip needs hover, which touch does not have, so on a phone a greyed-out control
+gave no reason at all. Unavailable controls (hold type, model, RANDOM, Rotate, bend
+presets, Remove panel) are now `aria-disabled` instead of `disabled`: they stay
+focusable and take a press, and the press writes the tooltip's reason beside the
+control for 4 seconds instead of acting. On the rail the reason takes the hint line;
+on a selection card it is a strip stuck to the bottom of the card's scroll area, so it
+is in view wherever the card is scrolled and nothing above it moves under the finger.
+One reason shows at a time, and a newer press replaces it. Both lines are
+`role="status"`, so screen readers announce the reason. Undo and Redo stay `disabled`:
+their title is a label, not a reason.

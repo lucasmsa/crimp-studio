@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { useWallStore } from '@/stores/wallStore'
 import type { HoldType } from '@/stores/wallStore'
 import { HOLD_TYPES } from '../../../config/holdTypes'
 import { typeChangeFits } from '../utils/holdChangeFits'
 import { sharedHoldType } from '@/stores/utils/sharedHoldType'
 import { isPlacedSelection } from '../../../utils/placedSelection'
+import { useUnavailableReason } from '../../../hooks/useUnavailableReason'
 
 export interface RailOption {
   active: boolean
@@ -13,6 +15,10 @@ export interface RailOption {
 
 export interface TypeOption extends RailOption {
   type: HoldType
+  /** Why it is unavailable, for the tooltip and for a press */
+  reason?: string
+  /** Picks the type, or says why it cannot */
+  press: () => void
 }
 
 /**
@@ -26,6 +32,8 @@ export interface TypeOption extends RailOption {
  * lets go of it instead of turning it into something else.
  */
 export function usePlacementOptions() {
+  const { t } = useTranslation()
+  const { explain } = useUnavailableReason('rail')
   const wall = useWallStore((state) => state.wall)
   const selectedHoldIds = useWallStore((state) => state.selectedHoldIds)
   const placedHoldId = useWallStore((state) => state.placedHoldId)
@@ -39,20 +47,24 @@ export function usePlacementOptions() {
   const editing = members.length > 0
   const sharedType = sharedHoldType(members)
 
-  const types: TypeOption[] = HOLD_TYPES.map((type) => ({
-    type,
-    active: editing ? sharedType === type : type === selectedHoldType,
-    unavailable: editing ? !typeChangeFits(wall.faces, wall.holds, members, type) : false,
-  }))
-
-  return {
-    types,
-    /* Who the refusal is about: the selected holds, or the one about to be placed */
-    holdCount: Math.max(members.length, 1),
-    pickType: (type: HoldType) => {
-      setSelectedHoldType(type)
-      if (editing) setHoldsType(selectedHoldIds, type)
-      else if (placed) selectHold(null)
-    },
+  const pickType = (type: HoldType) => {
+    setSelectedHoldType(type)
+    if (editing) setHoldsType(selectedHoldIds, type)
+    else if (placed) selectHold(null)
   }
+  /* Who the refusal is about: the selected holds, or the one about to be placed */
+  const wontFit = t('editor.hold.wontFit', { count: Math.max(members.length, 1) })
+
+  const types: TypeOption[] = HOLD_TYPES.map((type) => {
+    const unavailable = editing ? !typeChangeFits(wall.faces, wall.holds, members, type) : false
+    return {
+      type,
+      active: editing ? sharedType === type : type === selectedHoldType,
+      unavailable,
+      reason: unavailable ? wontFit : undefined,
+      press: unavailable ? () => explain(wontFit) : () => pickType(type),
+    }
+  })
+
+  return { types }
 }

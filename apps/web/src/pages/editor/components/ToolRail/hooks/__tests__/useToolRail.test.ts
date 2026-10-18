@@ -1,5 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
+import i18n from '@/i18n'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useToolRail } from '../useToolRail'
 
@@ -22,7 +23,7 @@ describe('useToolRail hints', () => {
 
     const { result } = renderHook(() => useToolRail())
 
-    expect(result.current.hintKey).toBe(hintKey)
+    expect(result.current.hint).toBe(hintKey && i18n.t(hintKey))
   })
 
   it('drops the Select hint once holds are selected, since the options take its place', () => {
@@ -33,6 +34,6 @@ describe('useToolRail hints', () => {
 
     const { result } = renderHook(() => useToolRail())
 
-    expect(result.current.hintKey).toBeNull()
+    expect(result.current.hint).toBeNull()
   })
 })

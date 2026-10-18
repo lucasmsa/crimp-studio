@@ -14,9 +14,7 @@ import { usePlacementOptions } from '../hooks/usePlacementOptions'
  */
 export function PlacementOptions() {
   const { t } = useTranslation()
-  const { types, holdCount, pickType } = usePlacementOptions()
-
-  const wontFit = t('editor.hold.wontFit', { count: holdCount })
+  const { types } = usePlacementOptions()
 
   return (
     <div className="space-y-3 border-t-2 border-border pt-3" data-testid="placement-options">
@@ -25,9 +23,9 @@ export function PlacementOptions() {
         {types.map((option) => (
           <button
             key={option.type}
-            onClick={() => pickType(option.type)}
-            disabled={option.unavailable}
-            title={option.unavailable ? wontFit : undefined}
+            onClick={option.press}
+            aria-disabled={option.unavailable || undefined}
+            title={option.reason}
             aria-pressed={option.active}
             className={cn(
               holdTypeButtonBase,
