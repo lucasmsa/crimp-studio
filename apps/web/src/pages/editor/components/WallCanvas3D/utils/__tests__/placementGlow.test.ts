@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { advanceFade, BOLT_PITCH_M, landingRingRadius, nearestBolt, showsEmptyWallGlow } from '../placementGlow'
+import { advanceFade, BOLT_PITCH_M, landingRingRadius, nearestBolt, showsEmptyWallGlow, showsPlacementGlow } from '../placementGlow'
 import { PLACEMENT_GLOW_UNIFORMS, patchPlacementGlow } from '../placementGlowShader'
 
 describe('showsEmptyWallGlow', () => {
@@ -16,6 +16,48 @@ describe('showsEmptyWallGlow', () => {
     for (const mode of ['select', 'shape', 'blade', 'trim'] as const) {
       expect(showsEmptyWallGlow(0, mode)).toBe(false)
     }
+  })
+})
+
+describe('showsPlacementGlow', () => {
+  const ready = {
+    mode: 'holds' as const,
+    selectedHoldIds: [] as string[],
+    placedHoldId: null as string | null,
+    faceId: 'root',
+    pointerHeld: false,
+    gestureInProgress: false,
+    overHold: false,
+  }
+
+  it('shows whenever Place Holds is armed and a click would place, holds on the wall or not', () => {
+    expect(showsPlacementGlow(ready)).toBe(true)
+  })
+
+  it('keeps showing right after a placement, since the next click places again', () => {
+    expect(showsPlacementGlow({ ...ready, selectedHoldIds: ['h1'], placedHoldId: 'h1' })).toBe(true)
+  })
+
+  it('hides while another hold is selected, because the click deselects instead', () => {
+    expect(showsPlacementGlow({ ...ready, selectedHoldIds: ['h1'] })).toBe(false)
+  })
+
+  it('hides under every other tool', () => {
+    for (const mode of ['select', 'shape', 'blade', 'trim'] as const) {
+      expect(showsPlacementGlow({ ...ready, mode })).toBe(false)
+    }
+  })
+
+  it('hides while the pointer is held: a drag, an orbit or a box', () => {
+    expect(showsPlacementGlow({ ...ready, pointerHeld: true })).toBe(false)
+  })
+
+  it('hides while holds are carried, a box is drawn or a seam is drawn', () => {
+    expect(showsPlacementGlow({ ...ready, gestureInProgress: true })).toBe(false)
+  })
+
+  it('hides over a hold, where a click selects it', () => {
+    expect(showsPlacementGlow({ ...ready, overHold: true })).toBe(false)
   })
 })
 

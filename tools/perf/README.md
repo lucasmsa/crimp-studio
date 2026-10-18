@@ -28,7 +28,8 @@ ignored by git).
   loads: 4% volumes across Ply, Fibre and Macro, the rest a grid of the five small types
   cycling models and finishes, every fourth hold chalked.
 - `bench.mjs`: frame time p50/p95/p99 (rAF interval), draw calls and triangles per frame,
-  React commits per second, long tasks, textures and buffers, for idle, a single-hold drag,
+  React commits per second, long tasks, textures and buffers, for idle, a hover with Place
+  Holds armed (`hoverPlace`, the placement glow's per-move work), a single-hold drag,
   a growing box select, a group drag and an orbit. Pointer positions assume a 1440x900
   viewport and the editor's default framing.
 - Since the editor draws on demand (performance audit 5), a rAF interval no longer measures

@@ -100,6 +100,14 @@ export function useWallInteraction() {
     [],
   )
 
+  /** The face a mesh draws, or null for anything that is not a panel */
+  const faceIdOfMesh = useCallback((object: THREE.Object3D): string | null => {
+    for (const [faceId, mesh] of faceMeshes.current) {
+      if (mesh === object) return faceId
+    }
+    return null
+  }, [])
+
   /* The mesh is built in its face's own frame, so its local coordinates are
      the face's, in metres */
   const worldToFaceCoords = useCallback((faceId: string, worldPoint: THREE.Vector3) => {
@@ -425,6 +433,7 @@ export function useWallInteraction() {
 
   return {
     registerFaceMesh,
+    faceIdOfMesh,
     ...selection,
     isDragging: isDraggingRef,
     handleFacePointerDown,

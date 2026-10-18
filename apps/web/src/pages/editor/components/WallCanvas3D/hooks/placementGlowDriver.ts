@@ -4,6 +4,15 @@ import { PLACEMENT_GLOW } from '../config/placementGlowConfig'
 import { PLACEMENT_GLOW_UNIFORMS as U } from '../utils/placementGlowShader'
 import { advanceFade, BOLT_PITCH_M, nearestBolt } from '../utils/placementGlow'
 
+const INK = new THREE.Color(PLACEMENT_GLOW.ink)
+const REFUSED = new THREE.Color(PLACEMENT_GLOW.refused)
+
+/** Where the next hold would land, and whether the wall would take it there */
+export interface LandingRing {
+  center: THREE.Vector3
+  refused: boolean
+}
+
 const FULL_RADIUS = PLACEMENT_GLOW.radiusBolts * BOLT_PITCH_M
 /** Parks the target bolt off the wall when there is no pointer to aim it */
 const FAR = 1e6
@@ -64,11 +73,15 @@ function createPlacementGlowDriver() {
       U.uRingRadius.value = metres
     },
     fadeTo,
-    /** Points the glow and ring at a spot on a panel, from that panel's mesh */
-    aim(point: THREE.Vector3, mesh: THREE.Object3D) {
+    /**
+     * Points the glow at the pointer on a panel, from that panel's mesh, and
+     * the ring at where the hold would land, inked or red by whether it fits
+     */
+    aim(point: THREE.Vector3, mesh: THREE.Object3D, landing: LandingRing) {
       const quaternion = mesh.getWorldQuaternion(new THREE.Quaternion())
       U.uGlowCenter.value.copy(point)
-      U.uRingCenter.value.copy(point)
+      U.uRingCenter.value.copy(landing.center)
+      U.uRingColor.value.copy(landing.refused ? REFUSED : INK)
       U.uRingAxisX.value.set(1, 0, 0).applyQuaternion(quaternion)
       U.uRingAxisY.value.set(0, 1, 0).applyQuaternion(quaternion)
       const local = mesh.worldToLocal(point.clone())

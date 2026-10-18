@@ -82,6 +82,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
 
   const {
     registerFaceMesh,
+    faceIdOfMesh,
     registerHoldMesh,
     isDragging,
     handleFacePointerDown,
@@ -90,7 +91,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     handleHoldPointerDown,
   } = useWallInteraction()
 
-  const { wallRef, onPointerMove: aimPlacementGlow, onPointerLeave: dropPlacementGlow } = usePlacementGlow()
+  const { wallRef, onPointerMove: aimPlacementGlow, onPointerLeave: dropPlacementGlow } = usePlacementGlow(faceIdOfMesh)
   const onFacePointerLeave = useCallback(() => {
     handleFacePointerLeave()
     dropPlacementGlow()

@@ -19,6 +19,7 @@ export const PLACEMENT_GLOW_UNIFORMS = {
   uRingAxisY: { value: new THREE.Vector3(0, 1, 0) },
   uRingRadius: { value: 0.1 },
   uGlowInk: { value: new THREE.Color(PLACEMENT_GLOW.ink) },
+  uRingColor: { value: new THREE.Color(PLACEMENT_GLOW.ink) },
 }
 
 const VERTEX_DECLARATIONS = /* glsl */ `
@@ -41,6 +42,7 @@ uniform vec3 uRingAxisX;
 uniform vec3 uRingAxisY;
 uniform float uRingRadius;
 uniform vec3 uGlowInk;
+uniform vec3 uRingColor;
 `
 
 /* T-nuts come from the texture's own grid (TNUTS_PER_PANEL cells per tile),
@@ -66,7 +68,7 @@ if (uGlowStrength > 0.001 || uRingStrength > 0.001) {
   float ring = 1.0 - smoothstep(1.0, 2.0, ringDistance);
   float dash = step(0.5, fract(atan(onRing.y, onRing.x) / 6.28318 * ${PLACEMENT_GLOW.ringDashes.toFixed(1)}));
   ring *= dash * (1.0 - step(0.02, offPlane));
-  diffuseColor.rgb = mix(diffuseColor.rgb, uGlowInk, ring * uRingStrength);
+  diffuseColor.rgb = mix(diffuseColor.rgb, uRingColor, ring * uRingStrength);
 }
 #endif
 `

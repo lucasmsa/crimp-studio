@@ -1,5 +1,6 @@
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 import type { CollisionBox, EditorMode, HoldType } from '@/stores/wallStore'
+import { resolveWallTap } from './wallGesture'
 import { PANEL_WIDTH_M, TNUTS_PER_PANEL } from './wallTexture'
 import { measureHoldFootprint, measureWorstCaseFootprint } from './holdFootprint'
 import { getModelVariant } from './holdModels'
@@ -10,9 +11,33 @@ export const BOLT_PITCH_M = PANEL_WIDTH_M / TNUTS_PER_PANEL
 /** The size the store places every hold at (wallStore addHold) */
 const PLACED_HOLD_SIZE = 10
 
-/** The glow shows on a wall with no holds while Place Holds is armed, the moment it can answer "where do I click" */
+/** The touch cue plays on a wall with no holds while Place Holds is armed: where nothing hovers, it answers "where do I click" once */
 export function showsEmptyWallGlow(holdCount: number, mode: EditorMode): boolean {
   return holdCount === 0 && mode === 'holds'
+}
+
+export interface PlacementGlowState {
+  mode: EditorMode
+  selectedHoldIds: string[]
+  placedHoldId: string | null
+  /** The panel under the pointer, as a tap sees it */
+  faceId: string
+  /** A button is down: a drag, an orbit or a box is under way */
+  pointerHeld: boolean
+  /** Holds are carried, a box is drawn or a seam is drawn */
+  gestureInProgress: boolean
+  /** The nearest thing under the pointer is a hold, which a click would select */
+  overHold: boolean
+}
+
+/**
+ * The pointer glow shows while a click on the wall would place a hold, and
+ * only then: the ring is a promise about the click, so it is gone wherever the
+ * click would deselect, select a hold or finish another gesture.
+ */
+export function showsPlacementGlow(state: PlacementGlowState): boolean {
+  if (state.pointerHeld || state.gestureInProgress || state.overHold) return false
+  return resolveWallTap({ mode: state.mode, selectedHoldIds: state.selectedHoldIds, placedHoldId: state.placedHoldId, hitFaceId: state.faceId }) === 'place'
 }
 
 /**
@@ -26,14 +51,19 @@ export function nearestBolt(x: number, y: number): { x: number; y: number } {
 }
 
 /**
- * The ring's radius in metres: the footprint the next placement would take.
- * An armed model is measured as itself; with none armed the placement rolls
- * one, so the ring takes the widest model of the type.
+ * The footprint the next placement would take. An armed model is measured as
+ * itself; with none armed the placement rolls one, so the ring takes the
+ * widest model of the type and is red wherever that one has no room.
  */
-export function landingRingRadius(type: HoldType, armedVariant: string | null | undefined): number {
-  const box: CollisionBox = armedVariant && getModelVariant(type, armedVariant)
+export function placementFootprint(type: HoldType, armedVariant: string | null | undefined): CollisionBox {
+  return armedVariant && getModelVariant(type, armedVariant)
     ? measureHoldFootprint(type, armedVariant, PLACED_HOLD_SIZE)
     : measureWorstCaseFootprint(type, PLACED_HOLD_SIZE)
+}
+
+/** The ring's radius in metres: the placement footprint's larger half-extent */
+export function landingRingRadius(type: HoldType, armedVariant: string | null | undefined): number {
+  const box = placementFootprint(type, armedVariant)
   return Math.max(box.halfW, box.halfH) * CM_TO_M
 }
 

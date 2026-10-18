@@ -1,7 +1,7 @@
 import { DURATION } from '@/lib/motion'
 import { colors } from '@/lib/colors'
 
-/** The pointer glow on an empty wall: which T-nuts it reaches, how it draws, how it moves */
+/** The pointer glow while Place Holds is armed: which T-nuts it reaches, how it draws, how it moves */
 export const PLACEMENT_GLOW = {
   /** T-nuts within this many bolt spacings of the pointer darken */
   radiusBolts: 3,
@@ -12,6 +12,8 @@ export const PLACEMENT_GLOW = {
   /** Dashes around the landing ring */
   ringDashes: 14,
   ink: colors.scene.outline,
+  /** The ring where a click would be refused: the red a blocked hold turns */
+  refused: colors.error,
   fadeMs: DURATION.fast,
   touch: {
     growMs: DURATION.emphasis,

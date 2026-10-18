@@ -1,7 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
-import { useEmptyWallGlowVisible } from '../usePlacementGlow'
+import * as THREE from 'three'
+import { colors } from '@/lib/colors'
+import { useEmptyWallGlowVisible, usePlacementGlow } from '../usePlacementGlow'
 import { placementGlowDriver } from '../placementGlowDriver'
 import { PLACEMENT_GLOW_UNIFORMS } from '../../utils/placementGlowShader'
 
@@ -69,6 +71,52 @@ describe('placementGlowDriver', () => {
     runFrame(150)
     expect(PLACEMENT_GLOW_UNIFORMS.uGlowStrength.value).toBe(1)
     expect(frames).toHaveLength(0)
+  })
+
+  const panel = () => {
+    const mesh = new THREE.Mesh()
+    mesh.updateMatrixWorld()
+    return mesh
+  }
+
+  it('draws the ring in ink where the click would place', () => {
+    const mesh = panel()
+
+    placementGlowDriver.aim(new THREE.Vector3(1, 1, 0), mesh, { center: new THREE.Vector3(1, 1, 0), refused: false })
+
+    expect(PLACEMENT_GLOW_UNIFORMS.uRingColor.value.getHexString()).toBe(new THREE.Color(colors.scene.outline).getHexString())
+  })
+
+  it('turns the ring red where the click would be refused', () => {
+    const mesh = panel()
+
+    placementGlowDriver.aim(new THREE.Vector3(1, 1, 0), mesh, { center: new THREE.Vector3(1, 1, 0), refused: true })
+
+    expect(PLACEMENT_GLOW_UNIFORMS.uRingColor.value.getHexString()).toBe(new THREE.Color(colors.error).getHexString())
+  })
+
+  it('puts the ring where the hold will land, not under the pointer', () => {
+    const mesh = panel()
+
+    placementGlowDriver.aim(new THREE.Vector3(0.01, 1, 0), mesh, { center: new THREE.Vector3(0.06, 1, 0), refused: false })
+
+    expect(PLACEMENT_GLOW_UNIFORMS.uRingCenter.value.x).toBeCloseTo(0.06)
+    expect(PLACEMENT_GLOW_UNIFORMS.uGlowCenter.value.x).toBeCloseTo(0.01)
+  })
+
+  it('lets go of the ring once a hold lands, until the pointer moves again', () => {
+    store().replaceWall(createDefaultWall())
+    useWallStore.setState({ selectedHoldType: 'jug', variantByType: {} })
+    store().setEditorMode('holds')
+    renderHook(() => usePlacementGlow(() => null))
+    placementGlowDriver.aim(new THREE.Vector3(1, 1, 0), panel(), { center: new THREE.Vector3(1, 1, 0), refused: false })
+    runFrame(150)
+    expect(PLACEMENT_GLOW_UNIFORMS.uGlowStrength.value).toBe(1)
+
+    act(() => store().addHold(store().wall.faces.rootId, 150, 200))
+    runFrame(300)
+
+    expect(PLACEMENT_GLOW_UNIFORMS.uGlowStrength.value).toBe(0)
   })
 
   it('appears in one frame under reduced motion', () => {

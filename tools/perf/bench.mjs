@@ -39,6 +39,14 @@ export async function runBench({ port, holds, dpr = 2, label = 'run', out }) {
   await parking()
   results.idle = await sample(page, 3000)
 
+  /* Place Holds armed, nothing selected, no button down: the pointer crosses
+     holds and gaps, which is when the placement glow plans a landing per move */
+  await page.click('[data-testid="tool-holds"]')
+  await page.keyboard.press('Escape')
+  results.hoverPlace = await sample(page, 3000, () => sweep(ux(150), vy(200), 120, 90, 3000))
+  await parking()
+  await page.waitForTimeout(300)
+
   if (N > 0) {
     const h = wall.wall.holds.find((x) => x.type !== 'volume' && Math.abs(x.u - 200) < 30 && Math.abs(x.v - 180) < 40) || wall.wall.holds.at(-1)
     await page.click('[data-testid="tool-holds"]')

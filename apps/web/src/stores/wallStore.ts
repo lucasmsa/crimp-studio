@@ -4,6 +4,7 @@ import { colors } from '@/lib/colors'
 import { historyEquality, type LastEdit } from './utils/historyEquality'
 import { sharedHoldType } from './utils/sharedHoldType'
 import { lookOf, PLAIN_LOOK, sameLook, wearing, withChalk, withColor, withFinish, type HoldLook } from './utils/holdLook'
+import { planHoldPlacement } from './utils/holdPlacement'
 import { inFamily, volumeFamilyOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
@@ -460,17 +461,12 @@ export const useWallStore = create<WallState>()(
       const type = state.selectedHoldType
       const size = 10
       const id = createId()
-      const face = resolveWallSurfaces(state.wall.faces).byId[faceId]
-      if (!face) return state
-
       const variant = armedVariant(state, type, id)
       const collisionBox = measureHoldFootprint(type, variant, size)
 
-      /* Keep the full extents on the face, not just the center point */
-      const clamped = clampHoldToFace(u, v, collisionBox, face.outline)
-      const candidate = { id, faceId, u: clamped.u, v: clamped.v, collisionBox }
-      if (!holdFitsSurface(face, candidate)) return state
-      if (!holdPlacementIsClear(state.wall.faces, state.wall.holds, candidate)) return state
+      /* Keeps the full extents on the face, not just the center point */
+      const clamped = planHoldPlacement(state.wall, faceId, u, v, collisionBox, id)
+      if (!clamped?.fits) return state
 
       /* The new hold becomes the selection without arming its model, so a
          type on random stays on random for the next tap */
