@@ -185,7 +185,7 @@ describe('editor chrome controls', () => {
     useWallStore.getState().releaseSeam()
     useWallStore.setState({ cameraRequest: null })
     render(<SelectionPanel />)
-    const preset = screen.getAllByTestId(/^face-angle-/).find((button) => button.tagName === 'BUTTON' && !button.hasAttribute('disabled') && button.getAttribute('aria-pressed') !== 'true' && !/(decrease|increase)/.test(button.dataset.testid ?? ''))!
+    const preset = screen.getAllByTestId(/^face-angle-/).find((button) => button.tagName === 'BUTTON' && button.getAttribute('aria-disabled') !== 'true' && button.getAttribute('aria-pressed') !== 'true' && !/(decrease|increase)/.test(button.dataset.testid ?? ''))!
 
     fireEvent.click(preset)
 

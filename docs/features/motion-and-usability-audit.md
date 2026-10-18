@@ -78,6 +78,7 @@ clears after `dropHold` has already sent the hold home.
 |---|---|
 | 9. Blade straight on | Closed without code. A blade cut selects the new piece (`selectedFaceId: cut.newFaceId` in the blade branch of `releaseSeam`, `stores/wallStore.ts`, there since 61ae372 on 2026-08-14), so the panel focus dims every other panel 45% toward the scene colour (`useWallSceneState.ts`) and the new piece stays marked until the selection changes. The seam flash eases over `DURATION.emphasis` (350ms) with `EASING.standard` since a4cf332 (2026-10-16), once per cut since baf3847. Checked on straight-on frames of a blade cut on main 8ea261a: the premise below, that the linear flash carries the whole signal, no longer holds |
 | 10. Landing copy | The Studio card has its own line on what the editor does today (`landing.studio.description`). `about.pillars.studio.description` was not reused: the hero subtitle already says that sentence word for word. The unused `landing.features` strings are gone from all three locales |
+| 11. Reasons on hover only | Unavailable controls are `aria-disabled` and a press writes the reason beside them for 4s (`UNAVAILABLE_REASON_MS`): the rail's hint line, or a strip at the bottom of the hold or panel card (ADR-008, amended). Covers type, model, RANDOM, Rotate, bend presets and Remove panel. The hover tooltip stays |
 
 ## Findings, ranked
 

@@ -19,6 +19,7 @@ import {
   stepFaceAngle,
 } from '../../WallCanvas3D/config/faceAngleConfig'
 import { getSeamLabelKey } from '../../WallCanvas3D/utils/panelSeam'
+import { useUnavailableReason } from '../../../hooks/useUnavailableReason'
 
 /** Half degrees, because a bend stopped at contact lands between the whole ones */
 const toHalfDegrees = (degrees: number) => Math.round(degrees * 2) / 2
@@ -31,6 +32,7 @@ const toHalfDegrees = (degrees: number) => Math.round(degrees * 2) / 2
  */
 export function usePanelControls() {
   const { t } = useTranslation()
+  const { explain } = useUnavailableReason('panel')
   const wall = useWallStore((state) => state.wall)
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
   const setFaceAngle = useWallStore((state) => state.setFaceAngle)
@@ -65,8 +67,8 @@ export function usePanelControls() {
     inSteepness ? clampFaceAngle(value, limits) - measured.parentSteepness : clampFaceAngle(value, limits)
   const spoken = inSteepness ? measured.steepness : measured.bend
 
-  /* A preset the wall cannot reach is offered as disabled rather than as a
-     button that quietly does something else (ADR-007) */
+  /* A preset the wall cannot reach is offered greyed out, saying why when
+     pressed, rather than as a button that quietly does something else (ADR-007) */
   const presets = getFaceAnglePresets(orientation).map((preset) => ({
     ...preset,
     selected: spoken === preset.angle,
@@ -75,16 +77,25 @@ export function usePanelControls() {
       preset.angle >= limits.min &&
       preset.angle <= limits.max &&
       faceAngleIsClear(wall.faces, wall.holds, face!.id, toBend(preset.angle)),
-  })).map((preset) => ({
-    ...preset,
-    title: preset.reachable ? undefined : t('editor.face.refusal.would-clip'),
-    /* A preset can turn a panel edge-on to the shot, so the camera follows it */
-    choose: () => {
-      if (!face) return
-      setFaceAngle(face.id, toBend(preset.angle))
-      useWallStore.getState().requestCamera('aimAtPanel')
-    },
-  }))
+  })).map((preset) => {
+    const title = preset.reachable ? undefined : t('editor.face.refusal.would-clip')
+    return {
+      ...preset,
+      title,
+      /* A preset can turn a panel edge-on to the shot, so the camera follows it */
+      choose: () => {
+        if (!face) return
+        if (title) return explain(title)
+        setFaceAngle(face.id, toBend(preset.angle))
+        useWallStore.getState().requestCamera('aimAtPanel')
+      },
+    }
+  })
+
+  /* A piece that no longer spans the edge it hinges on would merge into an L,
+     which is not a panel (ADR-010) */
+  const canMerge = Boolean(isFront && face?.parentId) && !faceStructureIsLocked(wall.faces, face!.id) && canMergeIntoParent(wall.faces, face!.id)
+  const removeReason = canMerge ? undefined : t('editor.face.refusal.not-one-panel')
 
   return {
     face,
@@ -98,15 +109,18 @@ export function usePanelControls() {
        not a choice: the popover says which one is moving */
     seamLabelKey: getSeamLabelKey(orientation),
     canRemove: Boolean(isFront && face?.parentId),
-    /* A piece that no longer spans the edge it hinges on would merge into an L,
-       which is not a panel (ADR-010) */
-    canMerge: Boolean(isFront && face?.parentId) && !faceStructureIsLocked(wall.faces, face!.id) && canMergeIntoParent(wall.faces, face!.id),
+    canMerge,
+    removeReason,
     decreaseAngle: (event: MouseEvent<HTMLButtonElement>) =>
       face && setFaceAngle(face.id, toBend(stepFaceAngle(spoken, -1, event.shiftKey, limits))),
     increaseAngle: (event: MouseEvent<HTMLButtonElement>) =>
       face && setFaceAngle(face.id, toBend(stepFaceAngle(spoken, 1, event.shiftKey, limits))),
     setColor: (color: string) => face && setFaceColor(face.id, color),
     paintAll: () => face && paintAllPanels(face.color),
-    remove: () => face && removeFace(face.id),
+    remove: () => {
+      if (!face) return
+      if (removeReason) return explain(removeReason)
+      removeFace(face.id)
+    },
   }
 }

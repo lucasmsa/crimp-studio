@@ -59,6 +59,13 @@ export const chromePanel =
 export const readoutLine =
   'font-mono text-[11px] uppercase tracking-wider text-muted-foreground'
 
+/**
+ * Why a pressed control is greyed out, on a selection card: a strip stuck to
+ * the bottom of the card's scroll area, gone while it has nothing to say
+ */
+export const reasonLine =
+  'sticky bottom-0 -mx-3 -mb-3 border-t-2 border-foreground bg-card px-3 py-2 text-xs text-foreground empty:hidden'
+
 /** A text action under a swatch row that spreads the colour: one step beyond the pick */
 export const swatchAction =
   'cursor-pointer text-left font-body text-xs font-medium text-foreground underline ' +

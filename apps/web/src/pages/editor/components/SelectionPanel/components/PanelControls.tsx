@@ -13,6 +13,7 @@ import {
 import { usePanelControls } from '../hooks/usePanelControls'
 import { SelectionCard } from './SelectionCard'
 import { PanelShapeControls } from './PanelShapeControls'
+import { UnavailableReason } from '../../UnavailableReason'
 
 interface PanelControlsProps {
   cardRef: React.RefObject<HTMLDivElement | null>
@@ -35,6 +36,7 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
     seamLabelKey,
     canRemove,
     canMerge,
+    removeReason,
     decreaseAngle,
     increaseAngle,
     setColor,
@@ -57,7 +59,7 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
           <button
             key={preset.key}
             onClick={preset.choose}
-            disabled={!preset.reachable}
+            aria-disabled={!preset.reachable || undefined}
             title={preset.title}
             className={cn(
               holdTypeButtonBase,
@@ -128,13 +130,14 @@ export function PanelControls({ cardRef }: PanelControlsProps) {
           size="sm"
           className="w-full"
           onClick={remove}
-          disabled={!canMerge}
-          title={canMerge ? undefined : t('editor.face.refusal.not-one-panel')}
+          aria-disabled={!canMerge || undefined}
+          title={removeReason}
           data-testid="face-remove"
         >
           {t('editor.face.remove')}
         </Button>
       )}
+      <UnavailableReason surface="panel" />
     </SelectionCard>
   )
 }
