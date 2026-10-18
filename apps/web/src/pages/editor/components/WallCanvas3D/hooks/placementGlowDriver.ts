@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import { invalidate } from '@react-three/fiber'
-import { EMPTY_WALL_GLOW } from '../config/emptyWallGlowConfig'
-import { EMPTY_WALL_GLOW_UNIFORMS as U } from '../utils/emptyWallGlowShader'
-import { advanceFade, BOLT_PITCH_M, nearestBolt } from '../utils/emptyWallGlow'
+import { PLACEMENT_GLOW } from '../config/placementGlowConfig'
+import { PLACEMENT_GLOW_UNIFORMS as U } from '../utils/placementGlowShader'
+import { advanceFade, BOLT_PITCH_M, nearestBolt } from '../utils/placementGlow'
 
-const FULL_RADIUS = EMPTY_WALL_GLOW.radiusBolts * BOLT_PITCH_M
+const FULL_RADIUS = PLACEMENT_GLOW.radiusBolts * BOLT_PITCH_M
 /** Parks the target bolt off the wall when there is no pointer to aim it */
 const FAR = 1e6
 
@@ -19,9 +19,9 @@ interface Fade {
  * aiming and fading never re-render the wall; a frame loop runs only while a
  * fade is in flight, so a still wall costs nothing.
  */
-function createEmptyWallGlowDriver() {
-  const glow: Fade = { value: 0, target: 0, durationMs: EMPTY_WALL_GLOW.fadeMs }
-  const radius: Fade = { value: 1, target: 1, durationMs: EMPTY_WALL_GLOW.touch.growMs }
+function createPlacementGlowDriver() {
+  const glow: Fade = { value: 0, target: 0, durationMs: PLACEMENT_GLOW.fadeMs }
+  const radius: Fade = { value: 1, target: 1, durationMs: PLACEMENT_GLOW.touch.growMs }
   let ring = 0
   let reduced = false
   let frame: number | null = null
@@ -78,7 +78,7 @@ function createEmptyWallGlowDriver() {
       radius.value = 1
       radius.target = 1
       write()
-      fadeTo(1, EMPTY_WALL_GLOW.fadeMs)
+      fadeTo(1, PLACEMENT_GLOW.fadeMs)
     },
     /** The touch cue: no ring, the reach grows from a centre point */
     growFrom(center: THREE.Vector3) {
@@ -87,8 +87,8 @@ function createEmptyWallGlowDriver() {
       ring = 0
       radius.value = 0
       radius.target = 1
-      radius.durationMs = EMPTY_WALL_GLOW.touch.growMs
-      fadeTo(1, EMPTY_WALL_GLOW.fadeMs)
+      radius.durationMs = PLACEMENT_GLOW.touch.growMs
+      fadeTo(1, PLACEMENT_GLOW.fadeMs)
     },
     stop() {
       if (frame !== null) cancelAnimationFrame(frame)
@@ -99,4 +99,4 @@ function createEmptyWallGlowDriver() {
   }
 }
 
-export const emptyWallGlowDriver = createEmptyWallGlowDriver()
+export const placementGlowDriver = createPlacementGlowDriver()

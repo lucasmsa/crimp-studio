@@ -2,7 +2,7 @@ import { DURATION } from '@/lib/motion'
 import { colors } from '@/lib/colors'
 
 /** The pointer glow on an empty wall: which T-nuts it reaches, how it draws, how it moves */
-export const EMPTY_WALL_GLOW = {
+export const PLACEMENT_GLOW = {
   /** T-nuts within this many bolt spacings of the pointer darken */
   radiusBolts: 3,
   /** How far a fully lit T-nut goes toward ink */

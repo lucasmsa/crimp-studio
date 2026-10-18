@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
-import { advanceFade, BOLT_PITCH_M, landingRingRadius, nearestBolt, showsEmptyWallGlow } from '../emptyWallGlow'
-import { EMPTY_WALL_GLOW_UNIFORMS, patchEmptyWallGlow } from '../emptyWallGlowShader'
+import { advanceFade, BOLT_PITCH_M, landingRingRadius, nearestBolt, showsEmptyWallGlow } from '../placementGlow'
+import { PLACEMENT_GLOW_UNIFORMS, patchPlacementGlow } from '../placementGlowShader'
 
 describe('showsEmptyWallGlow', () => {
   it('shows on an empty wall while Place Holds is armed', () => {
@@ -70,17 +70,17 @@ describe('landingRingRadius', () => {
   })
 })
 
-describe('patchEmptyWallGlow', () => {
+describe('patchPlacementGlow', () => {
   it('reaches the toon and standard shaders the wall panels use', () => {
     for (const lib of [THREE.ShaderLib.toon, THREE.ShaderLib.standard]) {
-      const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader } as Parameters<typeof patchEmptyWallGlow>[0]
+      const shader = { uniforms: {}, vertexShader: lib.vertexShader, fragmentShader: lib.fragmentShader } as Parameters<typeof patchPlacementGlow>[0]
 
-      patchEmptyWallGlow(shader)
+      patchPlacementGlow(shader)
 
       expect(shader.vertexShader).toContain('vGlowWorld = (modelMatrix')
       expect(shader.fragmentShader).toContain('uniform float uGlowStrength')
       expect(shader.fragmentShader).toContain('diffuseColor.rgb = mix(diffuseColor.rgb, uGlowInk')
-      expect(shader.uniforms.uGlowStrength).toBe(EMPTY_WALL_GLOW_UNIFORMS.uGlowStrength)
+      expect(shader.uniforms.uGlowStrength).toBe(PLACEMENT_GLOW_UNIFORMS.uGlowStrength)
     }
   })
 })

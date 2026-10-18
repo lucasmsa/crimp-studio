@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
-import { useEmptyWallGlowVisible } from '../useEmptyWallGlow'
-import { emptyWallGlowDriver } from '../emptyWallGlowDriver'
-import { EMPTY_WALL_GLOW_UNIFORMS } from '../../utils/emptyWallGlowShader'
+import { useEmptyWallGlowVisible } from '../usePlacementGlow'
+import { placementGlowDriver } from '../placementGlowDriver'
+import { PLACEMENT_GLOW_UNIFORMS } from '../../utils/placementGlowShader'
 
 const store = () => useWallStore.getState()
 
@@ -34,7 +34,7 @@ describe('useEmptyWallGlowVisible', () => {
   })
 })
 
-describe('emptyWallGlowDriver', () => {
+describe('placementGlowDriver', () => {
   let frames: FrameRequestCallback[] = []
   let now = 0
 
@@ -44,11 +44,11 @@ describe('emptyWallGlowDriver', () => {
     vi.spyOn(performance, 'now').mockImplementation(() => now)
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
     vi.stubGlobal('cancelAnimationFrame', () => {})
-    emptyWallGlowDriver.stop()
+    placementGlowDriver.stop()
   })
 
   afterEach(() => {
-    emptyWallGlowDriver.setReduced(false)
+    placementGlowDriver.setReduced(false)
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -61,23 +61,23 @@ describe('emptyWallGlowDriver', () => {
   }
 
   it('fades in over duration.fast and then stops asking for frames', () => {
-    emptyWallGlowDriver.fadeTo(1, 150)
+    placementGlowDriver.fadeTo(1, 150)
 
     runFrame(75)
-    expect(EMPTY_WALL_GLOW_UNIFORMS.uGlowStrength.value).toBeCloseTo(0.5)
+    expect(PLACEMENT_GLOW_UNIFORMS.uGlowStrength.value).toBeCloseTo(0.5)
 
     runFrame(150)
-    expect(EMPTY_WALL_GLOW_UNIFORMS.uGlowStrength.value).toBe(1)
+    expect(PLACEMENT_GLOW_UNIFORMS.uGlowStrength.value).toBe(1)
     expect(frames).toHaveLength(0)
   })
 
   it('appears in one frame under reduced motion', () => {
-    emptyWallGlowDriver.setReduced(true)
+    placementGlowDriver.setReduced(true)
 
-    emptyWallGlowDriver.fadeTo(1, 150)
+    placementGlowDriver.fadeTo(1, 150)
     runFrame(1)
 
-    expect(EMPTY_WALL_GLOW_UNIFORMS.uGlowStrength.value).toBe(1)
+    expect(PLACEMENT_GLOW_UNIFORMS.uGlowStrength.value).toBe(1)
     expect(frames).toHaveLength(0)
   })
 })
