@@ -244,7 +244,10 @@ retina screen, box select and group drag run 33ms frames at p95 (60 fps needs
   200 holds draws no frames (275 to 289 in 3 s before); edits, springs, camera moves
   and drags ask for the frames they need, and rest frames match the old loop pixel for
   pixel
-- [ ] Shared geometry per model, then instancing (audit 7 and 6)
+- [x] Shared geometry per model and size (audit 7). 2026-10-17: geometry, outline and
+  textured surface built once per shape, disposed with the last hold using it; at 200
+  holds 1,516 live WebGL buffers to 283, JS heap 175 to 237 MB to 57.2 to 58.5 MB
+- [ ] Instancing per model variant (audit 6)
 - [x] Group drag builds collision solids once per move (audit 8). 2026-10-16:
   obstruction work per move 6.37 to 1.57ms for 64 of 200 holds
 

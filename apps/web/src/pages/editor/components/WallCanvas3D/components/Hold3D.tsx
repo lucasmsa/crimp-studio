@@ -41,15 +41,15 @@ export function Hold3D(props: Hold3DProps) {
 }
 
 function ProceduralHold3D(props: Hold3DProps) {
-  const geometry = useProceduralHoldGeometry(props.hold)
+  const shapes = useProceduralHoldGeometry(props.hold)
 
   return (
-    <HoldMesh {...props} geometry={geometry} flatShading={FLAT_SHADED_TYPES.has(props.hold.type)} />
+    <HoldMesh {...props} shapes={shapes} flatShading={FLAT_SHADED_TYPES.has(props.hold.type)} />
   )
 }
 
 function ModelHold3D({ model, ...props }: Hold3DProps & { model: HoldModelVariant }) {
-  const geometry = useModelHoldGeometry(props.hold, model)
+  const shapes = useModelHoldGeometry(props.hold, model)
 
-  return <HoldMesh {...props} geometry={geometry} flatShading={false} />
+  return <HoldMesh {...props} shapes={shapes} flatShading={false} />
 }

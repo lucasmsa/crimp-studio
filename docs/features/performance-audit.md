@@ -95,6 +95,8 @@ A/B batch, idle p50/p95 at 200 holds, baseline 9.1/10.4 and 10.0/10.6:
 - Causes: `useHoldGeometry.ts:40` clones and scales the model per hold, `HoldMesh.tsx:107` builds an outline hull per hold, `useHoldSurface.ts:25` builds a non-indexed surface copy per textured hold. All three depend only on model and size.
 - Fix: cache geometry, outline and surface by `variant:size`; dispose on last use.
 - Expected gain: memory roughly flat in hold count; faster mount for large walls. Prerequisite for finding 6.
+- Result (2026-10-17): `holdGeometries` (`utils/holdGeometrySet.ts`) keeps one geometry, outline hull and textured surface per model and scale, and every hold of that shape draws them. Holds count themselves in from an effect; the last one out disposes all three a microtask later, so a hold unmounting while another of the same model mounts in the same commit does not rebuild it. Procedural shapes are randomised as they are built, so their key carries the hold id. Before this, the per-hold clone and outline were never disposed.
+- Measured in the same alternating runs as finding 5, at 200 holds after the bench's interactions: live WebGL buffers 1,516 before and 283 after, JS heap 175 to 237 MB before and 57.2 to 58.5 MB after. The editor's loading overlay left 2,464 to 2,636 ms after load before and 1,528 to 1,851 ms after.
 
 ### 8. Group drag rebuilds every collision solid per held hold (S)
 
