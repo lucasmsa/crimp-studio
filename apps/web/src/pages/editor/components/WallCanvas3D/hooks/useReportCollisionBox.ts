@@ -3,11 +3,13 @@ import * as THREE from 'three'
 import type { Hold } from '@/stores/wallStore'
 import { useWallStore } from '@/stores/wallStore'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
+import { measureHoldHull } from '../utils/holdFootprint'
 
 /**
  * Measures the hold's bounding box from its actual geometry (after rotation)
  * and reports it to the store for collision checks. Refines the synchronous
- * estimate made at placement time.
+ * estimate made at placement time. A volume keeps colliding as its hull, which
+ * comes from the model's data rather than from this mesh.
  */
 export function useReportCollisionBox(hold: Hold, geometry: THREE.BufferGeometry): void {
   const reportCollisionBox = useWallStore((s) => s.reportCollisionBox)
@@ -22,7 +24,9 @@ export function useReportCollisionBox(hold: Hold, geometry: THREE.BufferGeometry
     const halfH = Math.max(Math.abs(box.min.y), Math.abs(box.max.y)) / CM_TO_M
     const depth = (box.max.z - box.min.z) / CM_TO_M
 
-    reportCollisionBox(hold.id, { halfW, halfH, depth })
+    const hull = measureHoldHull(hold.type, hold.variant, hold.size, hold.rotation)
+
+    reportCollisionBox(hold.id, hull ? { halfW, halfH, depth, hull } : { halfW, halfH, depth })
     rotated.dispose()
-  }, [geometry, hold.id, hold.rotation, reportCollisionBox])
+  }, [geometry, hold.id, hold.rotation, hold.type, hold.variant, hold.size, reportCollisionBox])
 }

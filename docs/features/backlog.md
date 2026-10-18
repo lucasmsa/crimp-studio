@@ -148,9 +148,12 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [ ] Holds bolted onto volumes, as gyms do (noted 2026-10-15, shaped 2026-10-18 in
   ADR-018). Plywood and Fibre volumes take holds anywhere they fit on a flat facet;
   Macro has no flat facets and takes none. Increments:
-  - [ ] Generator exports each variant's facets (inset polygon, normal) to
-    `volumes.json`; volumes collide as the convex hull of their GLB (ADR-007 upgrade)
-  - [ ] `Hold.mount` replaces `faceId`, document version 3 migration, world transforms
+  - [x] Generator exports each variant's facets (inset polygon, normal) to
+    `volumes.json`; volumes collide as the convex hull of their GLB (ADR-007 upgrade).
+    2026-10-18: both measured on the shipped GLBs; hulls of 14 to 64 faces within
+    4mm of the exact hull (Macro 8.4mm at the cap), group-move obstruction 3.04ms
+    against 2.35ms with boxes (ADR-018)
+  - [ ] `Hold.mount` replaces `faceId`, document version 4 migration, world transforms
     through face, volume, hold
   - [ ] Place on a facet: click bolts there, pointer glow and ring on the facet plane
   - [ ] Volume delete, move and turn carry its holds; drag across facet, volume and

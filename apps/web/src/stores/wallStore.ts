@@ -20,7 +20,7 @@ import {
   withChangedHolds,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdRefit'
 import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
-import type { FaceTree, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
+import type { FaceTree, HoldHull, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
 import {
   createRootFaceTree,
   findLegalFaceAngle,
@@ -61,6 +61,8 @@ export interface CollisionBox {
   halfW: number  // half-width in cm (u extent)
   halfH: number  // half-height in cm (v extent)
   depth: number  // how far the hold stands off the panel, cm
+  /** A volume collides as its hull rather than this box (ADR-018) */
+  hull?: HoldHull
 }
 
 export interface Hold {
@@ -535,8 +537,8 @@ export const useWallStore = create<WallState>()(
       const hold = state.wall.holds.find((h) => h.id === id)
       if (!hold) return state
       const previous = hold.collisionBox
-      if (previous && previous.halfW === collisionBox.halfW &&
-        previous.halfH === collisionBox.halfH && previous.depth === collisionBox.depth) return state
+      if (previous && previous.halfW === collisionBox.halfW && previous.halfH === collisionBox.halfH &&
+        previous.depth === collisionBox.depth && previous.hull === collisionBox.hull) return state
 
       return {
         wall: {

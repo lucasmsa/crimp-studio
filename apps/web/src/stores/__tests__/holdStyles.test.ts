@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { createRootFaceTree } from '@crimp-studio/wall-geometry'
 import { useWallStore } from '../wallStore'
-import type { Hold, HoldType } from '../wallStore'
+import type { CollisionBox, Hold, HoldType } from '../wallStore'
 import { PLAIN_LOOK } from '../utils/holdLook'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { getFamilyVariants } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
@@ -82,8 +82,12 @@ describe('hold styles', () => {
       expect(after.map((hold) => hold.variant)).toEqual(['vol_macro_ramp', 'vol_macro_box', before[2].variant])
       after.forEach((hold, index) => {
         expect([hold.faceId, hold.u, hold.v, hold.rotation]).toEqual([before[index].faceId, before[index].u, before[index].v, before[index].rotation])
-        expect(hold.collisionBox).toEqual(before[index].collisionBox)
+        const footprint = ({ halfW, halfH, depth }: CollisionBox) => ({ halfW, halfH, depth })
+        expect(footprint(hold.collisionBox!)).toEqual(footprint(before[index].collisionBox!))
       })
+      /* The footprint stays; what a volume collides as is its new family's own shape (ADR-018) */
+      expect(after[0].collisionBox!.hull).toBeDefined()
+      expect(after[0].collisionBox!.hull).not.toEqual(before[0].collisionBox!.hull)
       expect(after[2]).toBe(before[2])
       expect(historyLength()).toBe(1)
 
