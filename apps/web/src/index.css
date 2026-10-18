@@ -269,3 +269,23 @@ body {
 .theme-switching *::after {
   transition: none !important;
 }
+
+/* Finger-sized hit areas (motion audit finding 12). On a coarse pointer an
+   invisible box of at least 44px sits centred on the control, so the drawn size
+   and the desktop layout stay as they are. Neighbours need a 44px pitch for the
+   boxes not to overlap, so rows that use it widen their gap on coarse pointers */
+@utility touch-target {
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
+}

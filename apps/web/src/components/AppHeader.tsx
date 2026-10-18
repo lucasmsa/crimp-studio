@@ -18,10 +18,10 @@ export function AppHeader() {
         >
           {t('common.appName')}
         </Link>
-        <div className="flex items-center gap-2 sm:gap-4">
-          <nav aria-label={t('common.navigation.label')} className="flex items-center gap-0.5 sm:gap-2">
+        <div className="flex items-center gap-2 sm:gap-4 pointer-coarse:max-sm:gap-3">
+          <nav aria-label={t('common.navigation.label')} className="flex items-center gap-0.5 sm:gap-2 pointer-coarse:max-sm:gap-1.5">
             {appNavigation.map((item) => (
-              <Button key={item.to} variant="ghost" size="sm" asChild className="h-8 px-1.5 font-body text-xs font-medium normal-case tracking-normal aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4 sm:px-2 sm:text-sm">
+              <Button key={item.to} variant="ghost" size="sm" asChild className="touch-target h-8 px-1.5 font-body text-xs font-medium normal-case tracking-normal aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-4 sm:px-2 sm:text-sm">
                 <NavLink to={item.to}>{t(item.label)}</NavLink>
               </Button>
             ))}

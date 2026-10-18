@@ -87,7 +87,7 @@ export function ToolRail() {
           aria-label={t(mobileOptionsOpen ? 'editor.rail.collapse' : 'editor.rail.expand')}
           aria-expanded={mobileOptionsOpen}
           aria-controls="mobile-tool-options"
-          className={cn(holdTypeButtonBase, holdTypeButtonStates.idle, 'h-12 w-10 shrink-0 md:hidden')}
+          className={cn(holdTypeButtonBase, holdTypeButtonStates.idle, 'touch-target h-12 w-10 shrink-0 md:hidden')}
           data-testid="mobile-rail-toggle"
         >
           <SlidersHorizontal size={16} />

@@ -29,7 +29,7 @@ export function SelectionCard({ label, testId, cardRef, children }: SelectionCar
         data-testid={testId}
       >
         <div className="flex justify-end">
-          <Button variant="ghost" size="icon-sm" onClick={dismiss} aria-label={t('editor.selection.close')} data-testid="close-selection">
+          <Button variant="ghost" size="icon-sm" className="touch-target" onClick={dismiss} aria-label={t('editor.selection.close')} data-testid="close-selection">
             <X />
           </Button>
         </div>

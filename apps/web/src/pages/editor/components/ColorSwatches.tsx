@@ -27,7 +27,7 @@ export function ColorSwatches({
   const active = value?.toUpperCase()
 
   return (
-    <div className="flex flex-wrap gap-1" data-testid={testIdPrefix}>
+    <div className="flex flex-wrap gap-1 pointer-coarse:gap-3" data-testid={testIdPrefix}>
       {swatches.map((swatch) => (
         <button
           key={swatch.key}
@@ -38,7 +38,8 @@ export function ColorSwatches({
           className={cn(
             /* A thin inset ring keeps white and black swatches off the card;
                the pick gets a ring set off by a gap of card, not a thicker border */
-            'h-[22px] w-[22px] shrink-0 cursor-pointer rounded-full transition-transform',
+            /* A finger gets a bigger dot and a 44px pitch: 32 drawn, 12 apart */
+            'touch-target h-[22px] w-[22px] shrink-0 cursor-pointer rounded-full transition-transform pointer-coarse:h-8 pointer-coarse:w-8',
             'shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--color-foreground)_35%,transparent)]',
             'hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-foreground',
             active === swatch.hex &&

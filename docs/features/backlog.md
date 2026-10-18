@@ -219,8 +219,10 @@ which also proposes a motion token set to land first so the fixes share values.
 - [x] Landing Studio card copy, and drop the unused `landing.features` strings that
   promise generation (finding 10). 2026-10-18: the card says what the editor does
   today; the hero already carries the pillar sentence
-- [ ] Touch: unavailable-control reasons readable without hover, 40 to 44px header
-  targets on coarse pointers (findings 11 and 12)
+- [x] Touch: unavailable-control reasons readable without hover, 40 to 44px header
+  targets on coarse pointers (findings 11 and 12). 2026-10-18: a press on a greyed
+  control writes its reason beside it for 4s (ADR-008); header, card close, rail
+  toggle and swatches get 44px hit areas on coarse pointers, desktop unchanged
 
 ### Performance pass
 
