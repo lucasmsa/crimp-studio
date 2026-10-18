@@ -24,7 +24,7 @@ const SETTLED_RAD = 0.005
  * into something you are riding rather than something you set.
  */
 export function useSelectionSwing(target: THREE.Vector3) {
-  const { camera, gl } = useThree()
+  const { camera, gl, invalidate } = useThree()
   const reduced = usePrefersReducedMotion()
   const selectedFaceId = useWallStore((state) => state.selectedFaceId)
   const cameraRequest = useWallStore((state) => state.cameraRequest)
@@ -62,6 +62,7 @@ export function useSelectionSwing(target: THREE.Vector3) {
     if (!selectedFaceId) {
       goal.current = before.current
       before.current = null
+      invalidate()
       return
     }
 
@@ -77,9 +78,11 @@ export function useSelectionSwing(target: THREE.Vector3) {
        first swing */
     before.current ??= toCamera.clone()
     goal.current = swung
-  }, [selectedFaceId, camera, target, aimRequest])
+    /* This effect can land after the frame the selection itself asked for */
+    invalidate()
+  }, [selectedFaceId, camera, target, aimRequest, invalidate])
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const to = goal.current
     if (!to) return
 
@@ -96,5 +99,6 @@ export function useSelectionSwing(target: THREE.Vector3) {
     camera.lookAt(target)
 
     if (turned.angleTo(to) < SETTLED_RAD) goal.current = null
+    else state.invalidate()
   })
 }

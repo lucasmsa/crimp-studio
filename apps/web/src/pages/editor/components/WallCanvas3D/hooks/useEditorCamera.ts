@@ -48,7 +48,7 @@ export function useEditorCamera(): THREE.Vector3 {
  * frame would fight the user's own orbit and zoom.
  */
 function useProfileFraming(): THREE.Vector3 {
-  const { camera, get, gl } = useThree()
+  const { camera, get, gl, invalidate } = useThree()
   const reduced = usePrefersReducedMotion()
   const faces = useWallStore((state) => state.wall.faces)
   const width = useWallStore((state) => state.wall.width)
@@ -75,7 +75,9 @@ function useProfileFraming(): THREE.Vector3 {
     refitting.current = true
     straighten.current = true
     stopMotion(motion.current)
-  }, [cameraRequest])
+    /* This effect can land after the frame the request itself asked for */
+    invalidate()
+  }, [cameraRequest, invalidate])
 
   /* The hand always wins, as it does for the swing: a press or a wheel during a
      refit or a reset hands the camera straight back */
@@ -97,7 +99,7 @@ function useProfileFraming(): THREE.Vector3 {
 
   const framing = useMemo(() => profileFraming(faces, width, height), [faces, width, height])
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     /* OrbitControls keeps its own copy of the target and a pan moves it, so
        the framing starts from wherever the controls are looking and hands its
        result back, or a reset would leave the camera aimed at a panned point */
@@ -151,7 +153,9 @@ function useProfileFraming(): THREE.Vector3 {
       refitting.current = false
       straighten.current = false
       stopMotion(motion.current)
+      return
     }
+    state.invalidate()
   })
 
   return target

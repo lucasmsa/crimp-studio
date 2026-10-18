@@ -240,7 +240,10 @@ retina screen, box select and group drag run 33ms frames at p95 (60 fps needs
 - [x] Lazy routes and the model preload moved to the editor mount; every page
   fetches 41 GLBs today (audit 4). 2026-10-16: `/` 1 GLB, `/about` none, `/editor` 28,
   Fibre and Macro when a volume card opens
-- [ ] Render on demand instead of every frame (audit 5)
+- [x] Render on demand instead of every frame (audit 5). 2026-10-17: a still wall of
+  200 holds draws no frames (275 to 289 in 3 s before); edits, springs, camera moves
+  and drags ask for the frames they need, and rest frames match the old loop pixel for
+  pixel
 - [ ] Shared geometry per model, then instancing (audit 7 and 6)
 - [x] Group drag builds collision solids once per move (audit 8). 2026-10-16:
   obstruction work per move 6.37 to 1.57ms for 64 of 200 holds

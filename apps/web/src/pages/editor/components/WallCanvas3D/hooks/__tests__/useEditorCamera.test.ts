@@ -11,9 +11,10 @@ const scene = vi.hoisted(() => ({
   canvas: null as HTMLCanvasElement | null,
   frames: [] as ((state: unknown, delta: number) => void)[],
   controls: null as { target: THREE.Vector3 } | null,
+  invalidate: vi.fn(),
 }))
 vi.mock('@react-three/fiber', () => ({
-  useThree: () => ({ camera: scene.camera, gl: { domElement: scene.canvas }, get: () => ({ controls: scene.controls }) }),
+  useThree: () => ({ camera: scene.camera, gl: { domElement: scene.canvas }, get: () => ({ controls: scene.controls }), invalidate: scene.invalidate }),
   useFrame: (frame: (state: unknown, delta: number) => void) => { scene.frames.push(frame) },
 }))
 
@@ -23,6 +24,7 @@ beforeEach(() => {
   scene.canvas = document.createElement('canvas')
   scene.frames = []
   scene.controls = null
+  scene.invalidate = vi.fn()
   useWallStore.getState().replaceWall(createDefaultWall())
 })
 afterEach(cleanup)
@@ -37,7 +39,7 @@ function pullRoot(depth: number) {
 
 function settle() {
   act(() => {
-    for (let i = 0; i < 4; i++) scene.frames.slice(-2).forEach((frame) => frame({}, 1))
+    for (let i = 0; i < 4; i++) scene.frames.slice(-2).forEach((frame) => frame({ invalidate: scene.invalidate }, 1))
   })
 }
 
@@ -150,7 +152,7 @@ it('brings a panned orbit target back to the wall on reset, so the camera looks 
 
 function frames(count: number, delta: number) {
   act(() => {
-    for (let i = 0; i < count; i++) scene.frames.slice(-2).forEach((frame) => frame({}, delta))
+    for (let i = 0; i < count; i++) scene.frames.slice(-2).forEach((frame) => frame({ invalidate: scene.invalidate }, delta))
   })
 }
 
@@ -189,3 +191,45 @@ it('finishes Reset view in about half a second at 60 frames a second', () => {
   expect(seconds).toBeLessThan(0.7)
 })
 
+it('asks for the next frame while Reset view travels and stops once it has landed', () => {
+  const { result } = renderHook(() => useEditorCamera())
+  settle()
+  act(() => scene.camera!.position.set(result.current.x + 3, result.current.y + 1, result.current.z + 2))
+  act(() => useWallStore.getState().requestCamera('frameWall'))
+
+  scene.invalidate.mockClear()
+  frames(3, 1 / 60)
+  expect(scene.invalidate).toHaveBeenCalledTimes(3)
+
+  frames(120, 1 / 60)
+  scene.invalidate.mockClear()
+  frames(3, 1 / 60)
+  expect(scene.invalidate).not.toHaveBeenCalled()
+})
+
+it('asks for a frame when Reset view is asked for, without waiting on another frame', () => {
+  renderHook(() => useEditorCamera())
+  settle()
+  scene.invalidate.mockClear()
+
+  act(() => useWallStore.getState().requestCamera('frameWall'))
+
+  expect(scene.invalidate).toHaveBeenCalled()
+})
+
+it('asks for a frame when a panel is selected that the camera turns toward', () => {
+  const state = useWallStore.getState()
+  state.beginSeam('blade', state.wall.faces.rootId, [150, 250])
+  useWallStore.getState().aimSeam([200, 250])
+  useWallStore.getState().releaseSeam()
+  const roofId = useWallStore.getState().selectedFaceId!
+  useWallStore.getState().setFaceAngle(roofId, 90)
+  act(() => useWallStore.getState().selectFace(null))
+  renderHook(() => useEditorCamera())
+  settle()
+  scene.invalidate.mockClear()
+
+  act(() => useWallStore.getState().selectFace(roofId))
+
+  expect(scene.invalidate).toHaveBeenCalled()
+})

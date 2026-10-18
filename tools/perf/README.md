@@ -31,6 +31,12 @@ ignored by git).
   React commits per second, long tasks, textures and buffers, for idle, a single-hold drag,
   a growing box select, a group drag and an orbit. Pointer positions assume a 1440x900
   viewport and the editor's default framing.
+- Since the editor draws on demand (performance audit 5), a rAF interval no longer measures
+  work: a tick with nothing to draw costs nothing and comes back fast or at vsync. Each
+  sample also reports `drawnFrames`, `workP50`/`workP95` (main-thread time inside rAF
+  callbacks in frames that drew), `drawsPerDrawnFrame`, and `busyMsPerSec` (Chrome's
+  TaskDuration per second of sample, which counts pointer handlers as well as frames).
+  These read the same under both frame loops, so they are the ones to compare across it.
 - `load.mjs`: first contentful paint, GLBs and JS fetched, and the time until the editor's
   loading overlay leaves, as medians of three loads per route.
 

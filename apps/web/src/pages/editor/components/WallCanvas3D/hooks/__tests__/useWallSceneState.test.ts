@@ -12,6 +12,7 @@ const scene = vi.hoisted(() => ({
 vi.mock('@react-three/fiber', () => ({
   useThree: () => ({ gl: { domElement: scene.canvas }, get: () => ({}) }),
   useFrame: (frame: (state: unknown, delta: number) => void) => { scene.frames.push(frame) },
+  invalidate: vi.fn(),
 }))
 
 beforeEach(() => {

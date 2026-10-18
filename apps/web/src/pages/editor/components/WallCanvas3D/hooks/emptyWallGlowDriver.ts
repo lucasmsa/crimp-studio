@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { invalidate } from '@react-three/fiber'
 import { EMPTY_WALL_GLOW } from '../config/emptyWallGlowConfig'
 import { EMPTY_WALL_GLOW_UNIFORMS as U } from '../utils/emptyWallGlowShader'
 import { advanceFade, BOLT_PITCH_M, nearestBolt } from '../utils/emptyWallGlow'
@@ -30,6 +31,8 @@ function createEmptyWallGlowDriver() {
     U.uGlowStrength.value = glow.value
     U.uGlowRadius.value = radius.value * FULL_RADIUS
     U.uRingStrength.value = glow.value * ring
+    /* Uniforms change nothing React can see, so the canvas is asked to draw */
+    invalidate()
   }
 
   function tick(now: number) {
