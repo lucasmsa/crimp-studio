@@ -1,8 +1,9 @@
 # ADR-018: Holds mount on volume facets, and volumes collide as their hull
 
 ## Status
-Accepted 2026-10-18; not implemented. Amends ADR-006 (what a hold is attached to)
-and ADR-007 (the solid a volume collides as).
+Accepted 2026-10-18. Amends ADR-006 (what a hold is attached to) and ADR-007 (the
+solid a volume collides as). Increment 1 (facet data, volumes colliding as their
+hull) implemented on `volumes/hull` (2026-10-18); mounting and placement are not.
 
 ## Context
 
@@ -41,12 +42,20 @@ type Mount =
 
 `u` and `v` are centimetres on that face or facet. `faceId` goes away, so a hold
 cannot name a face that disagrees with its volume's. Saved walls migrate to document
-version 3, a mechanical rewrite of `faceId` into `mount`. Fields beside `faceId` were
-rejected because the two would have to be kept equal by hand.
+version 4 (the format is at 3), a mechanical rewrite of `faceId` into `mount`.
+Fields beside `faceId` were rejected because the two would have to be kept equal
+by hand.
 
-**Facets.** The generator exports each variant's facets (polygon inset by its bevel,
-normal, index) into `tools/holds/volumes.json`, per variant, since Plywood and Fibre
-facets differ. A test checks every facet lies on its GLB's bounds within the bevel.
+**Facets.** `gen.py -- data` measures each variant's facets on its shipped GLB and
+writes them (index, normal, polygon, area) into `tools/holds/volumes.json`, per
+variant, since Plywood and Fibre facets differ. A facet is the flat part of the
+face the shape was cut along: the triangles facing that way in the height band
+with the most area, under a plane fitted through them and seated on the highest
+point over its outline, the outline inset until the model fills 85% of it at that
+plane. A face the bevel left too little of has no facet. A test checks each one
+against the GLB: nothing in its footprint rises above it, and the model fills at
+least 80% of it within 1.5mm (Plywood) or 3mm (Fibre). The facets stay out of the
+app's bundle until placement reads them.
 
 **Lifecycle.**
 - Deleting a volume deletes its holds; one undo step restores all of them.
@@ -63,10 +72,15 @@ facets differ. A test checks every facet lies on its GLB's bounds within the bev
 **Placement.** With Place Holds armed, a click on a volume facet bolts a hold there.
 The pointer glow and footprint ring (ADR-016) lie on the facet's plane.
 
-**Collision.** A volume collides as the convex hull of its own GLB vertices, the
-upgrade ADR-007 named. The separating-axis test grows from convex prisms to convex
-polyhedra. A mounted hold's footprint must fit inside one facet's inset polygon; it
-is tested against everything except its own volume, which it touches by design.
+**Collision.** A volume collides as a convex polyhedron around its own GLB
+vertices, the upgrade ADR-007 named. The exact hull of a bevelled, remeshed volume
+has hundreds of faces, and the separating-axis test pays for every face and edge
+direction, so the hull is the cut planes of the shape it was made from, each
+pushed out to the model's farthest vertex, with any corner standing more than 4mm
+outside the exact hull trimmed by the exact hull's plane, up to 64 faces. It never
+cuts into the model. The separating-axis test takes any convex polyhedron, prisms
+included. A mounted hold's footprint must fit inside one facet's polygon; it is
+tested against everything except its own volume, which it touches by design.
 
 ## Consequences
 
@@ -82,3 +96,25 @@ is tested against everything except its own volume, which it touches by design.
   facet grades like one on a steep panel.
 - Macro could take holds later only by seating on the real mesh (raycast for contact
   and normal), a second seating path that was not worth one family.
+
+## Implementation (increment 1, 2026-10-18)
+
+- Measured, not rebuilt: a rebuild in Blender 5.2 matches the shipped Plywood GLBs
+  face for face but differs from Fibre and Macro by a few faces, and the 15mm bevel
+  pushes Plywood's acute base corners outward (3.5cm on `vol_tetra_ridge`) before
+  `fit()` scales the volume back into its box. The cut planes are therefore not where the flat parts
+  are, so both hulls and facets are measured on the shipped GLBs. No GLB changed
+  (shasum of all 18 identical).
+- Hulls: Plywood 14 to 37 faces, corners at most 2.2 to 3.8mm outside the exact
+  hull; Fibre 41 to 63 faces, 3.6 to 4.0mm; Macro reaches the 64-face cap at 5.3 to
+  8.4mm. They add 52KB raw (23KB gzip) to the lazy editor chunk; the entry chunk is
+  unchanged.
+- Facets: Plywood 4 to 11 per volume (1,514 to 5,053 cm2), Fibre 3 to 8 (2,358 to
+  3,719 cm2), Macro none.
+- Cost: a polyhedron carries a bounding sphere, so a distant pair skips its axes,
+  and each hull's axes are built once and moved into place. Obstruction work for a
+  64-hold group move on a 200-hold wall with eight volumes is 3.04ms with hulls
+  against 2.35ms with the old boxes (median of 40, Node, interleaved; 9.02 against
+  3.55ms before the sphere and the cache). In the browser at 200 holds the group
+  drag p95 read 14.8ms before and 16.0ms after, inside the 12.3 to 17.9ms spread of
+  the earlier before runs; the machine's load average was 294 to 337 throughout.
