@@ -3,7 +3,7 @@ import type { FaceTree, WallFace } from './faceTree'
 import type { FaceTransform, FaceTransforms } from './faceTransform'
 import { computeFaceTransforms } from './faceTransform'
 import type { Prism } from './prism'
-import { boxPrism, convexPolyhedron, polygonPrism } from './prism'
+import { boxPrism, convexPolyhedron, movedPrism, polygonPrism } from './prism'
 import { CM_TO_M, WALL_DEPTH } from './units'
 import { resolveWallSurfaces } from './resolvedSurfaces'
 
@@ -113,12 +113,27 @@ export function holdSolid(hold: HoldPlacement, transform: FaceTransform): WallSo
  * surface by the same hair as a box, for the same reason.
  */
 function hullSolid(hold: HoldPlacement, hull: HoldHull, transform: FaceTransform): Prism {
+  const origin = new THREE.Vector3(hold.u * CM_TO_M, hold.v * CM_TO_M, 0)
+    .applyQuaternion(transform.quaternion)
+    .add(transform.position)
+  return movedPrism(hullAtOrigin(hull), placement.compose(origin, transform.quaternion, UNIT_SCALE))
+}
+
+/* A hull's polyhedron at the hold's own origin, built once per hull: the app hands
+   back the same hull object for the same model, size and turn */
+const hullsAtOrigin = new WeakMap<HoldHull, Prism>()
+const placement = new THREE.Matrix4()
+const UNIT_SCALE = new THREE.Vector3(1, 1, 1)
+
+function hullAtOrigin(hull: HoldHull): Prism {
+  const cached = hullsAtOrigin.get(hull)
+  if (cached) return cached
+
   const vertices = hull.vertices.map(([x, y, z]) =>
-    new THREE.Vector3((hold.u + x) * CM_TO_M, (hold.v + y) * CM_TO_M, SURFACE_CLEARANCE + z * CM_TO_M)
-      .applyQuaternion(transform.quaternion)
-      .add(transform.position),
-  )
-  return convexPolyhedron(vertices, hull.faces)
+    new THREE.Vector3(x * CM_TO_M, y * CM_TO_M, SURFACE_CLEARANCE + z * CM_TO_M))
+  const prism = convexPolyhedron(vertices, hull.faces)
+  hullsAtOrigin.set(hull, prism)
+  return prism
 }
 
 export function floorSolid(): WallSolid {

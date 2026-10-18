@@ -21,6 +21,8 @@ export interface Prism {
   sideNormals: THREE.Vector3[]
   /** Every corner; a prism's front corners then its back corners */
   vertices: THREE.Vector3[]
+  /** A polyhedron's bounding sphere, so a distant pair skips its dozens of axes */
+  bound?: THREE.Sphere
 }
 
 /** Cross products of near-parallel edges are noise rather than an axis */
@@ -102,7 +104,22 @@ export function convexPolyhedron(vertices: THREE.Vector3[], faces: readonly (rea
   }
 
   const [normal, ...sideNormals] = normals
-  return { normal, edgeDirs, sideNormals, vertices }
+  return { normal, edgeDirs, sideNormals, vertices, bound: new THREE.Sphere().setFromPoints(vertices) }
+}
+
+/**
+ * A solid moved by a rigid transform (rotation and translation, no scale): its
+ * corners and sphere moved, its axes turned. Building a polyhedron's axes means
+ * merging every parallel edge, so a shape that only moves is built once.
+ */
+export function movedPrism(prism: Prism, transform: THREE.Matrix4): Prism {
+  return {
+    normal: prism.normal.clone().transformDirection(transform),
+    edgeDirs: prism.edgeDirs.map((dir) => dir.clone().transformDirection(transform)),
+    sideNormals: prism.sideNormals.map((axis) => axis.clone().transformDirection(transform)),
+    vertices: prism.vertices.map((vertex) => vertex.clone().applyMatrix4(transform)),
+    bound: prism.bound?.clone().applyMatrix4(transform),
+  }
 }
 
 /** Newell's method: robust for a polygon whose corners are a little off one plane */
@@ -135,8 +152,13 @@ function addAxis(axes: THREE.Vector3[], axis: THREE.Vector3): void {
  * axes and slightly conservative near a corner. A wall that keeps a centimetre
  * of air is the point rather than the last millimetre of it. A negative gap is
  * a tolerance: bodies that only touch are not counted as meeting.
+ *
+ * A pair with a polyhedron first compares bounding spheres: spheres further
+ * apart than the gap prove the bodies are, and a distant volume would otherwise
+ * project its hundred-odd corners on every one of its axes.
  */
 export function prismsIntersect(a: Prism, b: Prism, gap = 0): boolean {
+  if ((a.bound || b.bound) && spheresApart(a, b, gap)) return false
   if (separatedAlong(a.normal, a, b, gap) || separatedAlong(b.normal, a, b, gap)) return false
 
   for (const axis of a.sideNormals) {
@@ -158,6 +180,15 @@ export function prismsIntersect(a: Prism, b: Prism, gap = 0): boolean {
   }
 
   return true
+}
+
+/* Scratch for the sphere of a solid that has none; only one side can lack it */
+const scratchSphere = new THREE.Sphere()
+
+function spheresApart(a: Prism, b: Prism, gap: number): boolean {
+  const first = a.bound ?? scratchSphere.setFromPoints(a.vertices)
+  const second = b.bound ?? scratchSphere.setFromPoints(b.vertices)
+  return first.center.distanceTo(second.center) > first.radius + second.radius + gap
 }
 
 function separatedAlong(axis: THREE.Vector3, a: Prism, b: Prism, gap: number): boolean {

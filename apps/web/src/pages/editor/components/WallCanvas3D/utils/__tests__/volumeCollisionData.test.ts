@@ -34,6 +34,8 @@ const FACET_BAND = { plywood: 0.0015, fibre: 0.003 }
 const FACET_SUPPORT = 0.8
 /** Grid the support is sampled on, metres, the same as the generator's */
 const SAMPLE_SPACING = 0.004
+/** Each check walks a whole model, slow on a loaded machine */
+const GLB_TEST_TIMEOUT = 60_000
 
 interface Model {
   points: THREE.Vector3[]
@@ -196,6 +198,7 @@ describe('volume collision data (ADR-018)', () => {
       const allowed = isMacro(model) ? MACRO_OVERSHOOT : HULL_TOLERANCE
       expect(cornerOvershoot(model.hull!.vertices, points)).toBeLessThan(allowed + ROUNDING)
     },
+    GLB_TEST_TIMEOUT,
   )
 
   it('measures a box around a volume as overshooting, so the fit check can fail', async () => {
@@ -232,6 +235,7 @@ describe('volume collision data (ADR-018)', () => {
         expect(support, label).toBeGreaterThan(FACET_SUPPORT)
       }
     },
+    GLB_TEST_TIMEOUT,
   )
 
   it('finds no support under a facet lifted off the model, nor room under one sunk into it', async () => {

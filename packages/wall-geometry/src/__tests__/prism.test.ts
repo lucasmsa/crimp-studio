@@ -162,6 +162,16 @@ describe('convexPolyhedron', () => {
     expect(prismsIntersect(tetra(), boxAt(0.4, 0.4, 0.15, 0.1))).toBe(true)
   })
 
+  it('tells a distant polyhedron apart by its bounding sphere, and a near one by its axes', () => {
+    const far = boxAt(5, 5, 5, 0.1)
+    expect(tetra().bound).toBeDefined()
+    expect(prismsIntersect(tetra(), far)).toBe(false)
+    expect(prismsIntersect(far, tetra())).toBe(false)
+    /* Inside the sphere but clear of the slope: the axes still have the last word */
+    expect(prismsIntersect(boxAt(0.8, 0.8, 0.15, 0.1), tetra())).toBe(false)
+    expect(prismsIntersect(boxAt(0.4, 0.4, 0.15, 0.1), tetra())).toBe(true)
+  })
+
   it('separates two polyhedra only when they are clear', () => {
     expect(prismsIntersect(tetra(), tetra(0.5))).toBe(true)
     expect(prismsIntersect(tetra(), tetra(1.2))).toBe(false)
