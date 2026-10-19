@@ -43,7 +43,7 @@ export type { FacetFrame, FacetFrameOf, HoldMount, MountedHold, SurfaceFrame } f
 export { faceMount, facetFrameFromPolygon, holdSurfaceFrame, mountedFaceId, pointOnSurface } from './holdMount'
 
 export type { Prism } from './prism'
-export { boxPrism, convexPolyhedron, movedPrism, polygonPrism, prismsIntersect } from './prism'
+export { boxPrism, convexPolyhedron, discPrism, movedPrism, polygonPrism, prismsIntersect } from './prism'
 
 export type { HoldBox, HoldHull, HoldPlacement, VolumeSeat, WallSolid } from './wallSolids'
 export { collectWallSolids, floorSolid, holdSolid, panelSolid, seatFrame } from './wallSolids'
@@ -69,4 +69,12 @@ export {
 export { CM_TO_M, HOLD_EMBED_DEPTH, WALL_DEPTH } from './units'
 
 export type { ResolvedSurface, ResolvedWallSurfaces } from './resolvedSurfaces'
-export { resolveWallSurfaces, getSurface, footprintFitsOutline, holdFitsSurface, sideSurfaceId } from './resolvedSurfaces'
+export {
+  resolveWallSurfaces,
+  getSurface,
+  discFitsOutline,
+  footprintFitsOutline,
+  holdFitsSurface,
+  seatedFootprintRadius,
+  sideSurfaceId,
+} from './resolvedSurfaces'

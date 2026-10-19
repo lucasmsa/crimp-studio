@@ -6,7 +6,7 @@ import type { FacetFrame } from '../holdMount'
 import type { HoldPlacement, VolumeSeat } from '../wallSolids'
 import { holdSolid } from '../wallSolids'
 import { findHoldObstruction, findHoldObstructions, holdPlacementIsClear } from '../wallLegality'
-import { footprintFitsOutline } from '../resolvedSurfaces'
+import { discFitsOutline, footprintFitsOutline, seatedFootprintRadius } from '../resolvedSurfaces'
 import { PANEL, RECT, attach } from './builders'
 
 /** A 60cm square volume, 20cm deep, colliding as its own box-shaped hull */
@@ -170,5 +170,33 @@ describe('footprintFitsOutline', () => {
 
   it('refuses one that crosses an edge', () => {
     expect(footprintFitsOutline(square, 5.5, 5, { halfW: 5, halfH: 5 })).toBe(false)
+  })
+})
+
+describe('the disc a seated hold takes up', () => {
+  const triangle: [number, number][] = [[0, 0], [30, 0], [0, 30]]
+
+  it('is the larger half extent, the radius its ring draws', () => {
+    expect(seatedFootprintRadius({ halfW: 9.5, halfH: 7.5 })).toBe(9.5)
+  })
+
+  it('fits a triangle near its corner where the square around it would not', () => {
+    expect(discFitsOutline(triangle, 8, 8, 8)).toBe(true)
+    expect(footprintFitsOutline(triangle, 8, 8, { halfW: 8, halfH: 8 })).toBe(false)
+  })
+
+  it('refuses a disc that crosses an edge', () => {
+    expect(discFitsOutline(triangle, 8, 8, 8.1)).toBe(false)
+    expect(discFitsOutline(triangle, 3.9, 10, 4)).toBe(false)
+  })
+
+  it('collides as a disc on its facet, so the corners of its box are free', () => {
+    const wall = createRootFaceTree(400, 500, PANEL)
+    const volume = boxVolume(wall.rootId)
+    const hold = { ...seated(volume, 0, 0, TOP, TOP_POLYGON, 'hold'), collisionBox: { halfW: 10, halfH: 10, depth: 6 } }
+    const inTheBoxCorner = { ...seated(volume, 10.5, 10.5, TOP, TOP_POLYGON, 'corner'), collisionBox: { halfW: 1.5, halfH: 1.5, depth: 6 } }
+
+    expect(holdPlacementIsClear(wall, [volume, hold], inTheBoxCorner)).toBe(true)
+    expect(holdPlacementIsClear(wall, [volume, hold], { ...inTheBoxCorner, u: 7, v: 7 })).toBe(false)
   })
 })

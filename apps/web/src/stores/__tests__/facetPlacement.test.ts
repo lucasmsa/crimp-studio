@@ -95,6 +95,56 @@ describe('placing a hold on a volume facet (ADR-018)', () => {
   })
 })
 
+/** How far inside every edge of a counter-clockwise outline a point is: a disc of that radius fits there */
+function roomAround(outline: readonly (readonly [number, number])[], u: number, v: number): number {
+  return Math.min(...outline.map(([au, av], index) => {
+    const [bu, bv] = outline[(index + 1) % outline.length]
+    return ((bu - au) * (v - av) - (bv - av) * (u - au)) / Math.hypot(bu - au, bv - av)
+  }))
+}
+
+/** The point of a facet with the most room around it, found on a 1cm grid */
+function roomiestPoint(outline: readonly (readonly [number, number])[]): { u: number; v: number; room: number } {
+  const us = outline.map(([u]) => u)
+  const vs = outline.map(([, v]) => v)
+  let best = { u: 0, v: 0, room: -Infinity }
+  for (let u = Math.min(...us); u <= Math.max(...us); u += 1) {
+    for (let v = Math.min(...vs); v <= Math.max(...vs); v += 1) {
+      const room = roomAround(outline, u, v)
+      if (room > best.room) best = { u, v, room }
+    }
+  }
+  return best
+}
+
+describe('the ring is the footprint on a facet', () => {
+  const PLACEABLE = ['vol_tetra_squat', 'vol_tetra_tall', 'vol_tetra_ridge', 'vol_glass_tetra_squat', 'vol_glass_ramp']
+
+  it('takes the hold wherever the ring lies wholly on the facet, and refuses it where the ring crosses the edge', () => {
+    const radius = Math.max(CRIMP.halfW, CRIMP.halfH)
+    const roomy: string[] = []
+    const tight: string[] = []
+    const refused: string[] = []
+
+    for (const variant of PLACEABLE) {
+      seed([volumeHold('vol', variant, 150, 350)])
+      for (const facet of volumeFacets({ type: 'volume', variant, size: 10 })) {
+        const roomiest = roomiestPoint(facet.polygon)
+        const plan = planFacetPlacement(state().wall, 'vol', facet.index, roomiest.u, roomiest.v, CRIMP)!
+        const name = `${variant} facet ${facet.index}`
+        if (roomiest.room >= radius + 0.5) roomy.push(name)
+        if (roomiest.room <= radius - 0.5) tight.push(name)
+        if (!plan.fits) refused.push(name)
+      }
+    }
+
+    expect(refused.filter((name) => roomy.includes(name))).toEqual([])
+    expect(tight.filter((name) => !refused.includes(name))).toEqual([])
+    expect(roomy.length).toBeGreaterThanOrEqual(PLACEABLE.length)
+    expect(tight.length).toBeGreaterThan(0)
+  })
+})
+
 describe('holds on a facet take up room on the wall', () => {
   beforeEach(() => seed([volumeHold('box', 'vol_box')]))
 

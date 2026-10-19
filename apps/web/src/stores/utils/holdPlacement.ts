@@ -1,5 +1,5 @@
-import { holdFitsSurface, holdPlacementIsClear, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
-import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
+import { holdFitsSurface, holdPlacementIsClear, resolveWallSurfaces, seatedFootprintRadius } from '@crimp-studio/wall-geometry'
+import { clampDiscToOutline, clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
 import type { CollisionBox, Wall } from '../wallStore'
 import { collisionPlacements, seatOn } from './holdMounts'
 
@@ -39,8 +39,10 @@ export function planHoldPlacement(
 
 /**
  * The same question for a click at (u, v) on a volume's facet, in cm from the
- * facet's middle (ADR-018): where the hold lands, kept whole on the facet's flat
- * part, and whether there is room. Null where the volume has no such facet.
+ * facet's middle (ADR-018): where the hold lands, its ring kept whole on the
+ * facet's flat part, and whether there is room. On a facet the footprint is the
+ * ring's disc, so the ring is red exactly where it crosses the facet's edge or
+ * meets something. Null where the volume has no such facet.
  */
 export function planFacetPlacement(
   wall: Pick<Wall, 'faces' | 'holds'>,
@@ -55,7 +57,7 @@ export function planFacetPlacement(
   const seat = volume?.mount.kind === 'face' ? seatOn(volume, facet) : undefined
   if (!volume || volume.mount.kind !== 'face' || !seat) return null
 
-  const landed = clampHoldToFace(u, v, collisionBox, [...seat.polygon])
+  const landed = clampDiscToOutline(u, v, seatedFootprintRadius(collisionBox), [...seat.polygon])
   const candidate = { id, faceId: volume.mount.faceId, u: landed.u, v: landed.v, collisionBox, seat }
   const fits = holdPlacementIsClear(wall.faces, collisionPlacements(wall.holds), candidate)
 

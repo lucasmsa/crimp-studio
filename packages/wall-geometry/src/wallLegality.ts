@@ -4,7 +4,7 @@ import type { FaceTransforms } from './faceTransform'
 import { computeFaceTransforms, faceLocalToWorld } from './faceTransform'
 import { polygonPrism, prismsIntersect } from './prism'
 import type { ResolvedSurface, ResolvedWallSurfaces } from './resolvedSurfaces'
-import { footprintFitsOutline, holdFitsSurface, resolveWallSurfaces } from './resolvedSurfaces'
+import { discFitsOutline, holdFitsSurface, resolveWallSurfaces, seatedFootprintRadius } from './resolvedSurfaces'
 import type { HoldPlacement, WallSolid } from './wallSolids'
 import { collectWallSolids, holdSolid } from './wallSolids'
 
@@ -358,7 +358,7 @@ export function findLegalHoldMove({ faces, holds, from, to }: MoveSearch): HoldP
 /** Whether a hold's footprint lies on what it is bolted to: its panel, or its facet's flat part */
 function holdFitsUnder(surface: ResolvedSurface, hold: HoldPlacement): boolean {
   if (!hold.seat) return holdFitsSurface(surface, hold)
-  return footprintFitsOutline(hold.seat.polygon, hold.u, hold.v, hold.collisionBox ?? { halfW: 15, halfH: 15 })
+  return discFitsOutline(hold.seat.polygon, hold.u, hold.v, seatedFootprintRadius(hold.collisionBox ?? { halfW: 15, halfH: 15 }))
 }
 
 function fitTest(

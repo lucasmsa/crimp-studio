@@ -133,6 +133,28 @@ export function footprintFitsOutline(
   })
 }
 
+/**
+ * A hold on a volume facet takes up the disc its placement ring draws, the
+ * larger of its half extents (ADR-018). A rectangle's corners reach past the
+ * ring, so on a small triangular facet they would refuse a hold whose ring,
+ * and whose rounded body, sit well inside the edge.
+ */
+export function seatedFootprintRadius(box: { halfW: number; halfH: number }): number {
+  return Math.max(box.halfW, box.halfH)
+}
+
+/** Whether a disc centred at (u, v) lies wholly inside a convex, counter-clockwise outline */
+export function discFitsOutline(outline: readonly Point2[], u: number, v: number, radius: number): boolean {
+  if (![u, v, radius].every(Number.isFinite)) return false
+  return outline.every(([au, av], index) => {
+    const [bu, bv] = outline[(index + 1) % outline.length]
+    const length = Math.hypot(bu - au, bv - av)
+    if (length === 0) return true
+    const inside = ((bu - au) * (v - av) - (bv - av) * (u - au)) / length
+    return inside >= radius - 1e-6
+  })
+}
+
 /** Stable identity also used to retain side paint while the side is collapsed. */
 export function sideSurfaceId(ownerId: string, edge: number, triangle: number): string {
   return `${ownerId}:side:${edge}:${triangle}`

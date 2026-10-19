@@ -34,6 +34,31 @@ const SAME_AXIS = 1 - 1e-6
 /* Scratch, so a test inside the frame loop allocates nothing */
 const crossAxis = new THREE.Vector3()
 
+/** Corners of the polygon standing in for a disc: inscribed, so it never reaches past the disc */
+const DISC_SIDES = 8
+
+/** A disc of `radius` with half its thickness either side of `center`, as an inscribed octagon, facing +Z of the frame */
+export function discPrism(
+  center: THREE.Vector3,
+  quaternion: THREE.Quaternion,
+  radius: number,
+  halfDepth: number,
+): Prism {
+  const corner = (index: number, sz: number) => {
+    const angle = (index / DISC_SIDES) * Math.PI * 2
+    return new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, sz * halfDepth)
+      .applyQuaternion(quaternion)
+      .add(center)
+  }
+  const indices = Array.from({ length: DISC_SIDES }, (_, index) => index)
+
+  return buildPrism(
+    indices.map((index) => corner(index, 1)),
+    indices.map((index) => corner(index, -1)),
+    new THREE.Vector3(0, 0, 1).applyQuaternion(quaternion),
+  )
+}
+
 /** A box from a frame: its centre, its orientation, and its half extents */
 export function boxPrism(
   center: THREE.Vector3,

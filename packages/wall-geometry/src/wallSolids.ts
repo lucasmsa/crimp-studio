@@ -5,9 +5,9 @@ import { computeFaceTransforms } from './faceTransform'
 import type { FacetFrame, MountedHold, SurfaceFrame } from './holdMount'
 import { faceMount, holdSurfaceFrame } from './holdMount'
 import type { Prism } from './prism'
-import { boxPrism, convexPolyhedron, movedPrism, polygonPrism } from './prism'
+import { boxPrism, convexPolyhedron, discPrism, movedPrism, polygonPrism } from './prism'
 import { CM_TO_M, WALL_DEPTH } from './units'
-import { resolveWallSurfaces } from './resolvedSurfaces'
+import { resolveWallSurfaces, seatedFootprintRadius } from './resolvedSurfaces'
 
 /**
  * A volume's real shape (ADR-018): a convex polyhedron in the hold's own frame,
@@ -123,8 +123,9 @@ export function holdSolid(hold: HoldPlacement, transform: FaceTransform): WallSo
 }
 
 /**
- * A hold on a volume facet: the same box, stood on the facet instead of the
- * face, through the chain a rendered hold takes (face, volume, facet). It
+ * A hold on a volume facet: the disc its ring draws, as deep as its box, stood
+ * on the facet instead of the face, through the chain a rendered hold takes
+ * (face, volume, facet). It
  * keeps its volume's face for the floor's sake but answers for the plywood
  * there like anything else, since it is not bolted to it.
  */
@@ -133,7 +134,7 @@ function seatedHoldSolid(hold: HoldPlacement, seat: VolumeSeat, box: HoldBox, tr
   const center = new THREE.Vector3(0, 0, standoffOf(box)).applyQuaternion(frame.quaternion).add(frame.position)
 
   return {
-    solid: boxPrism(center, frame.quaternion, halfExtentsOf(box)),
+    solid: discPrism(center, frame.quaternion, seatedFootprintRadius(box) * CM_TO_M, (box.depth * CM_TO_M) / 2),
     kind: 'hold',
     id: hold.id,
     faceId: hold.faceId,
