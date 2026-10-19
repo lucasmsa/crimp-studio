@@ -4,7 +4,7 @@ import type { CollisionBox, Hold } from '@/stores/wallStore'
 import { clampHoldToFace } from './holdBounds'
 import { measureHoldFootprint } from './holdFootprint'
 import { getNextRotation } from './holdActions'
-import { placementOf, wallPlacements } from '@/stores/utils/holdMounts'
+import { collisionPlacements } from '@/stores/utils/holdMounts'
 
 /**
  * A hold as it would be wearing a different box.
@@ -13,7 +13,7 @@ import { placementOf, wallPlacements } from '@/stores/utils/holdMounts'
  * hold is pulled back onto its face when the new box would hang past an edge,
  * the way turning one already does. Whether it then clears its neighbours is a
  * separate question, for the geometry package. A hold on a volume keeps its
- * spot until facets carry outlines to pull it back onto (ADR-018).
+ * spot, and a change that would hang it off its facet is refused instead.
  */
 export function refitHold(
   faces: FaceTree,
@@ -42,18 +42,23 @@ export function withChangedHolds(holds: Hold[], changed: Hold[]): Hold[] {
 }
 
 /**
- * Whether every changed hold fits its panel and clears the wall with all the
- * changes in place at once, so two members of a group cannot each fit beside
- * the other's old self and then collide. Holds on volumes are not wall
- * placements yet (ADR-018), so only the ones on plywood are asked.
+ * Whether every changed hold fits what it is bolted to and clears the wall
+ * with all the changes in place at once, so two members of a group cannot each
+ * fit beside the other's old self and then collide. A hold on a volume must
+ * stay on its facet's flat part, and cannot become a volume itself (ADR-018).
  */
 export function holdChangesFit(faces: FaceTree, holds: Hold[], changed: Hold[]): boolean {
-  const next = wallPlacements(withChangedHolds(holds, changed))
+  const next = collisionPlacements(withChangedHolds(holds, changed))
+  const byId = new Map(next.map((placement) => [placement.id, placement]))
   const surfaces = resolveWallSurfaces(faces).byId
   return changed.every((hold) => {
-    const placement = placementOf(hold)
-    if (!placement) return true
-    const surface = surfaces[placement.faceId]
-    return Boolean(surface) && holdFitsSurface(surface, placement) && holdPlacementIsClear(faces, next, placement)
+    if (hold.type === 'volume' && hold.mount.kind === 'volume') return false
+    const placement = byId.get(hold.id)
+    if (!placement) return false
+    if (!placement.seat) {
+      const surface = surfaces[placement.faceId]
+      if (!surface || !holdFitsSurface(surface, placement)) return false
+    }
+    return holdPlacementIsClear(faces, next, placement)
   })
 }
