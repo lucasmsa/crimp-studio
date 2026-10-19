@@ -12,6 +12,7 @@ import { usePlacementGlow } from './usePlacementGlow'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { heldHoldsOnFace, heldHoldWarnings } from '../utils/heldHold'
+import { seatedHoldGroups } from '../utils/seatedHolds'
 
 export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void) {
   const {
@@ -92,7 +93,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     handleHoldPointerDown,
   } = useWallInteraction()
 
-  const { wallRef, onPointerMove: aimPlacementGlow, onPointerLeave: dropPlacementGlow } = usePlacementGlow(faceIdOfMesh)
+  const { wallRef, onPointerMove: aimPlacementGlow, onPointerLeave: dropPlacementGlow, onHoldAim, onHoldAimEnd } = usePlacementGlow(faceIdOfMesh)
   const onFacePointerLeave = useCallback(() => {
     handleFacePointerLeave()
     dropPlacementGlow()
@@ -112,36 +113,47 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     [wall.width, wall.height],
   )
 
-  const panels = faces.map((face) => ({
-    face,
-    groupRef: registerFaceGroup(face.id),
-    holds: heldHoldsOnFace(wall.holds, heldHolds, face.id),
-    leavingHolds: leavingHolds.filter((hold) => isOnFace(hold, face.id)),
-    leavingPanels: leavingPanels.filter((panel) => panel.faceId === face.id),
-    drawnSeam: drawnSeam?.faceId === face.id ? drawnSeam : null,
-    cutAt: justCut?.faceId === face.id ? justCut.at : null,
-    selectedHoldIds,
-    isSelected: face.id === selectedFaceId,
-    canBend: !faceBendIsLocked(previewFaces, face.id),
-    blockingHoldIds: warned,
-    deletingHoldIds,
-    isDraggingAny: isDragging,
-    isDimmed: selectedFaceId !== null && face.id !== selectedFaceId,
-    /* Red is for what the wall refuses. A panel a trim takes along is fine to
-       take, so it is hatched in ink like the offcut instead */
-    isDoomed: shapePreview !== null && !shapePreview.clear &&
-      (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id)),
-    isCarried: Boolean(drawnSeam?.clear && drawnSeam.leavingFaceIds.includes(face.id)),
-    meshRef: registerFaceMesh(face.id),
-    registerHoldMesh,
-    onPointerDown: handleFacePointerDown(face.id),
-    onPointerEnter: handleFacePointerEnter(face.id),
-    onPointerMove: aimPlacementGlow,
-    onPointerLeave: onFacePointerLeave,
-    onHoldPointerDown: handleHoldPointerDown,
-    onHoldLeft: dismissLeaving,
-    onPanelLeft: dismissLeavingPanel,
-  }))
+  const panels = faces.map((face) => {
+    const holds = heldHoldsOnFace(wall.holds, heldHolds, face.id)
+    const leavingOnFace = leavingHolds.filter((hold) => isOnFace(hold, face.id))
+    return {
+      face,
+      groupRef: registerFaceGroup(face.id),
+      holds,
+      leavingHolds: leavingOnFace,
+      /* Holds on the facets of this panel's volumes, under each volume where it
+         is drawn, a carried one included; leaving ones may sit on a volume that
+         is leaving too (ADR-018) */
+      seated: seatedHoldGroups(holds, wall.holds),
+      seatedLeaving: seatedHoldGroups([...holds, ...leavingOnFace], leavingHolds),
+      leavingPanels: leavingPanels.filter((panel) => panel.faceId === face.id),
+      drawnSeam: drawnSeam?.faceId === face.id ? drawnSeam : null,
+      cutAt: justCut?.faceId === face.id ? justCut.at : null,
+      selectedHoldIds,
+      isSelected: face.id === selectedFaceId,
+      canBend: !faceBendIsLocked(previewFaces, face.id),
+      blockingHoldIds: warned,
+      deletingHoldIds,
+      isDraggingAny: isDragging,
+      isDimmed: selectedFaceId !== null && face.id !== selectedFaceId,
+      /* Red is for what the wall refuses. A panel a trim takes along is fine to
+         take, so it is hatched in ink like the offcut instead */
+      isDoomed: shapePreview !== null && !shapePreview.clear &&
+        (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id)),
+      isCarried: Boolean(drawnSeam?.clear && drawnSeam.leavingFaceIds.includes(face.id)),
+      meshRef: registerFaceMesh(face.id),
+      registerHoldMesh,
+      onPointerDown: handleFacePointerDown(face.id),
+      onPointerEnter: handleFacePointerEnter(face.id),
+      onPointerMove: aimPlacementGlow,
+      onPointerLeave: onFacePointerLeave,
+      onHoldPointerDown: handleHoldPointerDown,
+      onHoldAim,
+      onHoldAimEnd,
+      onHoldLeft: dismissLeaving,
+      onPanelLeft: dismissLeavingPanel,
+    }
+  })
 
   return { panels, centering, wallRef }
 }

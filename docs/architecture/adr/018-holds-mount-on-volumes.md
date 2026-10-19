@@ -5,7 +5,9 @@ Accepted 2026-10-18. Amends ADR-006 (what a hold is attached to) and ADR-007 (th
 solid a volume collides as). Increment 1 (facet data, volumes colliding as their
 hull) implemented on `volumes/hull` (2026-10-18). Increment 2 (`Hold.mount`,
 document version 4, the mount chain, holds leaving with their volume) implemented on
-`volumes/mount` (2026-10-18). Placing on facets is not.
+`volumes/mount` (2026-10-18). Increment 3 (placing on a facet) implemented on
+`volumes/place` (2026-10-18); which cue marks the facet waits on a pick between
+three rendered candidates.
 
 ## Context
 

@@ -19,6 +19,9 @@ interface Hold3DProps {
   onLeft?: () => void
   isDraggingAny: React.RefObject<boolean>
   onPointerDown: (e: ThreeEvent<PointerEvent>) => void
+  /** Aims the placement glow while the pointer moves over the hold; true when a click would place on it */
+  onAim?: (e: ThreeEvent<PointerEvent>) => boolean
+  onAimEnd?: () => void
 }
 
 /**
