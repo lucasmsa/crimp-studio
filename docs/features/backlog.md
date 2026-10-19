@@ -157,7 +157,10 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
     through face, volume, hold. 2026-10-18: deleting a volume, changing its type or
     trimming it away takes its holds in the same undo step; the chain is tested but
     gets no facet frames until placement ships them (ADR-018)
-  - [ ] Place on a facet: click bolts there, pointer glow and ring on the facet plane
+  - [ ] Place on a facet: click bolts there, pointer glow and ring on the facet plane.
+    Built 2026-10-18 on `volumes/place` (ADR-018); open until one of three facet
+    cues is picked (ring alone, ring with the facet tinted, ring with its edge
+    dashed). At the 19cm legible footprint a crimp fits only the larger facets
   - [ ] Volume move and turn carry its holds, all or nothing; drag across facet,
     volume and wall edges re-mounts
   - [ ] Shape and family swaps re-seat by world position and drop misfits, with the

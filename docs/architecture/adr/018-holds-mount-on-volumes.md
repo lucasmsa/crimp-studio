@@ -152,3 +152,38 @@ tested against everything except its own volume, which it touches by design.
   volume, or when a facet is not a whole number from zero. The facet index is not
   checked against the model, since the facets are not in the bundle.
 - A hold on a volume does not move on its own (move, drag) until increment 4.
+
+## Implementation (increment 3, 2026-10-18)
+
+- Facets reach the app in the generated model config, beside the hulls, each
+  keeping the number it was measured under: the numbers have gaps (the Plywood
+  ridge has 0, 1, 3 and 4), and a saved hold names one. `volumeFacets` lays each
+  flat part into its facet's frame, in cm, counter-clockwise. The entry chunk is
+  unchanged (347,302 bytes); the lazy editor chunk grows 33,190 bytes raw (10,713
+  gzip) against 61454b2.
+- Collision sees a hold on a facet as a seated placement: the volume's pose and the
+  facet ride with it, so a bend or a turn of the volume moves its solid. It skips
+  its own volume, answers for the plywood under the volume, and must fit the
+  facet's flat part (`footprintFitsOutline`, shared with the panel test). Shape
+  checks, drags and box selection still read only holds on panels.
+- `addHoldOnFacet` plans as `addHold` does: the hold is kept whole on the flat part
+  and refused where there is no room. A change of type or model that would hang a
+  hold off its facet, or make it a volume, is refused.
+- Holds on facets draw under their volume's pose and facet frame inside the panel
+  the volume is on. They are batched with that panel's holds, so a bend carries
+  them and they add no batch scope of their own.
+- With Place Holds armed and any type but a volume, a press on a facet is a tap
+  until it moves 6px: a tap bolts the hold, a drag picks the volume up and carries
+  it as before. The facet is found on the facets, not the mesh, so a press on a
+  bevel or a Macro volume does what it did.
+- Over a facet the ring lies in the facet's plane where the hold would land. On a
+  volume the dashes sit on a halo of the plywood colour: ink on the grey and blue
+  volumes measured 2.7:1 and 2.9:1 and the refused red about 1:1, under the 3:1 a
+  graphic needs; on the halo they are 14.5:1 and 5.1:1, and the halo clears 4:1 on
+  those volumes. The wall's T-nuts do not darken over a volume.
+- Holds are drawn at a legible 19cm minimum footprint, so a crimp fits only the
+  larger facets: one of the five on a Plywood TETRA SQUAT and one of the six on a
+  Fibre RAMP. Volumes take holds at real size only if that floor changes for them.
+- Which cue marks the facet (the ring alone, the ring with the facet tinted, or
+  the ring with the facet's edge dashed) is open; the two extra cues are
+  development-only, behind `?facetCue=b` and `?facetCue=c`.
