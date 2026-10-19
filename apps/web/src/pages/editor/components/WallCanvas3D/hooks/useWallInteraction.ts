@@ -12,6 +12,7 @@ import { beginBendDrag, bendDragAngle } from '../utils/bendDrag'
 import { useHoldBoxSelection } from './useHoldBoxSelection'
 import { KEYBOARD_SHORTCUTS } from '../constants/editor3d'
 import { mountedFaceId } from '@crimp-studio/wall-geometry'
+import { facetUnderPointer, placesOnFacets } from '../utils/facetHit'
 
 /** A press that moves further or lasts longer than this is a drag, not a tap */
 const TAP_SLOP_PX = 6
@@ -25,6 +26,8 @@ interface PointerDown {
   u: number
   v: number
   bend: BendDrag | null
+  /** A press on a volume's facet: a tap bolts a hold there, a drag carries the volume */
+  facet?: { volumeId: string; index: number; u: number; v: number }
 }
 
 /**
@@ -153,6 +156,20 @@ export function useWallInteraction() {
     document.body.style.cursor = 'grabbing'
   }, [])
 
+  /* A press on a facet is a tap until it moves: only then does it pick the
+     volume up, so a tap never shifts the volume on its way to placing a hold */
+  const startCarryIfDragged = useCallback((e: PointerEvent) => {
+    const down = pointerDownRef.current
+    if (!down?.facet || draggingHoldIdRef.current) return
+    if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < TAP_SLOP_PX) return
+
+    useWallStore.getState().selectHold(down.facet.volumeId)
+    draggingHoldIdRef.current = down.facet.volumeId
+    pointerDownRef.current = null
+    setupDragPlane(down.faceId)
+    document.body.style.cursor = 'grabbing'
+  }, [setupDragPlane])
+
   /* Shared by hold carries and seam aiming */
   const raycaster = useRef(new THREE.Raycaster())
   const intersectPoint = useRef(new THREE.Vector3())
@@ -224,6 +241,7 @@ export function useWallInteraction() {
       if (activePointerIdRef.current !== null) invalidate()
 
       startBendIfDragged(e)
+      startCarryIfDragged(e)
     }
 
     const onPointerUp = (e: PointerEvent) => {
@@ -299,7 +317,7 @@ export function useWallInteraction() {
       window.removeEventListener('keydown', onKeyDown, true)
       finishGesture()
     }
-  }, [gl.domElement, startBendIfDragged, finishGesture, carryHoldToPointer])
+  }, [gl.domElement, startBendIfDragged, startCarryIfDragged, finishGesture, carryHoldToPointer])
 
   /* Every frame while drawing a seam: the line runs through where the panel
      was pressed and where the pointer is now, on that panel. Past the panel's
@@ -412,6 +430,31 @@ export function useWallInteraction() {
     if (!isDraggingRef.current) document.body.style.cursor = 'default'
   }, [])
 
+  /* A press on a volume's facet that a click would bolt a hold to (ADR-018).
+     Remembered, not acted on: the release decides between placing and
+     carrying. The camera stays put, as it does for any press on a hold */
+  const pressFacet = useCallback((holdId: string, e: ThreeEvent<PointerEvent>): boolean => {
+    const state = useWallStore.getState()
+    const volume = state.wall.holds.find((h) => h.id === holdId)
+    if (!volume || volume.mount.kind !== 'face' || !placesOnFacets(state)) return false
+    const hit = facetUnderPointer(volume, e.ray, e.object)
+    if (!hit) return false
+
+    activePointerIdRef.current = e.nativeEvent.pointerId ?? 1
+    pointerDownRef.current = {
+      clientX: e.nativeEvent.clientX,
+      clientY: e.nativeEvent.clientY,
+      time: e.nativeEvent.timeStamp,
+      faceId: volume.mount.faceId,
+      u: volume.u,
+      v: volume.v,
+      bend: null,
+      facet: { volumeId: holdId, index: hit.index, u: hit.u, v: hit.v },
+    }
+    lockOrbit()
+    return true
+  }, [lockOrbit])
+
   /* Hold pointer down — select + start drag, save pre-drag position */
   const handleHoldPointerDown = useCallback((holdId: string) => (e: ThreeEvent<PointerEvent>) => {
     /* While shaping or cutting panels a hold is scenery: let the press fall
@@ -421,6 +464,8 @@ export function useWallInteraction() {
 
     e.stopPropagation()
     if (activePointerIdRef.current !== null || e.nativeEvent.isPrimary === false || e.nativeEvent.button !== 0) return
+
+    if (pressFacet(holdId, e)) return
     useWallStore.getState().selectHold(holdId)
 
     const hold = useWallStore.getState().wall.holds.find((h) => h.id === holdId)
@@ -433,7 +478,7 @@ export function useWallInteraction() {
     isDraggingRef.current = true
     setupDragPlane(faceId)
     document.body.style.cursor = 'grabbing'
-  }, [setupDragPlane])
+  }, [setupDragPlane, pressFacet])
 
   return {
     registerFaceMesh,
@@ -453,7 +498,13 @@ function isTap(down: PointerDown, up: PointerEvent): boolean {
 }
 
 function resolveTap(down: PointerDown) {
-  const { editorMode, selectedHoldIds, placedHoldId, selectHold, selectFace, addHold } = useWallStore.getState()
+  const { editorMode, selectedHoldIds, placedHoldId, selectHold, selectFace, addHold, addHoldOnFacet } = useWallStore.getState()
+
+  /* Only remembered where a click would place, so a tap there places */
+  if (down.facet) {
+    addHoldOnFacet(down.facet.volumeId, down.facet.index, down.facet.u, down.facet.v)
+    return
+  }
 
   const action = resolveWallTap({ mode: editorMode, selectedHoldIds, placedHoldId, hitFaceId: down.faceId })
 

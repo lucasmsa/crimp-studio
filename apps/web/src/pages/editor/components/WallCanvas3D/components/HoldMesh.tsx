@@ -52,6 +52,11 @@ export interface HoldMeshProps {
   onLeft?: () => void
   isDraggingAny: React.RefObject<boolean>
   onPointerDown: (e: ThreeEvent<PointerEvent>) => void
+  /** Aims the placement glow while the pointer moves over the hold; true when a click would place on it */
+  onAim?: (e: ThreeEvent<PointerEvent>) => boolean
+  onAimEnd?: () => void
+  /** For a volume: the holds bolted to it, in its model frame */
+  riders?: React.ReactNode
 }
 
 /**
@@ -71,8 +76,11 @@ export function HoldMesh({
   onLeft,
   isDraggingAny,
   onPointerDown,
+  onAim,
+  onAimEnd,
+  riders,
 }: HoldMeshProps) {
-  const { isHovered, onPointerEnter, onPointerLeave } = useHoldHover(isDraggingAny)
+  const { isHovered, onPointerEnter, onPointerMove, onPointerLeave } = useHoldHover(isDraggingAny, { onAim, onAimEnd })
   const room = useSceneRoom()
   const removeHold = useWallStore((s) => s.removeHold)
 
@@ -151,6 +159,7 @@ export function HoldMesh({
         position={[hitCenter.x, hitCenter.y, hitCenter.z]}
         onPointerDown={onPointerDown}
         onPointerEnter={onPointerEnter}
+        onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
       >
         <sphereGeometry args={[hitRadius, 8, 8]} />
@@ -177,6 +186,14 @@ export function HoldMesh({
           gripTexture={gripTexture}
           {...look}
         />
+      )}
+
+      {/* A volume's own holds share its turn and its grow, so they never lag
+          it or sink into it (ADR-018) */}
+      {riders && (
+        <animated.group rotation-z={rz} scale={scale}>
+          {riders}
+        </animated.group>
       )}
     </animated.group>
   )

@@ -51,19 +51,19 @@ describe('heldHoldsOnFace', () => {
 
 describe('heldHoldWarnings', () => {
   it('says nothing while the spot is free', () => {
-    expect(heldHoldWarnings([held()])).toEqual([])
-    expect(heldHoldWarnings([])).toEqual([])
+    expect(heldHoldWarnings([held()], [])).toEqual([])
+    expect(heldHoldWarnings([], [])).toEqual([])
   })
 
   it('names both ends: the one in your hand and what it is sitting on', () => {
-    expect(heldHoldWarnings([held({ clear: false, blockedHoldIds: ['sitting'] })])).toEqual([
+    expect(heldHoldWarnings([held({ clear: false, blockedHoldIds: ['sitting'] })], [])).toEqual([
       'moving',
       'sitting',
     ])
   })
 
   it('names the carried hold even when what stopped it is plywood', () => {
-    expect(heldHoldWarnings([held({ clear: false })])).toEqual(['moving'])
+    expect(heldHoldWarnings([held({ clear: false })], [])).toEqual(['moving'])
   })
 })
 
@@ -71,5 +71,5 @@ it('renders multiple preview members on their destination panels and warns the w
   const previews = [held({ faceId: 'upper' }), held({ id: 'sitting', clear: false, blockedHoldIds: ['moving'] })]
   expect(heldHoldsOnFace(holds, previews, 'upper').map((hold) => hold.id)).toEqual(['moving'])
   expect(heldHoldsOnFace(holds, previews, 'root')).toMatchObject([{ id: 'sitting', u: 200, v: 300 }])
-  expect(heldHoldWarnings(previews)).toEqual(['moving', 'sitting'])
+  expect(heldHoldWarnings(previews, [])).toEqual(['moving', 'sitting'])
 })

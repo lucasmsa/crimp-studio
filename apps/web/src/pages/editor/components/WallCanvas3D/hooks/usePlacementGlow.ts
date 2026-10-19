@@ -6,7 +6,8 @@ import { useWallStore } from '@/stores/wallStore'
 import type { WallState } from '@/stores/wallStore'
 import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { gestureInProgress } from '@/stores/utils/gestureInProgress'
-import { planHoldPlacement } from '@/stores/utils/holdPlacement'
+import { planFacetPlacement, planHoldPlacement } from '@/stores/utils/holdPlacement'
+import { facetUnderPointer, placesOnFacets } from '../utils/facetHit'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { deviceHasNoHover } from '@/lib/rive/moments'
 import { useEditorLoading } from '../../../hooks/useEditorLoading'
@@ -20,11 +21,21 @@ const ringRadiusOf = (state: WallState) => landingRingRadius(state.selectedHoldT
 
 /** The pointer as the glow last saw it: on which panel, where, and with what in front */
 interface PointerOnWall {
+  kind: 'panel'
   point: THREE.Vector3
   mesh: THREE.Object3D
   faceId: string
   pointerHeld: boolean
   overHold: boolean
+}
+
+/** The pointer over a hold, which may be a volume whose facet takes the click */
+interface PointerOnHold {
+  kind: 'hold'
+  holdId: string
+  ray: THREE.Ray
+  hitArea: THREE.Object3D
+  pointerHeld: boolean
 }
 
 /** Whether the empty-wall touch cue may play right now */
@@ -62,6 +73,36 @@ function aimAt(pointer: PointerOnWall) {
 }
 
 /**
+ * Over a volume whose facet would take the click, the ring lies on that facet
+ * where the hold would land, red where it has no room (ADR-018). Over any
+ * other hold the click would pick the hold, so the glow lets go. True when a
+ * facet took it.
+ */
+function aimAtHold(pointer: PointerOnHold): boolean {
+  const state = useWallStore.getState()
+  const volume = state.wall.holds.find((hold) => hold.id === pointer.holdId)
+  const placing = !pointer.pointerHeld && placesOnFacets(state) &&
+    !gestureInProgress(state) && useSelectionRectangleStore.getState().rectangle === null
+  const hit = placing ? facetUnderPointer(volume, pointer.ray, pointer.hitArea) : null
+  const plan = hit && volume
+    ? planFacetPlacement(state.wall, volume.id, hit.index, hit.u, hit.v, placementFootprint(state.selectedHoldType, armedVariantOf(state)))
+    : null
+  if (!hit || !plan) {
+    driver.fadeTo(0, PLACEMENT_GLOW.fadeMs)
+    return false
+  }
+
+  const center = new THREE.Vector3(plan.u * CM_TO_M, plan.v * CM_TO_M, 0).applyQuaternion(hit.frame.quaternion).add(hit.frame.origin)
+  driver.aimFacet(hit, { center, refused: !plan.fits })
+  return true
+}
+
+function aimAtPointer(pointer: PointerOnWall | PointerOnHold) {
+  if (pointer.kind === 'panel') aimAt(pointer)
+  else aimAtHold(pointer)
+}
+
+/**
  * The pointer glow while Place Holds is armed: T-nuts near the pointer darken
  * and a dashed ring marks where the next hold lands, in ink where it fits and
  * red where the click would be refused. Reads the store at event time and
@@ -71,7 +112,7 @@ function aimAt(pointer: PointerOnWall) {
 export function usePlacementGlow(faceIdOfMesh: (object: THREE.Object3D) => string | null) {
   const reduced = usePrefersReducedMotion()
   const wallRef = useRef<THREE.Group>(null)
-  const lastPointer = useRef<PointerOnWall | null>(null)
+  const lastPointer = useRef<PointerOnWall | PointerOnHold | null>(null)
 
   useEffect(() => driver.setReduced(reduced), [reduced])
 
@@ -85,7 +126,7 @@ export function usePlacementGlow(faceIdOfMesh: (object: THREE.Object3D) => strin
         lastPointer.current = null
         driver.fadeTo(0, PLACEMENT_GLOW.fadeMs)
       } else if (lastPointer.current) {
-        aimAt(lastPointer.current)
+        aimAtPointer(lastPointer.current)
       }
     })
     return () => {
@@ -98,15 +139,16 @@ export function usePlacementGlow(faceIdOfMesh: (object: THREE.Object3D) => strin
     if (e.pointerType === 'touch') return
     const faceId = faceIdOfMesh(e.object)
     const nearest = e.intersections[0]?.object
-    /* A nearer panel answers this move from its own handler */
-    if (!faceId || (nearest && nearest !== e.object && faceIdOfMesh(nearest))) return
+    /* Whatever is nearer, a panel or a hold, answers this move from its own handler */
+    if (!faceId || (nearest && nearest !== e.object)) return
 
     lastPointer.current = {
+      kind: 'panel',
       point: e.point.clone(),
       mesh: e.object,
       faceId,
       pointerHeld: e.nativeEvent.buttons !== 0,
-      overHold: Boolean(nearest && nearest !== e.object),
+      overHold: false,
     }
     aimAt(lastPointer.current)
   }, [faceIdOfMesh])
@@ -116,7 +158,24 @@ export function usePlacementGlow(faceIdOfMesh: (object: THREE.Object3D) => strin
     driver.fadeTo(0, PLACEMENT_GLOW.fadeMs)
   }, [])
 
-  return { wallRef, onPointerMove, onPointerLeave }
+  /* A hold's hit area: a volume's facet may take the ring, anything else hides it */
+  const onHoldAim = useCallback((holdId: string) => (e: ThreeEvent<PointerEvent>): boolean => {
+    if (e.pointerType === 'touch') return false
+    const nearest = e.intersections[0]?.object
+    if (nearest && nearest !== e.object) return false
+
+    lastPointer.current = { kind: 'hold', holdId, ray: e.ray.clone(), hitArea: e.object, pointerHeld: e.nativeEvent.buttons !== 0 }
+    return aimAtHold(lastPointer.current)
+  }, [])
+
+  /* Leaving a hold for a panel, the panel has already aimed the ring, or will */
+  const onHoldAimEnd = useCallback(() => {
+    if (lastPointer.current?.kind !== 'hold') return
+    lastPointer.current = null
+    driver.fadeTo(0, PLACEMENT_GLOW.fadeMs)
+  }, [])
+
+  return { wallRef, onPointerMove, onPointerLeave, onHoldAim, onHoldAimEnd }
 }
 
 /**

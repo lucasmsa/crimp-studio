@@ -157,11 +157,20 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
     through face, volume, hold. 2026-10-18: deleting a volume, changing its type or
     trimming it away takes its holds in the same undo step; the chain is tested but
     gets no facet frames until placement ships them (ADR-018)
-  - [ ] Place on a facet: click bolts there, pointer glow and ring on the facet plane
-  - [ ] Volume move and turn carry its holds, all or nothing; drag across facet,
-    volume and wall edges re-mounts
+  - [x] Place on a facet: click bolts there, pointer glow and ring on the facet plane.
+    2026-10-19: the aimed facet's flat part is outlined in the group frame's dashes
+    around the ring (picked over the ring alone and a tinted facet). At the 19cm
+    legible footprint a crimp fits only the larger facets
+  - [x] Volume move and turn carry its holds, all or nothing. 2026-10-19: drags,
+    group drags, nudges and turns are refused when a carried hold would run into
+    something, and the holds share the volume's springs (ADR-018)
+  - [ ] Drag a hold across facet, volume and wall edges and it re-mounts where it
+    lands; a selection holding one moves as a group
   - [ ] Shape and family swaps re-seat by world position and drop misfits, with the
     count in the hint line and the dropped holds tinted red before the click
+- [ ] Real-size holds on volumes: holds are drawn at least 19cm wide so they read at the
+  default zoom, so most volume facets fit none (one of five on a Plywood TETRA SQUAT).
+  Deferred 2026-10-19
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle

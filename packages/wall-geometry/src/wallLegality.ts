@@ -4,7 +4,7 @@ import type { FaceTransforms } from './faceTransform'
 import { computeFaceTransforms, faceLocalToWorld } from './faceTransform'
 import { polygonPrism, prismsIntersect } from './prism'
 import type { ResolvedSurface, ResolvedWallSurfaces } from './resolvedSurfaces'
-import { holdFitsSurface, resolveWallSurfaces } from './resolvedSurfaces'
+import { footprintFitsOutline, holdFitsSurface, resolveWallSurfaces } from './resolvedSurfaces'
 import type { HoldPlacement, WallSolid } from './wallSolids'
 import { collectWallSolids, holdSolid } from './wallSolids'
 
@@ -79,7 +79,8 @@ function pairIsExempt(
   b: WallSolid,
   resolved: ResolvedWallSurfaces,
 ): boolean {
-  if (a.kind === 'hold' && b.kind === 'hold') return false
+  /* A hold seated on a volume sits on it by design (ADR-018) */
+  if (a.kind === 'hold' && b.kind === 'hold') return a.volumeId === b.id || b.volumeId === a.id
 
   if (a.kind === 'floor' || b.kind === 'floor') {
     const other = a.kind === 'floor' ? b : a
@@ -100,7 +101,8 @@ function pairIsExempt(
   if (a.kind === 'hold' || b.kind === 'hold') {
     const hold = a.kind === 'hold' ? a : b
     const panel = a.kind === 'hold' ? b : a
-    return hold.faceId === panel.id
+    /* A seated hold is not bolted to its volume's panel, so the plywood there stops it */
+    return hold.faceId === panel.id && !hold.volumeId
   }
 
   const first = resolved.byId[a.id!]
@@ -248,11 +250,16 @@ export function findHoldObstruction(
  * shared, rather than once per held hold: k held holds on a wall of n cost
  * about n prisms instead of k x n (performance audit 8). `holds` already places
  * each candidate where it is being held.
+ *
+ * `collisionsOnly` leaves out whether each candidate lies on what it is bolted
+ * to: a hold carried by its volume keeps its seat on the facet whatever the
+ * volume does, so only what it runs into can change (ADR-018).
  */
 export function findHoldObstructions(
   faces: FaceTree,
   holds: HoldPlacement[],
   candidateIds: string[],
+  { collisionsOnly = false }: { collisionsOnly?: boolean } = {},
 ): Map<string, HoldObstruction> {
   const transforms = computeFaceTransforms(faces)
   const resolved = resolveWallSurfaces(faces, transforms)
@@ -264,7 +271,7 @@ export function findHoldObstructions(
     const candidate = byId.get(id)
     if (!candidate) continue
     const others = solids.filter((solid) => !(solid.kind === 'hold' && solid.id === id))
-    result.set(id, obstructionAmong(faces, transforms, resolved, candidate, others))
+    result.set(id, obstructionAmong(faces, transforms, resolved, candidate, others, !collisionsOnly))
   }
 
   return result
@@ -276,10 +283,12 @@ function obstructionAmong(
   resolved: ResolvedWallSurfaces,
   candidate: HoldPlacement,
   others: WallSolid[],
+  checkFit = true,
 ): HoldObstruction {
   const transform = resolved.transforms[candidate.faceId]
   const surface = resolved.byId[candidate.faceId]
-  if (!transform || !surface || !holdFitsSurface(surface, candidate)) return { clear: false, holdIds: [] }
+  if (!transform || !surface) return { clear: false, holdIds: [] }
+  if (checkFit && !holdFitsUnder(surface, candidate)) return { clear: false, holdIds: [] }
 
   const solid = holdSolid(candidate, transform)
   const holdIds: string[] = []
@@ -346,6 +355,12 @@ export function findLegalHoldMove({ faces, holds, from, to }: MoveSearch): HoldP
  * The transforms and the other solids are built once and reused, since a single
  * blocked move asks this a few dozen times while it bisects.
  */
+/** Whether a hold's footprint lies on what it is bolted to: its panel, or its facet's flat part */
+function holdFitsUnder(surface: ResolvedSurface, hold: HoldPlacement): boolean {
+  if (!hold.seat) return holdFitsSurface(surface, hold)
+  return footprintFitsOutline(hold.seat.polygon, hold.u, hold.v, hold.collisionBox ?? { halfW: 15, halfH: 15 })
+}
+
 function fitTest(
   faces: FaceTree,
   holds: HoldPlacement[],
@@ -362,7 +377,7 @@ function fitTest(
   return (candidate) => {
     const transform = resolved.transforms[candidate.faceId]
     const surface = resolved.byId[candidate.faceId]
-    if (!transform || !surface || !holdFitsSurface(surface, candidate)) return false
+    if (!transform || !surface || !holdFitsUnder(surface, candidate)) return false
 
     const solid = holdSolid(candidate, transform)
 

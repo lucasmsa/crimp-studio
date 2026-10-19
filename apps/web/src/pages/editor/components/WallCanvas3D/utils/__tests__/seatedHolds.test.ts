@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { HOLD_EMBED_DEPTH, faceMount } from '@crimp-studio/wall-geometry'
+import type { Hold } from '@/stores/wallStore'
+import { seatedHoldGroups } from '../seatedHolds'
+import { volumeFacet } from '../volumeFacets'
+
+const volume = (id: string, u: number, v: number, rotation?: number): Hold =>
+  ({ id, type: 'volume', variant: 'vol_box', mount: faceMount('root'), u, v, size: 10, ...(rotation ? { rotation } : {}) })
+const onFacet = (id: string, volumeId: string, facet: number): Hold =>
+  ({ id, type: 'crimp', mount: { kind: 'volume', volumeId, facet }, u: 2, v: 3, size: 10 })
+
+describe('seatedHoldGroups', () => {
+  it('groups holds by volume and facet, under each volume where it stands and how it is turned', () => {
+    const groups = seatedHoldGroups(
+      [volume('a', 100, 200, 90), volume('b', 50, 50)],
+      [onFacet('one', 'a', 0), onFacet('two', 'a', 0), onFacet('three', 'a', 1)],
+    )
+
+    expect(groups).toHaveLength(1)
+    expect(groups[0].volumeId).toBe('a')
+    expect(groups[0].position).toEqual([1, 2, -HOLD_EMBED_DEPTH])
+    expect(groups[0].rotationZ).toBeCloseTo(Math.PI / 2, 9)
+    expect(groups[0].facets.map((facet) => [facet.index, facet.holds.map((hold) => hold.id)])).toEqual([
+      [0, ['one', 'two']],
+      [1, ['three']],
+    ])
+    expect(groups[0].facets[0].frame).toBe(volumeFacet(volume('a', 0, 0), 0)!.frame)
+  })
+
+  it('leaves out a hold whose facet the volume does not have', () => {
+    expect(seatedHoldGroups([volume('a', 0, 0)], [onFacet('lost', 'a', 99)])).toEqual([])
+  })
+
+  it('leaves out holds on panels and holds on volumes that are not here', () => {
+    const onPanel: Hold = { id: 'jug', type: 'jug', mount: faceMount('root'), u: 0, v: 0, size: 10 }
+
+    expect(seatedHoldGroups([volume('a', 0, 0)], [onPanel, onFacet('elsewhere', 'b', 0)])).toEqual([])
+  })
+})
