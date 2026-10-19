@@ -6,8 +6,7 @@ solid a volume collides as). Increment 1 (facet data, volumes colliding as their
 hull) implemented on `volumes/hull` (2026-10-18). Increment 2 (`Hold.mount`,
 document version 4, the mount chain, holds leaving with their volume) implemented on
 `volumes/mount` (2026-10-18). Increment 3 (placing on a facet) implemented on
-`volumes/place` (2026-10-18); which cue marks the facet waits on a pick between
-three rendered candidates.
+`volumes/place` (2026-10-18), its facet outline picked 2026-10-19.
 
 ## Context
 
@@ -184,6 +183,7 @@ tested against everything except its own volume, which it touches by design.
 - Holds are drawn at a legible 19cm minimum footprint, so a crimp fits only the
   larger facets: one of the five on a Plywood TETRA SQUAT and one of the six on a
   Fibre RAMP. Volumes take holds at real size only if that floor changes for them.
-- Which cue marks the facet (the ring alone, the ring with the facet tinted, or
-  the ring with the facet's edge dashed) is open; the two extra cues are
-  development-only, behind `?facetCue=b` and `?facetCue=c`.
+- The aimed facet's flat part is outlined in the group frame's dashes, ink on
+  the plywood-coloured halo, around the ring. Picked 2026-10-19 over the ring
+  alone, which did not show where the facet ends, and a lightened facet, which
+  washed over the volume's colour.

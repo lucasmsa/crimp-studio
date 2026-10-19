@@ -4,7 +4,6 @@ import { PLACEMENT_GLOW } from '../config/placementGlowConfig'
 import { PLACEMENT_GLOW_UNIFORMS as U } from '../utils/placementGlowShader'
 import { FACET_CUE_UNIFORMS as F } from '../utils/facetCueShader'
 import { advanceFade, BOLT_PITCH_M, nearestBolt } from '../utils/placementGlow'
-import { FACET_CUE_CODES, type FacetCue } from '../config/facetCueConfig'
 import { CM_TO_M, type Point2 } from '@crimp-studio/wall-geometry'
 
 const INK = new THREE.Color(PLACEMENT_GLOW.ink)
@@ -110,10 +109,10 @@ function createPlacementGlowDriver() {
     },
     /**
      * Points the ring at where the hold would land on a volume's facet, laid
-     * in the facet's plane, and marks the facet with the cue in use (ADR-018).
+     * in the facet's plane, and outlines the facet's flat part (ADR-018).
      * The wall's T-nuts stay as they are.
      */
-    aimFacet(target: FacetTarget, landing: LandingRing, cue: FacetCue) {
+    aimFacet(target: FacetTarget, landing: LandingRing) {
       const { origin, quaternion } = target.frame
       U.uRingCenter.value.copy(landing.center)
       U.uRingColor.value.copy(landing.refused ? REFUSED : INK)
@@ -126,7 +125,6 @@ function createPlacementGlowDriver() {
       const corners = target.polygon.slice(0, F.uFacetCorners.value.length)
       corners.forEach(([u, v], i) => F.uFacetCorners.value[i].set(u * CM_TO_M, v * CM_TO_M))
       F.uFacetCount.value = corners.length
-      F.uFacetCue.value = FACET_CUE_CODES[cue]
       ring = 1
       bolts = 0
       facet = 1

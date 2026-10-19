@@ -5,14 +5,12 @@ import { PLACEMENT_GLOW_UNIFORMS } from './placementGlowShader'
 
 /**
  * Uniforms every hold material shares for the facet a click would bolt a hold
- * to (ADR-018): its frame in the world and its flat part, plus which cue draws
- * it. The ring itself is the wall's (PLACEMENT_GLOW_UNIFORMS), so it is the
+ * to (ADR-018): its frame in the world and its flat part. The ring itself is the wall's (PLACEMENT_GLOW_UNIFORMS), so it is the
  * same ring on a panel and on a volume. At rest the strength is 0 and the
  * shader skips the work.
  */
 export const FACET_CUE_UNIFORMS = {
   uFacetStrength: { value: 0 },
-  uFacetCue: { value: 0 },
   uFacetOrigin: { value: new THREE.Vector3() },
   uFacetAxisX: { value: new THREE.Vector3(1, 0, 0) },
   uFacetAxisY: { value: new THREE.Vector3(0, 1, 0) },
@@ -44,7 +42,6 @@ uniform vec3 uRingAxisY;
 uniform float uRingRadius;
 uniform vec3 uRingColor;
 uniform float uFacetStrength;
-uniform int uFacetCue;
 uniform vec3 uFacetOrigin;
 uniform vec3 uFacetAxisX;
 uniform vec3 uFacetAxisY;
@@ -58,8 +55,8 @@ uniform vec3 uFacetHalo;
 /* Only while a facet is aimed at: the ring is the wall's ring, drawn on
    whatever hold surface lies in its plane, so on a volume it lands on the facet
    itself, and a ring aimed at the wall leaves the holds beside it alone. The
-   tint and the outline test the fragment against the facet's flat part in the
-   facet's own frame */
+   outline measures the fragment against the flat part's edges in the facet's
+   own frame */
 const FRAGMENT_BODY = /* glsl */ `
 if (uFacetStrength > 0.001) {
   float metresPerPixel = max(length(fwidth(vCueWorld)), 1e-5);
@@ -77,9 +74,8 @@ if (uFacetStrength > 0.001) {
   diffuseColor.rgb = mix(diffuseColor.rgb, uFacetHalo, ringHalo * uRingStrength);
 
   vec3 fromFacet = vCueWorld - uFacetOrigin;
-  if (uFacetCue > 0 && abs(dot(fromFacet, uFacetNormal)) <${FACET_CUE.onPlaneM.toFixed(4)}) {
+  if (abs(dot(fromFacet, uFacetNormal)) <${FACET_CUE.onPlaneM.toFixed(4)}) {
     vec2 p = vec2(dot(fromFacet, uFacetAxisX), dot(fromFacet, uFacetAxisY));
-    float inside = 1.0;
     float edgeDistance = 1e9;
     float along = 0.0;
     for (int i = 0; i < ${FACET_CUE.maxCorners}; i++) {
@@ -88,7 +84,6 @@ if (uFacetStrength > 0.001) {
       vec2 b = uFacetCorners[i + 1 == uFacetCount ? 0 : i + 1];
       vec2 edge = b - a;
       vec2 toP = p - a;
-      if (edge.x * toP.y - edge.y * toP.x < 0.0) inside = 0.0;
       float t = clamp(dot(toP, edge) / max(dot(edge, edge), 1e-12), 0.0, 1.0);
       float distance = length(toP - edge * t);
       if (distance < edgeDistance) {
@@ -96,16 +91,12 @@ if (uFacetStrength > 0.001) {
         along = t * length(edge);
       }
     }
-    if (uFacetCue == 1) {
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), inside * ${FACET_CUE.tint.toFixed(2)} * uFacetStrength);
-    } else if (uFacetCue == 2) {
-      float line = 1.0 - smoothstep(1.0, 2.0, edgeDistance / metresPerPixel);
-      float lineHalo = 1.0 - smoothstep(2.5, 3.5, edgeDistance / metresPerPixel);
-      float period = ${(FACET_CUE.dashPx + FACET_CUE.gapPx).toFixed(1)};
-      float onDash = step(fract(along / metresPerPixel / period), ${(FACET_CUE.dashPx / (FACET_CUE.dashPx + FACET_CUE.gapPx)).toFixed(4)});
-      diffuseColor.rgb = mix(diffuseColor.rgb, uFacetHalo, lineHalo * onDash * uFacetStrength);
-      diffuseColor.rgb = mix(diffuseColor.rgb, uFacetInk, line * onDash * uFacetStrength);
-    }
+    float line = 1.0 - smoothstep(1.0, 2.0, edgeDistance / metresPerPixel);
+    float lineHalo = 1.0 - smoothstep(2.5, 3.5, edgeDistance / metresPerPixel);
+    float period = ${(FACET_CUE.dashPx + FACET_CUE.gapPx).toFixed(1)};
+    float onDash = step(fract(along / metresPerPixel / period), ${(FACET_CUE.dashPx / (FACET_CUE.dashPx + FACET_CUE.gapPx)).toFixed(4)});
+    diffuseColor.rgb = mix(diffuseColor.rgb, uFacetHalo, lineHalo * onDash * uFacetStrength);
+    diffuseColor.rgb = mix(diffuseColor.rgb, uFacetInk, line * onDash * uFacetStrength);
   }
 
   diffuseColor.rgb = mix(diffuseColor.rgb, uRingColor, ring * uRingStrength);

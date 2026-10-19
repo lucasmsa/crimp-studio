@@ -8,7 +8,6 @@ import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { gestureInProgress } from '@/stores/utils/gestureInProgress'
 import { planFacetPlacement, planHoldPlacement } from '@/stores/utils/holdPlacement'
 import { facetUnderPointer, placesOnFacets } from '../utils/facetHit'
-import { facetCue } from '../config/facetCueConfig'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { deviceHasNoHover } from '@/lib/rive/moments'
 import { useEditorLoading } from '../../../hooks/useEditorLoading'
@@ -94,7 +93,7 @@ function aimAtHold(pointer: PointerOnHold): boolean {
   }
 
   const center = new THREE.Vector3(plan.u * CM_TO_M, plan.v * CM_TO_M, 0).applyQuaternion(hit.frame.quaternion).add(hit.frame.origin)
-  driver.aimFacet(hit, { center, refused: !plan.fits }, facetCue())
+  driver.aimFacet(hit, { center, refused: !plan.fits })
   return true
 }
 

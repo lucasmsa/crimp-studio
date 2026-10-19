@@ -2,29 +2,11 @@ import { colors } from '@/lib/colors'
 import { FRAME_DASH, FRAME_GAP } from '../../SelectionPanel/config/ropeStyle'
 
 /**
- * What marks the volume facet a click would bolt a hold to (ADR-018). The
- * ring alone ships; the tint and the outline are development-only candidates,
- * shown with ?facetCue=b or ?facetCue=c, until one is picked.
+ * What marks the volume facet a click would bolt a hold to (ADR-018): the
+ * landing ring, and the facet's flat part outlined in the group frame's dashes.
  */
-export type FacetCue = 'ring' | 'tint' | 'outline'
-
-const CUE_BY_LETTER: Record<string, FacetCue> = { a: 'ring', b: 'tint', c: 'outline' }
-
-/** The value the shader switches on, one per cue */
-export const FACET_CUE_CODES: Record<FacetCue, number> = { ring: 0, tint: 1, outline: 2 }
-
-export function facetCue(
-  search: string = typeof location === 'undefined' ? '' : location.search,
-  development: boolean = import.meta.env.DEV,
-): FacetCue {
-  if (!development) return 'ring'
-  return CUE_BY_LETTER[new URLSearchParams(search).get('facetCue') ?? 'a'] ?? 'ring'
-}
-
 export const FACET_CUE = {
-  /** Candidate B: how far the facet goes toward white */
-  tint: 0.22,
-  /** Candidate C: dash and gap along the facet's edge, pixels, as the group frame draws */
+  /** Dash and gap along the facet's edge, pixels, as the group frame draws */
   dashPx: FRAME_DASH,
   gapPx: FRAME_GAP,
   /**
