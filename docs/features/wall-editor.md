@@ -222,7 +222,15 @@ changes, update this doc in the same PR.
 - Reset view in the header, or F, turns the camera back to straight on and fits the whole
   profile. The fit uses the horizontal field of view on portrait screens, so a phone sees
   the full width of the wall.
-- Right-drag pans and middle-drag dollies in every tool, Select included.
+- Right-drag and middle-drag pan in every tool, Select included; the wheel zooms.
+- Space held is the hand, as in an image editor: a left drag pans in every tool, with a
+  grab cursor, grabbing while the drag lasts. While the hand is out, no hold, panel or
+  selection gesture sees the press (R3F's raycast is off) and the placement glow hides;
+  a pan that started on Space keeps going if Space is let go before the button. Space
+  pressed during another drag does nothing, Space with Cmd, Ctrl or Alt is left to the
+  browser, and window blur puts the hand away. Text fields, text areas, lists and
+  editable text keep Space. On a focused button a plain Space tap still presses it,
+  and a release after a pan does not (`useHandPan`, `utils/handPan.ts`).
 
 ## Selecting several holds
 

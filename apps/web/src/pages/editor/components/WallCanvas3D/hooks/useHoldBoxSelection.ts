@@ -3,6 +3,7 @@ import type * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import { useWallStore } from '@/stores/wallStore'
 import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
+import { useHandPanStore } from '@/stores/handPan'
 import { holdDragAnchors, projectHoldDrag, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
 import { wallChangedBeyondMeasurements } from '../utils/wallMeasurement'
 import { boxSelection, resolveSelectionGesture, selectionGestureCursor, tapSelection, type PressTarget } from '../utils/wallGesture'
@@ -83,8 +84,10 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       event.stopImmediatePropagation()
     }
     const down = (event: PointerEvent) => {
-      /* Right and middle buttons belong to orbit (pan, dolly) in every tool */
+      /* Right and middle buttons belong to orbit, both as a pan, in every tool */
       if (event.button !== 0) return
+      /* Space held: the hand has the press, as a pan */
+      if (useHandPanStore.getState().space) return
       const additive = event.metaKey || event.ctrlKey
       const start = point(event)
       const press = event.shiftKey || additive ? { target: null, id: null } : pressAt(start)

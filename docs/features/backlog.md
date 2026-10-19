@@ -200,6 +200,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Wall sections (2026-08-27): the wall is a tree of hinged flat faces (slab, vertical, overhang, roof, plus aretes across the width), holds are face-local and stay bolted through every angle change, collision is 3D. Shaped 2026-08-14: PRD `docs/prd/wall-sections.md`, model in ADR-006. Every success criterion in that PRD is met, camera focus included. The last big piece of the wall-and-route-creation pillar.
 - [x] Blade-mode cuts (2026-09-03, ADR-010, ADR-011): BLADE and TRIM tools. Press a panel and drag; the seam runs through the press point and the cursor out to the panel's border both ways, drawn on the plywood with a degree chip at the cursor end, ink where it can be cut and red where it cannot. Release commits; a tap selects the panel; Escape cancels. Both tools refuse a seam through a hold, blade also one that would split a child panel's hinge; the chip names the refusal. BLADE hinges the far piece on the seam, which opens a few degrees and settles while its seam flashes. TRIM throws the far piece away with its holds and every panel hinged on it, hatched and tinted during the drag, falling away on release; undo brings it back. ACROSS, UP and the seam-nudging findCutPosition are gone. Faces are convex outlines with a seam-edge reference and collision runs on convex prisms (ADR-010); saved walls migrate to document version 2.
 - [x] Undo and redo (2026-09-02, ADR-012): Cmd/Ctrl+Z and Shift+Cmd+Z or Ctrl+Y, plus header buttons. Wall document only, on zundo with a marker per edit so measurements stay out of history and a held arrow key is one entry. A hold history removes pops off instead of vanishing.
+- [x] Hand panning (2026-10-19): Space held turns a left drag into a pan in every tool,
+  and a middle drag pans instead of zooming, as in an image editor. Grab and grabbing
+  cursors; no hold, panel or selection sees the press while the hand is out, the
+  placement glow hides, and a Space held mid-drag does nothing. Text fields and lists
+  keep Space, and a focused button pressed by Space only fires when no pan happened.
 
 ### Motion and usability pass
 
