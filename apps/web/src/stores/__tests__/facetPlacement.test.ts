@@ -114,7 +114,8 @@ describe('holds on a facet take up room on the wall', () => {
     const edge = Math.max(...polygon.map(([u]) => u)) - CRIMP.halfW
     state().addHoldOnFacet('box', facet, edge, 0)
     const placed = state().wall.holds.find((hold) => hold.id !== 'box')!
-    const wider = { ...placed, type: 'sloper' as const, variant: undefined, collisionBox: measureHoldFootprint('sloper', undefined, 10) }
+    /* A stated box: a procedural sloper's measured footprint varies run to run */
+    const wider = { ...placed, type: 'sloper' as const, variant: undefined, collisionBox: { ...CRIMP, halfW: CRIMP.halfW + 10 } }
 
     expect(holdChangesFit(state().wall.faces, state().wall.holds, [placed])).toBe(true)
     expect(holdChangesFit(state().wall.faces, state().wall.holds, [wider])).toBe(false)
