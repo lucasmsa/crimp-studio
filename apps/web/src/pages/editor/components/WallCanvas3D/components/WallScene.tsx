@@ -7,7 +7,8 @@ import { useEditorCamera } from '../hooks/useEditorCamera'
 import { useEditorKeyboard } from '../hooks/useEditorKeyboard'
 import { useBlockingHoldFlash } from '../hooks/useBlockingHoldFlash'
 import { useDemandFrames } from '../hooks/useDemandFrames'
-import { ORBIT_CONTROLS } from '../constants/editor3d'
+import { useHandPan } from '../hooks/useHandPan'
+import { ORBIT_CONTROLS, ORBIT_MOUSE_BUTTONS } from '../constants/editor3d'
 
 export function WallScene() {
   const [orbitEnabled, setOrbitEnabled] = useState(true)
@@ -16,6 +17,7 @@ export function WallScene() {
   useEditorKeyboard()
   useBlockingHoldFlash()
   useDemandFrames()
+  useHandPan()
 
   const handleDragStateChange = useCallback((isDragging: boolean) => {
     setOrbitEnabled(!isDragging)
@@ -32,6 +34,7 @@ export function WallScene() {
         makeDefault
         enabled={orbitEnabled}
         target={wallCenter}
+        mouseButtons={ORBIT_MOUSE_BUTTONS}
         minPolarAngle={ORBIT_CONTROLS.MIN_POLAR_ANGLE}
         maxPolarAngle={ORBIT_CONTROLS.MAX_POLAR_ANGLE}
         minAzimuthAngle={ORBIT_CONTROLS.MIN_AZIMUTH_ANGLE}

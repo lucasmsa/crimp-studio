@@ -6,15 +6,7 @@ import {
   NUDGE_DISTANCE,
   NUDGE_DISTANCE_SHIFT,
 } from '../constants/editor3d'
-
-/** A text field owns its own keys, its undo included */
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    (target instanceof HTMLElement && target.isContentEditable)
-  )
-}
+import { ownsKeys } from '../utils/keyTargets'
 
 /**
  * Handles all keyboard shortcuts for the wall editor:
@@ -38,7 +30,8 @@ export function useEditorKeyboard() {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTyping(e.target)) return
+      /* A text field owns its own keys, its undo included */
+      if (ownsKeys(e.target)) return
 
       if ((e.metaKey || e.ctrlKey) && KEYBOARD_SHORTCUTS.UNDO.includes(e.key)) {
         e.preventDefault()

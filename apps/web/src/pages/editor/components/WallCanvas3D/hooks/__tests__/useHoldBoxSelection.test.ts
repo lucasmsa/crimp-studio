@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useHoldBoxSelection } from '../useHoldBoxSelection'
 import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
+import { useHandPanStore } from '@/stores/handPan'
 import { useEditorKeyboard } from '../useEditorKeyboard'
 import { faceMount } from '@crimp-studio/wall-geometry'
 
@@ -330,7 +331,7 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
   })
 
-  it('leaves right-drag pan and middle-drag dolly to orbit in Select', () => {
+  it('leaves right-drag and middle-drag pans to orbit in Select', () => {
     mount()
 
     for (const button of [1, 2]) {
@@ -357,5 +358,17 @@ describe('Select canvas gesture', () => {
 
     expect(renders - before).toBe(0)
     pointer('pointerup', 220, 220)
+  })
+  it('leaves the press to the hand while Space is held', () => {
+    mount()
+    act(() => useWallStore.getState().selectHolds([]))
+    act(() => useHandPanStore.getState().dispatch({ kind: 'spaceDown', busy: false }))
+
+    const down = pointer('pointerdown', 250, 150)
+    pointer('pointermove', 350, 250)
+
+    expect(down.defaultPrevented).toBe(false)
+    expect(useSelectionRectangleStore.getState().rectangle).toBeNull()
+    act(() => useHandPanStore.getState().dispatch({ kind: 'blur' }))
   })
 })

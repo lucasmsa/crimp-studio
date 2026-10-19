@@ -1,3 +1,5 @@
+import { MOUSE } from 'three'
+
 export const CAMERA = {
   FOV: 50,
   NEAR: 0.1,
@@ -16,6 +18,17 @@ export const ORBIT_CONTROLS = {
   MIN_DISTANCE: 2,
   MAX_DISTANCE: 15,
 } as const
+
+/* Middle drag pans like the hand in an image editor; the wheel zooms. Space
+   held swaps LEFT to a pan at runtime (useHandPan) */
+export const ORBIT_MOUSE_BUTTONS = {
+  LEFT: MOUSE.ROTATE,
+  MIDDLE: MOUSE.PAN,
+  RIGHT: MOUSE.PAN,
+} as const
+
+/** Held, it turns a left drag into a pan. KeyboardEvent.code, so it holds on any layout */
+export const HAND_PAN_KEY = 'Space'
 
 export const KEYBOARD_SHORTCUTS = {
   DELETE_HOLD: ['Backspace', 'Delete'] as readonly string[],

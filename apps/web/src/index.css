@@ -289,3 +289,12 @@ body {
     }
   }
 }
+
+/* The hand (useHandPan) outranks every gesture's own inline canvas cursor while
+   Space or the middle button pans */
+canvas[data-hand='grab'] {
+  cursor: grab !important;
+}
+canvas[data-hand='grabbing'] {
+  cursor: grabbing !important;
+}
