@@ -7,6 +7,8 @@ import { faceSelectionAnchor, holdReachPoint, holdSelectionAnchor, holdsSelectio
 import { frameAround, type ScreenDisc } from '../utils/selectionFrame'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
+import { holdFramesOn } from '../utils/holdFrames'
+import { onFace } from '@/stores/utils/holdMounts'
 import { publishSelectionAnchor } from '../utils/selectionAnchor'
 
 /**
@@ -33,19 +35,21 @@ export function useSelectionAnchorProbe() {
     const { transforms, byId } = resolveWallSurfaces(faces)
     const selectedHolds = wall.holds.filter((hold) => selectedHoldIds.includes(hold.id)).map((hold) => {
       const preview = heldHolds.find((candidate) => candidate.id === hold.id)
-      return preview ? { ...hold, faceId: preview.faceId, u: preview.u, v: preview.v } : hold
+      return preview ? onFace(hold, preview.faceId, preview.u, preview.v) : hold
     })
+    const frameOf = holdFramesOn(wall.holds, transforms)
     if (selectedHolds.length > 1) {
-      const groupAnchor = holdsSelectionAnchor(transforms, selectedHolds)
-      const members = selectedHolds.filter((hold) => transforms[hold.faceId]).map((hold) => ({
-        center: holdSelectionAnchor(transforms, hold),
-        reach: holdReachPoint(transforms, hold),
-      }))
+      const groupAnchor = holdsSelectionAnchor(frameOf, selectedHolds)
+      const members = selectedHolds.flatMap((hold) => {
+        const frame = frameOf(hold)
+        return frame ? [{ center: holdSelectionAnchor(frame, hold), reach: holdReachPoint(frame, hold) }] : []
+      })
       if (groupAnchor) return { point: groupAnchor, members }
     }
     const hold = selectedHolds[0]
+    const frame = hold && frameOf(hold)
 
-    if (hold && transforms[hold.faceId]) return { point: holdSelectionAnchor(transforms, hold), members: [] }
+    if (hold && frame) return { point: holdSelectionAnchor(frame, hold), members: [] }
     if (selectedFaceId && byId[selectedFaceId]) return { point: faceSelectionAnchor(faces, transforms, selectedFaceId), members: [] }
     return null
   }, [wall.faces, wall.holds, selectedHoldIds, selectedFaceId, heldHolds, shapePreview])

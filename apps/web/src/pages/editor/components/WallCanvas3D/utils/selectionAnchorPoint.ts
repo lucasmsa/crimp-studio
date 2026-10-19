@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import type { Hold } from '@/stores/wallStore'
-import type { FaceTransforms, FaceTree, Point2 } from '@crimp-studio/wall-geometry'
-import { CM_TO_M, edgeOf, faceLocalToWorld, resolveWallSurfaces, outlineBounds } from '@crimp-studio/wall-geometry'
+import type { FaceTransforms, FaceTree, Point2, SurfaceFrame } from '@crimp-studio/wall-geometry'
+import { CM_TO_M, edgeOf, faceLocalToWorld, pointOnSurface, resolveWallSurfaces, outlineBounds } from '@crimp-studio/wall-geometry'
 
 /** How far off the surface an anchor floats, in metres, so the line clears it */
 const ANCHOR_LIFT = 0.12
@@ -66,9 +66,9 @@ const HOLD_CLEARANCE = 0.03
  * lifting it past the measured depth puts the cord on the hold's face instead
  * of inside it.
  */
-export function holdSelectionAnchor(transforms: FaceTransforms, hold: Hold): THREE.Vector3 {
+export function holdSelectionAnchor(frame: SurfaceFrame, hold: Hold): THREE.Vector3 {
   const depth = (hold.collisionBox?.depth ?? UNMEASURED_DEPTH) * CM_TO_M
-  return faceLocalToWorld(transforms[hold.faceId], hold.u, hold.v, depth + HOLD_CLEARANCE)
+  return pointOnSurface(frame, 0, 0, depth + HOLD_CLEARANCE)
 }
 
 /**
@@ -76,15 +76,18 @@ export function holdSelectionAnchor(transforms: FaceTransforms, hold: Hold): THR
  * half-extent along the panel, so the screen distance from the anchor is how
  * far the hold's silhouette spreads around it.
  */
-export function holdReachPoint(transforms: FaceTransforms, hold: Hold): THREE.Vector3 {
+export function holdReachPoint(frame: SurfaceFrame, hold: Hold): THREE.Vector3 {
   const depth = (hold.collisionBox?.depth ?? UNMEASURED_DEPTH) * CM_TO_M
   const reach = hold.collisionBox ? Math.max(hold.collisionBox.halfW, hold.collisionBox.halfH) : hold.size / 2
-  return faceLocalToWorld(transforms[hold.faceId], hold.u + reach, hold.v, depth + HOLD_CLEARANCE)
+  return pointOnSurface(frame, reach, 0, depth + HOLD_CLEARANCE)
 }
 
 /** One cord targets the group's world-space center even across different panels. */
-export function holdsSelectionAnchor(transforms: FaceTransforms, holds: Hold[]): THREE.Vector3 | null {
-  const anchors = holds.filter((hold) => transforms[hold.faceId]).map((hold) => holdSelectionAnchor(transforms, hold))
+export function holdsSelectionAnchor(frameOf: (hold: Hold) => SurfaceFrame | undefined, holds: Hold[]): THREE.Vector3 | null {
+  const anchors = holds.flatMap((hold) => {
+    const frame = frameOf(hold)
+    return frame ? [holdSelectionAnchor(frame, hold)] : []
+  })
   if (!anchors.length) return null
   return anchors.reduce((sum, point) => sum.add(point), new THREE.Vector3()).divideScalar(anchors.length)
 }

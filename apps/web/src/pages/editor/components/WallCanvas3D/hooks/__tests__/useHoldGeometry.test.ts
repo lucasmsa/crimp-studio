@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import type { Hold } from '@/stores/wallStore'
 import { getModelVariant } from '../../utils/holdModels'
 import { useModelHoldGeometry, useProceduralHoldGeometry } from '../useHoldGeometry'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const scene = new THREE.Group()
 scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1)))
@@ -12,7 +13,7 @@ vi.mock('@react-three/drei', () => ({ useGLTF: () => ({ scene }) }))
 const flush = () => Promise.resolve()
 
 function hold(id: string, size = 1): Hold {
-  return { id, type: 'crimp', variant: 'bh_5x5_01', faceId: 'root', u: 100, v: 100, size } as Hold
+  return { id, type: 'crimp', variant: 'bh_5x5_01', mount: faceMount('root'), u: 100, v: 100, size } as Hold
 }
 
 const model = getModelVariant('crimp', 'bh_5x5_01')!

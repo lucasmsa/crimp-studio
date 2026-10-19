@@ -1,6 +1,7 @@
 import { holdFitsSurface, holdPlacementIsClear, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
 import type { CollisionBox, Wall } from '../wallStore'
+import { wallPlacements } from './holdMounts'
 
 /** The id a planned hold carries while it is only a question, never on the wall */
 const PLANNED_HOLD_ID = 'planned-hold'
@@ -31,7 +32,7 @@ export function planHoldPlacement(
 
   const landed = clampHoldToFace(u, v, collisionBox, face.outline)
   const candidate = { id, faceId, u: landed.u, v: landed.v, collisionBox }
-  const fits = holdFitsSurface(face, candidate) && holdPlacementIsClear(wall.faces, wall.holds, candidate)
+  const fits = holdFitsSurface(face, candidate) && holdPlacementIsClear(wall.faces, wallPlacements(wall.holds), candidate)
 
   return { u: landed.u, v: landed.v, fits }
 }

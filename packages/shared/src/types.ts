@@ -53,14 +53,18 @@ export interface FaceTree {
 // pinch = thumb opposition, pocket = finger holes, volume = large 3D shape
 export type HoldType = 'jug' | 'crimp' | 'sloper' | 'pinch' | 'pocket' | 'volume'
 
+// What a hold is bolted to: a wall face, or a flat facet of a volume on one (ADR-018)
+export type HoldMount =
+  | { kind: 'face'; faceId: string }
+  | { kind: 'volume'; volumeId: string; facet: number }
+
 export interface Hold {
   id: string
   type: HoldType
 
-  // The face this hold is bolted to
-  faceId: string
+  mount: HoldMount
 
-  // Position from that face's bottom-left corner (cm)
+  // Position on the face from its frame origin, or on the facet from its centre (cm)
   u: number
   v: number
 

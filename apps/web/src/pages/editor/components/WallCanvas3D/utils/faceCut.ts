@@ -16,6 +16,7 @@ import {
   sheetUp,
 } from '@crimp-studio/wall-geometry'
 import { clampHoldToFace } from './holdBounds'
+import { holdsMountedOn, isOnFace, onFace, withoutOrphanedMounts } from '@/stores/utils/holdMounts'
 
 /** A straight seam between two points on a face's border, in the face's frame */
 export interface Seam {
@@ -191,7 +192,7 @@ function rebase(
   return {
     face: moved,
     holds: holds.map((hold) => {
-      if (hold.faceId !== face.id) return hold
+      if (!isOnFace(hold, face.id)) return hold
       const [u, v] = map([hold.u, hold.v])
       return { ...hold, u, v }
     }),
@@ -299,7 +300,7 @@ function childInTheWay(tree: FaceTree, face: WallFace, seam: Seam): boolean {
 }
 
 function holdsInTheWay(holds: Hold[], faceId: string, seam: Seam): string[] {
-  return holds.filter((hold) => hold.faceId === faceId && seamHitsHold(seam, hold)).map((hold) => hold.id)
+  return holds.filter((hold) => isOnFace(hold, faceId) && seamHitsHold(seam, hold)).map((hold) => hold.id)
 }
 
 const REFUSED = (reason: CutRefusal, blockingHoldIds: string[] = []): CutCheck => ({
@@ -376,8 +377,10 @@ export function trimPreview(tree: FaceTree, holds: Hold[], faceId: string, seam:
   })
   const leaving = new Set(leavingFaceIds)
 
-  const leavingHoldIds = holds
-    .filter((hold) => leaving.has(hold.faceId) || (hold.faceId === faceId && onOffcut([hold.u, hold.v])))
+  const onLeavingPlywood = holds.filter((hold) => hold.mount.kind === 'face' &&
+    (leaving.has(hold.mount.faceId) || (hold.mount.faceId === faceId && onOffcut([hold.u, hold.v]))))
+  /* A volume on the offcut takes the holds bolted to it (ADR-018) */
+  const leavingHoldIds = [...onLeavingPlywood, ...holdsMountedOn(new Set(onLeavingPlywood.map((hold) => hold.id)), holds)]
     .map((hold) => hold.id)
 
   return { offcut: far, leavingFaceIds, leavingHoldIds }
@@ -444,14 +447,14 @@ export function cutFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, seam
   byId[newFaceId] = { ...far, childIds: farChildren }
 
   nextHolds = nextHolds.map((hold) => {
-    if (hold.faceId !== faceId) return hold
+    if (!isOnFace(hold, faceId)) return hold
 
     const at: Point2 = [hold.u, hold.v]
     const onLeft = sideOf(seam, at) > EPSILON
     if (onLeft === nearIsLeft) return clampOnto(hold, nearOutline)
 
     const [u, v] = pointToChild(farFrame, at)
-    return clampOnto({ ...hold, faceId: newFaceId, u, v }, far.outline)
+    return clampOnto(onFace(hold, newFaceId, u, v), far.outline)
   })
 
   return { tree: { rootId: tree.rootId, byId }, holds: nextHolds, newFaceId }
@@ -481,7 +484,7 @@ export function trimFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, sea
         ]),
     ),
   }
-  const remaining = holds.filter((hold) => !leaving.has(hold.faceId))
+  const remaining = holds.filter((hold) => hold.mount.kind !== 'face' || !leaving.has(hold.mount.faceId))
 
   const cut = cutFaceAlong(stripped, remaining, faceId, seam)
   const byId: Record<string, WallFace> = { ...cut.tree.byId }
@@ -491,13 +494,14 @@ export function trimFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, sea
     childIds: byId[faceId].childIds.filter((id) => id !== cut.newFaceId),
   }
 
+  const onOffcut = cut.holds.filter((hold) => isOnFace(hold, cut.newFaceId))
   const movedToOffcut = new Set(
-    cut.holds.filter((hold) => hold.faceId === cut.newFaceId).map((hold) => hold.id),
+    [...onOffcut, ...holdsMountedOn(new Set(onOffcut.map((hold) => hold.id)), cut.holds)].map((hold) => hold.id),
   )
 
   return {
     tree: { rootId: tree.rootId, byId },
-    holds: cut.holds.filter((hold) => hold.faceId !== cut.newFaceId),
+    holds: withoutOrphanedMounts(cut.holds.filter((hold) => !movedToOffcut.has(hold.id))),
     offcut: far,
     offcutHolds: holds.filter((hold) => movedToOffcut.has(hold.id)),
   }
@@ -546,9 +550,9 @@ export function mergeFaceIntoParent(
   delete byId[faceId]
   const children: string[] = []
   let nextHolds = holds.map((hold) => {
-    if (hold.faceId !== faceId) return hold
+    if (!isOnFace(hold, faceId)) return hold
     const [u, v] = pointToParent(frame, [hold.u, hold.v])
-    return clampOnto({ ...hold, faceId: parent.id, u, v }, merged)
+    return clampOnto(onFace(hold, parent.id, u, v), merged)
   })
 
   /* The parent's other children keep their edge lines but the edges may have
@@ -624,7 +628,7 @@ function dropCollinear(outline: Point2[]): Point2[] {
 
 /** Pulls every hold back onto its own face, for after a face has shrunk */
 export function reclampHolds(tree: FaceTree, holds: Hold[]): Hold[] {
-  return holds.map((hold) => clampOnto(hold, getFace(tree, hold.faceId).outline))
+  return holds.map((hold) => hold.mount.kind === 'face' ? clampOnto(hold, getFace(tree, hold.mount.faceId).outline) : hold)
 }
 
 function clampOnto(hold: Hold, outline: Point2[]): Hold {

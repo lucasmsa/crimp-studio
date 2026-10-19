@@ -20,6 +20,7 @@ import {
 } from '../../WallCanvas3D/config/faceAngleConfig'
 import { getSeamLabelKey } from '../../WallCanvas3D/utils/panelSeam'
 import { useUnavailableReason } from '../../../hooks/useUnavailableReason'
+import { wallPlacements } from '@/stores/utils/holdMounts'
 
 /** Half degrees, because a bend stopped at contact lands between the whole ones */
 const toHalfDegrees = (degrees: number) => Math.round(degrees * 2) / 2
@@ -76,7 +77,7 @@ export function usePanelControls() {
       canBend &&
       preset.angle >= limits.min &&
       preset.angle <= limits.max &&
-      faceAngleIsClear(wall.faces, wall.holds, face!.id, toBend(preset.angle)),
+      faceAngleIsClear(wall.faces, wallPlacements(wall.holds), face!.id, toBend(preset.angle)),
   })).map((preset) => {
     const title = preset.reachable ? undefined : t('editor.face.refusal.would-clip')
     return {

@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo } from 'react'
 import { useThree } from '@react-three/fiber'
 import type { Hold } from '@/stores/wallStore'
+import { faceMount } from '@crimp-studio/wall-geometry'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { frameHold } from '../utils/thumbFraming'
 import type { ThumbShot } from '../utils/thumbCatalog'
@@ -12,7 +13,7 @@ export function useThumbView(shot: ThumbShot, canvasPx: number): Hold {
   const hold = useMemo<Hold>(() => ({
     id: 'thumb',
     type: shot.type,
-    faceId: 'thumb',
+    mount: faceMount('thumb'),
     u: 0,
     v: 0,
     size: 10,

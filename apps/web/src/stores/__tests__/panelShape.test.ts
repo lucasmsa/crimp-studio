@@ -5,6 +5,7 @@ import { signatureOf } from '@/lib/walls'
 import { outlineCentroid, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
 import { faceBendIsLocked, faceStructureIsLocked } from '../utils/faceStructureIsLocked'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const shape = { depth: 80, taper: 0.8, tilt: 0 }
 const state = () => useWallStore.getState()
@@ -120,7 +121,7 @@ describe('panel shape transactions', () => {
     const holdId = state().wall.holds[0].id
     const placed = state().wall.holds[0]
     state().moveHold(holdId, placed.u + 1, placed.v)
-    expect(state().wall.holds[0].faceId).toBe(side.id)
+    expect(state().wall.holds[0].mount).toEqual(faceMount(side.id))
     expect(state().wall.holds[0]).not.toBe(placed)
     state().rotateHold(holdId)
     expect(state().wall.holds[0].rotation).toBeGreaterThan(0)
@@ -234,10 +235,10 @@ describe('panel shape transactions', () => {
     expect(state().heldHolds[0]?.clear).toBe(true)
     expect(state().wall).toBe(wall)
     state().dropHold()
-    expect(state().wall.holds[0]).toMatchObject({ faceId: side.id, u, v })
+    expect(state().wall.holds[0]).toMatchObject({ mount: faceMount(side.id), u, v })
     undo()
-    expect(state().wall.holds[0].faceId).toBe(id)
+    expect(state().wall.holds[0].mount).toEqual(faceMount(id))
     redo()
-    expect(state().wall.holds[0].faceId).toBe(side.id)
+    expect(state().wall.holds[0].mount).toEqual(faceMount(side.id))
   })
 })

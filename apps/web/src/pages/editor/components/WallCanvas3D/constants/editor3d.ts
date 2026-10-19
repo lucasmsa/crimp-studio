@@ -42,3 +42,10 @@ export const NUDGE_DISTANCE_SHIFT = 20
 
 /** Rotation step in degrees */
 export const ROTATION_STEP = -10
+
+/**
+ * Hold stand-ins live on this layer only: the camera never draws them (the
+ * instanced batches do), while box selection still reads their geometry and
+ * transform
+ */
+export const HOLD_PROXY_LAYER = 31

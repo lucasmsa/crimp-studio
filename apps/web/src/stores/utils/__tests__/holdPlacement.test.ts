@@ -3,6 +3,7 @@ import { createRootFaceTree } from '@crimp-studio/wall-geometry'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import type { CollisionBox, Hold, Wall } from '@/stores/wallStore'
 import { planHoldPlacement } from '../holdPlacement'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const BOX: CollisionBox = { halfW: 6, halfH: 6, depth: 4 }
 
@@ -11,7 +12,7 @@ function wall(holds: Hold[] = []): Wall {
 }
 
 function hold(id: string, faceId: string, u: number, v: number): Hold {
-  return { id, type: 'jug', faceId, u, v, size: 10, collisionBox: BOX }
+  return { id, type: 'jug', mount: faceMount(faceId), u, v, size: 10, collisionBox: BOX }
 }
 
 describe('planHoldPlacement', () => {

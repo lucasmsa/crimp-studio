@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeFaceTransforms, faceLocalToWorld, rectOutline } from '@crimp-studio/wall-geometry'
 import { parseDocument, WALL_DOCUMENT_VERSION } from '../document'
+import { mountedFaceId } from '@crimp-studio/wall-geometry'
 
 const PANEL = '#E8D5B7'
 
@@ -129,7 +130,7 @@ describe('parseDocument, given a version 1 wall', () => {
     const transforms = computeFaceTransforms(document.wall.faces)
     const world = (id: string) => {
       const hold = document.wall.holds.find((h) => h.id === id)!
-      return faceLocalToWorld(transforms[hold.faceId], hold.u, hold.v)
+      return faceLocalToWorld(transforms[mountedFaceId(hold)!], hold.u, hold.v)
     }
 
     /* Where version 1 put them: top at (100, 500 + 50), side at (400 + 50, 100),

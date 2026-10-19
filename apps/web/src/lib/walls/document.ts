@@ -1,5 +1,5 @@
-import type { FaceTree, PanelShape, Point2, WallFace } from '@crimp-studio/wall-geometry'
-import { findEdgeThrough, isConvexCCW, panelShapeParametersAreValid, pointToChild, rectOutline, resolveWallSurfaces, seamFrame, sideSurfaceId } from '@crimp-studio/wall-geometry'
+import type { FaceTree, HoldMount, PanelShape, Point2, WallFace } from '@crimp-studio/wall-geometry'
+import { faceMount, findEdgeThrough, isConvexCCW, panelShapeParametersAreValid, pointToChild, rectOutline, resolveWallSurfaces, seamFrame, sideSurfaceId } from '@crimp-studio/wall-geometry'
 import { HOLD_FINISHES } from '@/stores/wallStore'
 import type { Hold, HoldFinish, HoldType, Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
@@ -9,14 +9,15 @@ import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/uti
  * 1: faces were rectangles with a named hinge. 2: faces carry an outline and
  * the index of the parent edge they hinge on (ADR-010). 3: parametric fronts,
  * painted generated sides, and hold faceIds referencing resolved surfaces.
+ * 4: a hold names what it is bolted to, a surface or a volume's facet (ADR-018).
  */
-export const WALL_DOCUMENT_VERSION = 3
+export const WALL_DOCUMENT_VERSION = 4
 
 /** A hold as it is written down: what was chosen, never what was measured */
 export interface SavedHold {
   id: string
   type: HoldType
-  faceId: string
+  mount: HoldMount
   u: number
   v: number
   size: number
@@ -40,6 +41,13 @@ export interface WallDocument {
     faces: FaceTree
     holds: SavedHold[]
   }
+}
+
+/** A hold as versions 1 to 3 wrote it: always on a surface, named by faceId */
+type SavedHoldV3 = Omit<SavedHold, 'mount'> & { faceId: string }
+
+interface WallDocumentV3 extends Omit<WallDocument, 'wall'> {
+  wall: Omit<WallDocument['wall'], 'holds'> & { holds: SavedHoldV3[] }
 }
 
 /** What the library shows about a wall without opening it */
@@ -148,24 +156,45 @@ export function parseDocument(raw: string): ParseResult {
   // The envelope survives each migration; only the face representation changes.
   if (!isWallEnvelope(value)) return { ok: false, reason: 'not-a-wall' }
   if (!isFaceTreeOf(value.wall.faces, isWallFaceV2)) return { ok: false, reason: 'not-a-wall' }
-  const document = value.version === 2 ? migrateV2toV3(value as WallDocument) : value as WallDocument
+  const document = value.version === WALL_DOCUMENT_VERSION
+    ? value as WallDocument
+    : migrateV3toV4(value.version === 2 ? migrateV2toV3(value as WallDocumentV3) : value as WallDocumentV3)
   if (!Object.values(document.wall.faces.byId).every(isWallFaceV3)) return { ok: false, reason: 'not-a-wall' }
   const resolved = resolveWallSurfaces(document.wall.faces)
   if (Object.keys(resolved.byId).length !== resolved.surfaces.length ||
-      !document.wall.holds.every((hold) => Object.hasOwn(resolved.byId, hold.faceId))) {
+      !mountsAreSound(document.wall.holds, (surfaceId) => Object.hasOwn(resolved.byId, surfaceId))) {
     return { ok: false, reason: 'not-a-wall' }
   }
   return { ok: true, document }
 }
 
 /** Existing face IDs already name their fronts; no hold coordinates need remapping. */
-function migrateV2toV3(document: WallDocument): WallDocument {
+function migrateV2toV3(document: WallDocumentV3): WallDocumentV3 {
   return { ...document, version: 3 }
 }
 
+/** Every hold of an older wall is on a surface; its faceId becomes a face mount, where it sits unchanged */
+function migrateV3toV4(document: WallDocumentV3): WallDocument {
+  const holds = document.wall.holds.map(({ faceId, ...hold }) => ({ ...hold, mount: faceMount(faceId) }))
+  return { ...document, version: 4, wall: { ...document.wall, holds } }
+}
+
+/**
+ * Every surface a hold names exists, and every hold on a volume names a volume
+ * of this wall that is itself on a surface: one level deep (ADR-018).
+ */
+function mountsAreSound(holds: SavedHold[], surfaceExists: (id: string) => boolean): boolean {
+  const volumesOnSurfaces = new Set(holds
+    .filter((hold) => hold.type === 'volume' && hold.mount.kind === 'face')
+    .map((hold) => hold.id))
+  return holds.every(({ type, mount }) => mount.kind === 'face'
+    ? surfaceExists(mount.faceId)
+    : type !== 'volume' && volumesOnSurfaces.has(mount.volumeId))
+}
+
 function savedHold(hold: Hold): SavedHold {
-  const { id, type, faceId, u, v, size, rotation, color, finish, chalk, variant } = hold
-  return { id, type, faceId, u, v, size, rotation, color, finish, chalk, variant }
+  const { id, type, mount, u, v, size, rotation, color, finish, chalk, variant } = hold
+  return { id, type, mount, u, v, size, rotation, color, finish, chalk, variant }
 }
 
 function restoredHold(hold: SavedHold): Hold {
@@ -188,8 +217,8 @@ interface WallFaceV1 {
   childIds: string[]
 }
 
-interface WallDocumentV1 extends Omit<WallDocument, 'wall'> {
-  wall: Omit<WallDocument['wall'], 'faces'> & {
+interface WallDocumentV1 extends Omit<WallDocumentV3, 'wall'> {
+  wall: Omit<WallDocumentV3['wall'], 'faces'> & {
     faces: { rootId: string; byId: Record<string, WallFaceV1> }
   }
 }
@@ -204,7 +233,7 @@ interface WallDocumentV1 extends Omit<WallDocument, 'wall'> {
  * are re-expressed and its holds turn with it. The world position of every
  * hold is unchanged, which is the one thing that has to survive.
  */
-function migrateV1toV2(document: WallDocumentV1): WallDocument {
+function migrateV1toV2(document: WallDocumentV1): WallDocumentV3 {
   const old = document.wall.faces.byId
   const byId: Record<string, WallFace> = {}
   /* Each face's old coordinates in its new frame, and the turn that took them there */
@@ -300,7 +329,7 @@ function migrateV1toV2(document: WallDocumentV1): WallDocument {
 /** Everything about a saved wall except the shape of its faces, which is versioned */
 function isWallEnvelope(
   value: unknown,
-): value is WallDocument & { wall: { faces: { rootId: string; byId: Record<string, unknown> } } } {
+): value is (WallDocument | WallDocumentV3) & { wall: { faces: { rootId: string; byId: Record<string, unknown> } } } {
   if (!isRecord(value)) return false
   if (!Number.isInteger(value.version) || (value.version as number) < 1) return false
   if (typeof value.id !== 'string' || typeof value.name !== 'string') return false
@@ -309,7 +338,8 @@ function isWallEnvelope(
   const wall = value.wall
   if (!isRecord(wall)) return false
   if (!Number.isFinite(wall.width) || !Number.isFinite(wall.height) || (wall.width as number) <= 0 || (wall.height as number) <= 0) return false
-  if (!Array.isArray(wall.holds) || !wall.holds.every(isSavedHold)) return false
+  const isHold = (value.version as number) < 4 ? isSavedHoldV3 : isSavedHold
+  if (!Array.isArray(wall.holds) || !wall.holds.every(isHold)) return false
 
   const faces = wall.faces
   return isRecord(faces) && typeof faces.rootId === 'string' && isRecord(faces.byId)
@@ -403,9 +433,24 @@ function isPoint(value: unknown): value is Point2 {
   )
 }
 
+function isSavedHoldV3(value: unknown): value is SavedHoldV3 {
+  return isRecord(value) && typeof value.faceId === 'string' && !('mount' in value) && isSavedHoldBody(value)
+}
+
 function isSavedHold(value: unknown): value is SavedHold {
+  return isRecord(value) && isHoldMount(value.mount) && !('faceId' in value) && isSavedHoldBody(value)
+}
+
+function isHoldMount(value: unknown): value is HoldMount {
   if (!isRecord(value)) return false
-  if (typeof value.id !== 'string' || typeof value.faceId !== 'string') return false
+  if (value.kind === 'face') return typeof value.faceId === 'string'
+  return value.kind === 'volume' && typeof value.volumeId === 'string' &&
+    Number.isInteger(value.facet) && (value.facet as number) >= 0
+}
+
+/** Everything a hold carries apart from where it is bolted */
+function isSavedHoldBody(value: Record<string, unknown>): boolean {
+  if (typeof value.id !== 'string') return false
   if (!HOLD_TYPES.includes(value.type as HoldType)) return false
   if (!Number.isFinite(value.u) || !Number.isFinite(value.v)) return false
 

@@ -4,6 +4,7 @@ import { animated } from '@react-spring/three'
 import type { DrawnSeam, Hold, LeavingPanel } from '@/stores/wallStore'
 import { colors } from '@/lib/colors'
 import { Hold3D } from './Hold3D'
+import { HoldInstanceScope } from './HoldInstanceScope'
 import { LeavingPanel3D } from './LeavingPanel3D'
 import { SeamOverlay } from './SeamOverlay'
 import { HatchFill } from './HatchFill'
@@ -98,6 +99,7 @@ export function WallFace3D({
 
   return (
     <group ref={groupRef}>
+      <HoldInstanceScope>
       {holds.map((hold) => (
         <Hold3D
           key={hold.id}
@@ -126,6 +128,7 @@ export function WallFace3D({
           onLeft={() => onHoldLeft(hold.id)}
         />
       ))}
+      </HoldInstanceScope>
 
       {leavingPanels.map((panel) => (
         <LeavingPanel3D

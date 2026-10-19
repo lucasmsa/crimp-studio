@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { holdDragAnchors, projectHoldDrag, normalizeSelectionRectangle, selectVisibleHoldAtPoint, selectVisibleHoldCenters } from '../holdBoxSelection'
+import { HOLD_PROXY_LAYERS } from '../holdProxy'
 
 const canvasSize = { width: 800, height: 600 }
 const fullRectangle = { start: { x: 0, y: 0 }, end: { x: 800, y: 600 } }
@@ -281,3 +282,22 @@ describe('screen-space group movement', () => {
     expect(projectHoldDrag(anchors, { x: 0, y: 0 }, panels, camera, canvasSize)[0].onWall).toBe(false)
   })
 })
+
+describe('holds drawn by instanced batches', () => {
+  it('selects a stand-in that only lives on the proxy layer, by box and by tap', () => {
+    const proxy = hold()
+    proxy.layers.mask = HOLD_PROXY_LAYERS.mask
+
+    expect(select(new Map([['batched', proxy]]))).toEqual(['batched'])
+    expect(selectVisibleHoldAtPoint({ point: { x: 400, y: 300 }, camera: cameraFrom(), canvasSize, holdMeshes: new Map([['batched', proxy]]), panelMeshes: [] }))
+      .toBe('batched')
+  })
+
+  it('still skips a mesh on some other layer the camera does not draw', () => {
+    const elsewhere = hold()
+    elsewhere.layers.set(5)
+
+    expect(select(new Map([['hidden', elsewhere]]))).toEqual([])
+  })
+})
+

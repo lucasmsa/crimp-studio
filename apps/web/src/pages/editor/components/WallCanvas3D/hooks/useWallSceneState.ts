@@ -5,6 +5,7 @@ import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { useShallow } from 'zustand/react/shallow'
 import { useWallStore } from '@/stores/wallStore'
 import { faceBendIsLocked } from '@/stores/utils/faceStructureIsLocked'
+import { isOnFace } from '@/stores/utils/holdMounts'
 import { useWallInteraction } from './useWallInteraction'
 import { useFaceAngleSprings } from './useFaceAngleSprings'
 import { usePlacementGlow } from './usePlacementGlow'
@@ -64,7 +65,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     if (!shapePreview || shapePreview.clear) return candidate.surfaces
     // A collapsed occupied side stays visible in red at its last valid position.
     const ghosts = resolveWallSurfaces(wall.faces).surfaces.filter((face) =>
-      !candidate.byId[face.id] && wall.holds.some((hold) => hold.faceId === face.id))
+      !candidate.byId[face.id] && wall.holds.some((hold) => isOnFace(hold, face.id)))
     return [...candidate.surfaces, ...ghosts]
   }, [previewFaces, shapePreview, wall.faces, wall.holds])
 
@@ -115,7 +116,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     face,
     groupRef: registerFaceGroup(face.id),
     holds: heldHoldsOnFace(wall.holds, heldHolds, face.id),
-    leavingHolds: leavingHolds.filter((hold) => hold.faceId === face.id),
+    leavingHolds: leavingHolds.filter((hold) => isOnFace(hold, face.id)),
     leavingPanels: leavingPanels.filter((panel) => panel.faceId === face.id),
     drawnSeam: drawnSeam?.faceId === face.id ? drawnSeam : null,
     cutAt: justCut?.faceId === face.id ? justCut.at : null,

@@ -8,6 +8,7 @@ import {
 import { getModelVariants } from '../../../WallCanvas3D/utils/holdModels'
 import { holdChangesFit } from '../../../WallCanvas3D/utils/holdRefit'
 import { rollFits, rotationFits, typeChangeFits, variantChangeFits } from '../holdChangeFits'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const PANEL = '#E8D5B7'
 const faces = createRootFaceTree(300, 400, PANEL)
@@ -17,7 +18,7 @@ function crimp(id: string, u: number, v: number): Hold {
   return {
     id,
     type: 'crimp',
-    faceId: faces.rootId,
+    mount: faceMount(faces.rootId),
     u,
     v,
     size: 10,

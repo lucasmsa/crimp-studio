@@ -8,6 +8,8 @@ import { getChalkTexture, getFinishTexture } from '../utils/finishTextures'
 
 export interface HoldSurfaceLayer {
   key: string
+  /** Every triangle, or only the upward-facing grip side */
+  part: 'full' | 'grip'
   geometry: THREE.BufferGeometry
   map: THREE.Texture
   tinted: boolean
@@ -23,24 +25,32 @@ export interface HoldSurfaceLayer {
  */
 export function useHoldSurface(hold: Hold, shapes: HoldGeometrySet) {
   const { geometry } = shapes
-  const config = getSurfaceConfig(hold.finish ?? 'plain', hold.chalk ?? false)
-  const textured = config.base !== null || config.layers.length > 0
-  const surface = textured ? shapes.surface() : null
+  const finish = hold.finish ?? 'plain'
+  const chalk = hold.chalk ?? false
   const footprint = useMemo(() => measureFootprint(geometry), [geometry])
 
-  const layers: HoldSurfaceLayer[] = surface
-    ? config.layers.map((layer, index) => ({
-      key: `${layer.texture}-${layer.part}-${index}`,
-      geometry: surface[layer.part],
-      map: layer.texture === 'chalk' ? getChalkTexture(hold.id, footprint) : getFinishTexture(layer.texture, hold.id),
-      tinted: layer.tinted,
-      opacity: layer.opacity,
-    }))
-    : []
+  /* Stable while the hold's shape and finish are, so a hold that re-renders
+     for an unrelated reason hands its batches the same layers */
+  return useMemo(() => {
+    const config = getSurfaceConfig(finish, chalk)
+    const textured = config.base !== null || config.layers.length > 0
+    const surface = textured ? shapes.surface() : null
 
-  return {
-    geometry: surface?.full ?? geometry,
-    map: config.base ? getFinishTexture(config.base, hold.id) : null,
-    layers,
-  }
+    const layers: HoldSurfaceLayer[] = surface
+      ? config.layers.map((layer, index) => ({
+        key: `${layer.texture}-${layer.part}-${index}`,
+        part: layer.part,
+        geometry: surface[layer.part],
+        map: layer.texture === 'chalk' ? getChalkTexture(hold.id, footprint) : getFinishTexture(layer.texture, hold.id),
+        tinted: layer.tinted,
+        opacity: layer.opacity,
+      }))
+      : []
+
+    return {
+      geometry: surface?.full ?? geometry,
+      map: config.base ? getFinishTexture(config.base, hold.id) : null,
+      layers,
+    }
+  }, [shapes, geometry, finish, chalk, hold.id, footprint])
 }

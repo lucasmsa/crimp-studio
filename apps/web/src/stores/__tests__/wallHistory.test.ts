@@ -4,6 +4,7 @@ import { useWallStore } from '../wallStore'
 import { clearHistory, redo, undo } from '../wallHistory'
 import { colors } from '@/lib/colors'
 import { COALESCE_MS } from '../utils/historyEquality'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const PANEL = '#E8D5B7'
 const WIDTH = 300
@@ -62,7 +63,7 @@ function seedHolds(...positions: Array<{ u: number; v: number }>) {
       holds: positions.map(({ u, v }, index) => ({
         id: `hold_${index}`,
         type: 'jug' as const,
-        faceId: state.wall.faces.rootId,
+        mount: faceMount(state.wall.faces.rootId),
         size: 10,
         u,
         v,
@@ -275,7 +276,7 @@ describe('wall history', () => {
     redo()
     expect(holds()).toHaveLength(0)
     expect(useWallStore.getState().leavingHolds.map((h) => h.id)).toEqual(['hold_0', 'hold_1'])
-    expect(useWallStore.getState().leavingHolds[0].faceId).toBe(rootFaceId())
+    expect(useWallStore.getState().leavingHolds[0].mount).toEqual(faceMount(rootFaceId()))
   })
 
   it('brings plywood, panels and holds back after a trim', () => {
@@ -293,7 +294,7 @@ describe('wall history', () => {
       [rootFaceId(), upperId].sort(),
     )
     expect(holds()).toHaveLength(1)
-    expect(holds()[0].faceId).toBe(upperId)
+    expect(holds()[0].mount).toEqual(faceMount(upperId))
   })
 })
 

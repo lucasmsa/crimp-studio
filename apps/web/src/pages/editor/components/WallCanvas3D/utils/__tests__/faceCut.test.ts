@@ -24,6 +24,7 @@ import {
   trimFaceAlong,
   trimPreview,
 } from '../faceCut'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const PANEL = '#E8D5B7'
 const WIDTH = 400
@@ -39,7 +40,7 @@ const upright = (at: number, height = HEIGHT): Seam => ({ a: [at, 0], b: [at, he
 const makeHold = (faceId: string, u: number, v: number, id = `hold_${u}_${v}`): Hold => ({
   id,
   type: 'jug',
-  faceId,
+  mount: faceMount(faceId),
   u,
   v,
   size: 10,
@@ -291,7 +292,7 @@ describe('cutFaceAlong', () => {
     const { holds, newFaceId } = cutFaceAlong(base, [below, above], base.rootId, level(300))
 
     expect(holds[0]).toEqual(below)
-    expect(holds[1].faceId).toBe(newFaceId)
+    expect(holds[1].mount).toEqual(faceMount(newFaceId))
     expect(holds[1].v).toBe(100)
   })
 
@@ -302,7 +303,7 @@ describe('cutFaceAlong', () => {
     const { tree: cut, holds, newFaceId } = cutFaceAlong(base, [hold], base.rootId, upright(300))
     const world = faceLocalToWorld(computeFaceTransforms(cut)[newFaceId], holds[0].u, holds[0].v)
 
-    expect(holds[0].faceId).toBe(newFaceId)
+    expect(holds[0].mount).toEqual(faceMount(newFaceId))
     expect(world.x).toBeCloseTo(3.5, 5)
     expect(world.y).toBeCloseTo(2, 5)
   })
@@ -390,7 +391,7 @@ describe('mergeFaceIntoParent', () => {
     expect(listFaces(merged.tree)).toHaveLength(1)
     expect(getFace(merged.tree, base.rootId).outline).toEqual(rectOutline(400, 500))
     expect(computeSurfaceArea(merged.tree)).toBe(200000)
-    expect(merged.holds[0].faceId).toBe(base.rootId)
+    expect(merged.holds[0].mount).toEqual(faceMount(base.rootId))
     expect(merged.holds[0].v).toBe(400)
   })
 

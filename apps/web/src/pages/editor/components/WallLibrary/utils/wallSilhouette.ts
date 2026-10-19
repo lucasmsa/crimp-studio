@@ -6,6 +6,7 @@ import {
   resolveWallSurfaces,
 } from '@crimp-studio/wall-geometry'
 import type { SavedHold } from '@/lib/walls'
+import { holdFramesOn } from '@/pages/editor/components/WallCanvas3D/utils/holdFrames'
 
 export interface SilhouettePoint {
   x: number
@@ -92,13 +93,11 @@ export function wallSilhouette(
        under it */
     .sort((a, b) => b.depth - a.depth)
 
-  const dots = holds
-    .filter((hold) => transforms[hold.faceId])
-    .map((hold) => ({
-      id: hold.id,
-      at: project(faceLocalToWorld(transforms[hold.faceId], hold.u, hold.v)),
-      color: holdColor(hold),
-    }))
+  const frameOf = holdFramesOn(holds, transforms)
+  const dots = holds.flatMap((hold) => {
+    const frame = frameOf(hold)
+    return frame ? [{ id: hold.id, at: project(frame.position), color: holdColor(hold) }] : []
+  })
 
   const box = boxAround([...panels.flatMap((panel) => panel.corners), ...dots.map((d) => d.at)])
 

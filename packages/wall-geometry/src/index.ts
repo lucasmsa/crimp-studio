@@ -39,6 +39,9 @@ export {
   faceSteepness,
 } from './faceTransform'
 
+export type { FacetFrame, FacetFrameOf, HoldMount, MountedHold, SurfaceFrame } from './holdMount'
+export { faceMount, facetFrameFromPolygon, holdSurfaceFrame, mountedFaceId, pointOnSurface } from './holdMount'
+
 export type { Prism } from './prism'
 export { boxPrism, convexPolyhedron, movedPrism, polygonPrism, prismsIntersect } from './prism'
 

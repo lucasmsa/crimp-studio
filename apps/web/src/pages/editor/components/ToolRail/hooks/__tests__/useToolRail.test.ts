@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useToolRail } from '../useToolRail'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 describe('useToolRail hints', () => {
   beforeEach(() => {
     const wall = createDefaultWall()
-    wall.holds = [{ id: 'h', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100, v: 100 }]
+    wall.holds = [{ id: 'h', mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 100, v: 100 }]
     useWallStore.getState().replaceWall(wall)
     useWallStore.getState().selectHolds([])
   })

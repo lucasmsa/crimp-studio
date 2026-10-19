@@ -11,6 +11,7 @@ import type { BendDrag } from '../utils/bendDrag'
 import { beginBendDrag, bendDragAngle } from '../utils/bendDrag'
 import { useHoldBoxSelection } from './useHoldBoxSelection'
 import { KEYBOARD_SHORTCUTS } from '../constants/editor3d'
+import { mountedFaceId } from '@crimp-studio/wall-geometry'
 
 /** A press that moves further or lasts longer than this is a drag, not a tap */
 const TAP_SLOP_PX = 6
@@ -177,8 +178,9 @@ export function useWallInteraction() {
 
     const state = useWallStore.getState()
     const hold = state.wall.holds.find((h) => h.id === holdId)
-    if (!hold) return
-    const heldFaceId = state.heldHolds[0]?.faceId ?? hold.faceId
+    const from = hold && mountedFaceId(hold)
+    if (!from) return
+    const heldFaceId = state.heldHolds[0]?.faceId ?? from
 
     raycaster.current.setFromCamera(pointerNDC.current, camera)
 
@@ -422,12 +424,14 @@ export function useWallInteraction() {
     useWallStore.getState().selectHold(holdId)
 
     const hold = useWallStore.getState().wall.holds.find((h) => h.id === holdId)
-    if (!hold) return
+    /* A hold on a volume rides its volume until facets take drags (ADR-018) */
+    const faceId = hold && mountedFaceId(hold)
+    if (!faceId) return
 
     activePointerIdRef.current = e.nativeEvent.pointerId ?? 1
     draggingHoldIdRef.current = holdId
     isDraggingRef.current = true
-    setupDragPlane(hold.faceId)
+    setupDragPlane(faceId)
     document.body.style.cursor = 'grabbing'
   }, [setupDragPlane])
 

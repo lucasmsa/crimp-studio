@@ -5,6 +5,7 @@ import type { ThreeEvent } from '@react-three/fiber'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useWallInteraction } from '../useWallInteraction'
 import { useEditorKeyboard } from '../useEditorKeyboard'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const scene = vi.hoisted(() => ({
   canvas: null as HTMLCanvasElement | null,
@@ -393,7 +394,7 @@ describe('hold drag interruption', () => {
     scene.camera.position.set(0, 0, 6)
     scene.camera.updateMatrixWorld()
     const wall = createDefaultWall()
-    wall.holds = [{ id: 'h', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100, v: 100 }]
+    wall.holds = [{ id: 'h', mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 100, v: 100 }]
     useWallStore.getState().replaceWall(wall)
     useWallStore.getState().setEditorMode('holds')
     useWallStore.temporal.getState().clear()
@@ -461,8 +462,8 @@ describe('hold drag interruption', () => {
   it('lands a hold where it is let go when the last move and the release come before any frame', () => {
     const wall = createDefaultWall()
     wall.holds = [
-      { id: 'h', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100, v: 100 },
-      { id: 'n', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 200, v: 100 },
+      { id: 'h', mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 100, v: 100 },
+      { id: 'n', mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 200, v: 100 },
     ]
     useWallStore.getState().replaceWall(wall)
     scene.camera!.position.set(2, 1, 6)

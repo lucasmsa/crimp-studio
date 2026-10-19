@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useEditorKeyboard } from '../useEditorKeyboard'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 function press(key: string, modifiers: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, cancelable: true, ...modifiers })
@@ -12,7 +13,7 @@ function press(key: string, modifiers: KeyboardEventInit = {}) {
 describe('useEditorKeyboard', () => {
   beforeEach(() => {
     const wall = createDefaultWall()
-    wall.holds = [{ id: 'h', faceId: wall.faces.rootId, type: 'crimp', size: 10, u: 100, v: 100 }]
+    wall.holds = [{ id: 'h', mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 100, v: 100 }]
     useWallStore.getState().replaceWall(wall)
     useWallStore.getState().setEditorMode('holds')
     useWallStore.getState().selectHolds(['h'])

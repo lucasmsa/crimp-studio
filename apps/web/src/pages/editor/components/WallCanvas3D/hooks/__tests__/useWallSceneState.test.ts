@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import { useWallSceneState } from '../useWallSceneState'
+import { faceMount } from '@crimp-studio/wall-geometry'
 
 const scene = vi.hoisted(() => ({
   canvas: null as HTMLCanvasElement | null,
@@ -56,7 +57,7 @@ it('keeps side hold identity and paint on the matching render surface', () => {
   const faces = { ...wall.faces, byId: { ...wall.faces.byId, [faceId]: { ...wall.faces.byId[faceId], shape } } }
   const side = resolveWallSurfaces(faces).byId[sideId]
   useWallStore.setState({ wall: { ...wall, faces, holds: [{
-    id: 'side-hold', faceId: sideId, type: 'crimp', size: 1, u: 100, v: 20,
+    id: 'side-hold', mount: faceMount(sideId), type: 'crimp', size: 1, u: 100, v: 20,
   }] } })
 
   const { result } = renderHook(() => useWallSceneState(vi.fn()))
@@ -75,7 +76,7 @@ it('keeps a collapsed occupied side visible as a conflict without moving its hol
     ...wall.faces.byId[faceId], shape: { depth: 100, taper: 1, tilt: 0 },
   } } }
   useWallStore.setState({ wall: { ...wall, faces, holds: [{
-    id: 'side-hold', faceId: sideId, type: 'crimp', size: 1, u: 250, v: 20,
+    id: 'side-hold', mount: faceMount(sideId), type: 'crimp', size: 1, u: 250, v: 20,
     collisionBox: { halfW: 3, halfH: 3, depth: 3 },
   }] } })
   const before = useWallStore.getState().wall
