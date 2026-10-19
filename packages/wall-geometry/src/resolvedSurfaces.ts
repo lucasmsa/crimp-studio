@@ -109,13 +109,25 @@ function sideSurface(
 
 /** Every corner must stay within this one convex panel, including diagonal seams. */
 export function holdFitsSurface(surface: WallFace, hold: HoldPlacement): boolean {
-  const box = hold.collisionBox ?? { halfW: 15, halfH: 15 }
-  if (![hold.u, hold.v, box.halfW, box.halfH].every(Number.isFinite)) return false
-  return surface.outline.every(([au, av], index) => {
-    const [bu, bv] = surface.outline[(index + 1) % surface.outline.length]
+  return footprintFitsOutline(surface.outline, hold.u, hold.v, hold.collisionBox ?? { halfW: 15, halfH: 15 })
+}
+
+/**
+ * Whether a footprint centred at (u, v) lies wholly inside a convex,
+ * counter-clockwise outline: a panel, or the flat part of a volume facet.
+ */
+export function footprintFitsOutline(
+  outline: readonly Point2[],
+  u: number,
+  v: number,
+  box: { halfW: number; halfH: number },
+): boolean {
+  if (![u, v, box.halfW, box.halfH].every(Number.isFinite)) return false
+  return outline.every(([au, av], index) => {
+    const [bu, bv] = outline[(index + 1) % outline.length]
     const du = bu - au
     const dv = bv - av
-    const inside = du * (hold.v - av) - dv * (hold.u - au)
+    const inside = du * (v - av) - dv * (u - au)
     const extent = Math.abs(du) * box.halfH + Math.abs(dv) * box.halfW
     return inside >= extent - 1e-6
   })
