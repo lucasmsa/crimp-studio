@@ -5,7 +5,7 @@ import { computeFaceTransforms } from '../faceTransform'
 import type { FacetFrame } from '../holdMount'
 import type { HoldPlacement, VolumeSeat } from '../wallSolids'
 import { holdSolid } from '../wallSolids'
-import { findHoldObstruction, holdPlacementIsClear } from '../wallLegality'
+import { findHoldObstruction, findHoldObstructions, holdPlacementIsClear } from '../wallLegality'
 import { footprintFitsOutline } from '../resolvedSurfaces'
 import { PANEL, RECT, attach } from './builders'
 
@@ -124,6 +124,18 @@ describe('a hold seated on a volume facet (ADR-018)', () => {
 
     expect(holdPlacementIsClear(wall, [volume], seated(volume, 20, 0))).toBe(true)
     expect(holdPlacementIsClear(wall, [volume], seated(volume, 21, 0))).toBe(false)
+  })
+
+  it('can be asked only what it runs into, leaving its seat on the facet aside', () => {
+    const wall = createRootFaceTree(400, 500, PANEL)
+    const volume = boxVolume(wall.rootId)
+    const overhanging = seated(volume, 21, 0, TOP, TOP_POLYGON, 'over')
+    const neighbour = seated(volume, 12, 0, TOP, TOP_POLYGON, 'near')
+
+    expect(findHoldObstructions(wall, [volume, overhanging], ['over']).get('over')).toEqual({ clear: false, holdIds: [] })
+    expect(findHoldObstructions(wall, [volume, overhanging], ['over'], { collisionsOnly: true }).get('over')).toEqual({ clear: true, holdIds: [] })
+    expect(findHoldObstructions(wall, [volume, overhanging, neighbour], ['over'], { collisionsOnly: true }).get('over'))
+      .toEqual({ clear: false, holdIds: ['near'] })
   })
 
   it('keeps the build gap from another hold on the same facet, and names it', () => {

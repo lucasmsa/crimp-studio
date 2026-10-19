@@ -4,7 +4,7 @@ import type { CollisionBox, Hold } from '@/stores/wallStore'
 import { clampHoldToFace } from './holdBounds'
 import { measureHoldFootprint } from './holdFootprint'
 import { getNextRotation } from './holdActions'
-import { collisionPlacements } from '@/stores/utils/holdMounts'
+import { carriedObstructions, collisionPlacements } from '@/stores/utils/holdMounts'
 
 /**
  * A hold as it would be wearing a different box.
@@ -45,12 +45,16 @@ export function withChangedHolds(holds: Hold[], changed: Hold[]): Hold[] {
  * Whether every changed hold fits what it is bolted to and clears the wall
  * with all the changes in place at once, so two members of a group cannot each
  * fit beside the other's old self and then collide. A hold on a volume must
- * stay on its facet's flat part, and cannot become a volume itself (ADR-018).
+ * stay on its facet's flat part, and cannot become a volume itself; a changed
+ * volume's own holds turn with it and must clear the wall too (ADR-018).
  */
 export function holdChangesFit(faces: FaceTree, holds: Hold[], changed: Hold[]): boolean {
-  const next = collisionPlacements(withChangedHolds(holds, changed))
+  const nextHolds = withChangedHolds(holds, changed)
+  const next = collisionPlacements(nextHolds)
   const byId = new Map(next.map((placement) => [placement.id, placement]))
   const surfaces = resolveWallSurfaces(faces).byId
+  const volumeIds = new Set(changed.filter((hold) => hold.type === 'volume').map((hold) => hold.id))
+  if ([...carriedObstructions(faces, nextHolds, volumeIds).values()].some((riders) => !riders.clear)) return false
   return changed.every((hold) => {
     if (hold.type === 'volume' && hold.mount.kind === 'volume') return false
     const placement = byId.get(hold.id)

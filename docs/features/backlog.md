@@ -161,8 +161,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
     2026-10-19: the aimed facet's flat part is outlined in the group frame's dashes
     around the ring (picked over the ring alone and a tinted facet). At the 19cm
     legible footprint a crimp fits only the larger facets
-  - [ ] Volume move and turn carry its holds, all or nothing; drag across facet,
-    volume and wall edges re-mounts
+  - [x] Volume move and turn carry its holds, all or nothing. 2026-10-19: drags,
+    group drags, nudges and turns are refused when a carried hold would run into
+    something, and the holds share the volume's springs (ADR-018)
+  - [ ] Drag a hold across facet, volume and wall edges and it re-mounts where it
+    lands; a selection holding one moves as a group
   - [ ] Shape and family swaps re-seat by world position and drop misfits, with the
     count in the hint line and the dropped holds tinted red before the click
 - [ ] Real-size holds on volumes: holds are drawn at least 19cm wide so they read at the

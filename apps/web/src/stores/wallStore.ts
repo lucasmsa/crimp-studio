@@ -5,7 +5,16 @@ import { historyEquality, type LastEdit } from './utils/historyEquality'
 import { sharedHoldType } from './utils/sharedHoldType'
 import { lookOf, PLAIN_LOOK, sameLook, wearing, withChalk, withColor, withFinish, type HoldLook } from './utils/holdLook'
 import { planFacetPlacement, planHoldPlacement } from './utils/holdPlacement'
-import { collisionPlacements, holdsMountedOn, onFace, placementOf, wallPlacements, withoutOrphanedMounts } from './utils/holdMounts'
+import {
+  carriedObstruction,
+  carriedObstructions,
+  collisionPlacements,
+  holdsMountedOn,
+  onFace,
+  placementOf,
+  wallPlacements,
+  withoutOrphanedMounts,
+} from './utils/holdMounts'
 import { inFamily, volumeFamilyOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
@@ -592,11 +601,11 @@ export const useWallStore = create<WallState>()(
       }
 
       const moved = onFace(hold, reached.faceId, reached.u, reached.v)
+      const holds = state.wall.holds.map((h) => (h.id === id ? moved : h))
+      /* A volume steps only where everything bolted to it can go too (ADR-018) */
+      if (!carriedObstruction(state.wall.faces, holds, id).clear) return state
 
-      return edit(
-        { ...state.wall, holds: state.wall.holds.map((h) => (h.id === id ? moved : h)) },
-        `moveHold:${id}`,
-      )
+      return edit({ ...state.wall, holds }, `moveHold:${id}`)
     }),
 
   rotateHold: (id) => get().rotateHolds([id]),
@@ -1064,6 +1073,12 @@ export const useWallStore = create<WallState>()(
       const candidate = { ...from, faceId: face.id, u: clamped.u, v: clamped.v }
 
       const obstruction = findHoldObstruction(state.wall.faces, collisionPlacements(state.wall.holds), candidate)
+      /* The holds on a carried volume ride it, and the spot is only as clear as they are (ADR-018) */
+      const carried = carriedObstruction(
+        state.wall.faces,
+        state.wall.holds.map((h) => (h.id === id ? onFace(h, face.id, clamped.u, clamped.v) : h)),
+        id,
+      )
 
       return {
         heldHolds: [{
@@ -1071,8 +1086,8 @@ export const useWallStore = create<WallState>()(
           faceId: face.id,
           u: clamped.u,
           v: clamped.v,
-          clear: obstruction.clear && holdFitsSurface(face, candidate),
-          blockedHoldIds: obstruction.holdIds,
+          clear: obstruction.clear && carried.clear && holdFitsSurface(face, candidate),
+          blockedHoldIds: [...new Set([...obstruction.holdIds, ...carried.holdIds])],
         }],
       }
     }),
@@ -1081,10 +1096,12 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       if (sameHeldPositions(state.heldHolds, positions)) return state
       const byId = new Map(positions.map((position) => [position.id, position]))
-      const candidates = collisionPlacements(state.wall.holds.map((hold) => {
+      const movedHolds = state.wall.holds.map((hold) => {
         const position = byId.get(hold.id)
         return position ? onFace(hold, position.faceId, position.u, position.v) : hold
-      }))
+      })
+      const candidates = collisionPlacements(movedHolds)
+      const carried = carriedObstructions(state.wall.faces, movedHolds, new Set(byId.keys()))
       const surfaces = resolveWallSurfaces(state.wall.faces).byId
       const finite = (position: { u: number; v: number }) => Number.isFinite(position.u) && Number.isFinite(position.v)
       /* One build of the wall's solids for the whole group, not one per held hold */
@@ -1093,11 +1110,12 @@ export const useWallStore = create<WallState>()(
         const candidate = candidates.find((hold) => hold.id === position.id)
         const surface = surfaces[position.faceId]
         const obstruction = obstructions.get(position.id) ?? { clear: false, holdIds: [] }
+        const riders = carried.get(position.id)!
         return {
           id: position.id, faceId: position.faceId, u: position.u, v: position.v,
           clear: Boolean(position.onWall && finite(position) && candidate && surface &&
-            holdFitsSurface(surface, candidate) && obstruction.clear),
-          blockedHoldIds: obstruction.holdIds,
+            holdFitsSurface(surface, candidate) && obstruction.clear && riders.clear),
+          blockedHoldIds: [...new Set([...obstruction.holdIds, ...riders.holdIds])],
         }
       })
       return { heldHolds }
@@ -1123,6 +1141,8 @@ export const useWallStore = create<WallState>()(
         if (!candidate || !surface || !holdFitsSurface(surface, candidate) ||
           !holdPlacementIsClear(state.wall.faces, placements, candidate)) return { heldHolds: [] }
       }
+      const carried = carriedObstructions(state.wall.faces, holds, new Set(positions.keys()))
+      if ([...carried.values()].some((riders) => !riders.clear)) return { heldHolds: [] }
       const changed = held.some((position) => {
         const before = state.wall.holds.find((hold) => hold.id === position.id)
         const previous = before && placementOf(before)

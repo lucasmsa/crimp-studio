@@ -52,12 +52,12 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     () => [
       ...blockingHoldIds,
       ...(shapePreview?.blockingHoldIds ?? []),
-      ...heldHoldWarnings(heldHolds),
+      ...heldHoldWarnings(heldHolds, wall.holds),
       ...(drawnSeam?.blockedHoldIds ?? []),
       /* A clear trim is allowed to take its holds, so only a refused one reddens them */
       ...(drawnSeam && !drawnSeam.clear ? drawnSeam.leavingHoldIds : []),
     ],
-    [blockingHoldIds, heldHolds, drawnSeam, shapePreview],
+    [blockingHoldIds, heldHolds, wall.holds, drawnSeam, shapePreview],
   )
 
   const previewFaces = useMemo(() => previewFaceTree(wall.faces, shapePreview), [wall.faces, shapePreview])
@@ -121,10 +121,10 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       groupRef: registerFaceGroup(face.id),
       holds,
       leavingHolds: leavingOnFace,
-      /* Holds on the facets of this panel's volumes, under each volume where it
-         is drawn, a carried one included; leaving ones may sit on a volume that
-         is leaving too (ADR-018) */
-      seated: seatedHoldGroups(holds, wall.holds),
+      /* Holds on the facets of this panel's volumes, handed to each volume to
+         draw inside its own springs, so a turn, a nudge or a refused drop moves
+         them with it; leaving ones may sit on a volume that is leaving too (ADR-018) */
+      riders: new Map(seatedHoldGroups(holds, wall.holds).map((group) => [group.volumeId, group.facets])),
       seatedLeaving: seatedHoldGroups([...holds, ...leavingOnFace], leavingHolds),
       leavingPanels: leavingPanels.filter((panel) => panel.faceId === face.id),
       drawnSeam: drawnSeam?.faceId === face.id ? drawnSeam : null,

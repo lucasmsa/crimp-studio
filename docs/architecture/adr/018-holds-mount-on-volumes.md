@@ -6,7 +6,8 @@ solid a volume collides as). Increment 1 (facet data, volumes colliding as their
 hull) implemented on `volumes/hull` (2026-10-18). Increment 2 (`Hold.mount`,
 document version 4, the mount chain, holds leaving with their volume) implemented on
 `volumes/mount` (2026-10-18). Increment 3 (placing on a facet) implemented on
-`volumes/place` (2026-10-18), its facet outline picked 2026-10-19.
+`volumes/place` (2026-10-18), its facet outline picked 2026-10-19. Increment 4
+(a volume carries its holds) implemented on `volumes/carry` (2026-10-19).
 
 ## Context
 
@@ -187,3 +188,26 @@ tested against everything except its own volume, which it touches by design.
   the plywood-coloured halo, around the ring. Picked 2026-10-19 over the ring
   alone, which did not show where the facet ends, and a lightened facet, which
   washed over the volume's colour.
+
+## Implementation (increment 4, 2026-10-19)
+
+- A volume's move, turn, keyboard nudge, drag or group drag is legal only if every
+  hold bolted to it clears the wall at the volume's new pose (`carriedObstructions`
+  in `holdMounts.ts`, one build of the wall's solids for all of them). A refused
+  drag goes red with its holds and the drop is refused; a nudge that would put a
+  hold in the way is refused rather than slid; a refused turn leaves the volume
+  where it was.
+- Only collisions count for a carried hold, not whether it lies on its facet
+  (`findHoldObstructions(..., { collisionsOnly: true })`). Moving the volume cannot
+  change that, and the editor re-measures a placed hold from its mesh, which can
+  come out wider than the estimate it was placed with: checking the fit locked such
+  a volume in place in the browser.
+- The holds on a volume are drawn inside the volume's own springs, sharing its
+  turn and its grow on hover and selection. They used to be posed from the stored
+  angle, so on R they jumped to the new turn while the volume eased into it, and on
+  a refused drop or a nudge they jumped while it slid.
+- A volume dropped on another panel re-parents as before; its holds keep their
+  mounts and collide from the new panel.
+- Not done: a hold on a volume still does not drag on its own, and a selection that
+  includes one does not move as a group, since group drags anchor only holds on
+  panels. Both wait for re-mounting across facet, volume and wall edges.

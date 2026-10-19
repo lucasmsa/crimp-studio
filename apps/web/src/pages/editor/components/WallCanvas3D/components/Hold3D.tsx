@@ -22,6 +22,8 @@ interface Hold3DProps {
   /** Aims the placement glow while the pointer moves over the hold; true when a click would place on it */
   onAim?: (e: ThreeEvent<PointerEvent>) => boolean
   onAimEnd?: () => void
+  /** For a volume: the holds bolted to it, drawn inside its springs (ADR-018) */
+  riders?: React.ReactNode
 }
 
 /**

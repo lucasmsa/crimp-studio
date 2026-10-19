@@ -250,11 +250,16 @@ export function findHoldObstruction(
  * shared, rather than once per held hold: k held holds on a wall of n cost
  * about n prisms instead of k x n (performance audit 8). `holds` already places
  * each candidate where it is being held.
+ *
+ * `collisionsOnly` leaves out whether each candidate lies on what it is bolted
+ * to: a hold carried by its volume keeps its seat on the facet whatever the
+ * volume does, so only what it runs into can change (ADR-018).
  */
 export function findHoldObstructions(
   faces: FaceTree,
   holds: HoldPlacement[],
   candidateIds: string[],
+  { collisionsOnly = false }: { collisionsOnly?: boolean } = {},
 ): Map<string, HoldObstruction> {
   const transforms = computeFaceTransforms(faces)
   const resolved = resolveWallSurfaces(faces, transforms)
@@ -266,7 +271,7 @@ export function findHoldObstructions(
     const candidate = byId.get(id)
     if (!candidate) continue
     const others = solids.filter((solid) => !(solid.kind === 'hold' && solid.id === id))
-    result.set(id, obstructionAmong(faces, transforms, resolved, candidate, others))
+    result.set(id, obstructionAmong(faces, transforms, resolved, candidate, others, !collisionsOnly))
   }
 
   return result
@@ -278,10 +283,12 @@ function obstructionAmong(
   resolved: ResolvedWallSurfaces,
   candidate: HoldPlacement,
   others: WallSolid[],
+  checkFit = true,
 ): HoldObstruction {
   const transform = resolved.transforms[candidate.faceId]
   const surface = resolved.byId[candidate.faceId]
-  if (!transform || !surface || !holdFitsUnder(surface, candidate)) return { clear: false, holdIds: [] }
+  if (!transform || !surface) return { clear: false, holdIds: [] }
+  if (checkFit && !holdFitsUnder(surface, candidate)) return { clear: false, holdIds: [] }
 
   const solid = holdSolid(candidate, transform)
   const holdIds: string[] = []

@@ -5,8 +5,8 @@ import type { DrawnSeam, Hold, LeavingPanel } from '@/stores/wallStore'
 import { colors } from '@/lib/colors'
 import { Hold3D } from './Hold3D'
 import { HoldInstanceScope } from './HoldInstanceScope'
-import { SeatedHolds3D } from './SeatedHolds3D'
-import type { SeatedVolumeGroup } from '../utils/seatedHolds'
+import { SeatedFacets3D, SeatedHolds3D } from './SeatedHolds3D'
+import type { SeatedFacetGroup, SeatedVolumeGroup } from '../utils/seatedHolds'
 import { LeavingPanel3D } from './LeavingPanel3D'
 import { SeamOverlay } from './SeamOverlay'
 import { HatchFill } from './HatchFill'
@@ -25,8 +25,8 @@ interface WallFace3DProps {
   holds: Hold[]
   /** Holds history took off this panel, drawn popping off until they are done */
   leavingHolds: Hold[]
-  /** Holds bolted to the facets of volumes on this panel (ADR-018) */
-  seated: SeatedVolumeGroup[]
+  /** Holds bolted to the facets of each volume on this panel, by volume id (ADR-018) */
+  riders: ReadonlyMap<string, SeatedFacetGroup[]>
   /** Holds history took off those facets, drawn popping off */
   seatedLeaving: SeatedVolumeGroup[]
   /** Offcuts a trim took off this panel, drawn falling until they are done */
@@ -80,7 +80,7 @@ export function WallFace3D({
   face,
   holds,
   leavingHolds,
-  seated,
+  riders,
   seatedLeaving,
   leavingPanels,
   drawnSeam,
@@ -110,21 +110,25 @@ export function WallFace3D({
   const { texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap, outlineColor, outlineShape } =
     useWallFaceAppearance(face, isDimmed, isDoomed, cutAt, canBend, isSelected)
 
-  const renderHold = (hold: Hold) => (
-    <Hold3D
-      key={hold.id}
-      hold={hold}
-      isSelected={selectedHoldIds.includes(hold.id)}
-      meshRef={registerHoldMesh(hold.id)}
-      isBlocking={blockingHoldIds.includes(hold.id)}
-      isDeleting={deletingHoldIds.includes(hold.id)}
-      isDimmed={isDimmed}
-      isDraggingAny={isDraggingAny}
-      onPointerDown={onHoldPointerDown(hold.id)}
-      onAim={onHoldAim(hold.id)}
-      onAimEnd={onHoldAimEnd}
-    />
-  )
+  const renderHold = (hold: Hold): React.ReactNode => {
+    const facets = riders.get(hold.id)
+    return (
+      <Hold3D
+        key={hold.id}
+        hold={hold}
+        riders={facets && <SeatedFacets3D facets={facets} renderHold={renderHold} />}
+        isSelected={selectedHoldIds.includes(hold.id)}
+        meshRef={registerHoldMesh(hold.id)}
+        isBlocking={blockingHoldIds.includes(hold.id)}
+        isDeleting={deletingHoldIds.includes(hold.id)}
+        isDimmed={isDimmed}
+        isDraggingAny={isDraggingAny}
+        onPointerDown={onHoldPointerDown(hold.id)}
+        onAim={onHoldAim(hold.id)}
+        onAimEnd={onHoldAimEnd}
+      />
+    )
+  }
 
   /* Already off the wall; only the pop-off is left to draw. Not selectable,
      not a pointer target */
@@ -146,7 +150,6 @@ export function WallFace3D({
       <HoldInstanceScope>
         {holds.map(renderHold)}
         {leavingHolds.map(renderLeavingHold)}
-        <SeatedHolds3D groups={seated} renderHold={renderHold} />
         <SeatedHolds3D groups={seatedLeaving} renderHold={renderLeavingHold} />
       </HoldInstanceScope>
 

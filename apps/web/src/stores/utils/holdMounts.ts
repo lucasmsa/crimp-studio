@@ -1,4 +1,11 @@
-import { faceMount, type HoldPlacement, type VolumeSeat } from '@crimp-studio/wall-geometry'
+import {
+  faceMount,
+  findHoldObstructions,
+  type FaceTree,
+  type HoldObstruction,
+  type HoldPlacement,
+  type VolumeSeat,
+} from '@crimp-studio/wall-geometry'
 import { volumeFacet } from '@/pages/editor/components/WallCanvas3D/utils/volumeFacets'
 import type { Hold } from '../wallStore'
 
@@ -96,4 +103,34 @@ export function withoutOrphanedMounts(holds: Hold[]): Hold[] {
 /** The holds bolted to any of these volumes */
 export function holdsMountedOn(volumeIds: ReadonlySet<string>, holds: readonly Hold[]): Hold[] {
   return holds.filter((hold) => hold.mount.kind === 'volume' && volumeIds.has(hold.mount.volumeId))
+}
+
+/**
+ * Whether the holds bolted to each of these volumes are clear where `holds`
+ * puts their volumes, and what they run into: a volume moves or turns only if
+ * every hold it carries could stay there too (ADR-018). A volume carrying
+ * nothing is clear. One build of the wall's solids for all of them.
+ */
+export function carriedObstructions(
+  faces: FaceTree,
+  holds: readonly Hold[],
+  volumeIds: ReadonlySet<string>,
+): Map<string, HoldObstruction> {
+  const result = new Map<string, HoldObstruction>([...volumeIds].map((id) => [id, { clear: true, holdIds: [] }]))
+  const carried = holdsMountedOn(volumeIds, holds)
+  if (carried.length === 0) return result
+
+  const found = findHoldObstructions(faces, collisionPlacements(holds), carried.map((hold) => hold.id), { collisionsOnly: true })
+  for (const hold of carried) {
+    const obstruction = found.get(hold.id)
+    if (hold.mount.kind !== 'volume' || !obstruction || obstruction.clear) continue
+    const before = result.get(hold.mount.volumeId)!
+    result.set(hold.mount.volumeId, { clear: false, holdIds: [...new Set([...before.holdIds, ...obstruction.holdIds])] })
+  }
+  return result
+}
+
+/** `carriedObstructions` for one volume */
+export function carriedObstruction(faces: FaceTree, holds: readonly Hold[], volumeId: string): HoldObstruction {
+  return carriedObstructions(faces, holds, new Set([volumeId])).get(volumeId)!
 }
