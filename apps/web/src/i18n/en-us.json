@@ -272,6 +272,16 @@
       "beech": "Beech",
       "oak": "Oak",
       "walnut": "Walnut"
+    },
+    "resize": {
+      "noRoom_one": "There is no room for this hold at that size",
+      "noRoom": "There is no room for these holds at that size",
+      "smallest": "That is as small as a hold gets",
+      "largest": "That is as big as a hold gets",
+      "wouldDrop_one": "{{count}} hold would come off this volume",
+      "wouldDrop": "{{count}} holds would come off this volume",
+      "dropped_one": "{{count}} hold came off the volume",
+      "dropped": "{{count}} holds came off the volume"
     }
   },
   "about": {

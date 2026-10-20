@@ -86,6 +86,9 @@ export const colors = {
       light: { top: '#D9DCDF', bottom: '#99A1A8' },
     },
     outline: '#14242F', // ink outline hull for cel-shaded meshes
+    /* A resize handle's face: white reads against every hold colour and volume
+       finish, with the ink edge carrying it on the white wall (ADR-019) */
+    handle: '#FFFFFF',
   },
 } as const
 

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import type { ThreeEvent } from '@react-three/fiber'
-import { CM_TO_M } from '@crimp-studio/wall-geometry'
+import { CM_TO_M, seatedFootprintRadius } from '@crimp-studio/wall-geometry'
 import { useWallStore } from '@/stores/wallStore'
 import type { WallState } from '@/stores/wallStore'
 import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { gestureInProgress } from '@/stores/utils/gestureInProgress'
-import { planFacetPlacement, planHoldPlacement } from '@/stores/utils/holdPlacement'
+import { planFittedFacetPlacement, planHoldPlacement } from '@/stores/utils/holdPlacement'
+import { DEFAULT_HOLD_SIZE } from '../config/holdGeometryConfig'
 import { facetUnderPointer, placesOnFacets } from '../utils/facetHit'
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
 import { deviceHasNoHover } from '@/lib/rive/moments'
@@ -84,8 +85,10 @@ function aimAtHold(pointer: PointerOnHold): boolean {
   const placing = !pointer.pointerHeld && placesOnFacets(state) &&
     !gestureInProgress(state) && useSelectionRectangleStore.getState().rectangle === null
   const hit = placing ? facetUnderPointer(volume, pointer.ray, pointer.hitArea) : null
+  /* The ring shows the size the hold would take there, smaller on a face too small for it (ADR-019) */
+  const footprintAt = (size: number) => placementFootprint(state.selectedHoldType, armedVariantOf(state), size)
   const plan = hit && volume
-    ? planFacetPlacement(state.wall, volume.id, hit.index, hit.u, hit.v, placementFootprint(state.selectedHoldType, armedVariantOf(state)))
+    ? planFittedFacetPlacement(state.wall, volume.id, hit.index, hit.u, hit.v, footprintAt, DEFAULT_HOLD_SIZE)
     : null
   if (!hit || !plan) {
     driver.fadeTo(0, PLACEMENT_GLOW.fadeMs)
@@ -93,7 +96,7 @@ function aimAtHold(pointer: PointerOnHold): boolean {
   }
 
   const center = new THREE.Vector3(plan.u * CM_TO_M, plan.v * CM_TO_M, 0).applyQuaternion(hit.frame.quaternion).add(hit.frame.origin)
-  driver.aimFacet(hit, { center, refused: !plan.fits })
+  driver.aimFacet(hit, { center, refused: !plan.fits, radius: seatedFootprintRadius(plan.collisionBox) * CM_TO_M })
   return true
 }
 

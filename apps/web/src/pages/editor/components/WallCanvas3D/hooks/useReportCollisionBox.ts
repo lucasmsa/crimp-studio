@@ -26,7 +26,7 @@ export function useReportCollisionBox(hold: Hold, geometry: THREE.BufferGeometry
 
     const hull = measureHoldHull(hold.type, hold.variant, hold.size, hold.rotation)
 
-    reportCollisionBox(hold.id, hull ? { halfW, halfH, depth, hull } : { halfW, halfH, depth })
+    reportCollisionBox(hold.id, hull ? { halfW, halfH, depth, hull } : { halfW, halfH, depth }, hold.size)
     rotated.dispose()
   }, [geometry, hold.id, hold.rotation, hold.type, hold.variant, hold.size, reportCollisionBox])
 }

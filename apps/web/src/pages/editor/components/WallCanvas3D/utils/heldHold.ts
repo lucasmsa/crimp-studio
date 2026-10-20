@@ -1,5 +1,6 @@
-import type { HeldHold, Hold } from '@/stores/wallStore'
+import type { HeldHold, HeldResize, Hold } from '@/stores/wallStore'
 import { atHeldPosition, holdsMountedOn, isOnFace } from '@/stores/utils/holdMounts'
+import { withChangedHolds } from './holdRefit'
 
 /**
  * Every hold where it is drawn: carried ones where the drag holds them, on a
@@ -26,4 +27,15 @@ export function heldHoldWarnings(held: HeldHold[], holds: readonly Hold[]): stri
   if (held.every((hold) => hold.clear)) return []
   const carried = holdsMountedOn(new Set(held.map((hold) => hold.id)), holds).map((hold) => hold.id)
   return [...new Set([...held.flatMap((hold) => [hold.id, ...hold.blockedHoldIds]), ...carried])]
+}
+
+/** Every hold as drawn while a handle resizes one: that hold, and a volume's holds with it, at the size shown (ADR-019) */
+export function holdsAsResized(holds: Hold[], resize: HeldResize | null): Hold[] {
+  return resize ? withChangedHolds(holds, resize.holds) : holds
+}
+
+/** A resize the wall would refuse lights the hold and what it runs into; holds a volume would lose are lit either way */
+export function heldResizeWarnings(resize: HeldResize | null): string[] {
+  if (!resize) return []
+  return [...(resize.clear ? [] : [resize.id, ...resize.blockedHoldIds]), ...resize.droppingHoldIds]
 }

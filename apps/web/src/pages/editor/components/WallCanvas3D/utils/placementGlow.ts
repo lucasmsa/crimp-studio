@@ -4,12 +4,13 @@ import { resolveWallTap } from './wallGesture'
 import { PANEL_WIDTH_M, TNUTS_PER_PANEL } from './wallTexture'
 import { measureHoldFootprint, measureWorstCaseFootprint } from './holdFootprint'
 import { getModelVariant } from './holdModels'
+import { DEFAULT_HOLD_SIZE } from '../config/holdGeometryConfig'
 
 /** Distance between neighbouring T-nuts, in metres: the texture's own grid */
 export const BOLT_PITCH_M = PANEL_WIDTH_M / TNUTS_PER_PANEL
 
-/** The size the store places every hold at (wallStore addHold) */
-const PLACED_HOLD_SIZE = 10
+/** The size the store places every hold at, before a facet shrinks it (wallStore addHold) */
+const PLACED_HOLD_SIZE = DEFAULT_HOLD_SIZE
 
 /** The touch cue plays on a wall with no holds while Place Holds is armed: where nothing hovers, it answers "where do I click" once */
 export function showsEmptyWallGlow(holdCount: number, mode: EditorMode): boolean {
@@ -55,10 +56,10 @@ export function nearestBolt(x: number, y: number): { x: number; y: number } {
  * itself; with none armed the placement rolls one, so the ring takes the
  * widest model of the type and is red wherever that one has no room.
  */
-export function placementFootprint(type: HoldType, armedVariant: string | null | undefined): CollisionBox {
+export function placementFootprint(type: HoldType, armedVariant: string | null | undefined, size = PLACED_HOLD_SIZE): CollisionBox {
   return armedVariant && getModelVariant(type, armedVariant)
-    ? measureHoldFootprint(type, armedVariant, PLACED_HOLD_SIZE)
-    : measureWorstCaseFootprint(type, PLACED_HOLD_SIZE)
+    ? measureHoldFootprint(type, armedVariant, size)
+    : measureWorstCaseFootprint(type, size)
 }
 
 /** The ring's radius in metres: the placement footprint's larger half-extent */

@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useEditorKeyboard } from '../useEditorKeyboard'
+import { useUnavailableReasonStore } from '@/stores/unavailableReason'
 import { faceMount } from '@crimp-studio/wall-geometry'
 
 function press(key: string, modifiers: KeyboardEventInit = {}) {
@@ -28,6 +29,8 @@ describe('useEditorKeyboard', () => {
     ['a', { metaKey: true }],
     ['Backspace', { metaKey: true }],
     ['d', { altKey: true }],
+    ['+', { metaKey: true }],
+    ['-', { ctrlKey: true }],
   ])('leaves %s with %o to the browser', (key, modifiers) => {
     renderHook(() => useEditorKeyboard())
     const wall = useWallStore.getState().wall
@@ -36,6 +39,21 @@ describe('useEditorKeyboard', () => {
 
     expect(event.defaultPrevented).toBe(false)
     expect(useWallStore.getState().wall).toBe(wall)
+  })
+
+  it('grows the selection a step on +, shrinks it on -, and says so in the rail at the end of the range', () => {
+    renderHook(() => useEditorKeyboard())
+
+    press('+')
+    const grown = useWallStore.getState().wall.holds[0].size
+    press('-')
+
+    expect(grown).toBeGreaterThan(10)
+    expect(useWallStore.getState().wall.holds[0].size).toBeCloseTo(10, 9)
+
+    for (let step = 0; step < 13; step++) press('-')
+
+    expect(useUnavailableReasonStore.getState().reason).toEqual({ surface: 'rail', text: 'editor.resize.smallest' })
   })
 
   it('still rotates, nudges and deletes on the bare keys', () => {

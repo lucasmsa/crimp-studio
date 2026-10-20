@@ -13,6 +13,8 @@ const REFUSED = new THREE.Color(PLACEMENT_GLOW.refused).lerp(INK, PLACEMENT_GLOW
 export interface LandingRing {
   center: THREE.Vector3
   refused: boolean
+  /** The ring's radius in metres where the hold lands at another size than the armed one */
+  radius?: number
 }
 
 /** A volume facet in the world: its frame and its flat part, cm in that frame */
@@ -40,6 +42,8 @@ function createPlacementGlowDriver() {
   const glow: Fade = { value: 0, target: 0, durationMs: PLACEMENT_GLOW.fadeMs }
   const radius: Fade = { value: 1, target: 1, durationMs: PLACEMENT_GLOW.touch.growMs }
   let ring = 0
+  /* The armed hold's ring; a facet too small for it shows a smaller one */
+  let armedRingRadius = 0
   /* The wall's T-nuts answer a pointer on a panel, not one on a volume */
   let bolts = 1
   let facet = 0
@@ -82,6 +86,7 @@ function createPlacementGlowDriver() {
       reduced = value
     },
     setRingRadius(metres: number) {
+      armedRingRadius = metres
       U.uRingRadius.value = metres
     },
     fadeTo,
@@ -93,6 +98,7 @@ function createPlacementGlowDriver() {
       const quaternion = mesh.getWorldQuaternion(new THREE.Quaternion())
       U.uGlowCenter.value.copy(point)
       U.uRingCenter.value.copy(landing.center)
+      U.uRingRadius.value = landing.radius ?? armedRingRadius
       U.uRingColor.value.copy(landing.refused ? REFUSED : INK)
       U.uRingAxisX.value.set(1, 0, 0).applyQuaternion(quaternion)
       U.uRingAxisY.value.set(0, 1, 0).applyQuaternion(quaternion)
@@ -115,6 +121,7 @@ function createPlacementGlowDriver() {
     aimFacet(target: FacetTarget, landing: LandingRing) {
       const { origin, quaternion } = target.frame
       U.uRingCenter.value.copy(landing.center)
+      U.uRingRadius.value = landing.radius ?? armedRingRadius
       U.uRingColor.value.copy(landing.refused ? REFUSED : INK)
       U.uRingAxisX.value.set(1, 0, 0).applyQuaternion(quaternion)
       U.uRingAxisY.value.set(0, 1, 0).applyQuaternion(quaternion)

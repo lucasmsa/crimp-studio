@@ -11,7 +11,7 @@ import { useFaceAngleSprings } from './useFaceAngleSprings'
 import { usePlacementGlow } from './usePlacementGlow'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
-import { heldHoldWarnings, holdsAsHeld } from '../utils/heldHold'
+import { heldHoldWarnings, heldResizeWarnings, holdsAsHeld, holdsAsResized } from '../utils/heldHold'
 import { seatedHoldGroups } from '../utils/seatedHolds'
 
 export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void) {
@@ -23,6 +23,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     deletingHoldIds,
     blockingHoldIds,
     heldHolds,
+    heldResize,
     leavingHolds,
     dismissLeaving,
     drawnSeam,
@@ -37,6 +38,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     deletingHoldIds: state.deletingHoldIds,
     blockingHoldIds: state.blockingHoldIds,
     heldHolds: state.heldHolds,
+    heldResize: state.heldResize,
     leavingHolds: state.leavingHolds,
     dismissLeaving: state.dismissLeaving,
     drawnSeam: state.drawnSeam,
@@ -53,11 +55,12 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       ...blockingHoldIds,
       ...(shapePreview?.blockingHoldIds ?? []),
       ...heldHoldWarnings(heldHolds, wall.holds),
+      ...heldResizeWarnings(heldResize),
       ...(drawnSeam?.blockedHoldIds ?? []),
       /* A clear trim is allowed to take its holds, so only a refused one reddens them */
       ...(drawnSeam && !drawnSeam.clear ? drawnSeam.leavingHoldIds : []),
     ],
-    [blockingHoldIds, heldHolds, wall.holds, drawnSeam, shapePreview],
+    [blockingHoldIds, heldHolds, heldResize, wall.holds, drawnSeam, shapePreview],
   )
 
   const previewFaces = useMemo(() => previewFaceTree(wall.faces, shapePreview), [wall.faces, shapePreview])
@@ -114,7 +117,10 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
   )
 
   /* A hold carried over a volume's facet draws seated there, ridden by that volume */
-  const drawnHolds = useMemo(() => holdsAsHeld(wall.holds, heldHolds), [wall.holds, heldHolds])
+  const drawnHolds = useMemo(
+    () => holdsAsResized(holdsAsHeld(wall.holds, heldHolds), heldResize),
+    [wall.holds, heldHolds, heldResize],
+  )
 
   const panels = faces.map((face) => {
     const holds = drawnHolds.filter((hold) => isOnFace(hold, face.id))
