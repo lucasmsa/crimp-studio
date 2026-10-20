@@ -85,14 +85,16 @@ export function onFace(hold: Hold, faceId: string, u: number, v: number): Hold {
 }
 
 /** A hold where a drag holds it: on a panel, or bolted to the facet it is over */
-export function atHeldPosition(hold: Hold, held: Pick<HeldHold, 'faceId' | 'u' | 'v' | 'seat'>): Hold {
+export function atHeldPosition(hold: Hold, held: Pick<HeldHold, 'faceId' | 'u' | 'v' | 'seat' | 'size' | 'collisionBox'>): Hold {
   if (!held.seat) return onFace(hold, held.faceId, held.u, held.v)
-  return { ...hold, mount: { kind: 'volume', volumeId: held.seat.volumeId, facet: held.seat.facet }, u: held.u, v: held.v }
+  const shrunk = held.size !== undefined && held.collisionBox ? { size: held.size, collisionBox: held.collisionBox } : {}
+  return { ...hold, mount: { kind: 'volume', volumeId: held.seat.volumeId, facet: held.seat.facet }, u: held.u, v: held.v, ...shrunk }
 }
 
 /** Whether a drag would leave a hold where it already is */
-export function heldWhereItIs(hold: Hold, held: Pick<HeldHold, 'faceId' | 'u' | 'v' | 'seat'>): boolean {
+export function heldWhereItIs(hold: Hold, held: Pick<HeldHold, 'faceId' | 'u' | 'v' | 'seat' | 'size'>): boolean {
   if (hold.u !== held.u || hold.v !== held.v) return false
+  if (held.size !== undefined && held.size !== hold.size) return false
   if (held.seat) return hold.mount.kind === 'volume' && hold.mount.volumeId === held.seat.volumeId && hold.mount.facet === held.seat.facet
   return isOnFace(hold, held.faceId)
 }

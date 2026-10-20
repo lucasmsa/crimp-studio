@@ -4,7 +4,8 @@ import { colors } from '@/lib/colors'
 import { historyEquality, type LastEdit } from './utils/historyEquality'
 import { sharedHoldType } from './utils/sharedHoldType'
 import { lookOf, PLAIN_LOOK, sameLook, wearing, withChalk, withColor, withFinish, type HoldLook } from './utils/holdLook'
-import { planFacetPlacement, planHoldPlacement, seatedCandidate } from './utils/holdPlacement'
+import { planFittedFacetPlacement, planHoldPlacement, seatedCandidate } from './utils/holdPlacement'
+import { planResize, snappedSize, steppedSize, type ResizePlan } from './utils/holdResize'
 import {
   atHeldPosition,
   carriedObstruction,
@@ -26,6 +27,7 @@ import {
   pickModelVariant,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
+import { DEFAULT_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
 import {
   holdChangesFit,
   refitHold,
@@ -118,11 +120,39 @@ export interface HeldHold {
   v: number
   /** Over a volume's facet: where it would be bolted if let go (ADR-018) */
   seat?: HeldSeat
+  /** The smaller size it shows and lands at on a facet too small for it (ADR-019) */
+  size?: number
+  collisionBox?: CollisionBox
   /** Nothing is in the way, so letting go here would land it */
   clear: boolean
   /** The holds it is sitting on, which say so along with it */
   blockedHoldIds: string[]
 }
+
+/**
+ * A hold being resized by a handle, before the drag lands (ADR-019). The wall
+ * does not change until it does, so this is what the renderer draws instead.
+ */
+export interface HeldResize {
+  id: string
+  /** The step size the handle is at */
+  size: number
+  /** The hold at that size and, for a volume, its holds carried along, as drawn */
+  holds: Hold[]
+  /** Letting go here would keep it */
+  clear: boolean
+  /** What it would run into */
+  blockedHoldIds: string[]
+  /** Holds bolted to a resized volume that would come off on release */
+  droppingHoldIds: string[]
+}
+
+/** What a resize key did, so the editor can say why when it did not */
+export type ResizeOutcome =
+  | { kind: 'resized'; dropped: number }
+  | { kind: 'noRoom'; count: number }
+  | { kind: 'atLimit'; grow: boolean }
+  | { kind: 'none' }
 
 export interface HeldSeat {
   volumeId: string
@@ -235,6 +265,8 @@ export interface WallState {
   blockingHoldIds: string[]
   /** Carried holds before the drag lands. Empty when none are moving. */
   heldHolds: HeldHold[]
+  /** A hold a handle is resizing, before the drag lands. Null when none is */
+  heldResize: HeldResize | null
   /**
    * Holds an undo or redo took off the wall, still drawn while they pop off.
    * The wall itself changed at once; these are what the renderer shows in the
@@ -254,13 +286,29 @@ export interface WallState {
   setHoldColor: (id: string, color: string) => void
   setHoldsColor: (ids: string[], color: string) => void
   /** Records the box measured from the hold's geometry. Not an edit */
-  reportCollisionBox: (id: string, collisionBox: CollisionBox) => void
+  /**
+   * A hold's box as measured from its mesh. `measuredAt` is the size the mesh
+   * was drawn at: a hold drawn at a size it does not have (a resize or a
+   * shrink being shown) measures nothing the wall should keep
+   */
+  reportCollisionBox: (id: string, collisionBox: CollisionBox, measuredAt?: number) => void
   /**
    * Steps a hold toward a spot, sliding it along whatever is in the way rather
    * than passing through. Keyboard nudges only: a drag is carried and dropped
    */
   moveHold: (id: string, u: number, v: number, faceId?: string) => void
   /** Turns a hold, re-measuring its footprint and refusing if it no longer fits */
+  /**
+   * Grows (positive) or shrinks (negative) every named hold by whole steps
+   * around its own middle, all or none (ADR-019); a volume's holds that no
+   * longer fit come off with it
+   */
+  resizeHolds: (ids: string[], steps: number) => ResizeOutcome
+  /** Shows a hold at the step size nearest `size` while a handle drags, without changing the wall */
+  holdResize: (id: string, size: number) => void
+  /** Keeps the size a handle drag shows if it fits, or puts the hold back */
+  dropResize: () => void
+  cancelResize: () => void
   rotateHold: (id: string) => void
   /** Turns every hold on its own bolt, or none of them if any would no longer fit */
   rotateHolds: (ids: string[]) => void
@@ -453,6 +501,16 @@ function edit(wall: Wall, key: string, gestureId?: string): Pick<WallState, 'wal
   return { wall: holds === wall.holds ? wall : { ...wall, holds }, lastEdit: { key, at: Date.now(), gestureId } }
 }
 
+/** A planned resize as one edit; the holds that come off a resized volume pop off as they go */
+function resizing(state: WallState, plan: ResizePlan, key: string, gestureId?: string): Partial<WallState> {
+  const dropped = new Set(plan.droppedHoldIds)
+  return {
+    ...edit({ ...state.wall, holds: plan.holds }, key, gestureId),
+    selectedHoldIds: dropped.size ? state.selectedHoldIds.filter((id) => !dropped.has(id)) : state.selectedHoldIds,
+    leavingHolds: dropped.size ? [...state.leavingHolds, ...plan.droppedHolds] : state.leavingHolds,
+  }
+}
+
 /** Puts changed holds back on the wall together, or leaves the wall alone if any does not fit */
 function commitHolds(state: WallState, changed: Hold[], key: string): Partial<WallState> {
   if (changed.length === 0 || !holdChangesFit(state.wall.faces, state.wall.holds, changed)) return state
@@ -507,13 +565,14 @@ export const useWallStore = create<WallState>()(
   deletingHoldIds: [],
   blockingHoldIds: [],
   heldHolds: [],
+  heldResize: null,
   leavingHolds: [],
   lastEdit: null,
 
   addHold: (faceId, u, v) =>
     set((state) => {
       const type = state.selectedHoldType
-      const size = 10
+      const size = DEFAULT_HOLD_SIZE
       const id = createId()
       const variant = armedVariant(state, type, id)
       const collisionBox = measureHoldFootprint(type, variant, size)
@@ -530,14 +589,13 @@ export const useWallStore = create<WallState>()(
       const type = state.selectedHoldType
       /* A volume never mounts on a volume: the tree stays face, volume, hold */
       if (type === 'volume') return state
-      const size = 10
       const id = createId()
       const variant = armedVariant(state, type, id)
-      const collisionBox = measureHoldFootprint(type, variant, size)
-
-      const planned = planFacetPlacement(state.wall, volumeId, facet, u, v, collisionBox, id)
+      /* A face too small for the hold takes it smaller, as small as a third (ADR-019) */
+      const planned = planFittedFacetPlacement(state.wall, volumeId, facet, u, v, (size) => measureHoldFootprint(type, variant, size), DEFAULT_HOLD_SIZE, id)
       if (!planned?.fits) return state
 
+      const { size, collisionBox } = planned
       return placing(state, { id, type, mount: { kind: 'volume', volumeId, facet }, u: planned.u, v: planned.v, size, variant, collisionBox })
     }),
 
@@ -574,11 +632,11 @@ export const useWallStore = create<WallState>()(
       return commitHolds(state, changed, groupKey('setHoldsFamily', holds))
     }),
 
-  reportCollisionBox: (id, collisionBox) =>
+  reportCollisionBox: (id, collisionBox, measuredAt) =>
     set((state) => {
       /* A hold drawn leaving measures itself too, and has no wall to write to */
       const hold = state.wall.holds.find((h) => h.id === id)
-      if (!hold) return state
+      if (!hold || (measuredAt !== undefined && measuredAt !== hold.size)) return state
       const previous = hold.collisionBox
       if (previous && previous.halfW === collisionBox.halfW && previous.halfH === collisionBox.halfH &&
         previous.depth === collisionBox.depth && previous.hull === collisionBox.hull) return state
@@ -624,6 +682,51 @@ export const useWallStore = create<WallState>()(
 
       return edit({ ...state.wall, holds }, `moveHold:${id}`)
     }),
+
+  resizeHolds: (ids, steps) => {
+    const state = get()
+    const holds = holdsNamed(state, ids)
+    if (holds.length === 0) return { kind: 'none' }
+    const plan = planResize(state.wall.faces, state.wall.holds, new Map(holds.map((hold) => [hold.id, steppedSize(hold.size, steps)])))
+    if (!plan.changed) return { kind: 'atLimit', grow: steps > 0 }
+    if (!plan.clear) return { kind: 'noRoom', count: holds.length }
+
+    set(resizing(state, plan, groupKey('resizeHolds', holds)))
+    return { kind: 'resized', dropped: plan.droppedHoldIds.length }
+  },
+
+  holdResize: (id, size) =>
+    set((state) => {
+      const hold = state.wall.holds.find((h) => h.id === id)
+      if (!hold || state.deletingHoldIds.includes(id)) return state
+      const stepped = snappedSize(size)
+      if (state.heldResize?.id === id && state.heldResize.size === stepped) return state
+
+      const plan = planResize(state.wall.faces, state.wall.holds, new Map([[id, stepped]]))
+      const shown = new Set([id, ...holdsMountedOn(new Set([id]), state.wall.holds).map((h) => h.id)])
+      return {
+        heldResize: {
+          id,
+          size: stepped,
+          holds: [...plan.holds, ...plan.droppedHolds].filter((h) => shown.has(h.id)),
+          clear: plan.clear,
+          blockedHoldIds: plan.blockedHoldIds,
+          droppingHoldIds: plan.droppedHoldIds,
+        },
+      }
+    }),
+
+  dropResize: () =>
+    set((state) => {
+      const held = state.heldResize
+      const hold = held && state.wall.holds.find((h) => h.id === held.id)
+      if (!held || !hold || !held.clear || held.size === hold.size) return { heldResize: null }
+      const plan = planResize(state.wall.faces, state.wall.holds, new Map([[held.id, held.size]]))
+      if (!plan.clear) return { heldResize: null }
+      return { heldResize: null, ...resizing(state, plan, `resizeHold:${held.id}`, `resize:${++editGesture}`) }
+    }),
+
+  cancelResize: () => set((state) => (state.heldResize ? { heldResize: null } : state)),
 
   rotateHold: (id) => get().rotateHolds([id]),
 
@@ -1116,14 +1219,20 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       const hold = state.wall.holds.find((h) => h.id === id)
       if (!hold || hold.type === 'volume' || volumeId === id) return state
-      const candidate = seatedCandidate(state.wall.holds, volumeId, facet, u, v, hold.collisionBox ?? FALLBACK_SEATED_BOX, id)
-      if (!candidate) return state
+      /* Too big for this face, it shows and lands smaller; it never grows back on its own (ADR-019) */
+      const footprintAt = (size: number) =>
+        size === hold.size ? hold.collisionBox ?? FALLBACK_SEATED_BOX : measureHoldFootprint(hold.type, hold.variant, size, hold.rotation)
+      const fitted = planFittedFacetPlacement(state.wall, volumeId, facet, u, v, footprintAt, hold.size, id)
+      const candidate = fitted && seatedCandidate(state.wall.holds, volumeId, facet, u, v, fitted.collisionBox, id)
+      if (!fitted || !candidate) return state
 
       const current = state.heldHolds
       if (current.length === 1 && current[0].id === id && current[0].seat?.volumeId === volumeId &&
-        current[0].seat.facet === facet && current[0].u === candidate.u && current[0].v === candidate.v) return state
+        current[0].seat.facet === facet && current[0].u === candidate.u && current[0].v === candidate.v &&
+        (current[0].size ?? hold.size) === fitted.size) return state
 
       const obstruction = findHoldObstruction(state.wall.faces, collisionPlacements(state.wall.holds), candidate)
+      const shrunk = fitted.size !== hold.size ? { size: fitted.size, collisionBox: fitted.collisionBox } : {}
       return {
         heldHolds: [{
           id,
@@ -1131,6 +1240,7 @@ export const useWallStore = create<WallState>()(
           u: candidate.u,
           v: candidate.v,
           seat: { volumeId, facet },
+          ...shrunk,
           clear: obstruction.clear,
           blockedHoldIds: obstruction.holdIds,
         }],

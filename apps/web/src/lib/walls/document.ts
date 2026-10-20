@@ -3,6 +3,7 @@ import { faceMount, findEdgeThrough, isConvexCCW, panelShapeParametersAreValid, 
 import { HOLD_FINISHES } from '@/stores/wallStore'
 import type { Hold, HoldFinish, HoldType, Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
+import { MAX_HOLD_SIZE, MIN_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
 
 /**
  * Bumped when the shape below changes in a way an older reader cannot handle.
@@ -454,12 +455,20 @@ function isSavedHoldBody(value: Record<string, unknown>): boolean {
   if (!HOLD_TYPES.includes(value.type as HoldType)) return false
   if (!Number.isFinite(value.u) || !Number.isFinite(value.v)) return false
 
-  return Number.isFinite(value.size) && (value.size as number) > 0 &&
+  return Number.isFinite(value.size) && sizeIsInRange(value.size as number) &&
     (value.rotation === undefined || Number.isFinite(value.rotation)) &&
     (value.color === undefined || typeof value.color === 'string') &&
     (value.finish === undefined || HOLD_FINISHES.includes(value.finish as HoldFinish)) &&
     (value.chalk === undefined || typeof value.chalk === 'boolean') &&
     (value.variant === undefined || typeof value.variant === 'string')
+}
+
+/* A whisker of room at the ends, for a size written as 10/3 in another runtime */
+const SIZE_SLACK = 1e-9
+
+/** Within what the editor resizes a hold to (ADR-019) */
+function sizeIsInRange(size: number): boolean {
+  return size >= MIN_HOLD_SIZE - SIZE_SLACK && size <= MAX_HOLD_SIZE + SIZE_SLACK
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
