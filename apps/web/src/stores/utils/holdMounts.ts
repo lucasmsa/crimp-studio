@@ -7,7 +7,7 @@ import {
   type VolumeSeat,
 } from '@crimp-studio/wall-geometry'
 import { volumeFacet } from '@/pages/editor/components/WallCanvas3D/utils/volumeFacets'
-import type { Hold } from '../wallStore'
+import type { HeldHold, Hold } from '../wallStore'
 
 /* One conversion per holds array: the store replaces the array on every change,
    so a pointer move over an unchanged wall reuses the last answer */
@@ -82,6 +82,27 @@ export function placementOf(hold: Hold): HoldPlacement | undefined {
 /** A hold moved to (u, v) on a wall surface; a hold on a volume leaves its volume */
 export function onFace(hold: Hold, faceId: string, u: number, v: number): Hold {
   return { ...hold, mount: faceMount(faceId), u, v }
+}
+
+/** A hold where a drag holds it: on a panel, or bolted to the facet it is over */
+export function atHeldPosition(hold: Hold, held: Pick<HeldHold, 'faceId' | 'u' | 'v' | 'seat'>): Hold {
+  if (!held.seat) return onFace(hold, held.faceId, held.u, held.v)
+  return { ...hold, mount: { kind: 'volume', volumeId: held.seat.volumeId, facet: held.seat.facet }, u: held.u, v: held.v }
+}
+
+/** Whether a drag would leave a hold where it already is */
+export function heldWhereItIs(hold: Hold, held: Pick<HeldHold, 'faceId' | 'u' | 'v' | 'seat'>): boolean {
+  if (hold.u !== held.u || hold.v !== held.v) return false
+  if (held.seat) return hold.mount.kind === 'volume' && hold.mount.volumeId === held.seat.volumeId && hold.mount.facet === held.seat.facet
+  return isOnFace(hold, held.faceId)
+}
+
+/** The panel a hold is on, or for one on a volume, the panel its volume is on */
+export function homeFaceId(hold: Hold, holds: readonly Hold[]): string | undefined {
+  if (hold.mount.kind === 'face') return hold.mount.faceId
+  const { volumeId } = hold.mount
+  const volume = holds.find((candidate) => candidate.id === volumeId)
+  return volume?.mount.kind === 'face' ? volume.mount.faceId : undefined
 }
 
 /** Whether a hold is bolted straight to this wall surface */

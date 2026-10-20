@@ -1,12 +1,21 @@
 import type { HeldHold, Hold } from '@/stores/wallStore'
-import { holdsMountedOn, isOnFace, onFace } from '@/stores/utils/holdMounts'
+import { atHeldPosition, holdsMountedOn, isOnFace } from '@/stores/utils/holdMounts'
 
-/** Draw carried positions without writing them to the saved wall. */
-export function heldHoldsOnFace(holds: Hold[], held: HeldHold[], faceId: string): Hold[] {
+/**
+ * Every hold where it is drawn: carried ones where the drag holds them, on a
+ * panel or seated on the facet they are over, without writing to the saved wall.
+ */
+export function holdsAsHeld(holds: Hold[], held: HeldHold[]): Hold[] {
+  if (held.length === 0) return holds
   return holds.map((hold) => {
     const position = held.find((candidate) => candidate.id === hold.id)
-    return position ? onFace(hold, position.faceId, position.u, position.v) : hold
-  }).filter((hold) => isOnFace(hold, faceId))
+    return position ? atHeldPosition(hold, position) : hold
+  })
+}
+
+/** The holds drawn bolted straight to this panel, carried ones where the drag holds them */
+export function heldHoldsOnFace(holds: Hold[], held: HeldHold[], faceId: string): Hold[] {
+  return holdsAsHeld(holds, held).filter((hold) => isOnFace(hold, faceId))
 }
 
 /**

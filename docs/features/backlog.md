@@ -164,12 +164,16 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   - [x] Volume move and turn carry its holds, all or nothing. 2026-10-19: drags,
     group drags, nudges and turns are refused when a carried hold would run into
     something, and the holds share the volume's springs (ADR-018)
-  - [ ] Drag a hold across facet, volume and wall edges and it re-mounts where it
-    lands; a selection holding one moves as a group
+  - [x] Drag a hold across facet, volume and wall edges and it re-mounts where it
+    lands. 2026-10-19: a held hold seats on the facet under the pointer and the drop
+    decides; a press over a hold on a volume picks that hold, not the volume. On a
+    facet the footprint is the ring's disc, so the ring is red only where it
+    crosses the facet's edge or meets something (ADR-018)
+  - [ ] A selection holding a hold on a volume moves as a group
   - [ ] Shape and family swaps re-seat by world position and drop misfits, with the
     count in the hint line and the dropped holds tinted red before the click
 - [ ] Real-size holds on volumes: holds are drawn at least 19cm wide so they read at the
-  default zoom, so most volume facets fit none (one of five on a Plywood TETRA SQUAT).
+  default zoom, so most volume facets fit none (two of five on a Plywood SQUAT).
   Deferred 2026-10-19
 - [ ] Hold resizing: drag border handles to scale, live preview
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds

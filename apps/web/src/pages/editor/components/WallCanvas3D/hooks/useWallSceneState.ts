@@ -11,7 +11,7 @@ import { useFaceAngleSprings } from './useFaceAngleSprings'
 import { usePlacementGlow } from './usePlacementGlow'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
-import { heldHoldsOnFace, heldHoldWarnings } from '../utils/heldHold'
+import { heldHoldWarnings, holdsAsHeld } from '../utils/heldHold'
 import { seatedHoldGroups } from '../utils/seatedHolds'
 
 export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void) {
@@ -113,8 +113,11 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     [wall.width, wall.height],
   )
 
+  /* A hold carried over a volume's facet draws seated there, ridden by that volume */
+  const drawnHolds = useMemo(() => holdsAsHeld(wall.holds, heldHolds), [wall.holds, heldHolds])
+
   const panels = faces.map((face) => {
-    const holds = heldHoldsOnFace(wall.holds, heldHolds, face.id)
+    const holds = drawnHolds.filter((hold) => isOnFace(hold, face.id))
     const leavingOnFace = leavingHolds.filter((hold) => isOnFace(hold, face.id))
     return {
       face,
@@ -124,7 +127,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       /* Holds on the facets of this panel's volumes, handed to each volume to
          draw inside its own springs, so a turn, a nudge or a refused drop moves
          them with it; leaving ones may sit on a volume that is leaving too (ADR-018) */
-      riders: new Map(seatedHoldGroups(holds, wall.holds).map((group) => [group.volumeId, group.facets])),
+      riders: new Map(seatedHoldGroups(holds, drawnHolds).map((group) => [group.volumeId, group.facets])),
       seatedLeaving: seatedHoldGroups([...holds, ...leavingOnFace], leavingHolds),
       leavingPanels: leavingPanels.filter((panel) => panel.faceId === face.id),
       drawnSeam: drawnSeam?.faceId === face.id ? drawnSeam : null,

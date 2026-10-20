@@ -8,7 +8,7 @@ import { frameAround, type ScreenDisc } from '../utils/selectionFrame'
 import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { holdFramesOn } from '../utils/holdFrames'
-import { onFace } from '@/stores/utils/holdMounts'
+import { atHeldPosition } from '@/stores/utils/holdMounts'
 import { publishSelectionAnchor } from '../utils/selectionAnchor'
 
 /**
@@ -35,7 +35,7 @@ export function useSelectionAnchorProbe() {
     const { transforms, byId } = resolveWallSurfaces(faces)
     const selectedHolds = wall.holds.filter((hold) => selectedHoldIds.includes(hold.id)).map((hold) => {
       const preview = heldHolds.find((candidate) => candidate.id === hold.id)
-      return preview ? onFace(hold, preview.faceId, preview.u, preview.v) : hold
+      return preview ? atHeldPosition(hold, preview) : hold
     })
     const frameOf = holdFramesOn(wall.holds, transforms)
     if (selectedHolds.length > 1) {

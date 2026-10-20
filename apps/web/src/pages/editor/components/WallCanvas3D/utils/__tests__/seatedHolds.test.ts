@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { HOLD_EMBED_DEPTH, faceMount } from '@crimp-studio/wall-geometry'
 import type { Hold } from '@/stores/wallStore'
-import { seatedHoldGroups } from '../seatedHolds'
+import { riderAt, seatedHoldGroups } from '../seatedHolds'
 import { volumeFacet } from '../volumeFacets'
 
 const volume = (id: string, u: number, v: number, rotation?: number): Hold =>
@@ -35,5 +35,24 @@ describe('seatedHoldGroups', () => {
     const onPanel: Hold = { id: 'jug', type: 'jug', mount: faceMount('root'), u: 0, v: 0, size: 10 }
 
     expect(seatedHoldGroups([volume('a', 0, 0)], [onPanel, onFacet('elsewhere', 'b', 0)])).toEqual([])
+  })
+})
+
+describe('riderAt', () => {
+  const sized = (hold: Hold, u: number, v: number): Hold => ({ ...hold, u, v, collisionBox: { halfW: 9, halfH: 6, depth: 4 } })
+
+  it('picks the hold on that facet whose ring covers the press, the nearest when two do', () => {
+    const holds = [volume('a', 0, 0), sized(onFacet('near', 'a', 2), 0, 0), sized(onFacet('far', 'a', 2), 12, 0), sized(onFacet('other', 'a', 3), 5, 0)]
+
+    expect(riderAt(holds, 'a', 2, 5, 0)?.id).toBe('near')
+    expect(riderAt(holds, 'a', 2, 8.9, 0)?.id).toBe('far')
+  })
+
+  it('finds none past the ring, on another facet, or on another volume', () => {
+    const holds = [volume('a', 0, 0), sized(onFacet('one', 'a', 2), 0, 0)]
+
+    expect(riderAt(holds, 'a', 2, 9.1, 0)).toBeUndefined()
+    expect(riderAt(holds, 'a', 3, 0, 0)).toBeUndefined()
+    expect(riderAt(holds, 'b', 2, 0, 0)).toBeUndefined()
   })
 })

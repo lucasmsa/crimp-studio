@@ -11,8 +11,9 @@ import type { BendDrag } from '../utils/bendDrag'
 import { beginBendDrag, bendDragAngle } from '../utils/bendDrag'
 import { useHoldBoxSelection } from './useHoldBoxSelection'
 import { KEYBOARD_SHORTCUTS } from '../constants/editor3d'
-import { mountedFaceId } from '@crimp-studio/wall-geometry'
-import { facetUnderPointer, placesOnFacets } from '../utils/facetHit'
+import { homeFaceId } from '@/stores/utils/holdMounts'
+import { facetOnWallUnderRay, facetUnderPointer, placesOnFacets } from '../utils/facetHit'
+import { riderAt } from '../utils/seatedHolds'
 
 /** A press that moves further or lasts longer than this is a drag, not a tap */
 const TAP_SLOP_PX = 6
@@ -174,6 +175,14 @@ export function useWallInteraction() {
   const raycaster = useRef(new THREE.Raycaster())
   const intersectPoint = useRef(new THREE.Vector3())
 
+  /* A panel mesh is built in its face's own frame, so its world matrix is the panel's */
+  const panelWorldOf = useCallback((faceId: string): THREE.Matrix4 | undefined => {
+    const mesh = faceMeshes.current.get(faceId)
+    if (!mesh) return undefined
+    mesh.updateWorldMatrix(true, false)
+    return mesh.matrixWorld
+  }, [])
+
   const faceUnderPointer = useCallback((): { faceId: string; point: THREE.Vector3 } | null => {
     const meshes = [...faceMeshes.current.entries()]
     const hits = raycaster.current.intersectObjects(
@@ -195,8 +204,8 @@ export function useWallInteraction() {
 
     const state = useWallStore.getState()
     const hold = state.wall.holds.find((h) => h.id === holdId)
-    const from = hold && mountedFaceId(hold)
-    if (!from) return
+    const from = hold && homeFaceId(hold, state.wall.holds)
+    if (!hold || !from) return
     const heldFaceId = state.heldHolds[0]?.faceId ?? from
 
     raycaster.current.setFromCamera(pointerNDC.current, camera)
@@ -205,6 +214,14 @@ export function useWallInteraction() {
        sliding on the plane of the panel it is already on, so a drag that leaves
        the wall clamps at the edge instead of stopping dead */
     const over = faceUnderPointer()
+
+    /* Over a volume's facet, in front of any panel, the hold seats on it as a
+       click would bolt it there (ADR-018). A volume never sits on a volume */
+    const facet = hold.type === 'volume' ? null : facetOnWallUnderRay(raycaster.current.ray, state.wall.holds, panelWorldOf)
+    if (facet && (!over || facet.distance <= over.point.distanceTo(raycaster.current.ray.origin))) {
+      useWallStore.getState().holdHoldOnFacet(holdId, facet.volumeId, facet.hit.index, facet.hit.u, facet.hit.v)
+      return
+    }
     const target =
       over ??
       (raycaster.current.ray.intersectPlane(dragPlaneRef.current, intersectPoint.current)
@@ -220,7 +237,7 @@ export function useWallInteraction() {
     /* The plane follows the panel the hold is over, so leaving the wall from a
        bent panel slides along that panel rather than the one it started on */
     if (over && over.faceId !== heldFaceId) setupDragPlane(over.faceId)
-  }, [camera, faceUnderPointer, worldToFaceCoords, setupDragPlane])
+  }, [camera, faceUnderPointer, panelWorldOf, worldToFaceCoords, setupDragPlane])
 
   /* Track pointer position in NDC via native DOM events on the canvas */
   useEffect(() => {
@@ -465,16 +482,19 @@ export function useWallInteraction() {
     e.stopPropagation()
     if (activePointerIdRef.current !== null || e.nativeEvent.isPrimary === false || e.nativeEvent.button !== 0) return
 
-    if (pressFacet(holdId, e)) return
-    useWallStore.getState().selectHold(holdId)
+    /* A volume's hit area wraps the holds bolted to it: a press over one of them is a press on it */
+    const pressedId = riderUnderPointer(holdId, e) ?? holdId
+    if (pressedId === holdId && pressFacet(holdId, e)) return
+    useWallStore.getState().selectHold(pressedId)
 
-    const hold = useWallStore.getState().wall.holds.find((h) => h.id === holdId)
-    /* A hold on a volume rides its volume until facets take drags (ADR-018) */
-    const faceId = hold && mountedFaceId(hold)
+    const holds = useWallStore.getState().wall.holds
+    const hold = holds.find((h) => h.id === pressedId)
+    /* A hold on a volume slides on its volume's panel once it leaves the facets (ADR-018) */
+    const faceId = hold && homeFaceId(hold, holds)
     if (!faceId) return
 
     activePointerIdRef.current = e.nativeEvent.pointerId ?? 1
-    draggingHoldIdRef.current = holdId
+    draggingHoldIdRef.current = pressedId
     isDraggingRef.current = true
     setupDragPlane(faceId)
     document.body.style.cursor = 'grabbing'
@@ -490,6 +510,15 @@ export function useWallInteraction() {
     handleFacePointerLeave,
     handleHoldPointerDown,
   }
+}
+
+/** The hold on a volume's facet under a press on that volume, if the press is over one */
+function riderUnderPointer(volumeId: string, e: ThreeEvent<PointerEvent>): string | undefined {
+  const holds = useWallStore.getState().wall.holds
+  const volume = holds.find((hold) => hold.id === volumeId)
+  if (volume?.type !== 'volume') return undefined
+  const hit = facetUnderPointer(volume, e.ray, e.object)
+  return hit ? riderAt(holds, volumeId, hit.index, hit.u, hit.v)?.id : undefined
 }
 
 function isTap(down: PointerDown, up: PointerEvent): boolean {

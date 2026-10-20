@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { facetUnderPointer, facetUnderRay, placesOnFacets } from '../facetHit'
-import type { PlacedFacet } from '../volumeFacets'
+import { faceMount } from '@crimp-studio/wall-geometry'
+import type { Hold } from '@/stores/wallStore'
+import { facetOnWallUnderRay, facetUnderPointer, facetUnderRay, placesOnFacets } from '../facetHit'
+import { volumeFacets, type PlacedFacet } from '../volumeFacets'
+import { volumeModelMatrix } from '../seatedHolds'
 
 /* A 60cm box volume 20cm deep: its top facing out of the wall, and its +X side */
 const top: PlacedFacet = {
@@ -119,5 +122,41 @@ describe('placesOnFacets', () => {
     expect(placesOnFacets({ ...placing, selectedHoldIds: ['a'] })).toBe(false)
     expect(placesOnFacets({ ...placing, editorMode: 'select' })).toBe(false)
     expect(placesOnFacets({ ...placing, selectedHoldType: 'volume' })).toBe(false)
+  })
+})
+
+describe('facetOnWallUnderRay', () => {
+  const volume = (id: string, u: number, v: number, variant = 'vol_box') =>
+    ({ id, type: 'volume', variant, mount: faceMount('face'), u, v, size: 10 }) as Hold
+  const crimp = { id: 'crimp', type: 'crimp', mount: faceMount('face'), u: 0, v: 0, size: 10 } as Hold
+  const panel = new THREE.Matrix4()
+  const outward = (facet: PlacedFacet) => new THREE.Vector3(0, 0, 1).applyQuaternion(facet.frame.quaternion).z
+
+  /** A ray straight at the middle of a volume's most outward facet */
+  const atTopOf = (volumeHold: Hold) => {
+    const top = volumeFacets(volumeHold).reduce((best, facet) => (outward(facet) > outward(best) ? facet : best))
+    const point = top.frame.origin.clone().applyMatrix4(volumeModelMatrix(volumeHold, panel))
+    return { ray: new THREE.Ray(point.clone().setZ(5), new THREE.Vector3(0, 0, -1)), index: top.index }
+  }
+
+  it('finds the volume and facet the ray meets, placing each volume from its panel', () => {
+    const right = volume('right', 200, 100)
+    const { ray, index } = atTopOf(right)
+
+    const found = facetOnWallUnderRay(ray, [crimp, volume('left', 50, 100), right], () => panel)
+
+    expect(found?.volumeId).toBe('right')
+    expect(found?.hit.index).toBe(index)
+    expect(found?.distance).toBeGreaterThan(0)
+  })
+
+  it('finds nothing on a Macro volume, beside a volume, or on a panel it cannot place', () => {
+    const box = volume('box', 200, 100)
+    const { ray } = atTopOf(box)
+    const beside = new THREE.Ray(new THREE.Vector3(1.2, 1, 5), new THREE.Vector3(0, 0, -1))
+
+    expect(facetOnWallUnderRay(ray, [volume('macro', 200, 100, 'vol_macro_box')], () => panel)).toBeNull()
+    expect(facetOnWallUnderRay(beside, [box], () => panel)).toBeNull()
+    expect(facetOnWallUnderRay(ray, [box], () => undefined)).toBeNull()
   })
 })

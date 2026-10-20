@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { CM_TO_M, footprintFitsOutline } from '@crimp-studio/wall-geometry'
 import type { EditorMode, Hold, HoldType } from '@/stores/wallStore'
 import { volumeFacets, type PlacedFacet } from './volumeFacets'
+import { volumeModelMatrix } from './seatedHolds'
 import { resolveWallTap } from './wallGesture'
 
 /** Where a ray meets a volume's facet, and that facet's frame in the world */
@@ -77,6 +78,32 @@ export function facetUnderPointer(
   placement.updateWorldMatrix(true, false)
   const turn = new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(volume.rotation ?? 0))
   return facetUnderRay(ray, placement.matrixWorld.clone().multiply(turn), facets)
+}
+
+/**
+ * The facet a ray meets first among the volumes bolted to the wall, and how
+ * far along the ray: a carried hold goes onto it when nothing is nearer.
+ * Each volume is placed from its panel's world frame, so this needs no mesh.
+ */
+export function facetOnWallUnderRay(
+  ray: THREE.Ray,
+  holds: readonly Hold[],
+  panelWorldOf: (faceId: string) => THREE.Matrix4 | undefined,
+): { volumeId: string; hit: FacetHit; distance: number } | null {
+  let nearest: { volumeId: string; hit: FacetHit; distance: number } | null = null
+
+  for (const volume of holds) {
+    if (volume.type !== 'volume' || volume.mount.kind !== 'face') continue
+    const facets = volumeFacets(volume)
+    const panelWorld = facets.length > 0 ? panelWorldOf(volume.mount.faceId) : undefined
+    if (!panelWorld) continue
+
+    const hit = facetUnderRay(ray, volumeModelMatrix(volume, panelWorld), facets)
+    const distance = hit ? hit.point.distanceTo(ray.origin) : Infinity
+    if (hit && distance < (nearest?.distance ?? Infinity)) nearest = { volumeId: volume.id, hit, distance }
+  }
+
+  return nearest
 }
 
 interface PlacingState {

@@ -1,6 +1,12 @@
-import { holdFitsSurface, holdPlacementIsClear, resolveWallSurfaces, seatedFootprintRadius } from '@crimp-studio/wall-geometry'
+import {
+  holdFitsSurface,
+  holdPlacementIsClear,
+  resolveWallSurfaces,
+  seatedFootprintRadius,
+  type HoldPlacement,
+} from '@crimp-studio/wall-geometry'
 import { clampDiscToOutline, clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
-import type { CollisionBox, Wall } from '../wallStore'
+import type { CollisionBox, Hold, Wall } from '../wallStore'
 import { collisionPlacements, seatOn } from './holdMounts'
 
 /** The id a planned hold carries while it is only a question, never on the wall */
@@ -53,13 +59,31 @@ export function planFacetPlacement(
   collisionBox: CollisionBox,
   id: string = PLANNED_HOLD_ID,
 ): PlannedPlacement | null {
-  const volume = wall.holds.find((hold) => hold.id === volumeId)
-  const seat = volume?.mount.kind === 'face' ? seatOn(volume, facet) : undefined
+  const candidate = seatedCandidate(wall.holds, volumeId, facet, u, v, collisionBox, id)
+  if (!candidate) return null
+
+  const fits = holdPlacementIsClear(wall.faces, collisionPlacements(wall.holds), candidate)
+  return { u: candidate.u, v: candidate.v, fits }
+}
+
+/**
+ * A hold with this footprint seated on a volume's facet near (u, v), its ring
+ * kept whole on the facet's flat part, as collision sees it. Null for a volume
+ * that is gone, is on a volume itself, or has no such facet.
+ */
+export function seatedCandidate(
+  holds: readonly Hold[],
+  volumeId: string,
+  facet: number,
+  u: number,
+  v: number,
+  collisionBox: CollisionBox,
+  id: string,
+): HoldPlacement | null {
+  const volume = holds.find((hold) => hold.id === volumeId)
+  const seat = volume?.type === 'volume' && volume.mount.kind === 'face' ? seatOn(volume, facet) : undefined
   if (!volume || volume.mount.kind !== 'face' || !seat) return null
 
   const landed = clampDiscToOutline(u, v, seatedFootprintRadius(collisionBox), [...seat.polygon])
-  const candidate = { id, faceId: volume.mount.faceId, u: landed.u, v: landed.v, collisionBox, seat }
-  const fits = holdPlacementIsClear(wall.faces, collisionPlacements(wall.holds), candidate)
-
-  return { u: landed.u, v: landed.v, fits }
+  return { id, faceId: volume.mount.faceId, u: landed.u, v: landed.v, collisionBox, seat }
 }

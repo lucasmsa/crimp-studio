@@ -7,7 +7,8 @@ hull) implemented on `volumes/hull` (2026-10-18). Increment 2 (`Hold.mount`,
 document version 4, the mount chain, holds leaving with their volume) implemented on
 `volumes/mount` (2026-10-18). Increment 3 (placing on a facet) implemented on
 `volumes/place` (2026-10-18), its facet outline picked 2026-10-19. Increment 4
-(a volume carries its holds) implemented on `volumes/carry` (2026-10-19).
+(a volume carries its holds) implemented on `volumes/carry` (2026-10-19). Dragging
+a hold onto, off and across volumes implemented on `volumes/remount` (2026-10-19).
 
 ## Context
 
@@ -211,3 +212,28 @@ tested against everything except its own volume, which it touches by design.
 - Not done: a hold on a volume still does not drag on its own, and a selection that
   includes one does not move as a group, since group drags anchor only holds on
   panels. Both wait for re-mounting across facet, volume and wall edges.
+
+## Implementation (re-mounting on drag, 2026-10-19)
+
+- On a facet a hold takes up the disc its placement ring draws, the larger of its
+  half extents (`seatedFootprintRadius`). The fit test (`discFitsOutline`), the
+  clamp that keeps the ring on the flat part (`clampDiscToOutline`) and the seated
+  solid (an octagon inscribed in that disc, as deep as the hold's box) all use it.
+  The check used to test the hold's rectangle, whose corners reach past the ring,
+  so on a triangular facet the ring sat inside the dashed outline and still came
+  up red, the overhanging corner reaching down to the plywood. Holds on panels
+  keep their rectangles.
+- At the 19cm floor, with no model armed, a crimp now fits two of the five facets
+  of a Plywood SQUAT, where it fitted one, and every facet of a Fibre SQUAT. The
+  Plywood RAIL and RIDGE still take none.
+- A carried hold over a Plywood or Fibre facet, nearer than any panel, seats on it
+  (`holdHoldOnFacet`): flush, its ring kept on the flat part, red with whatever it
+  meets. Off the volumes it slides on the panels as before, and the drop decides,
+  so a hold goes onto a volume, off it, or across to another, in one undo step.
+  A volume never seats on a volume. The facet under the pointer is found from each
+  panel's world frame and the facet data, not from the meshes.
+- A volume's invisible hit area wraps the holds bolted to it and took every press
+  meant for them. A press on a volume now asks first whether it lands inside the
+  ring of one of its holds (`riderAt`), and picks that hold up instead.
+- Not done: a selection that includes a hold on a volume still does not move as a
+  group.
