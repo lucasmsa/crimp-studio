@@ -21,6 +21,7 @@ import { HoldOwnMesh } from './HoldOwnMesh'
 import { useHoldInstanceBatches } from '../hooks/useHoldInstanceScope'
 import { useHoldInstance } from '../hooks/useHoldInstance'
 import { HOLD_PROXY_LAYERS, HOLD_PROXY_MATERIAL } from '../utils/holdProxy'
+import { hitAreaTag } from '../utils/holdHitArea'
 
 /** How far a hold on an unfocused panel fades toward the background */
 const DIM_AMOUNT = 0.45
@@ -80,7 +81,7 @@ export function HoldMesh({
   onAimEnd,
   riders,
 }: HoldMeshProps) {
-  const { isHovered, onPointerEnter, onPointerMove, onPointerLeave } = useHoldHover(isDraggingAny, { onAim, onAimEnd })
+  const { isHovered, onPointerEnter, onPointerMove, onPointerLeave } = useHoldHover(hold.id, isDraggingAny, { onAim, onAimEnd })
   const room = useSceneRoom()
   const removeHold = useWallStore((s) => s.removeHold)
 
@@ -157,6 +158,7 @@ export function HoldMesh({
       <mesh
         visible={false}
         position={[hitCenter.x, hitCenter.y, hitCenter.z]}
+        userData={hitAreaTag(hold)}
         onPointerDown={onPointerDown}
         onPointerEnter={onPointerEnter}
         onPointerMove={onPointerMove}

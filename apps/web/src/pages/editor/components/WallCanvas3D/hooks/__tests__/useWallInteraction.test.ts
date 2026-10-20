@@ -541,6 +541,7 @@ describe('a press on a volume facet (ADR-018)', () => {
       ...press(),
       ray: new THREE.Ray(new THREE.Vector3(1.5, 2.5, 5), new THREE.Vector3(0, 0, -1)),
       object: hitArea,
+      intersections: [{ object: hitArea }],
     } as unknown as ThreeEvent<PointerEvent>
   }
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { HOLD_EMBED_DEPTH, faceMount } from '@crimp-studio/wall-geometry'
+import * as THREE from 'three'
+import { CM_TO_M, HOLD_EMBED_DEPTH, faceMount } from '@crimp-studio/wall-geometry'
 import type { Hold } from '@/stores/wallStore'
-import { riderAt, seatedHoldGroups } from '../seatedHolds'
-import { volumeFacet } from '../volumeFacets'
+import { riderAt, riderUnderPress, seatedHoldGroups, volumeModelOrigin } from '../seatedHolds'
+import { volumeFacet, volumeFacets } from '../volumeFacets'
 
 const volume = (id: string, u: number, v: number, rotation?: number): Hold =>
   ({ id, type: 'volume', variant: 'vol_box', mount: faceMount('root'), u, v, size: 10, ...(rotation ? { rotation } : {}) })
@@ -54,5 +55,63 @@ describe('riderAt', () => {
     expect(riderAt(holds, 'a', 2, 9.1, 0)).toBeUndefined()
     expect(riderAt(holds, 'a', 3, 0, 0)).toBeUndefined()
     expect(riderAt(holds, 'b', 2, 0, 0)).toBeUndefined()
+  })
+})
+
+describe('riderUnderPress', () => {
+  /* The box's top faces straight out of the wall, so a straight-on press lands where it looks */
+  const boxVolume = volume('box', 0, 0)
+  const topFacet = volumeFacets(boxVolume).find((facet) => new THREE.Vector3(0, 0, 1).applyQuaternion(facet.frame.quaternion).z > 0.99)!
+  const rider: Hold = { ...onFacet('crimp', 'box', topFacet.index), u: 0, v: 0, collisionBox: { halfW: 9, halfH: 6, depth: 4 } }
+  const holds = [boxVolume, rider]
+
+  /** The volume's hit area, under the group that stands it on the panel, as HoldMesh draws it */
+  function volumeHitArea() {
+    const placement = new THREE.Group()
+    placement.position.set(...volumeModelOrigin(boxVolume))
+    const hitArea = new THREE.Mesh()
+    hitArea.userData = { holdId: 'box' }
+    placement.add(hitArea)
+    placement.updateMatrixWorld(true)
+    return hitArea
+  }
+  /** A straight-on press at (u, v) cm on the top facet */
+  function pressAt(u: number, v: number) {
+    const point = new THREE.Vector3(u * CM_TO_M, v * CM_TO_M, 0)
+      .applyQuaternion(topFacet.frame.quaternion)
+      .add(topFacet.frame.origin)
+      .add(new THREE.Vector3(...volumeModelOrigin(boxVolume)))
+    return new THREE.Ray(point.clone().setZ(5), new THREE.Vector3(0, 0, -1))
+  }
+  const riderHitArea = () => {
+    const mesh = new THREE.Mesh()
+    mesh.userData = { holdId: 'crimp', ridesOn: 'box' }
+    return mesh
+  }
+
+  it('takes a press that passes through a bolted hold\'s own hit area as a press on that hold, past its ring', () => {
+    const hitArea = volumeHitArea()
+
+    const pressed = riderUnderPress(holds, 'box', {
+      ray: pressAt(11, 0),
+      object: hitArea,
+      intersections: [{ object: hitArea }, { object: riderHitArea() }],
+    })
+
+    expect(pressed).toBe('crimp')
+  })
+
+  it('leaves a press that misses every bolted hold to the volume', () => {
+    const hitArea = volumeHitArea()
+
+    expect(riderUnderPress(holds, 'box', { ray: pressAt(20, 0), object: hitArea, intersections: [{ object: hitArea }] })).toBeUndefined()
+  })
+
+  it('ignores a hit area of a hold on another volume', () => {
+    const hitArea = volumeHitArea()
+    const elsewhere = new THREE.Mesh()
+    elsewhere.userData = { holdId: 'other', ridesOn: 'another' }
+
+    expect(riderUnderPress(holds, 'box', { ray: pressAt(20, 0), object: hitArea, intersections: [{ object: hitArea }, { object: elsewhere }] })).toBeUndefined()
   })
 })

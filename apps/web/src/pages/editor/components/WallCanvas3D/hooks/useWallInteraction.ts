@@ -13,7 +13,7 @@ import { useHoldBoxSelection } from './useHoldBoxSelection'
 import { KEYBOARD_SHORTCUTS } from '../constants/editor3d'
 import { homeFaceId } from '@/stores/utils/holdMounts'
 import { facetOnWallUnderRay, facetUnderPointer, placesOnFacets } from '../utils/facetHit'
-import { riderAt } from '../utils/seatedHolds'
+import { riderUnderPress } from '../utils/seatedHolds'
 
 /** A press that moves further or lasts longer than this is a drag, not a tap */
 const TAP_SLOP_PX = 6
@@ -514,11 +514,7 @@ export function useWallInteraction() {
 
 /** The hold on a volume's facet under a press on that volume, if the press is over one */
 function riderUnderPointer(volumeId: string, e: ThreeEvent<PointerEvent>): string | undefined {
-  const holds = useWallStore.getState().wall.holds
-  const volume = holds.find((hold) => hold.id === volumeId)
-  if (volume?.type !== 'volume') return undefined
-  const hit = facetUnderPointer(volume, e.ray, e.object)
-  return hit ? riderAt(holds, volumeId, hit.index, hit.u, hit.v)?.id : undefined
+  return riderUnderPress(useWallStore.getState().wall.holds, volumeId, e)
 }
 
 function isTap(down: PointerDown, up: PointerEvent): boolean {

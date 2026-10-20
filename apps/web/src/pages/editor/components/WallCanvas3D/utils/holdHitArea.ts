@@ -1,4 +1,13 @@
 import * as THREE from 'three'
+import type { Hold } from '@/stores/wallStore'
+
+/**
+ * What a hold's hit area says about it, so a press that reaches a volume
+ * first can still find the hold bolted to it underneath (ADR-018)
+ */
+export function hitAreaTag(hold: Pick<Hold, 'id' | 'mount'>): { holdId: string; ridesOn?: string } {
+  return hold.mount.kind === 'volume' ? { holdId: hold.id, ridesOn: hold.mount.volumeId } : { holdId: hold.id }
+}
 
 /** Bounding sphere radius with padding for reliable pointer capture */
 export function computeHitRadius(geometry: THREE.BufferGeometry): number {

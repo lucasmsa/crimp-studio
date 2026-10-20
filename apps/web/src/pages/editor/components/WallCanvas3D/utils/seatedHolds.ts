@@ -3,6 +3,7 @@ import { CM_TO_M, HOLD_EMBED_DEPTH, seatedFootprintRadius, type FacetFrame } fro
 import type { Hold } from '@/stores/wallStore'
 import { holdGeometryConfigs } from '../config/holdGeometryConfig'
 import { volumeFacet } from './volumeFacets'
+import { facetUnderPointer } from './facetHit'
 
 export interface SeatedFacetGroup {
   index: number
@@ -76,6 +77,40 @@ export function riderAt(holds: readonly Hold[], volumeId: string, facet: number,
     }
   }
   return nearest
+}
+
+/** A press on a volume's hit area, as the pointer event reports it */
+export interface VolumePress {
+  ray: THREE.Ray
+  /** The volume's hit area, whose parent places the volume on its panel */
+  object: THREE.Object3D
+  /** Everything the press passes through, nearest first */
+  intersections: ReadonlyArray<{ object: THREE.Object3D }>
+}
+
+/**
+ * The hold bolted to this volume that a press on the volume is really on. A
+ * volume's hit area wraps the holds on it, so the press reaches the volume
+ * first and this decides whether it was meant for one of them: one whose own
+ * hit area the press passes through, as easy to hit as on a panel, or else
+ * one whose ring covers where the press meets the facet.
+ */
+export function riderUnderPress(holds: readonly Hold[], volumeId: string, press: VolumePress): string | undefined {
+  const volume = holds.find((hold) => hold.id === volumeId)
+  if (volume?.type !== 'volume') return undefined
+  const passedThrough = riderHitArea(volumeId, press.intersections)
+  if (passedThrough) return passedThrough
+  const hit = facetUnderPointer(volume, press.ray, press.object)
+  return hit ? riderAt(holds, volumeId, hit.index, hit.u, hit.v)?.id : undefined
+}
+
+/** The nearest hit area among these that belongs to a hold bolted to this volume */
+export function riderHitArea(volumeId: string, intersections: ReadonlyArray<{ object: THREE.Object3D }>): string | undefined {
+  for (const { object } of intersections) {
+    const { holdId, ridesOn } = object.userData as { holdId?: unknown; ridesOn?: unknown }
+    if (ridesOn === volumeId && typeof holdId === 'string') return holdId
+  }
+  return undefined
 }
 
 /** Where a volume's model frame sits in its panel's frame, metres, as its mesh is drawn */
