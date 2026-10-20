@@ -9,6 +9,9 @@ document version 4, the mount chain, holds leaving with their volume) implemente
 `volumes/place` (2026-10-18), its facet outline picked 2026-10-19. Increment 4
 (a volume carries its holds) implemented on `volumes/carry` (2026-10-19). Dragging
 a hold onto, off and across volumes implemented on `volumes/remount` (2026-10-19).
+Amended by ADR-019 (2026-10-20): a hold placed or dropped on a facet too small for
+it takes the largest smaller size whose ring fits, down to a third of its own, and a
+press on a hold bolted to a volume reaches that hold through its own hit area.
 
 ## Context
 

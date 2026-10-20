@@ -45,6 +45,16 @@ changes, update this doc in the same PR.
   floor every hold is about 24px or more. Volumes keep the size they were modelled at
   (30cm to 1.15m). The collision box follows what is drawn, and saved walls re-measure
   their holds on load, so older walls shrink their holds in place.
+- Holds resize from a third of the default size to three times it, in 12 steps each way
+  of about 1.096 (ADR-019). One selected hold shows four corner handles, square, white
+  with an ink edge and a constant size on screen; dragging one scales the hold around
+  its middle, snapped to a step, red with whatever it would hit, and the release keeps
+  the size or springs it back. `+` and `-` resize every selected hold one step, all or
+  none; a refusal or an end of the range says so in the rail's hint line. A volume
+  resizes with its holds, which keep their spot on their facet; those that no longer
+  fit come off on release, counted in the hint line and tinted red while a handle is
+  out. A hold placed or dropped on a volume facet too small for it takes the largest
+  smaller step whose ring fits, down to the smallest, and keeps that size afterwards.
 - Render style is switchable via `SCENE_STYLE` in `config/sceneStyleConfig.ts`:
   'toon' (default; cel bands + inverted-hull ink outlines) or 'standard' (PBR rig).
   The wall carries a procedural T-nut grid + plywood seam texture in both styles.
@@ -204,7 +214,7 @@ changes, update this doc in the same PR.
 - A drag ends without landing when the window loses focus, the pointer is cancelled,
   Escape is pressed, or undo or redo runs mid-drag: the hold springs back, and redo is
   kept.
-- Keyboard: R rotates by the configured step, Delete/Backspace removes, Escape deselects,
+- Keyboard: R rotates by the configured step, + and - resize one step, Delete/Backspace removes, Escape deselects,
   WASD/arrows nudge 5cm (20cm with Shift), clamped to bounds, F frames the whole wall.
   None of them fire with Cmd, Ctrl or Alt held, so Cmd+R, Cmd+S and Cmd+A reach the
   browser. Enter is left alone because it activates whatever control the popover has
