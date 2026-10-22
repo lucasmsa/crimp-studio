@@ -7,6 +7,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ConvexHull } from 'three/addons/math/ConvexHull.js'
 import { holdModelVariants, type HoldModelVariant } from '../../config/holdModelConfig.generated'
+import { RETIRED_FACETS } from '@/pages/editor/config/retiredFacets'
 
 const PUBLIC = resolve(__dirname, '../../../../../../../public')
 /* Facets stay in the generator's data until mounting reads them (ADR-018 increment 3) */
@@ -171,6 +172,32 @@ const facetsByVariant = new Map<string, (Facet & { index: number })[]>(
     .map((entry) => [entry.variant, entry.facets]),
 )
 const facetsOf = (model: HoldModelVariant) => facetsByVariant.get(model.variant)!
+/** Two facets this close in direction and height are one flat face measured twice */
+const SAME_FACE_DOT = Math.cos(THREE.MathUtils.degToRad(5))
+const SAME_FACE_GAP = 0.005
+
+/** Whether a point on a facet's plane lies inside its convex polygon */
+function insideFacet(facet: Facet, point: THREE.Vector3): boolean {
+  const normal = new THREE.Vector3(...facet.normal)
+  const signs = facet.polygon.map((corner, index) => {
+    const a = new THREE.Vector3(...corner)
+    const b = new THREE.Vector3(...facet.polygon[(index + 1) % facet.polygon.length])
+    return Math.sign(b.clone().sub(a).cross(point.clone().sub(a)).dot(normal))
+  })
+  return signs.every((sign) => sign >= 0) || signs.every((sign) => sign <= 0)
+}
+
+const centroidOf = (facet: Facet) =>
+  facet.polygon.reduce((sum, corner) => sum.add(new THREE.Vector3(...corner)), new THREE.Vector3()).divideScalar(facet.polygon.length)
+
+/** Same plane, and one's middle on the other: a hold there would belong to both */
+function sharesFace(a: Facet, b: Facet): boolean {
+  const normal = new THREE.Vector3(...a.normal)
+  if (normal.dot(new THREE.Vector3(...b.normal)) < SAME_FACE_DOT) return false
+  if (Math.abs(normal.dot(centroidOf(b)) - normal.dot(centroidOf(a))) > SAME_FACE_GAP) return false
+  return insideFacet(a, centroidOf(b)) || insideFacet(b, centroidOf(a))
+}
+
 const isMacro = (model: HoldModelVariant) => model.variant.startsWith('vol_macro_')
 const isFibre = (model: HoldModelVariant) => model.variant.startsWith('vol_glass_')
 const byName = (name: string) => volumes.find((model) => model.variant === name)!
@@ -211,6 +238,27 @@ describe('volume collision data (ADR-018)', () => {
     ] as [number, number, number])
 
     expect(cornerOvershoot(corners, points)).toBeGreaterThan(0.05)
+  })
+
+  it('lists each flat face once: no two facets of a volume share a plane and overlap', () => {
+    const sharing: string[] = []
+    for (const model of volumes) {
+      const facets = facetsOf(model)
+      facets.forEach((a, i) => facets.slice(i + 1).forEach((b) => {
+        if (sharesFace(a, b)) sharing.push(`${model.variant} facets ${a.index} and ${b.index}`)
+      }))
+    }
+
+    expect(sharing).toEqual([])
+  })
+
+  it('has dropped every facet a saved wall is moved off, and kept the one it is moved onto', () => {
+    for (const retired of RETIRED_FACETS) {
+      const indices = facetsOf(byName(retired.variant)).map((facet) => facet.index)
+
+      expect(indices, retired.variant).not.toContain(retired.facet)
+      expect(indices, retired.variant).toContain(retired.keptFacet)
+    }
   })
 
   it('leaves Macro without facets, since its surface has no flat part', () => {

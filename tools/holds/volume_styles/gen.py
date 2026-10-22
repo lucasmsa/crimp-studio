@@ -674,6 +674,8 @@ def facet_records(style, directions, positions, triangles):
 
         inset, plane = seat
         polygon = [normal * plane + u * x + w * y for x, y in inset]
+        if any(same_face(earlier, normal, polygon) for earlier in records):
+            continue
         records.append({
             "index": index,
             "normal": [round(float(x), ROUND) for x in normal],
@@ -681,6 +683,36 @@ def facet_records(style, directions, positions, triangles):
             "areaM2": round(outline_area(inset), ROUND),
         })
     return records
+
+
+# Two cut directions can settle on one flat part: Fibre's jitter moves neighbouring
+# cuts within a few degrees of each other, and fit() then finds the same band for both
+SAME_FACE_DEG = 5.0
+SAME_FACE_GAP = 0.005
+
+
+def same_face(earlier, normal, polygon):
+    """Whether a facet just measured is one already listed: the same plane, and one's middle on the other.
+
+    The first keeps its number, so a hold saved on it stays put; a hold saved on the
+    second is moved onto the first when a wall loads (ADR-019).
+    """
+    import numpy as np
+    first_normal = np.array(earlier["normal"])
+    if float(first_normal @ normal) < math.cos(math.radians(SAME_FACE_DEG)):
+        return False
+    first = np.array(earlier["polygon"])
+    second = np.array(polygon)
+    if abs(float(first.mean(axis=0) @ first_normal - second.mean(axis=0) @ first_normal)) > SAME_FACE_GAP:
+        return False
+    return on_polygon(first, first_normal, second.mean(axis=0)) or on_polygon(second, normal, first.mean(axis=0))
+
+
+def on_polygon(polygon, normal, point):
+    """Whether a point near a convex polygon's plane lies within its outline."""
+    import numpy as np
+    signs = [np.sign(np.cross(polygon[(i + 1) % len(polygon)] - a, point - a) @ normal) for i, a in enumerate(polygon)]
+    return all(sign >= 0 for sign in signs) or all(sign <= 0 for sign in signs)
 
 
 def flush_share(outline, plane, normal, flat, positions, triangles, depth, spacing=0.004):

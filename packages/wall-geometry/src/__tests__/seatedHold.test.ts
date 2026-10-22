@@ -50,7 +50,7 @@ function seat(volume: HoldPlacement, facet: FacetFrame, polygon: [number, number
 
 /** A 10cm hold on a facet of the volume, (u, v) cm from the facet's middle */
 function seated(volume: HoldPlacement, u: number, v: number, facet = TOP, polygon = TOP_POLYGON, id = `seated_${u}_${v}`): HoldPlacement {
-  return { id, faceId: volume.faceId, u, v, collisionBox: { halfW: 5, halfH: 5, depth: 6 }, seat: seat(volume, facet, polygon) }
+  return { id, faceId: volume.faceId, u, v, collisionBox: { halfW: 5, halfH: 5, depth: 6, reach: 5 }, seat: seat(volume, facet, polygon) }
 }
 
 const centre = (vertices: THREE.Vector3[]) =>
@@ -176,8 +176,12 @@ describe('footprintFitsOutline', () => {
 describe('the disc a seated hold takes up', () => {
   const triangle: [number, number][] = [[0, 0], [30, 0], [0, 30]]
 
-  it('is the larger half extent, the radius its ring draws', () => {
-    expect(seatedFootprintRadius({ halfW: 9.5, halfH: 7.5 })).toBe(9.5)
+  it('is how far the outline reaches from the bolt, the radius its ring draws', () => {
+    expect(seatedFootprintRadius({ halfW: 9.5, halfH: 7.5, reach: 9.9 })).toBe(9.9)
+  })
+
+  it('reaches the box\'s corners when the outline was never measured, so the outline is inside it', () => {
+    expect(seatedFootprintRadius({ halfW: 3, halfH: 4 })).toBe(5)
   })
 
   it('fits a triangle near its corner where the square around it would not', () => {
@@ -193,8 +197,8 @@ describe('the disc a seated hold takes up', () => {
   it('collides as a disc on its facet, so the corners of its box are free', () => {
     const wall = createRootFaceTree(400, 500, PANEL)
     const volume = boxVolume(wall.rootId)
-    const hold = { ...seated(volume, 0, 0, TOP, TOP_POLYGON, 'hold'), collisionBox: { halfW: 10, halfH: 10, depth: 6 } }
-    const inTheBoxCorner = { ...seated(volume, 10.5, 10.5, TOP, TOP_POLYGON, 'corner'), collisionBox: { halfW: 1.5, halfH: 1.5, depth: 6 } }
+    const hold = { ...seated(volume, 0, 0, TOP, TOP_POLYGON, 'hold'), collisionBox: { halfW: 10, halfH: 10, depth: 6, reach: 10 } }
+    const inTheBoxCorner = { ...seated(volume, 10.5, 10.5, TOP, TOP_POLYGON, 'corner'), collisionBox: { halfW: 1.5, halfH: 1.5, depth: 6, reach: 1.5 } }
 
     expect(holdPlacementIsClear(wall, [volume, hold], inTheBoxCorner)).toBe(true)
     expect(holdPlacementIsClear(wall, [volume, hold], { ...inTheBoxCorner, u: 7, v: 7 })).toBe(false)

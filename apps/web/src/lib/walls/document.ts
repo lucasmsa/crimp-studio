@@ -1,9 +1,10 @@
 import type { FaceTree, HoldMount, PanelShape, Point2, WallFace } from '@crimp-studio/wall-geometry'
-import { faceMount, findEdgeThrough, isConvexCCW, panelShapeParametersAreValid, pointToChild, rectOutline, resolveWallSurfaces, seamFrame, sideSurfaceId } from '@crimp-studio/wall-geometry'
+import { CM_TO_M, faceMount, findEdgeThrough, isConvexCCW, panelShapeParametersAreValid, pointToChild, rectOutline, resolveWallSurfaces, seamFrame, sideSurfaceId } from '@crimp-studio/wall-geometry'
 import { HOLD_FINISHES } from '@/stores/wallStore'
 import type { Hold, HoldFinish, HoldType, Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
-import { MAX_HOLD_SIZE, MIN_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
+import { DEFAULT_HOLD_SIZE, MAX_HOLD_SIZE, MIN_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
+import { RETIRED_FACETS } from '@/pages/editor/config/retiredFacets'
 
 /**
  * Bumped when the shape below changes in a way an older reader cannot handle.
@@ -99,8 +100,32 @@ export function fromDocument(document: WallDocument): Wall {
     width: document.wall.width,
     height: document.wall.height,
     faces: document.wall.faces,
-    holds: document.wall.holds.map(restoredHold),
+    holds: withoutRetiredFacets(document.wall.holds).map(restoredHold),
   }
+}
+
+/**
+ * Holds on a facet the generator once listed twice, moved onto the facet that
+ * stays at the same spot on the volume (ADR-019). Without it such a hold has no
+ * facet: it would be neither drawn nor in anyone's way.
+ */
+function withoutRetiredFacets(holds: SavedHold[]): SavedHold[] {
+  const volumes = new Map(holds.filter((hold) => hold.type === 'volume').map((hold) => [hold.id, hold]))
+  return holds.map((hold) => {
+    if (hold.mount.kind !== 'volume') return hold
+    const { volumeId, facet } = hold.mount
+    const volume = volumes.get(volumeId)
+    const retired = RETIRED_FACETS.find((entry) => entry.variant === volume?.variant && entry.facet === facet)
+    if (!volume || !retired) return hold
+    /* A volume's facets scale with its size, and so does the gap between the copies */
+    const scale = volume.size / DEFAULT_HOLD_SIZE / CM_TO_M
+    return {
+      ...hold,
+      mount: { kind: 'volume', volumeId, facet: retired.keptFacet },
+      u: hold.u + retired.shift[0] * scale,
+      v: hold.v + retired.shift[1] * scale,
+    }
+  })
 }
 
 /**

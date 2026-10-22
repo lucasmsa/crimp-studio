@@ -14,6 +14,7 @@ Usage: .venv/bin/python convert.py [--codegen-only]
 """
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -27,6 +28,15 @@ OUT_DIR = HERE / ".." / ".." / "apps" / "web" / "public" / "models" / "holds"
 
 TARGET_FACES = 5000
 MM_TO_M = 0.001
+# Reach is rounded up to this, metres, so the disc it spans always contains the outline
+REACH_STEP = 1e-4
+
+
+def outline_reach(vertices) -> float:
+    """How far the outline seen from the front reaches from the bolt, metres: a
+    hold on a volume facet takes up the disc it spans (ADR-019)."""
+    reach = float(np.max(np.hypot(vertices[:, 0], vertices[:, 1])))
+    return math.ceil(reach / REACH_STEP) * REACH_STEP
 
 
 def convert(stl_path: Path, out_path: Path) -> dict:
@@ -57,8 +67,20 @@ def convert(stl_path: Path, out_path: Path) -> dict:
     return {
         "faces": int(len(simplified.faces)),
         "sizeMeters": [round(v, 4) for v in size],
+        "reachMeters": round(outline_reach(np.asarray(simplified.vertices)), 4),
         "fileBytes": out_path.stat().st_size,
     }
+
+
+def measure_reach(app_manifest: dict) -> None:
+    """Reach for every hold but volumes, measured on the shipped GLB, so a
+    codegen-only run adds it without converting again. Volumes never sit on a facet."""
+    for hold_type, entries in app_manifest["holds"].items():
+        if hold_type == "volume":
+            continue
+        for entry in entries:
+            mesh = trimesh.load(OUT_DIR / entry["path"].removeprefix("/models/holds/"), force="mesh")
+            entry["reachMeters"] = round(outline_reach(np.asarray(mesh.vertices)), 4)
 
 
 GENERATED_TS = (
@@ -123,6 +145,11 @@ def write_ts_config(app_manifest: dict) -> None:
         "  path: string",
         "  /** Native bounding box in meters [x, y, z], back face at z=0 */",
         "  sizeMeters: [number, number, number]",
+        "  /**",
+        "   * All but volumes: how far the outline seen from the front reaches from the",
+        "   * bolt, metres, at native scale. On a volume facet a hold takes up this disc (ADR-019)",
+        "   */",
+        "  reachMeters?: number",
         "  /** Volumes only: what it collides as */",
         "  hull?: VolumeHull",
         "  /** Volumes only: the flat faces a hold can be bolted to */",
@@ -135,7 +162,8 @@ def write_ts_config(app_manifest: dict) -> None:
         lines.append(f"  {hold_type}: [")
         for v in sorted(variants, key=lambda x: x["variant"]):
             size = ", ".join(str(s) for s in v["sizeMeters"])
-            extra = f", hull: {json.dumps(v['hull'], separators=(',', ':'))}" if "hull" in v else ""
+            extra = f", reachMeters: {v['reachMeters']}" if "reachMeters" in v else ""
+            extra += f", hull: {json.dumps(v['hull'], separators=(',', ':'))}" if "hull" in v else ""
             if v.get("facets"):
                 extra += f", facets: {json.dumps(app_facets(v['facets']), separators=(',', ':'))}"
             lines.append(
@@ -151,6 +179,7 @@ def main() -> None:
     if "--codegen-only" in sys.argv:
         app_manifest = json.loads((OUT_DIR / "holds-manifest.json").read_text())
         merge_local_volumes(app_manifest)
+        measure_reach(app_manifest)
         (OUT_DIR / "holds-manifest.json").write_text(
             json.dumps(catalogue(app_manifest), indent=2, ensure_ascii=False)
         )

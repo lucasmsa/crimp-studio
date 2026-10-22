@@ -175,7 +175,9 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Real-size holds on volumes: holds are drawn at least 19cm wide so they read at the
   default zoom, so most volume facets fit none (two of five on a Plywood SQUAT).
   Deferred 2026-10-19. Answered 2026-10-20 by shrinking to fit instead (ADR-019): at
-  a facet's middle a crimp now fits 68 of the 74 Plywood and Fibre facets, up from 15
+  a facet's middle a crimp now fits 64 of the 71 Plywood and Fibre facets, up from 15
+  of 74 (2026-10-20, after the ring took the hold's whole outline and three faces
+  listed twice were dropped)
 - [x] Hold resizing: drag border handles to scale, live preview. 2026-10-20: corner
   handles on one selected hold and + and - for any selection, a third to three times
   the default size in 25 steps; a resized volume carries its holds and drops the ones

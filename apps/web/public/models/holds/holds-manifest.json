@@ -45,7 +45,8 @@
           0.0525,
           0.0294
         ],
-        "fileBytes": 120944
+        "fileBytes": 120944,
+        "reachMeters": 0.0332
       },
       {
         "variant": "ch2_xs",
@@ -57,7 +58,8 @@
           0.0523,
           0.0319
         ],
-        "fileBytes": 120948
+        "fileBytes": 120948,
+        "reachMeters": 0.0386
       },
       {
         "variant": "ch3_xs",
@@ -69,7 +71,8 @@
           0.0442,
           0.0321
         ],
-        "fileBytes": 120944
+        "fileBytes": 120944,
+        "reachMeters": 0.0456
       },
       {
         "variant": "ch4_xs",
@@ -81,7 +84,8 @@
           0.0764,
           0.0377
         ],
-        "fileBytes": 120992
+        "fileBytes": 120992,
+        "reachMeters": 0.0386
       }
     ],
     "pocket": [
@@ -95,7 +99,8 @@
           0.1375,
           0.0459
         ],
-        "fileBytes": 120848
+        "fileBytes": 120848,
+        "reachMeters": 0.0689
       },
       {
         "variant": "fh2_1",
@@ -107,7 +112,8 @@
           0.1353,
           0.063
         ],
-        "fileBytes": 120844
+        "fileBytes": 120844,
+        "reachMeters": 0.0679
       },
       {
         "variant": "fh3_1",
@@ -119,7 +125,8 @@
           0.1406,
           0.0654
         ],
-        "fileBytes": 120704
+        "fileBytes": 120704,
+        "reachMeters": 0.0915
       },
       {
         "variant": "fh4_1",
@@ -131,7 +138,8 @@
           0.1415,
           0.0518
         ],
-        "fileBytes": 120696
+        "fileBytes": 120696,
+        "reachMeters": 0.0957
       }
     ],
     "crimp": [
@@ -145,7 +153,8 @@
           0.0403,
           0.0393
         ],
-        "fileBytes": 121040
+        "fileBytes": 121040,
+        "reachMeters": 0.0265
       },
       {
         "variant": "bh_5x5_09",
@@ -157,7 +166,8 @@
           0.0512,
           0.0481
         ],
-        "fileBytes": 120992
+        "fileBytes": 120992,
+        "reachMeters": 0.029
       },
       {
         "variant": "bh_5x5_17",
@@ -169,7 +179,8 @@
           0.0454,
           0.0486
         ],
-        "fileBytes": 121036
+        "fileBytes": 121036,
+        "reachMeters": 0.0243
       },
       {
         "variant": "bh_5x5_25",
@@ -181,7 +192,8 @@
           0.047,
           0.0357
         ],
-        "fileBytes": 120944
+        "fileBytes": 120944,
+        "reachMeters": 0.0261
       },
       {
         "variant": "bh_5x5_33",
@@ -193,7 +205,8 @@
           0.052,
           0.0465
         ],
-        "fileBytes": 121040
+        "fileBytes": 121040,
+        "reachMeters": 0.0412
       },
       {
         "variant": "bh_5x5_41",
@@ -205,7 +218,8 @@
           0.0667,
           0.036
         ],
-        "fileBytes": 121040
+        "fileBytes": 121040,
+        "reachMeters": 0.0376
       }
     ],
     "pinch": [
@@ -219,7 +233,8 @@
           0.0538,
           0.0366
         ],
-        "fileBytes": 120896
+        "fileBytes": 120896,
+        "reachMeters": 0.0512
       },
       {
         "variant": "bh_10x5_12",
@@ -231,7 +246,8 @@
           0.0572,
           0.0306
         ],
-        "fileBytes": 120896
+        "fileBytes": 120896,
+        "reachMeters": 0.0515
       },
       {
         "variant": "bh_10x5_21",
@@ -243,7 +259,8 @@
           0.0527,
           0.0354
         ],
-        "fileBytes": 120944
+        "fileBytes": 120944,
+        "reachMeters": 0.0513
       },
       {
         "variant": "bh_10x5_30",
@@ -255,7 +272,8 @@
           0.0377,
           0.029
         ],
-        "fileBytes": 120944
+        "fileBytes": 120944,
+        "reachMeters": 0.0533
       }
     ],
     "sloper": [
@@ -269,7 +287,8 @@
           0.1491,
           0.033
         ],
-        "fileBytes": 120896
+        "fileBytes": 120896,
+        "reachMeters": 0.0795
       },
       {
         "variant": "rockhold_t2_04",
@@ -281,7 +300,8 @@
           0.1093,
           0.0349
         ],
-        "fileBytes": 120940
+        "fileBytes": 120940,
+        "reachMeters": 0.0559
       },
       {
         "variant": "rockhold_t2_06",
@@ -293,7 +313,8 @@
           0.0665,
           0.0339
         ],
-        "fileBytes": 120896
+        "fileBytes": 120896,
+        "reachMeters": 0.0511
       },
       {
         "variant": "rockhold_t3_06",
@@ -305,7 +326,8 @@
           0.0738,
           0.0287
         ],
-        "fileBytes": 120940
+        "fileBytes": 120940,
+        "reachMeters": 0.0793
       }
     ],
     "volume": [

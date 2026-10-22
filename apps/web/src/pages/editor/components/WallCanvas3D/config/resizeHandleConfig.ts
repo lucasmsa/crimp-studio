@@ -8,10 +8,10 @@ import { handleCursor, type HandleCorner } from '../utils/resizeHandles'
  * dragged. Sizes are screen pixels, so the handles read the same at any zoom.
  */
 export const RESIZE_HANDLE = {
-  /** The square inside its edge; the 2px edge makes it 12px across */
-  facePx: 10,
+  /** The square inside its edge; the 2px edge makes it 10px across */
+  facePx: 8,
   /** The same square while hovered or dragged */
-  activeFacePx: 12,
+  activeFacePx: 10,
   strokePx: 2,
   /** The pressable area around each handle */
   hitPx: 24,

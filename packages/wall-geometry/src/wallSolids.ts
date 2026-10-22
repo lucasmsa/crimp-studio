@@ -28,6 +28,11 @@ export interface HoldBox {
   depth: number
   /** A volume collides as this instead of the box; the box still bounds its footprint */
   hull?: HoldHull
+  /**
+   * How far the outline seen from the front reaches from the bolt, cm, whatever
+   * the turn. On a volume facet the hold takes up this disc (ADR-019)
+   */
+  reach?: number
 }
 
 /** What the geometry layer needs to know about a hold. The store's holds fit this */

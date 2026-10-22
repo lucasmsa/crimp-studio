@@ -134,13 +134,14 @@ export function footprintFitsOutline(
 }
 
 /**
- * A hold on a volume facet takes up the disc its placement ring draws, the
- * larger of its half extents (ADR-018). A rectangle's corners reach past the
- * ring, so on a small triangular facet they would refuse a hold whose ring,
- * and whose rounded body, sit well inside the edge.
+ * A hold on a volume facet takes up the disc its placement ring draws (ADR-018):
+ * the disc its outline reaches across, so the whole hold stays on the facet's
+ * flat part at any turn and the ring shows exactly what is checked (ADR-019).
+ * A box with no measured reach takes the disc around its corners, which holds
+ * the outline too.
  */
-export function seatedFootprintRadius(box: { halfW: number; halfH: number }): number {
-  return Math.max(box.halfW, box.halfH)
+export function seatedFootprintRadius(box: { halfW: number; halfH: number; reach?: number }): number {
+  return box.reach ?? Math.hypot(box.halfW, box.halfH)
 }
 
 /** Whether a disc centred at (u, v) lies wholly inside a convex, counter-clockwise outline */

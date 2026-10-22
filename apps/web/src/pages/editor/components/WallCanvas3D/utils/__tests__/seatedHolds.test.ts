@@ -40,7 +40,7 @@ describe('seatedHoldGroups', () => {
 })
 
 describe('riderAt', () => {
-  const sized = (hold: Hold, u: number, v: number): Hold => ({ ...hold, u, v, collisionBox: { halfW: 9, halfH: 6, depth: 4 } })
+  const sized = (hold: Hold, u: number, v: number): Hold => ({ ...hold, u, v, collisionBox: { halfW: 9, halfH: 6, depth: 4, reach: 9 } })
 
   it('picks the hold on that facet whose ring covers the press, the nearest when two do', () => {
     const holds = [volume('a', 0, 0), sized(onFacet('near', 'a', 2), 0, 0), sized(onFacet('far', 'a', 2), 12, 0), sized(onFacet('other', 'a', 3), 5, 0)]

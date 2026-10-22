@@ -40,8 +40,9 @@ hold drawn at a size it does not have reports no collision box to the wall.
 The handles are page elements over the canvas, placed every animation frame from
 the scene's projection of the hold, so they stay the same size on screen at any
 zoom. Look A was picked from rendered options: square, white with an ink edge,
-10px inside a 2px edge, filling with ink and growing to 12px while hovered or
-dragged, inside a 24px pressable area. Round chalk dots were rejected because they
+filling with ink and growing while hovered or dragged, inside a 24px pressable
+area. It shipped at 10px inside a 2px edge, growing to 12px; the first review
+(2026-10-20) asked for a bit smaller, so it is 8px, growing to 10px. Round chalk dots were rejected because they
 fade to about 3:1 on the blue and grey volumes, and corner brackets because a 1.25px
 white line breaks up on textured volumes. The look lives in
 `config/resizeHandleConfig.ts`.
@@ -64,6 +65,28 @@ dragged hold show that size before the click. Red then means even the smallest h
 no room, or the hold runs into something; a collision does not shrink it further. A
 shrunk hold keeps its size when it moves back onto a panel or onto a bigger facet.
 
+**The ring is the hold's whole outline (amends ADR-018).** The ring on a facet was
+the larger half of the hold's box, so a squarish crimp's corners reached past it,
+up to about 1.4 times its radius, and a hold that fitted by its ring hung off the
+facet's edge (2,027 crimp, 1,098 sloper and 762 pinch placements in the sweep
+below). Each model's reach, the farthest point of its outline from the bolt seen
+from the front, is now measured on the shipped GLB by `convert.py`
+(`reachMeters`), and a hold on a facet takes up the disc of that radius at its
+size. The disc holds the outline at any turn, and the ring draws it, so what is
+shown is what is checked. The mesh reports its own reach too; a box with none
+takes the disc around its corners. A test places every hold model on every
+Plywood and Fibre facet, at the middle and against each edge, turned 0 and 45
+degrees, at the size it shrinks to, and finds no outline point past the facet's
+edge and no back below the embed depth.
+
+**Each flat face once.** Fibre's jittered cuts can settle on one flat part twice,
+and three faces were listed twice: Fibre SQUAT 6 (a copy of 4, 4mm off), Fibre
+TALL 4 (of 3) and Fibre RAIL 12 (of 10). The generator now skips a facet on the
+plane of one already listed (within 5 degrees and 5mm) whose middle lies on it,
+keeping the first number. A saved hold on a copy loads onto the facet kept, at the
+same spot on the volume (`RETIRED_FACETS`); without that it would have no facet and
+would be neither drawn nor in anyone's way.
+
 **Clicking a hold on a volume.** A volume's hit area wraps the holds bolted to it, so
 a press reached the volume first, and the hold was found only where the facet under
 the pointer fell inside its ring. Seen at an angle, a press on a hold's raised body
@@ -73,9 +96,10 @@ a hover that passes through it goes to that hold, as easily as on a panel.
 
 ## Consequences
 
-- At the facet's middle a crimp now fits 68 of the 74 flat facets. The six that take
-  none, on the BOX, RAMP and TETRA TALL shapes, are too narrow for its smallest ring
-  (3.2cm).
+- Of the 71 flat facets, measured at each facet's middle with the widest model of
+  each type: a jug, sloper or pocket fits 66, a pinch 65 and a crimp 64, most of
+  them smaller than the default. The rest, on the BOX, Fibre BOX, RAMP, Fibre RAMP
+  and TETRA TALL shapes, take none even at the smallest size.
 - A hold's size is now a property a route setter changes, so problem generation can
   read it (a smaller hold is a harder one).
 - Resizing a volume is the second way, after a shape or family swap, that a volume can

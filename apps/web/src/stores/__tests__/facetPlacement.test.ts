@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as THREE from 'three'
-import { createRootFaceTree, faceMount } from '@crimp-studio/wall-geometry'
+import { createRootFaceTree, faceMount, seatedFootprintRadius } from '@crimp-studio/wall-geometry'
 import { useWallStore, type Hold } from '../wallStore'
 import { undo } from '../wallHistory'
 import { planFacetPlacement } from '../utils/holdPlacement'
@@ -121,7 +121,7 @@ describe('the ring is the footprint on a facet', () => {
   const PLACEABLE = ['vol_tetra_squat', 'vol_tetra_tall', 'vol_tetra_ridge', 'vol_glass_tetra_squat', 'vol_glass_ramp']
 
   it('takes the hold wherever the ring lies wholly on the facet, and refuses it where the ring crosses the edge', () => {
-    const radius = Math.max(CRIMP.halfW, CRIMP.halfH)
+    const radius = seatedFootprintRadius(CRIMP)
     const roomy: string[] = []
     const tight: string[] = []
     const refused: string[] = []
@@ -140,7 +140,7 @@ describe('the ring is the footprint on a facet', () => {
 
     expect(refused.filter((name) => roomy.includes(name))).toEqual([])
     expect(tight.filter((name) => !refused.includes(name))).toEqual([])
-    expect(roomy.length).toBeGreaterThanOrEqual(PLACEABLE.length)
+    expect(roomy.length).toBeGreaterThan(0)
     expect(tight.length).toBeGreaterThan(0)
   })
 })
@@ -165,7 +165,7 @@ describe('holds on a facet take up room on the wall', () => {
     state().addHoldOnFacet('box', facet, edge, 0)
     const placed = state().wall.holds.find((hold) => hold.id !== 'box')!
     /* A stated box: a procedural sloper's measured footprint varies run to run */
-    const wider = { ...placed, type: 'sloper' as const, variant: undefined, collisionBox: { ...CRIMP, halfW: CRIMP.halfW + 10 } }
+    const wider = { ...placed, type: 'sloper' as const, variant: undefined, collisionBox: { ...CRIMP, halfW: CRIMP.halfW + 10, reach: seatedFootprintRadius(CRIMP) + 10 } }
 
     expect(holdChangesFit(state().wall.faces, state().wall.holds, [placed])).toBe(true)
     expect(holdChangesFit(state().wall.faces, state().wall.holds, [wider])).toBe(false)

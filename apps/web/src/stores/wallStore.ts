@@ -79,6 +79,8 @@ export interface CollisionBox {
   depth: number  // how far the hold stands off the panel, cm
   /** A volume collides as its hull rather than this box (ADR-018) */
   hull?: HoldHull
+  /** How far the outline reaches from the bolt, cm; on a volume facet the hold takes up this disc (ADR-019) */
+  reach?: number
 }
 
 export interface Hold {
@@ -639,7 +641,8 @@ export const useWallStore = create<WallState>()(
       if (!hold || (measuredAt !== undefined && measuredAt !== hold.size)) return state
       const previous = hold.collisionBox
       if (previous && previous.halfW === collisionBox.halfW && previous.halfH === collisionBox.halfH &&
-        previous.depth === collisionBox.depth && previous.hull === collisionBox.hull) return state
+        previous.depth === collisionBox.depth && previous.hull === collisionBox.hull &&
+        previous.reach === collisionBox.reach) return state
 
       return {
         wall: {
