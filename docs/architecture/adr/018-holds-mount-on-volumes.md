@@ -239,4 +239,22 @@ tested against everything except its own volume, which it touches by design.
   meant for them. A press on a volume now asks first whether it lands inside the
   ring of one of its holds (`riderAt`), and picks that hold up instead.
 - Not done: a selection that includes a hold on a volume still does not move as a
-  group.
+  group. Done 2026-10-22, below.
+
+## Implementation (group moves, 2026-10-22)
+
+- A selected hold whose volume is selected too rides the volume, as it does when
+  the volume moves alone: it gets no drag anchor of its own and keeps its mount
+  (`selectionDragAnchors`).
+- Any other member lands on whatever is in front under its own screen position,
+  a facet before plywood, with the rules a hold carried alone follows: its ring
+  kept on the flat part, shrunk to fit a small facet (ADR-019), red with what it
+  meets. Members on one panel still slide together by the pointer's travel on
+  that panel, so their spacing holds until one of them reaches a facet. A hold on
+  a facet is anchored at its bolt (`seatedBoltWorld`, the frame `facetUnderRay`
+  measures in) and drapes rather than slides.
+- A facet of a volume the same drag moves is never a target: the facet is not
+  where the pointer sees it. The projection leaves those volumes out, and the
+  store refuses such a seat as well.
+- The store's `holdGroup` and `holdHoldOnFacet` share one seating step
+  (`seatOnFacet`), so a member seated in a group lands where it would alone.

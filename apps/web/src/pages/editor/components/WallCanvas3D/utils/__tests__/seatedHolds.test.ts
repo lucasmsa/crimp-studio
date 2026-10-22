@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { CM_TO_M, HOLD_EMBED_DEPTH, faceMount } from '@crimp-studio/wall-geometry'
 import type { Hold } from '@/stores/wallStore'
-import { riderAt, riderUnderPress, seatedHoldGroups, volumeModelOrigin } from '../seatedHolds'
+import { riderAt, riderUnderPress, seatedBoltWorld, seatedHoldGroups, volumeModelMatrix, volumeModelOrigin } from '../seatedHolds'
+import { facetUnderRay } from '../facetHit'
 import { volumeFacet, volumeFacets } from '../volumeFacets'
 
 const volume = (id: string, u: number, v: number, rotation?: number): Hold =>
@@ -113,5 +114,27 @@ describe('riderUnderPress', () => {
     elsewhere.userData = { holdId: 'other', ridesOn: 'another' }
 
     expect(riderUnderPress(holds, 'box', { ray: pressAt(20, 0), object: hitArea, intersections: [{ object: hitArea }, { object: elsewhere }] })).toBeUndefined()
+  })
+})
+
+describe('seatedBoltWorld', () => {
+  it('puts a hold on a turned volume where a ray at it finds the same facet and spot', () => {
+    const turned = volume('box', 40, 60, 30)
+    const panelWorld = new THREE.Matrix4().makeRotationX(0.3).setPosition(1, 2, 0.5)
+    const facet = volumeFacets(turned)[0]
+    const bolt = seatedBoltWorld(turned, facet.index, 1.5, -1, panelWorld)!
+    const normal = new THREE.Vector3(0, 0, 1).applyQuaternion(
+      new THREE.Quaternion().setFromRotationMatrix(volumeModelMatrix(turned, panelWorld)).multiply(facet.frame.quaternion))
+    const ray = new THREE.Ray(bolt.clone().addScaledVector(normal, 2), normal.clone().negate())
+
+    const hit = facetUnderRay(ray, volumeModelMatrix(turned, panelWorld), volumeFacets(turned))
+
+    expect(hit?.index).toBe(facet.index)
+    expect(hit?.u).toBeCloseTo(1.5, 6)
+    expect(hit?.v).toBeCloseTo(-1, 6)
+  })
+
+  it('finds no bolt on a facet the volume does not have', () => {
+    expect(seatedBoltWorld(volume('box', 0, 0), 99, 0, 0, new THREE.Matrix4())).toBeUndefined()
   })
 })

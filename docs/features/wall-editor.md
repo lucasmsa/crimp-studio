@@ -301,6 +301,10 @@ changes, update this doc in the same PR.
 - Selection uses one canonical ID list; single and group drag previews use one
   carried-holds list. Neither is saved. A group sharing one type arms that type in
   the rail, like a single hold does.
+- A group may hold holds bolted to volumes (ADR-018). One whose volume is in the
+  group rides it; any other lands on the volume facet or plywood in front under its
+  own screen position, seated as a single carried hold would be. A facet of a
+  volume the group is moving never takes a member.
 
 ## Local prows and recesses
 

@@ -169,7 +169,9 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
     decides; a press over a hold on a volume picks that hold, not the volume. On a
     facet the footprint is the ring's disc, so the ring is red only where it
     crosses the facet's edge or meets something (ADR-018)
-  - [ ] A selection holding a hold on a volume moves as a group
+  - [x] A selection holding a hold on a volume moves as a group. 2026-10-22: a hold
+    whose volume is selected rides it; any other member lands on the facet or
+    plywood in front under its own screen position, by the single-hold rules
   - [ ] Shape and family swaps re-seat by world position and drop misfits, with the
     count in the hint line and the dropped holds tinted red before the click
 - [x] Real-size holds on volumes: holds are drawn at least 19cm wide so they read at the

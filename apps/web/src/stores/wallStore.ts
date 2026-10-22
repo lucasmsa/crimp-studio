@@ -389,15 +389,32 @@ export interface WallState {
   holdHoldOnFacet: (id: string, volumeId: string, facet: number, u: number, v: number) => void
   /** Lets go: the hold lands where it is if it fits, and goes home if it does not */
   dropHold: () => void
-  /** Carries a whole group without clamping individual members. */
-  holdGroup: (positions: Array<Pick<HeldHold, 'id' | 'faceId' | 'u' | 'v'> & { onWall: boolean }>) => void
+  /** Carries a whole group without clamping individual members; a member with a seat is over that volume facet (ADR-018) */
+  holdGroup: (positions: GroupPosition[]) => void
   cancelHoldDrag: () => void
 }
+
+export type GroupPosition = Pick<HeldHold, 'id' | 'faceId' | 'u' | 'v' | 'seat'> & { onWall: boolean }
 
 const createId = () => Math.random().toString(36).substring(2, 9)
 
 /** A hold that has not reported its measured box yet seats as this much */
 const FALLBACK_SEATED_BOX: CollisionBox = { halfW: 15, halfH: 15, depth: 10 }
+
+/**
+ * Where a hold carried over a volume's facet would be bolted: its ring kept on
+ * the flat part, and too big for the face, the smaller size it shows and lands
+ * at; it never grows back on its own (ADR-018, ADR-019)
+ */
+function seatOnFacet(wall: Pick<Wall, 'faces' | 'holds'>, hold: Hold, volumeId: string, facet: number, u: number, v: number) {
+  const footprintAt = (size: number) =>
+    size === hold.size ? hold.collisionBox ?? FALLBACK_SEATED_BOX : measureHoldFootprint(hold.type, hold.variant, size, hold.rotation)
+  const fitted = planFittedFacetPlacement(wall, volumeId, facet, u, v, footprintAt, hold.size, hold.id)
+  const candidate = fitted && seatedCandidate(wall.holds, volumeId, facet, u, v, fitted.collisionBox, hold.id)
+  if (!fitted || !candidate) return null
+  const shrunk = fitted.size !== hold.size ? { size: fitted.size, collisionBox: fitted.collisionBox } : {}
+  return { candidate, shrunk }
+}
 
 const cleared = (ids: string[]) => (ids.length ? [] : ids)
 
@@ -407,10 +424,11 @@ const samePoint = (a: Point2, b: Point2) => a[0] === b[0] && a[1] === b[1]
 
 const sameSeam = (a: Seam, b: Seam) => samePoint(a.a, b.a) && samePoint(a.b, b.b)
 
-function sameHeldPositions(held: HeldHold[], positions: Array<Pick<HeldHold, 'id' | 'faceId' | 'u' | 'v'>>): boolean {
+function sameHeldPositions(held: HeldHold[], positions: GroupPosition[]): boolean {
   return held.length === positions.length && positions.every((position, index) =>
     held[index].id === position.id && held[index].faceId === position.faceId &&
-    held[index].u === position.u && held[index].v === position.v)
+    held[index].u === position.u && held[index].v === position.v &&
+    held[index].seat?.volumeId === position.seat?.volumeId && held[index].seat?.facet === position.seat?.facet)
 }
 let editGesture = 0
 const DEFAULT_SHAPE: PanelShape = { depth: 0, taper: 1, tilt: 0 }
@@ -1222,20 +1240,16 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       const hold = state.wall.holds.find((h) => h.id === id)
       if (!hold || hold.type === 'volume' || volumeId === id) return state
-      /* Too big for this face, it shows and lands smaller; it never grows back on its own (ADR-019) */
-      const footprintAt = (size: number) =>
-        size === hold.size ? hold.collisionBox ?? FALLBACK_SEATED_BOX : measureHoldFootprint(hold.type, hold.variant, size, hold.rotation)
-      const fitted = planFittedFacetPlacement(state.wall, volumeId, facet, u, v, footprintAt, hold.size, id)
-      const candidate = fitted && seatedCandidate(state.wall.holds, volumeId, facet, u, v, fitted.collisionBox, id)
-      if (!fitted || !candidate) return state
+      const seated = seatOnFacet(state.wall, hold, volumeId, facet, u, v)
+      if (!seated) return state
+      const { candidate, shrunk } = seated
 
       const current = state.heldHolds
       if (current.length === 1 && current[0].id === id && current[0].seat?.volumeId === volumeId &&
         current[0].seat.facet === facet && current[0].u === candidate.u && current[0].v === candidate.v &&
-        (current[0].size ?? hold.size) === fitted.size) return state
+        current[0].size === shrunk.size) return state
 
       const obstruction = findHoldObstruction(state.wall.faces, collisionPlacements(state.wall.holds), candidate)
-      const shrunk = fitted.size !== hold.size ? { size: fitted.size, collisionBox: fitted.collisionBox } : {}
       return {
         heldHolds: [{
           id,
@@ -1253,26 +1267,44 @@ export const useWallStore = create<WallState>()(
   holdGroup: (positions) =>
     set((state) => {
       if (sameHeldPositions(state.heldHolds, positions)) return state
-      const byId = new Map(positions.map((position) => [position.id, position]))
+      const moving = new Set(positions.map((position) => position.id))
+      const holdsById = new Map(state.wall.holds.map((hold) => [hold.id, hold]))
+      /* A member over a facet seats as it would carried alone, but never on a
+         volume this same drag is moving, whose facet is not where it was */
+      const seated = new Map(positions.flatMap((position) => {
+        const hold = holdsById.get(position.id)
+        if (!position.seat || !hold || hold.type === 'volume' || moving.has(position.seat.volumeId)) return []
+        const seat = seatOnFacet(state.wall, hold, position.seat.volumeId, position.seat.facet, position.u, position.v)
+        return seat ? [[position.id, seat] as const] : []
+      }))
+      const held = positions.map((position) => {
+        const seat = seated.get(position.id)
+        return seat
+          ? { ...position, faceId: seat.candidate.faceId, u: seat.candidate.u, v: seat.candidate.v, ...seat.shrunk }
+          : position
+      })
+      const heldById = new Map(held.map((position) => [position.id, position]))
       const movedHolds = state.wall.holds.map((hold) => {
-        const position = byId.get(hold.id)
-        return position ? onFace(hold, position.faceId, position.u, position.v) : hold
+        const position = heldById.get(hold.id)
+        return position ? atHeldPosition(hold, position) : hold
       })
       const candidates = collisionPlacements(movedHolds)
-      const carried = carriedObstructions(state.wall.faces, movedHolds, new Set(byId.keys()))
+      const carried = carriedObstructions(state.wall.faces, movedHolds, moving)
       const surfaces = resolveWallSurfaces(state.wall.faces).byId
       const finite = (position: { u: number; v: number }) => Number.isFinite(position.u) && Number.isFinite(position.v)
       /* One build of the wall's solids for the whole group, not one per held hold */
-      const obstructions = findHoldObstructions(state.wall.faces, candidates, positions.filter(finite).map((position) => position.id))
-      const heldHolds = positions.map((position) => {
+      const obstructions = findHoldObstructions(state.wall.faces, candidates, held.filter(finite).map((position) => position.id))
+      const heldHolds = held.map((position) => {
         const candidate = candidates.find((hold) => hold.id === position.id)
         const surface = surfaces[position.faceId]
         const obstruction = obstructions.get(position.id) ?? { clear: false, holdIds: [] }
         const riders = carried.get(position.id)!
+        /* A seat's fit on its facet is part of the obstruction test */
+        const fits = position.seat ? seated.has(position.id) : Boolean(surface && candidate && holdFitsSurface(surface, candidate))
+        const { onWall, ...rest } = position
         return {
-          id: position.id, faceId: position.faceId, u: position.u, v: position.v,
-          clear: Boolean(position.onWall && finite(position) && candidate && surface &&
-            holdFitsSurface(surface, candidate) && obstruction.clear && riders.clear),
+          ...rest,
+          clear: Boolean(onWall && finite(position) && candidate && fits && obstruction.clear && riders.clear),
           blockedHoldIds: [...new Set([...obstruction.holdIds, ...riders.holdIds])],
         }
       })

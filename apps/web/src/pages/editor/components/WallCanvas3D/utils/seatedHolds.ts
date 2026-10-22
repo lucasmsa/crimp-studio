@@ -124,3 +124,20 @@ export function volumeModelMatrix(volume: Pick<Hold, 'u' | 'v' | 'rotation'>, pa
     .multiply(new THREE.Matrix4().makeTranslation(...volumeModelOrigin(volume)))
     .multiply(new THREE.Matrix4().makeRotationZ(THREE.MathUtils.degToRad(volume.rotation ?? 0)))
 }
+
+/** Where a hold at (u, v) on a volume's facet is bolted, in the world: the frame `facetUnderRay` measures in */
+export function seatedBoltWorld(
+  volume: Pick<Hold, 'type' | 'variant' | 'size' | 'u' | 'v' | 'rotation'>,
+  facetIndex: number,
+  u: number,
+  v: number,
+  panelWorld: THREE.Matrix4,
+): THREE.Vector3 | undefined {
+  const facet = volumeFacet(volume, facetIndex)
+  if (!facet) return undefined
+  const model = volumeModelMatrix(volume, panelWorld)
+  const turn = new THREE.Quaternion()
+  model.decompose(new THREE.Vector3(), turn, new THREE.Vector3())
+  const along = new THREE.Vector3(u * CM_TO_M, v * CM_TO_M, 0).applyQuaternion(turn.multiply(facet.frame.quaternion))
+  return facet.frame.origin.clone().applyMatrix4(model).add(along)
+}
