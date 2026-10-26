@@ -8,13 +8,17 @@ import { VOLUME_FAMILIES, volumeFamilyOf, type VolumeFamily } from '../../../con
 import { formatVariantLabel } from '../../../utils/variantLabel'
 import { modelThumbSrcSet, modelThumbUrl } from '../../../utils/holdThumbs'
 import { FAMILY_GLYPHS, type GlyphLayer } from '../../../config/holdGlyphs'
-import { rollFits, variantChangeFits } from '../../ToolRail/utils/holdChangeFits'
+import { familyChangePlan, rollFits, variantChangePlan } from '../../ToolRail/utils/holdChangeFits'
+import { useSwapPreviewStore } from '@/stores/swapPreview'
 import { useUnavailableReason } from '../../../hooks/useUnavailableReason'
 
 export interface FamilyOption {
   family: VolumeFamily
   glyph: GlyphLayer[]
   active: boolean
+  /** Names and marks the holds this family would take off a volume, while hovered (ADR-018) */
+  preview: () => void
+  press: () => void
 }
 
 export interface ModelOption {
@@ -30,6 +34,8 @@ export interface ModelOption {
   reason?: string
   /** Picks the model, or says why it cannot */
   press: () => void
+  /** Names and marks the holds this model would take off a volume, while hovered (ADR-018) */
+  preview: () => void
 }
 
 /**
@@ -46,7 +52,7 @@ const LATER_FAMILY_MODELS = [...getFamilyModelPaths('fibreglass'), ...getFamilyM
 
 export function useHoldModelOptions(holds: Hold[]) {
   const { t } = useTranslation()
-  const { explain } = useUnavailableReason('hold')
+  const { explain, withdraw } = useUnavailableReason('hold')
   const wall = useWallStore((state) => state.wall)
   const variantByType = useWallStore((state) => state.variantByType)
   const volumeFamily = useWallStore((state) => state.volumeFamily)
@@ -55,6 +61,8 @@ export function useHoldModelOptions(holds: Hold[]) {
   const rollHoldsVariant = useWallStore((state) => state.rollHoldsVariant)
   const setVolumeFamily = useWallStore((state) => state.setVolumeFamily)
   const setHoldsFamily = useWallStore((state) => state.setHoldsFamily)
+  const showSwapPreview = useSwapPreviewStore((state) => state.show)
+  const clearSwapPreview = useSwapPreviewStore((state) => state.clear)
 
   const ids = holds.map((hold) => hold.id)
   const type = sharedHoldType(holds)
@@ -64,16 +72,44 @@ export function useHoldModelOptions(holds: Hold[]) {
   const sharedFamily = memberFamilies.size === 1 ? [...memberFamilies][0] : null
   const shownFamily = sharedFamily ?? volumeFamily
 
-  const families: FamilyOption[] = type !== 'volume' ? [] : VOLUME_FAMILIES.map((family) => ({
-    family,
-    glyph: FAMILY_GLYPHS[family],
-    active: sharedFamily === family,
-  }))
+  /* A swap that takes holds off a volume says how many before the click and after it */
+  const wouldDrop = (count: number) => t('editor.resize.wouldDrop', { count })
+  const previewDropping = (dropping: string[]) => {
+    showSwapPreview(dropping)
+    if (dropping.length) explain(wouldDrop(dropping.length))
+  }
+  const endPreview = () => {
+    const count = useSwapPreviewStore.getState().droppingHoldIds.length
+    clearSwapPreview()
+    if (count) withdraw(wouldDrop(count))
+  }
+  const afterSwap = (dropping: string[]) => {
+    clearSwapPreview()
+    if (dropping.length) explain(t('editor.resize.dropped', { count: dropping.length }))
+  }
+  const pickFamily = (family: VolumeFamily, dropping: string[]) => {
+    setVolumeFamily(family)
+    setHoldsFamily(ids, family)
+    afterSwap(dropping)
+  }
+
+  const families: FamilyOption[] = type !== 'volume' ? [] : VOLUME_FAMILIES.map((family) => {
+    /* Every family builds each shape to the same box, so a tab is never greyed out */
+    const dropping = familyChangePlan(wall.faces, wall.holds, holds, family).droppedHoldIds
+    return {
+      family,
+      glyph: FAMILY_GLYPHS[family],
+      active: sharedFamily === family,
+      preview: () => previewDropping(dropping),
+      press: () => pickFamily(family, dropping),
+    }
+  })
 
   const wontFit = t('editor.hold.wontFit', { count: Math.max(holds.length, 1) })
-  const pickModel = (variant: string) => {
+  const pickModel = (variant: string, dropping: string[]) => {
     setSelectedVariant(variant)
     setHoldsVariant(ids, variant)
+    afterSwap(dropping)
   }
   const pickRandom = () => {
     setSelectedVariant(null)
@@ -81,7 +117,9 @@ export function useHoldModelOptions(holds: Hold[]) {
   }
 
   const models: ModelOption[] = type === null ? [] : getFamilyVariants(type, shownFamily).map(({ variant }) => {
-    const unavailable = !variantChangeFits(wall.faces, wall.holds, holds, variant)
+    const plan = variantChangePlan(wall.faces, wall.holds, holds, variant)
+    const unavailable = plan.changed && !plan.clear
+    const dropping = unavailable ? [] : plan.droppedHoldIds
     const label = formatVariantLabel(variant)
     return {
       variant,
@@ -91,7 +129,8 @@ export function useHoldModelOptions(holds: Hold[]) {
       active: holds.every((hold) => hold.variant === variant),
       unavailable,
       reason: unavailable ? wontFit : undefined,
-      press: unavailable ? () => explain(wontFit) : () => pickModel(variant),
+      press: unavailable ? () => explain(wontFit) : () => pickModel(variant, dropping),
+      preview: () => previewDropping(dropping),
     }
   })
   /* Spent when any member has no other model that would fit */
@@ -111,10 +150,6 @@ export function useHoldModelOptions(holds: Hold[]) {
       title: randomUnavailable ? wontFit : t('editor.model.randomHint'),
       press: randomUnavailable ? () => explain(wontFit) : pickRandom,
     },
-    /* Every family builds each shape to the same box, so a tab is never greyed out */
-    pickFamily: (family: VolumeFamily) => {
-      setVolumeFamily(family)
-      setHoldsFamily(ids, family)
-    },
+    endPreview,
   }
 }

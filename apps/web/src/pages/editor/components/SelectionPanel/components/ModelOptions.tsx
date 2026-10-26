@@ -22,7 +22,7 @@ import { HoldGlyph } from '../../HoldGlyph'
  */
 export function ModelOptions({ holds }: { holds: Hold[] }) {
   const { t } = useTranslation()
-  const { families, models, mixedTypes, random, pickFamily } = useHoldModelOptions(holds)
+  const { families, models, mixedTypes, random, endPreview } = useHoldModelOptions(holds)
 
   if (mixedTypes) {
     return <p className="text-xs text-muted-foreground" data-testid="mixed-hold-types">{t('editor.selection.mixedTypes')}</p>
@@ -51,7 +51,11 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
             <button
               key={option.family}
               type="button"
-              onClick={() => pickFamily(option.family)}
+              onClick={option.press}
+              onPointerEnter={option.preview}
+              onPointerLeave={endPreview}
+              onFocus={option.preview}
+              onBlur={endPreview}
               aria-pressed={option.active}
               title={t(`editor.model.familyNames.${option.family}`)}
               className={cn(
@@ -74,6 +78,10 @@ export function ModelOptions({ holds }: { holds: Hold[] }) {
             key={option.variant}
             type="button"
             onClick={option.press}
+            onPointerEnter={option.preview}
+            onPointerLeave={endPreview}
+            onFocus={option.preview}
+            onBlur={endPreview}
             aria-disabled={option.unavailable || undefined}
             title={option.reason ?? option.label}
             aria-pressed={option.active}

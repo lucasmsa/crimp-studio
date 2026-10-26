@@ -258,3 +258,28 @@ tested against everything except its own volume, which it touches by design.
   store refuses such a seat as well.
 - The store's `holdGroup` and `holdHoldOnFacet` share one seating step
   (`seatOnFacet`), so a member seated in a group lands where it would alone.
+
+## Implementation (swaps, 2026-10-26)
+
+- Before this, a swap left each hold on its old facet number. On the new model
+  that number was another face or none, so a family swap was refused outright
+  and a swap to Macro or another shape left holds on facets the new model does
+  not have, which collision leaves out (`collisionPlacements`).
+- A shape, family or random swap now plans the volume's holds with it
+  (`planSwap`). Each is re-seated on the new model's facet under it: a ray from
+  its spot, back along its old facet's normal, takes the first facet of the new
+  model it meets (`facetUnderRay`, in the volume's own frame, which both models
+  share), and its ring is kept on that facet's flat part. A hold with no facet
+  under it comes off, as does one that fitted and no longer fits or clears the
+  wall. Nothing is shrunk to stay, as with a resize (ADR-019). The same plan
+  greys out a model, counts the holds a hover would take off, and commits the
+  swap, so the three cannot disagree.
+- The count goes on the hold card's hint line rather than the rail's: the model
+  row moved to the card with ADR-015. Hovering or focusing a tile or family tab
+  writes "N holds would come off this volume" and tints them red; leaving
+  withdraws the line. The click says "N holds came off the volume", which is
+  also what a tap on touch shows, since touch has no hover. The strings are the
+  ones a volume resize already used.
+- A type change that turns a volume into another hold still takes its holds
+  silently, through the orphaned-mount sweep in `edit()`.
+

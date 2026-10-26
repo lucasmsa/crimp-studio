@@ -305,6 +305,10 @@ changes, update this doc in the same PR.
   group rides it; any other lands on the volume facet or plywood in front under its
   own screen position, seated as a single carried hold would be. A facet of a
   volume the group is moving never takes a member.
+- A volume's model or family swap re-seats its holds on the new model's facet under
+  each one and takes off those with none, or that no longer fit (ADR-018). Hovering a
+  tile or family tab names the count on the hold card and tints those holds red; the
+  click says how many came off. A swap to Macro takes them all.
 
 ## Local prows and recesses
 
