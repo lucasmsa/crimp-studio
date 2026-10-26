@@ -37,3 +37,17 @@ export const NATIVE_SIZE_TYPES: ReadonlySet<HoldType> = new Set(['volume'])
 
 /** The size a hold is placed at, and the size the footprints above describe */
 export const DEFAULT_HOLD_SIZE = 10
+
+/** How far a hold resizes either way, as a multiple of the default (ADR-019) */
+export const HOLD_SIZE_RANGE = 3
+
+/**
+ * Resize steps from the default to either end. Each multiplies the size by the
+ * range's twelfth root, about 1.096, so both ends are whole steps and a hold
+ * only ever takes one of 25 sizes, which keeps one shared geometry per model
+ * and size (ADR-019)
+ */
+export const HOLD_SIZE_STEPS = 12
+
+export const MIN_HOLD_SIZE = DEFAULT_HOLD_SIZE / HOLD_SIZE_RANGE
+export const MAX_HOLD_SIZE = DEFAULT_HOLD_SIZE * HOLD_SIZE_RANGE

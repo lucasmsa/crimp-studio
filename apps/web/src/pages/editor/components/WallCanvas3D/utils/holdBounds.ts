@@ -23,17 +23,27 @@ export function clampHoldToFace(
 ): { u: number; v: number } {
   const halfW = box?.halfW ?? 0
   const halfH = box?.halfH ?? 0
+  return clampInto(u, v, outline, (inward) => halfW * Math.abs(inward[0]) + halfH * Math.abs(inward[1]))
+}
 
+/** The same clamp for a disc, which reaches its radius across every edge: a hold's ring on a volume facet */
+export function clampDiscToOutline(u: number, v: number, radius: number, outline: Point2[]): { u: number; v: number } {
+  return clampInto(u, v, outline, () => radius)
+}
+
+function clampInto(
+  u: number,
+  v: number,
+  outline: Point2[],
+  reachAcross: (inward: Point2) => number,
+): { u: number; v: number } {
   let room: Point2[] = outline
   for (let i = 0; i < outline.length; i++) {
     const [a, b] = edgeOf(outline, i)
     const inward = inwardNormal(a, b)
     /* The hold's reach across this edge, capped at half the face's width across
        it: a hold too big for the face is centred, not pushed out the other side */
-    const reach = Math.min(
-      halfW * Math.abs(inward[0]) + halfH * Math.abs(inward[1]),
-      widthAcross(outline, a, inward) / 2,
-    )
+    const reach = Math.min(reachAcross(inward), widthAcross(outline, a, inward) / 2)
     room = clipInside(room, a, inward, reach)
   }
 

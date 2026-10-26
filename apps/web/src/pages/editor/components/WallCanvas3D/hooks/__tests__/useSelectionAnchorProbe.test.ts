@@ -8,7 +8,7 @@ import { faceMount } from '@crimp-studio/wall-geometry'
 
 const scene = vi.hoisted(() => ({ camera: null as THREE.PerspectiveCamera | null, frame: () => {} }))
 vi.mock('@react-three/fiber', () => ({
-  useThree: (selector: (state: unknown) => unknown) => selector({ camera: scene.camera, size: { width: 800, height: 600 } }),
+  useThree: (selector: (state: unknown) => unknown) => selector({ camera: scene.camera, size: { width: 800, height: 600 }, invalidate: () => {} }),
   useFrame: (frame: () => void) => { scene.frame = frame },
 }))
 beforeEach(() => {
@@ -78,6 +78,9 @@ it('frames a selected group on screen, and leaves one selected hold unframed', (
   act(() => scene.frame())
   const left = selectionAnchor.x
   expect(selectionAnchor.frame).toBeNull()
+  /* One hold publishes its own disc, for its resize handles (ADR-019) */
+  expect(selectionAnchor.hold).toMatchObject({ x: left, y: selectionAnchor.y })
+  expect(selectionAnchor.hold!.r).toBeGreaterThan(0)
 
   act(() => useWallStore.getState().selectHold(holds[1].id))
   act(() => scene.frame())
@@ -87,6 +90,7 @@ it('frames a selected group on screen, and leaves one selected hold unframed', (
 
   const frame = selectionAnchor.frame
   expect(frame).not.toBeNull()
+  expect(selectionAnchor.hold).toBeNull()
   expect(frame!.left).toBeLessThan(left)
   expect(frame!.right).toBeGreaterThan(right)
   expect(frame!.top).toBeLessThan(selectionAnchor.y)

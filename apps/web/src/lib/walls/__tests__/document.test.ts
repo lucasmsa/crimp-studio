@@ -146,6 +146,20 @@ describe('parseDocument', () => {
     })
   })
 
+  it.each([3, 31, 0])('refuses a hold of size %s, outside what the editor resizes to', (size) => {
+    const document = toDocument(wall(), 'Cave Project', SAVED_AT)
+    document.wall.holds[0].size = size
+
+    expect(parseDocument(JSON.stringify(document))).toEqual({ ok: false, reason: 'not-a-wall' })
+  })
+
+  it.each([10 / 3, 30, 12.5])('takes a hold of size %s, inside that range', (size) => {
+    const document = toDocument(wall(), 'Cave Project', SAVED_AT)
+    document.wall.holds[0].size = size
+
+    expect(parseDocument(JSON.stringify(document)).ok).toBe(true)
+  })
+
   it('takes a wall it wrote itself', () => {
     const parsed = roundTrip()
 

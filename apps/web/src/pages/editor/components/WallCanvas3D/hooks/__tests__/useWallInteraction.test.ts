@@ -6,6 +6,7 @@ import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useWallInteraction } from '../useWallInteraction'
 import { useEditorKeyboard } from '../useEditorKeyboard'
 import { faceMount } from '@crimp-studio/wall-geometry'
+import { measureHoldFootprint } from '../../utils/holdFootprint'
 
 const scene = vi.hoisted(() => ({
   canvas: null as HTMLCanvasElement | null,
@@ -503,5 +504,87 @@ describe('hold drag interruption', () => {
     scene.invalidate.mockClear()
     act(() => { scene.canvas!.dispatchEvent(new MouseEvent('pointermove', { clientX: 220, clientY: 200, bubbles: true })) })
     expect(scene.invalidate).not.toHaveBeenCalled()
+  })
+})
+
+describe('a press on a volume facet (ADR-018)', () => {
+  beforeEach(() => {
+    scene.canvas = document.createElement('canvas')
+    document.body.append(scene.canvas)
+    scene.camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100)
+    scene.camera.position.set(0, 0, 6)
+    scene.camera.updateMatrixWorld()
+    scene.controls.enabled = true
+    const wall = createDefaultWall()
+    wall.holds = [{
+      id: 'box', mount: faceMount(wall.faces.rootId), type: 'volume', variant: 'vol_box', size: 10, u: 150, v: 250,
+      collisionBox: measureHoldFootprint('volume', 'vol_box', 10),
+    }]
+    useWallStore.getState().replaceWall(wall)
+    useWallStore.getState().setEditorMode('holds')
+    useWallStore.setState({ selectedHoldType: 'crimp', variantByType: { crimp: 'bh_5x5_01' } })
+    useWallStore.temporal.getState().clear()
+  })
+
+  afterEach(() => {
+    cleanup()
+    scene.canvas!.remove()
+  })
+
+  /** A press straight at the middle of the volume, through its hit area */
+  function pressOnTop() {
+    const placement = new THREE.Group()
+    placement.position.set(1.5, 2.5, -0.002)
+    const hitArea = new THREE.Mesh()
+    placement.add(hitArea)
+    return {
+      ...press(),
+      ray: new THREE.Ray(new THREE.Vector3(1.5, 2.5, 5), new THREE.Vector3(0, 0, -1)),
+      object: hitArea,
+      intersections: [{ object: hitArea }],
+    } as unknown as ThreeEvent<PointerEvent>
+  }
+
+  function mount() {
+    const hook = renderHook(() => useWallInteraction())
+    hook.result.current.registerFaceMesh(useWallStore.getState().wall.faces.rootId)(new THREE.Mesh(new THREE.PlaneGeometry(20, 20)))
+    return hook
+  }
+
+  const added = () => useWallStore.getState().wall.holds.filter((hold) => hold.id !== 'box')
+
+  it('bolts a hold to the facet on a tap, without picking the volume up', () => {
+    const { result } = mount()
+
+    act(() => result.current.handleHoldPointerDown('box')(pressOnTop()))
+    expect(scene.controls.enabled).toBe(false)
+    expect(useWallStore.getState().selectedHoldIds).toEqual([])
+    act(() => window.dispatchEvent(pointerEvent('pointerup')))
+
+    expect(added()).toHaveLength(1)
+    expect(added()[0].mount).toMatchObject({ kind: 'volume', volumeId: 'box' })
+    expect(useWallStore.getState().wall.holds[0]).toMatchObject({ u: 150, v: 250 })
+    expect(useWallStore.getState().selectedHoldIds).toEqual([added()[0].id])
+    expect(scene.controls.enabled).toBe(true)
+  })
+
+  it('carries the volume once the press moves, and places nothing', () => {
+    const { result } = mount()
+
+    act(() => result.current.handleHoldPointerDown('box')(pressOnTop()))
+    move(260)
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['box'])
+    act(() => window.dispatchEvent(pointerEvent('pointerup', 260)))
+
+    expect(added()).toHaveLength(0)
+  })
+
+  it('picks the volume up at once with a volume armed, which never sits on a volume', () => {
+    useWallStore.setState({ selectedHoldType: 'volume' })
+    const { result } = mount()
+
+    act(() => result.current.handleHoldPointerDown('box')(pressOnTop()))
+
+    expect(useWallStore.getState().selectedHoldIds).toEqual(['box'])
   })
 })

@@ -137,3 +137,17 @@ it('marks panels a clear trim carries away apart from shape conflicts', () => {
   expect(useWallStore.getState().drawnSeam?.leavingHoldIds).toContain(holdId)
   expect(upper.blockingHoldIds).not.toContain(holdId)
 })
+
+it('hands each volume the holds bolted to it, so they turn and slide with its own springs (ADR-018)', () => {
+  const wall = useWallStore.getState().wall
+  const rootId = wall.faces.rootId
+  useWallStore.setState({ wall: { ...wall, holds: [
+    { id: 'box', mount: faceMount(rootId), type: 'volume', variant: 'vol_box', size: 10, u: 150, v: 200, rotation: 30 },
+    { id: 'crimp', mount: { kind: 'volume', volumeId: 'box', facet: 2 }, type: 'crimp', variant: 'bh_5x5_01', size: 10, u: 0, v: 0 },
+  ] } })
+  const { result } = renderHook(() => useWallSceneState(vi.fn()))
+
+  const panel = result.current.panels.find((entry) => entry.face.id === rootId)!
+
+  expect(panel.riders.get('box')!.map((facet) => facet.holds.map((hold) => hold.id))).toEqual([['crimp']])
+})

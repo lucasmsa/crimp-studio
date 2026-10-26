@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
 import { useWallStore } from '@/stores/wallStore'
+import { useHandPanStore } from '@/stores/handPan'
 
 /**
  * Lets go of whatever is selected when a click lands past the wall.
@@ -16,6 +17,8 @@ export function useCanvasDeselect() {
   return useCallback(
     (event: MouseEvent) => {
       if (useWallStore.getState().editorMode === 'select') return
+      /* A click with Space held is the hand's, even one that did not move */
+      if (useHandPanStore.getState().space) return
       if (!(event.target instanceof HTMLCanvasElement)) return
 
       selectHold(null)

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import type { Hold } from '@/stores/wallStore'
 import { useWallStore } from '@/stores/wallStore'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
-import { measureHoldHull } from '../utils/holdFootprint'
+import { measureHoldHull, outlineReach } from '../utils/holdFootprint'
 
 /**
  * Measures the hold's bounding box from its actual geometry (after rotation)
@@ -23,10 +23,11 @@ export function useReportCollisionBox(hold: Hold, geometry: THREE.BufferGeometry
     const halfW = Math.max(Math.abs(box.min.x), Math.abs(box.max.x)) / CM_TO_M
     const halfH = Math.max(Math.abs(box.min.y), Math.abs(box.max.y)) / CM_TO_M
     const depth = (box.max.z - box.min.z) / CM_TO_M
+    const reach = outlineReach(geometry) / CM_TO_M
 
     const hull = measureHoldHull(hold.type, hold.variant, hold.size, hold.rotation)
 
-    reportCollisionBox(hold.id, hull ? { halfW, halfH, depth, hull } : { halfW, halfH, depth })
+    reportCollisionBox(hold.id, hull ? { halfW, halfH, depth, hull, reach } : { halfW, halfH, depth, reach }, hold.size)
     rotated.dispose()
   }, [geometry, hold.id, hold.rotation, hold.type, hold.variant, hold.size, reportCollisionBox])
 }

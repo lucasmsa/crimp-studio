@@ -5,6 +5,7 @@ import { WallScene } from './components/WallScene'
 import { SeamAngleLabel } from './components/SeamAngleLabel'
 import { CAMERA } from './constants/editor3d'
 import { HoldSelectionBox } from './components/HoldSelectionBox'
+import { ResizeHandles } from './components/ResizeHandles'
 import { useCanvasDeselect } from './hooks/useCanvasDeselect'
 import { useSceneRoom } from './hooks/useSceneRoom'
 
@@ -39,6 +40,7 @@ export function WallCanvas3D() {
         </Suspense>
       </Canvas>
       <HoldSelectionBox />
+      <ResizeHandles />
       <SeamAngleLabel />
     </div>
   )

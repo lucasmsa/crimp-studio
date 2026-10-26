@@ -272,6 +272,16 @@
       "beech": "Haya",
       "oak": "Roble",
       "walnut": "Nogal"
+    },
+    "resize": {
+      "noRoom_one": "No hay espacio para esta presa en ese tamaño",
+      "noRoom": "No hay espacio para estas presas en ese tamaño",
+      "smallest": "Una presa no se hace más chica que esto",
+      "largest": "Una presa no se hace más grande que esto",
+      "wouldDrop_one": "{{count}} presa se saldría de este volumen",
+      "wouldDrop": "{{count}} presas se saldrían de este volumen",
+      "dropped_one": "{{count}} presa salió del volumen",
+      "dropped": "{{count}} presas salieron del volumen"
     }
   },
   "about": {

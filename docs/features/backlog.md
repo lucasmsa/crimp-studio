@@ -157,12 +157,33 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
     through face, volume, hold. 2026-10-18: deleting a volume, changing its type or
     trimming it away takes its holds in the same undo step; the chain is tested but
     gets no facet frames until placement ships them (ADR-018)
-  - [ ] Place on a facet: click bolts there, pointer glow and ring on the facet plane
-  - [ ] Volume move and turn carry its holds, all or nothing; drag across facet,
-    volume and wall edges re-mounts
+  - [x] Place on a facet: click bolts there, pointer glow and ring on the facet plane.
+    2026-10-19: the aimed facet's flat part is outlined in the group frame's dashes
+    around the ring (picked over the ring alone and a tinted facet). At the 19cm
+    legible footprint a crimp fits only the larger facets
+  - [x] Volume move and turn carry its holds, all or nothing. 2026-10-19: drags,
+    group drags, nudges and turns are refused when a carried hold would run into
+    something, and the holds share the volume's springs (ADR-018)
+  - [x] Drag a hold across facet, volume and wall edges and it re-mounts where it
+    lands. 2026-10-19: a held hold seats on the facet under the pointer and the drop
+    decides; a press over a hold on a volume picks that hold, not the volume. On a
+    facet the footprint is the ring's disc, so the ring is red only where it
+    crosses the facet's edge or meets something (ADR-018)
+  - [x] A selection holding a hold on a volume moves as a group. 2026-10-22: a hold
+    whose volume is selected rides it; any other member lands on the facet or
+    plywood in front under its own screen position, by the single-hold rules
   - [ ] Shape and family swaps re-seat by world position and drop misfits, with the
     count in the hint line and the dropped holds tinted red before the click
-- [ ] Hold resizing: drag border handles to scale, live preview
+- [x] Real-size holds on volumes: holds are drawn at least 19cm wide so they read at the
+  default zoom, so most volume facets fit none (two of five on a Plywood SQUAT).
+  Deferred 2026-10-19. Answered 2026-10-20 by shrinking to fit instead (ADR-019): at
+  a facet's middle a crimp now fits 64 of the 71 Plywood and Fibre facets, up from 15
+  of 74 (2026-10-20, after the ring took the hold's whole outline and three faces
+  listed twice were dropped)
+- [x] Hold resizing: drag border handles to scale, live preview. 2026-10-20: corner
+  handles on one selected hold and + and - for any selection, a third to three times
+  the default size in 25 steps; a resized volume carries its holds and drops the ones
+  that no longer fit, with the count in the hint line (ADR-019)
 - [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle
   with mouse or touch, including visible hold centers across panel seams. Group paint
@@ -200,6 +221,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Wall sections (2026-08-27): the wall is a tree of hinged flat faces (slab, vertical, overhang, roof, plus aretes across the width), holds are face-local and stay bolted through every angle change, collision is 3D. Shaped 2026-08-14: PRD `docs/prd/wall-sections.md`, model in ADR-006. Every success criterion in that PRD is met, camera focus included. The last big piece of the wall-and-route-creation pillar.
 - [x] Blade-mode cuts (2026-09-03, ADR-010, ADR-011): BLADE and TRIM tools. Press a panel and drag; the seam runs through the press point and the cursor out to the panel's border both ways, drawn on the plywood with a degree chip at the cursor end, ink where it can be cut and red where it cannot. Release commits; a tap selects the panel; Escape cancels. Both tools refuse a seam through a hold, blade also one that would split a child panel's hinge; the chip names the refusal. BLADE hinges the far piece on the seam, which opens a few degrees and settles while its seam flashes. TRIM throws the far piece away with its holds and every panel hinged on it, hatched and tinted during the drag, falling away on release; undo brings it back. ACROSS, UP and the seam-nudging findCutPosition are gone. Faces are convex outlines with a seam-edge reference and collision runs on convex prisms (ADR-010); saved walls migrate to document version 2.
 - [x] Undo and redo (2026-09-02, ADR-012): Cmd/Ctrl+Z and Shift+Cmd+Z or Ctrl+Y, plus header buttons. Wall document only, on zundo with a marker per edit so measurements stay out of history and a held arrow key is one entry. A hold history removes pops off instead of vanishing.
+- [x] Hand panning (2026-10-19): Space held turns a left drag into a pan in every tool,
+  and a middle drag pans instead of zooming, as in an image editor. Grab and grabbing
+  cursors; no hold, panel or selection sees the press while the hand is out, the
+  placement glow hides, and a Space held mid-drag does nothing. Text fields and lists
+  keep Space, and a focused button pressed by Space only fires when no pan happened.
 
 ### Motion and usability pass
 

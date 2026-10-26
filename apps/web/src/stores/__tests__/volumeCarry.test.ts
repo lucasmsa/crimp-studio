@@ -1,0 +1,141 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createRootFaceTree, faceMount } from '@crimp-studio/wall-geometry'
+import { useWallStore, type Hold } from '../wallStore'
+import { undo } from '../wallHistory'
+import { planFacetPlacement } from '../utils/holdPlacement'
+import { collisionPlacements } from '../utils/holdMounts'
+import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
+import { heldHoldWarnings } from '@/pages/editor/components/WallCanvas3D/utils/heldHold'
+
+const state = () => useWallStore.getState()
+const VOLUME = measureHoldFootprint('volume', 'vol_box', 10)
+const CRIMP = measureHoldFootprint('crimp', 'bh_5x5_01', 10)
+/* vol_box's top facet, the one a crimp fits on at the legible footprint */
+const TOP = 2
+
+/*
+ * A 300 x 500 wall cut level at 300cm with the upper panel leaning out 135
+ * degrees, a roof over the lower one. A box volume on the lower panel carries a
+ * crimp on its top facet. Measured on this wall: at v = 252 the volume clears
+ * the roof but the crimp, standing 15cm proud of the volume, runs into it; at
+ * 230 both clear. Turned 100 degrees at 252 the crimp clears; one more step
+ * (to 90) swings it back under the roof.
+ */
+function seed(volumeV: number, rotation?: number) {
+  const faces = createRootFaceTree(300, 500, '#E8D5B7')
+  useWallStore.setState({
+    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces, holds: [] },
+    selectedHoldIds: [], selectedFaceId: null, placedHoldId: null, deletingHoldIds: [], blockingHoldIds: [],
+    heldHolds: [], leavingHolds: [], drawnSeam: null, justCut: null, leavingPanels: [], lastEdit: null,
+    editorMode: 'holds', selectedHoldType: 'crimp', variantByType: { crimp: 'bh_5x5_01' },
+  })
+  state().beginSeam('blade', faces.rootId, [150, 300])
+  state().aimSeam([200, 300])
+  state().releaseSeam()
+  state().setFaceAngle(state().selectedFaceId!, 135)
+
+  const volume: Hold = {
+    id: 'box', type: 'volume', variant: 'vol_box', mount: faceMount(faces.rootId),
+    u: 150, v: volumeV, rotation, size: 10, collisionBox: VOLUME,
+  }
+  /* As high up the facet as the crimp goes whole */
+  const landing = planFacetPlacement({ faces: state().wall.faces, holds: [volume] }, 'box', TOP, 0, 15, CRIMP)!
+  const crimp: Hold = {
+    id: 'crimp', type: 'crimp', variant: 'bh_5x5_01', mount: { kind: 'volume', volumeId: 'box', facet: TOP },
+    u: landing.u, v: landing.v, size: 10, collisionBox: CRIMP,
+  }
+  useWallStore.setState({ wall: { ...state().wall, holds: [volume, crimp] }, selectedFaceId: null })
+  useWallStore.temporal.getState().clear()
+}
+
+const volume = () => state().wall.holds.find((hold) => hold.id === 'box')!
+const crimp = () => state().wall.holds.find((hold) => hold.id === 'crimp')!
+
+describe('a volume carries the holds bolted to it (ADR-018)', () => {
+  beforeEach(() => seed(200))
+
+  it('takes them along on a drop, their mounts unchanged, and one undo brings both back', () => {
+    const { mount, u, v } = crimp()
+
+    state().holdHold('box', 150, 230)
+    state().dropHold()
+
+    expect([volume().u, volume().v]).toEqual([150, 230])
+    expect(crimp().mount).toEqual(mount)
+    expect([crimp().u, crimp().v]).toEqual([u, v])
+
+    undo()
+
+    expect(volume().v).toBe(200)
+    expect(crimp().mount).toEqual(mount)
+  })
+
+  it('keeps its holds bolted to it when it lands on another panel', () => {
+    const roof = Object.values(state().wall.faces.byId).find((face) => face.parentId)!.id
+    const { mount } = crimp()
+
+    state().holdHold('box', 150, 100, roof)
+    state().dropHold()
+
+    expect(volume().mount).toEqual({ kind: 'face', faceId: roof })
+    expect(crimp().mount).toEqual(mount)
+    expect(collisionPlacements(state().wall.holds).find((placement) => placement.id === 'crimp')!.faceId).toBe(roof)
+  })
+
+  it('goes red and is refused where a carried hold would run into the wall', () => {
+    state().holdHold('box', 150, 252)
+
+    expect(state().heldHolds[0].clear).toBe(false)
+
+    const before = state().wall
+    state().dropHold()
+
+    expect(state().wall).toBe(before)
+  })
+
+  it('tints the carried holds red with their volume while the spot is refused', () => {
+    state().holdHold('box', 150, 252)
+
+    expect(heldHoldWarnings(state().heldHolds, state().wall.holds)).toEqual(expect.arrayContaining(['box', 'crimp']))
+  })
+
+  it('is refused in a group drag the same way', () => {
+    state().holdGroup([{ id: 'box', faceId: state().wall.faces.rootId, u: 150, v: 252, onWall: true }])
+
+    expect(state().heldHolds[0].clear).toBe(false)
+  })
+
+  it('stops a keyboard nudge short of where a carried hold would hit', () => {
+    seed(250)
+
+    state().moveHold('box', 150, 252)
+
+    expect(volume().v).toBe(250)
+  })
+
+  it('is not held back by a carried hold its mesh measured a little past its facet', () => {
+    /* The editor re-measures a placed hold from its mesh, which can come out
+       wider than the estimate it was placed with; moving the volume cannot
+       change how a hold sits on its facet, so only collisions count */
+    const wall = state().wall
+    useWallStore.setState({ wall: { ...wall, holds: wall.holds.map((hold) =>
+      hold.id === 'crimp' ? { ...hold, collisionBox: { ...CRIMP, halfH: CRIMP.halfH + 3 } } : hold) } })
+
+    state().holdHold('box', 150, 230)
+
+    expect(state().heldHolds[0].clear).toBe(true)
+
+    state().dropHold()
+    state().rotateHold('box')
+
+    expect([volume().v, volume().rotation]).toEqual([230, 350])
+  })
+
+  it('refuses a turn that swings a carried hold into the wall', () => {
+    seed(252, 100)
+
+    state().rotateHold('box')
+
+    expect(volume().rotation).toBe(100)
+  })
+})

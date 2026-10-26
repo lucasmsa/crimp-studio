@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react'
 import type * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
-import { useWallStore } from '@/stores/wallStore'
+import { useWallStore, type Hold } from '@/stores/wallStore'
 import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
-import { holdDragAnchors, projectHoldDrag, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
+import { useHandPanStore } from '@/stores/handPan'
+import { projectHoldDrag, selectionDragAnchors, selectVisibleHoldAtPoint, selectVisibleHoldCenters, type HoldDragAnchor, type SelectionRectangle } from '../utils/holdBoxSelection'
 import { wallChangedBeyondMeasurements } from '../utils/wallMeasurement'
 import { boxSelection, resolveSelectionGesture, selectionGestureCursor, tapSelection, type PressTarget } from '../utils/wallGesture'
-import { wallPlacements } from '@/stores/utils/holdMounts'
 
 export type HoldSelectionRectangle = SelectionRectangle
 
@@ -20,7 +20,7 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
   /* Through the store, not state: a box grows on every pointer move, and only
      the overlay that draws it should re-render */
   const setRectangle = useSelectionRectangleStore.getState().setRectangle
-  const gesture = useRef<{ pointerId: number; start: { x: number; y: number }; anchors: HoldDragAnchor[] | null; moved: boolean; additive: boolean } | null>(null)
+  const gesture = useRef<{ pointerId: number; start: { x: number; y: number }; anchors: HoldDragAnchor[] | null; standing: Hold[]; moved: boolean; additive: boolean } | null>(null)
   const orbit = useRef<{ controls: { enabled: boolean }; enabled: boolean } | null>(null)
   const registerHoldMesh = useCallback((id: string) => (mesh: THREE.Mesh | null) => {
     if (mesh) holdMeshes.current.set(id, mesh)
@@ -83,8 +83,10 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       event.stopImmediatePropagation()
     }
     const down = (event: PointerEvent) => {
-      /* Right and middle buttons belong to orbit (pan, dolly) in every tool */
+      /* Right and middle buttons belong to orbit, both as a pan, in every tool */
       if (event.button !== 0) return
+      /* Space held: the hand has the press, as a pan */
+      if (useHandPanStore.getState().space) return
       const additive = event.metaKey || event.ctrlKey
       const start = point(event)
       const press = event.shiftKey || additive ? { target: null, id: null } : pressAt(start)
@@ -103,10 +105,13 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       }
       const state = useWallStore.getState()
       const dragging = kind !== 'rectangle'
-      const selected = state.wall.holds.filter((hold) => state.selectedHoldIds.includes(hold.id))
-      const anchors = dragging ? holdDragAnchors(wallPlacements(selected), panelMeshes.current, camera, selectionOptions().canvasSize) : null
+      const anchors = dragging ? selectionDragAnchors(state.wall.holds, state.selectedHoldIds, panelMeshes.current, camera, selectionOptions().canvasSize) : null
+      const carried = new Set(anchors?.map((anchor) => anchor.id))
       // If a panel has not mounted yet, preserve selection but do not move a subset.
-      gesture.current = { pointerId: event.pointerId, start, anchors: anchors?.length === selected.length ? anchors : dragging ? [] : null, moved: false, additive }
+      gesture.current = {
+        pointerId: event.pointerId, start, anchors: dragging ? anchors ?? [] : null,
+        standing: state.wall.holds.filter((hold) => !carried.has(hold.id)), moved: false, additive,
+      }
       if (dragging) canvas.style.cursor = 'grabbing'
       else setRectangle({ start, end: start })
       canvas.setPointerCapture?.(event.pointerId)
@@ -123,7 +128,7 @@ export function useHoldBoxSelection(panelMeshes: React.RefObject<Map<string, THR
       if (Math.hypot(delta.x, delta.y) >= 6) active.moved = true
       if (active.anchors) {
         if (active.moved) useWallStore.getState().holdGroup(projectHoldDrag(
-          active.anchors, delta, panelMeshes.current, camera, selectionOptions().canvasSize,
+          active.anchors, delta, panelMeshes.current, camera, selectionOptions().canvasSize, active.standing,
         ))
       } else setRectangle({ start: active.start, end })
     }

@@ -124,6 +124,7 @@ export function measureModelCollisionBox(
     halfW: (halfWMeters * cos + halfHMeters * sin) / CM_TO_M,
     halfH: (halfWMeters * sin + halfHMeters * cos) / CM_TO_M,
     depth: (model.sizeMeters[2] * scaleFactor) / CM_TO_M,
+    ...(model.reachMeters ? { reach: (model.reachMeters * scaleFactor) / CM_TO_M } : {}),
   }
   const hull = modelCollisionHull(model, scaleFactor, rotationDeg)
   return hull ? { ...box, hull } : box

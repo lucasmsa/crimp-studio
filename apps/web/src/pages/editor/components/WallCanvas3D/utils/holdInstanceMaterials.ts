@@ -3,6 +3,7 @@ import { colors } from '@/lib/colors'
 import { getToonGradientMap } from '@/lib/three/toon'
 import { toonConfig } from '../config/sceneStyleConfig'
 import type { BatchSpec } from './holdInstanceBatches'
+import { patchFacetCue } from './facetCueShader'
 
 const VERTEX_DECLARATIONS = /* glsl */ `
 attribute vec4 instanceDiffuse;
@@ -34,6 +35,12 @@ export function patchInstanceLook(shader: THREE.WebGLProgramParametersWithUnifor
   shader.fragmentShader = replaceOnce(shader.fragmentShader, 'vec3 totalEmissiveRadiance = emissive;', 'vec3 totalEmissiveRadiance = vInstanceEmissive;')
 }
 
+/** A batch's per-hold look, and the facet cue drawn over volumes (ADR-018) */
+function patchHoldInstance(shader: THREE.WebGLProgramParametersWithUniforms) {
+  patchInstanceLook(shader)
+  patchFacetCue(shader)
+}
+
 function replaceOnce(source: string, find: string, replacement: string): string {
   if (!source.includes(find)) throw new Error(`Hold instancing: shader no longer contains "${find}"`)
   return source.replace(find, replacement)
@@ -62,6 +69,7 @@ export function createHoldInstanceMaterial(spec: BatchSpec): THREE.Material {
     material.polygonOffsetFactor = -1
     material.polygonOffsetUnits = -1
   }
-  material.onBeforeCompile = patchInstanceLook
+  /* The same patch for every batch, so they share one compiled program */
+  material.onBeforeCompile = patchHoldInstance
   return material
 }

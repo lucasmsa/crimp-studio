@@ -94,3 +94,35 @@ describe('a version 4 wall with a hold on a volume', () => {
       .toEqual({ ok: false, reason: 'not-a-wall' })
   })
 })
+
+describe('fromDocument, given a hold on a facet the generator listed twice (ADR-019)', () => {
+  /** The version 3 wall's volume as a Fibre SQUAT at `size`, with the crimp on `facet` at (4, -3) */
+  function squatWithCrimpOn(facet: number, size = 10) {
+    const document = parsed(withCrimpOnVolume({ kind: 'volume', volumeId: volumeId(), facet }))
+    const holds = document.wall.holds.map((hold) =>
+      hold.type === 'volume' ? { ...hold, variant: 'vol_glass_tetra_squat', size } : hold)
+    return fromDocument({ ...document, wall: { ...document.wall, holds } })
+  }
+  const crimpOf = (wall: ReturnType<typeof fromDocument>) => wall.holds.find((hold) => hold.type === 'crimp')!
+
+  it('moves a hold on the retired copy onto the facet that stays, where it was on the volume', () => {
+    const crimp = crimpOf(squatWithCrimpOn(6))
+
+    expect(crimp.mount).toEqual({ kind: 'volume', volumeId: volumeId(), facet: 4 })
+    expect(crimp.u).toBeCloseTo(4 + 0.257, 6)
+    expect(crimp.v).toBeCloseTo(-3 + 0.318, 6)
+  })
+
+  it('scales the shift with the volume', () => {
+    const crimp = crimpOf(squatWithCrimpOn(6, 20))
+
+    expect(crimp.u).toBeCloseTo(4 + 0.514, 6)
+    expect(crimp.v).toBeCloseTo(-3 + 0.636, 6)
+  })
+
+  it('leaves a hold on any other facet as saved', () => {
+    const crimp = crimpOf(squatWithCrimpOn(4))
+
+    expect(crimp).toMatchObject({ mount: { kind: 'volume', volumeId: volumeId(), facet: 4 }, u: 4, v: -3 })
+  })
+})

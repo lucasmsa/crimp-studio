@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { holdDragAnchors, projectHoldDrag, normalizeSelectionRectangle, selectVisibleHoldAtPoint, selectVisibleHoldCenters } from '../holdBoxSelection'
+import { holdDragAnchors, projectHoldDrag, normalizeSelectionRectangle, selectionDragAnchors, selectVisibleHoldAtPoint, selectVisibleHoldCenters } from '../holdBoxSelection'
+import { faceMount } from '@crimp-studio/wall-geometry'
+import type { Hold } from '@/stores/wallStore'
+import { seatedBoltWorld } from '../seatedHolds'
+import { volumeFacets } from '../volumeFacets'
 import { HOLD_PROXY_LAYERS } from '../holdProxy'
 
 const canvasSize = { width: 800, height: 600 }
@@ -301,3 +305,83 @@ describe('holds drawn by instanced batches', () => {
   })
 })
 
+
+describe('a group drag with holds on volumes (ADR-018)', () => {
+  const box: Hold = { id: 'box', type: 'volume', variant: 'vol_box', mount: faceMount('panel'), u: 0, v: 0, size: 10 }
+  const outward = (facet: ReturnType<typeof volumeFacets>[number]) => new THREE.Vector3(0, 0, 1).applyQuaternion(facet.frame.quaternion).z
+  const TOP = volumeFacets(box).reduce((best, facet) => (outward(facet) > outward(best) ? facet : best)).index
+  const seated: Hold = { id: 'seated', type: 'crimp', mount: { kind: 'volume', volumeId: 'box', facet: TOP }, u: 0, v: 0, size: 10 }
+  const wall: Hold = { id: 'wall', type: 'crimp', mount: faceMount('panel'), u: 150, v: 0, size: 10 }
+  const holds = [box, seated, wall]
+
+  function scene() {
+    const camera = cameraFrom(4)
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial())
+    panel.updateMatrixWorld()
+    return { camera, panels: new Map([['panel', panel]]) }
+  }
+
+  const screenOf = (point: THREE.Vector3, camera: THREE.Camera) => {
+    const projected = point.clone().project(camera)
+    return { x: (projected.x + 1) * canvasSize.width / 2, y: (1 - projected.y) * canvasSize.height / 2 }
+  }
+
+  it('anchors a hold on a facet at its bolt, and none for a hold whose volume is selected too', () => {
+    const { camera, panels } = scene()
+    const bolt = seatedBoltWorld(box, TOP, 0, 0, panels.get('panel')!.matrixWorld)!
+
+    const loose = selectionDragAnchors(holds, ['wall', 'seated'], panels, camera, canvasSize)!
+    const riding = selectionDragAnchors(holds, ['box', 'seated'], panels, camera, canvasSize)!
+
+    expect(loose.map((anchor) => [anchor.id, Boolean(anchor.seated)])).toEqual([['wall', false], ['seated', true]])
+    expect(loose[1].screen.x).toBeCloseTo(screenOf(bolt, camera).x)
+    expect(loose[1].screen.y).toBeCloseTo(screenOf(bolt, camera).y)
+    expect(riding.map((anchor) => anchor.id)).toEqual(['box'])
+  })
+
+  it('anchors nothing while the panel under a member has not mounted', () => {
+    const { camera } = scene()
+
+    expect(selectionDragAnchors(holds, ['wall', 'seated'], new Map(), camera, canvasSize)).toBeNull()
+  })
+
+  it('seats a wall member on the facet in front of the plywood under it', () => {
+    const { camera, panels } = scene()
+    const anchors = selectionDragAnchors(holds, ['wall'], panels, camera, canvasSize)!
+    const target = screenOf(seatedBoltWorld(box, TOP, 0, 0, panels.get('panel')!.matrixWorld)!, camera)
+    const delta = { x: target.x - anchors[0].screen.x, y: target.y - anchors[0].screen.y }
+
+    const [position] = projectHoldDrag(anchors, delta, panels, camera, canvasSize, [box])
+
+    expect(position).toMatchObject({ id: 'wall', faceId: 'panel', onWall: true, seat: { volumeId: 'box', facet: TOP } })
+    expect(position.u).toBeCloseTo(0, 3)
+    expect(position.v).toBeCloseTo(0, 3)
+  })
+
+  it('takes a facet member off its volume onto the plywood beside it, and back where it was', () => {
+    const { camera, panels } = scene()
+    const anchors = selectionDragAnchors(holds, ['seated'], panels, camera, canvasSize)!
+    const beside = screenOf(new THREE.Vector3(1.5, 0, 0), camera)
+
+    const [off] = projectHoldDrag(anchors, { x: beside.x - anchors[0].screen.x, y: beside.y - anchors[0].screen.y }, panels, camera, canvasSize, [box])
+    const [still] = projectHoldDrag(anchors, { x: 0, y: 0 }, panels, camera, canvasSize, [box])
+
+    expect(off).toMatchObject({ faceId: 'panel', onWall: true })
+    expect(off.seat).toBeUndefined()
+    expect(off.u).toBeCloseTo(150, 0)
+    expect(still).toMatchObject({ seat: { volumeId: 'box', facet: TOP } })
+    expect(still.u).toBeCloseTo(0, 3)
+    expect(still.v).toBeCloseTo(0, 3)
+  })
+
+  it('never seats a member on a volume the same drag moves', () => {
+    const { camera, panels } = scene()
+    const anchors = selectionDragAnchors(holds, ['wall', 'box'], panels, camera, canvasSize)!
+    const target = screenOf(seatedBoltWorld(box, TOP, 0, 0, panels.get('panel')!.matrixWorld)!, camera)
+    const delta = { x: target.x - anchors[0].screen.x, y: target.y - anchors[0].screen.y }
+
+    const positions = projectHoldDrag(anchors, delta, panels, camera, canvasSize, [])
+
+    expect(positions.every((position) => position.seat === undefined)).toBe(true)
+  })
+})

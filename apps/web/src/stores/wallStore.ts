@@ -4,8 +4,21 @@ import { colors } from '@/lib/colors'
 import { historyEquality, type LastEdit } from './utils/historyEquality'
 import { sharedHoldType } from './utils/sharedHoldType'
 import { lookOf, PLAIN_LOOK, sameLook, wearing, withChalk, withColor, withFinish, type HoldLook } from './utils/holdLook'
-import { planHoldPlacement } from './utils/holdPlacement'
-import { holdsMountedOn, onFace, placementOf, wallPlacements, withoutOrphanedMounts } from './utils/holdMounts'
+import { planFittedFacetPlacement, planHoldPlacement, seatedCandidate } from './utils/holdPlacement'
+import { planResize, snappedSize, steppedSize, type ResizePlan } from './utils/holdResize'
+import {
+  atHeldPosition,
+  carriedObstruction,
+  carriedObstructions,
+  collisionPlacements,
+  heldWhereItIs,
+  holdsMountedOn,
+  homeFaceId,
+  onFace,
+  placementOf,
+  wallPlacements,
+  withoutOrphanedMounts,
+} from './utils/holdMounts'
 import { inFamily, volumeFamilyOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
@@ -14,6 +27,7 @@ import {
   pickModelVariant,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
+import { DEFAULT_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
 import {
   holdChangesFit,
   refitHold,
@@ -65,6 +79,8 @@ export interface CollisionBox {
   depth: number  // how far the hold stands off the panel, cm
   /** A volume collides as its hull rather than this box (ADR-018) */
   hull?: HoldHull
+  /** How far the outline reaches from the bolt, cm; on a volume facet the hold takes up this disc (ADR-019) */
+  reach?: number
 }
 
 export interface Hold {
@@ -99,13 +115,50 @@ export interface Hold {
  */
 export interface HeldHold {
   id: string
+  /** The panel it is over, or for one over a volume facet the panel that volume is on */
   faceId: string
+  /** cm on the panel, or on the facet from its middle */
   u: number
   v: number
+  /** Over a volume's facet: where it would be bolted if let go (ADR-018) */
+  seat?: HeldSeat
+  /** The smaller size it shows and lands at on a facet too small for it (ADR-019) */
+  size?: number
+  collisionBox?: CollisionBox
   /** Nothing is in the way, so letting go here would land it */
   clear: boolean
   /** The holds it is sitting on, which say so along with it */
   blockedHoldIds: string[]
+}
+
+/**
+ * A hold being resized by a handle, before the drag lands (ADR-019). The wall
+ * does not change until it does, so this is what the renderer draws instead.
+ */
+export interface HeldResize {
+  id: string
+  /** The step size the handle is at */
+  size: number
+  /** The hold at that size and, for a volume, its holds carried along, as drawn */
+  holds: Hold[]
+  /** Letting go here would keep it */
+  clear: boolean
+  /** What it would run into */
+  blockedHoldIds: string[]
+  /** Holds bolted to a resized volume that would come off on release */
+  droppingHoldIds: string[]
+}
+
+/** What a resize key did, so the editor can say why when it did not */
+export type ResizeOutcome =
+  | { kind: 'resized'; dropped: number }
+  | { kind: 'noRoom'; count: number }
+  | { kind: 'atLimit'; grow: boolean }
+  | { kind: 'none' }
+
+export interface HeldSeat {
+  volumeId: string
+  facet: number
 }
 
 export interface Wall {
@@ -214,6 +267,8 @@ export interface WallState {
   blockingHoldIds: string[]
   /** Carried holds before the drag lands. Empty when none are moving. */
   heldHolds: HeldHold[]
+  /** A hold a handle is resizing, before the drag lands. Null when none is */
+  heldResize: HeldResize | null
   /**
    * Holds an undo or redo took off the wall, still drawn while they pop off.
    * The wall itself changed at once; these are what the renderer shows in the
@@ -228,16 +283,34 @@ export interface WallState {
 
   /** Places a hold at (u, v) on the given face */
   addHold: (faceId: string, u: number, v: number) => void
+  /** Bolts the armed hold to a volume's facet, (u, v) cm from the facet's middle (ADR-018) */
+  addHoldOnFacet: (volumeId: string, facet: number, u: number, v: number) => void
   setHoldColor: (id: string, color: string) => void
   setHoldsColor: (ids: string[], color: string) => void
   /** Records the box measured from the hold's geometry. Not an edit */
-  reportCollisionBox: (id: string, collisionBox: CollisionBox) => void
+  /**
+   * A hold's box as measured from its mesh. `measuredAt` is the size the mesh
+   * was drawn at: a hold drawn at a size it does not have (a resize or a
+   * shrink being shown) measures nothing the wall should keep
+   */
+  reportCollisionBox: (id: string, collisionBox: CollisionBox, measuredAt?: number) => void
   /**
    * Steps a hold toward a spot, sliding it along whatever is in the way rather
    * than passing through. Keyboard nudges only: a drag is carried and dropped
    */
   moveHold: (id: string, u: number, v: number, faceId?: string) => void
   /** Turns a hold, re-measuring its footprint and refusing if it no longer fits */
+  /**
+   * Grows (positive) or shrinks (negative) every named hold by whole steps
+   * around its own middle, all or none (ADR-019); a volume's holds that no
+   * longer fit come off with it
+   */
+  resizeHolds: (ids: string[], steps: number) => ResizeOutcome
+  /** Shows a hold at the step size nearest `size` while a handle drags, without changing the wall */
+  holdResize: (id: string, size: number) => void
+  /** Keeps the size a handle drag shows if it fits, or puts the hold back */
+  dropResize: () => void
+  cancelResize: () => void
   rotateHold: (id: string) => void
   /** Turns every hold on its own bolt, or none of them if any would no longer fit */
   rotateHolds: (ids: string[]) => void
@@ -312,14 +385,36 @@ export interface WallState {
   replaceWall: (wall: Wall) => void
   /** Carries a hold with the pointer. The wall itself does not move yet */
   holdHold: (id: string, u: number, v: number, faceId?: string) => void
+  /** Carries a hold over a volume's facet, seated on it as it would be bolted there (ADR-018) */
+  holdHoldOnFacet: (id: string, volumeId: string, facet: number, u: number, v: number) => void
   /** Lets go: the hold lands where it is if it fits, and goes home if it does not */
   dropHold: () => void
-  /** Carries a whole group without clamping individual members. */
-  holdGroup: (positions: Array<Pick<HeldHold, 'id' | 'faceId' | 'u' | 'v'> & { onWall: boolean }>) => void
+  /** Carries a whole group without clamping individual members; a member with a seat is over that volume facet (ADR-018) */
+  holdGroup: (positions: GroupPosition[]) => void
   cancelHoldDrag: () => void
 }
 
+export type GroupPosition = Pick<HeldHold, 'id' | 'faceId' | 'u' | 'v' | 'seat'> & { onWall: boolean }
+
 const createId = () => Math.random().toString(36).substring(2, 9)
+
+/** A hold that has not reported its measured box yet seats as this much */
+const FALLBACK_SEATED_BOX: CollisionBox = { halfW: 15, halfH: 15, depth: 10 }
+
+/**
+ * Where a hold carried over a volume's facet would be bolted: its ring kept on
+ * the flat part, and too big for the face, the smaller size it shows and lands
+ * at; it never grows back on its own (ADR-018, ADR-019)
+ */
+function seatOnFacet(wall: Pick<Wall, 'faces' | 'holds'>, hold: Hold, volumeId: string, facet: number, u: number, v: number) {
+  const footprintAt = (size: number) =>
+    size === hold.size ? hold.collisionBox ?? FALLBACK_SEATED_BOX : measureHoldFootprint(hold.type, hold.variant, size, hold.rotation)
+  const fitted = planFittedFacetPlacement(wall, volumeId, facet, u, v, footprintAt, hold.size, hold.id)
+  const candidate = fitted && seatedCandidate(wall.holds, volumeId, facet, u, v, fitted.collisionBox, hold.id)
+  if (!fitted || !candidate) return null
+  const shrunk = fitted.size !== hold.size ? { size: fitted.size, collisionBox: fitted.collisionBox } : {}
+  return { candidate, shrunk }
+}
 
 const cleared = (ids: string[]) => (ids.length ? [] : ids)
 
@@ -329,10 +424,11 @@ const samePoint = (a: Point2, b: Point2) => a[0] === b[0] && a[1] === b[1]
 
 const sameSeam = (a: Seam, b: Seam) => samePoint(a.a, b.a) && samePoint(a.b, b.b)
 
-function sameHeldPositions(held: HeldHold[], positions: Array<Pick<HeldHold, 'id' | 'faceId' | 'u' | 'v'>>): boolean {
+function sameHeldPositions(held: HeldHold[], positions: GroupPosition[]): boolean {
   return held.length === positions.length && positions.every((position, index) =>
     held[index].id === position.id && held[index].faceId === position.faceId &&
-    held[index].u === position.u && held[index].v === position.v)
+    held[index].u === position.u && held[index].v === position.v &&
+    held[index].seat?.volumeId === position.seat?.volumeId && held[index].seat?.facet === position.seat?.facet)
 }
 let editGesture = 0
 const DEFAULT_SHAPE: PanelShape = { depth: 0, taper: 1, tilt: 0 }
@@ -406,9 +502,33 @@ function refitAs(
  * volume off the wall or turns it into something else, the holds on it go in
  * the same edit, so one undo brings them all back (ADR-018).
  */
+/**
+ * A placed hold joins the wall wearing the armed look and becomes the
+ * selection, without arming its model, so a type on random stays on random
+ * for the next tap
+ */
+function placing(state: WallState, hold: Hold): Pick<WallState, 'wall' | 'lastEdit' | 'selectedHoldIds' | 'selectedFaceId' | 'placedHoldId'> {
+  return {
+    ...edit({ ...state.wall, holds: [...state.wall.holds, wearing(hold, state.armedLook)] }, `addHold:${hold.id}`),
+    selectedHoldIds: [hold.id],
+    selectedFaceId: null,
+    placedHoldId: hold.id,
+  }
+}
+
 function edit(wall: Wall, key: string, gestureId?: string): Pick<WallState, 'wall' | 'lastEdit'> {
   const holds = withoutOrphanedMounts(wall.holds)
   return { wall: holds === wall.holds ? wall : { ...wall, holds }, lastEdit: { key, at: Date.now(), gestureId } }
+}
+
+/** A planned resize as one edit; the holds that come off a resized volume pop off as they go */
+function resizing(state: WallState, plan: ResizePlan, key: string, gestureId?: string): Partial<WallState> {
+  const dropped = new Set(plan.droppedHoldIds)
+  return {
+    ...edit({ ...state.wall, holds: plan.holds }, key, gestureId),
+    selectedHoldIds: dropped.size ? state.selectedHoldIds.filter((id) => !dropped.has(id)) : state.selectedHoldIds,
+    leavingHolds: dropped.size ? [...state.leavingHolds, ...plan.droppedHolds] : state.leavingHolds,
+  }
 }
 
 /** Puts changed holds back on the wall together, or leaves the wall alone if any does not fit */
@@ -465,13 +585,14 @@ export const useWallStore = create<WallState>()(
   deletingHoldIds: [],
   blockingHoldIds: [],
   heldHolds: [],
+  heldResize: null,
   leavingHolds: [],
   lastEdit: null,
 
   addHold: (faceId, u, v) =>
     set((state) => {
       const type = state.selectedHoldType
-      const size = 10
+      const size = DEFAULT_HOLD_SIZE
       const id = createId()
       const variant = armedVariant(state, type, id)
       const collisionBox = measureHoldFootprint(type, variant, size)
@@ -480,32 +601,22 @@ export const useWallStore = create<WallState>()(
       const clamped = planHoldPlacement(state.wall, faceId, u, v, collisionBox, id)
       if (!clamped?.fits) return state
 
-      /* The new hold becomes the selection without arming its model, so a
-         type on random stays on random for the next tap */
-      return {
-        ...edit(
-          {
-            ...state.wall,
-            holds: [
-              ...state.wall.holds,
-              wearing({
-                id,
-                type,
-                mount: faceMount(faceId),
-                u: clamped.u,
-                v: clamped.v,
-                size,
-                variant,
-                collisionBox,
-              }, state.armedLook),
-            ],
-          },
-          `addHold:${id}`,
-        ),
-        selectedHoldIds: [id],
-        selectedFaceId: null,
-        placedHoldId: id,
-      }
+      return placing(state, { id, type, mount: faceMount(faceId), u: clamped.u, v: clamped.v, size, variant, collisionBox })
+    }),
+
+  addHoldOnFacet: (volumeId, facet, u, v) =>
+    set((state) => {
+      const type = state.selectedHoldType
+      /* A volume never mounts on a volume: the tree stays face, volume, hold */
+      if (type === 'volume') return state
+      const id = createId()
+      const variant = armedVariant(state, type, id)
+      /* A face too small for the hold takes it smaller, as small as a third (ADR-019) */
+      const planned = planFittedFacetPlacement(state.wall, volumeId, facet, u, v, (size) => measureHoldFootprint(type, variant, size), DEFAULT_HOLD_SIZE, id)
+      if (!planned?.fits) return state
+
+      const { size, collisionBox } = planned
+      return placing(state, { id, type, mount: { kind: 'volume', volumeId, facet }, u: planned.u, v: planned.v, size, variant, collisionBox })
     }),
 
   setHoldColor: (id, color) => get().setHoldsColor([id], color),
@@ -541,14 +652,15 @@ export const useWallStore = create<WallState>()(
       return commitHolds(state, changed, groupKey('setHoldsFamily', holds))
     }),
 
-  reportCollisionBox: (id, collisionBox) =>
+  reportCollisionBox: (id, collisionBox, measuredAt) =>
     set((state) => {
       /* A hold drawn leaving measures itself too, and has no wall to write to */
       const hold = state.wall.holds.find((h) => h.id === id)
-      if (!hold) return state
+      if (!hold || (measuredAt !== undefined && measuredAt !== hold.size)) return state
       const previous = hold.collisionBox
       if (previous && previous.halfW === collisionBox.halfW && previous.halfH === collisionBox.halfH &&
-        previous.depth === collisionBox.depth && previous.hull === collisionBox.hull) return state
+        previous.depth === collisionBox.depth && previous.hull === collisionBox.hull &&
+        previous.reach === collisionBox.reach) return state
 
       return {
         wall: {
@@ -576,7 +688,7 @@ export const useWallStore = create<WallState>()(
          far toward it as it fits and slides along whatever stopped it */
       const reached = findLegalHoldMove({
         faces: state.wall.faces,
-        holds: wallPlacements(state.wall.holds),
+        holds: collisionPlacements(state.wall.holds),
         from,
         to,
       })
@@ -585,12 +697,57 @@ export const useWallStore = create<WallState>()(
       }
 
       const moved = onFace(hold, reached.faceId, reached.u, reached.v)
+      const holds = state.wall.holds.map((h) => (h.id === id ? moved : h))
+      /* A volume steps only where everything bolted to it can go too (ADR-018) */
+      if (!carriedObstruction(state.wall.faces, holds, id).clear) return state
 
-      return edit(
-        { ...state.wall, holds: state.wall.holds.map((h) => (h.id === id ? moved : h)) },
-        `moveHold:${id}`,
-      )
+      return edit({ ...state.wall, holds }, `moveHold:${id}`)
     }),
+
+  resizeHolds: (ids, steps) => {
+    const state = get()
+    const holds = holdsNamed(state, ids)
+    if (holds.length === 0) return { kind: 'none' }
+    const plan = planResize(state.wall.faces, state.wall.holds, new Map(holds.map((hold) => [hold.id, steppedSize(hold.size, steps)])))
+    if (!plan.changed) return { kind: 'atLimit', grow: steps > 0 }
+    if (!plan.clear) return { kind: 'noRoom', count: holds.length }
+
+    set(resizing(state, plan, groupKey('resizeHolds', holds)))
+    return { kind: 'resized', dropped: plan.droppedHoldIds.length }
+  },
+
+  holdResize: (id, size) =>
+    set((state) => {
+      const hold = state.wall.holds.find((h) => h.id === id)
+      if (!hold || state.deletingHoldIds.includes(id)) return state
+      const stepped = snappedSize(size)
+      if (state.heldResize?.id === id && state.heldResize.size === stepped) return state
+
+      const plan = planResize(state.wall.faces, state.wall.holds, new Map([[id, stepped]]))
+      const shown = new Set([id, ...holdsMountedOn(new Set([id]), state.wall.holds).map((h) => h.id)])
+      return {
+        heldResize: {
+          id,
+          size: stepped,
+          holds: [...plan.holds, ...plan.droppedHolds].filter((h) => shown.has(h.id)),
+          clear: plan.clear,
+          blockedHoldIds: plan.blockedHoldIds,
+          droppingHoldIds: plan.droppedHoldIds,
+        },
+      }
+    }),
+
+  dropResize: () =>
+    set((state) => {
+      const held = state.heldResize
+      const hold = held && state.wall.holds.find((h) => h.id === held.id)
+      if (!held || !hold || !held.clear || held.size === hold.size) return { heldResize: null }
+      const plan = planResize(state.wall.faces, state.wall.holds, new Map([[held.id, held.size]]))
+      if (!plan.clear) return { heldResize: null }
+      return { heldResize: null, ...resizing(state, plan, `resizeHold:${held.id}`, `resize:${++editGesture}`) }
+    }),
+
+  cancelResize: () => set((state) => (state.heldResize ? { heldResize: null } : state)),
 
   rotateHold: (id) => get().rotateHolds([id]),
 
@@ -900,7 +1057,7 @@ export const useWallStore = create<WallState>()(
          the floor, rather than passing through it (ADR-007) */
       const limit = findLegalFaceAngle({
         faces: state.wall.faces,
-        holds: wallPlacements(state.wall.holds),
+        holds: collisionPlacements(state.wall.holds),
         faceId,
         from: face.angle,
         to: requested,
@@ -1042,21 +1199,27 @@ export const useWallStore = create<WallState>()(
   holdHold: (id, u, v, faceId) =>
     set((state) => {
       const hold = state.wall.holds.find((h) => h.id === id)
-      const from = hold && placementOf(hold)
-      if (!hold || !from) return state
+      const home = hold && homeFaceId(hold, state.wall.holds)
+      if (!hold || !home) return state
 
-      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? state.heldHolds[0]?.faceId ?? from.faceId]
+      const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? state.heldHolds[0]?.faceId ?? home]
       if (!face) return { heldHolds: [] }
       /* The panel edge stays a wall: a hold off the plywood is bolted to
          nothing, which is a different thing from one too close to a neighbour */
       const clamped = clampHoldToFace(u, v, hold.collisionBox, face.outline)
       /* Called every frame of a drag: a pointer that has not moved changes nothing */
       const current = state.heldHolds
-      if (current.length === 1 && current[0].id === id && current[0].faceId === face.id &&
+      if (current.length === 1 && current[0].id === id && !current[0].seat && current[0].faceId === face.id &&
         current[0].u === clamped.u && current[0].v === clamped.v) return state
-      const candidate = { ...from, faceId: face.id, u: clamped.u, v: clamped.v }
+      const candidate = { id, faceId: face.id, u: clamped.u, v: clamped.v, collisionBox: hold.collisionBox }
 
-      const obstruction = findHoldObstruction(state.wall.faces, wallPlacements(state.wall.holds), candidate)
+      const obstruction = findHoldObstruction(state.wall.faces, collisionPlacements(state.wall.holds), candidate)
+      /* The holds on a carried volume ride it, and the spot is only as clear as they are (ADR-018) */
+      const carried = carriedObstruction(
+        state.wall.faces,
+        state.wall.holds.map((h) => (h.id === id ? onFace(h, face.id, clamped.u, clamped.v) : h)),
+        id,
+      )
 
       return {
         heldHolds: [{
@@ -1064,7 +1227,38 @@ export const useWallStore = create<WallState>()(
           faceId: face.id,
           u: clamped.u,
           v: clamped.v,
-          clear: obstruction.clear && holdFitsSurface(face, candidate),
+          clear: obstruction.clear && carried.clear && holdFitsSurface(face, candidate),
+          blockedHoldIds: [...new Set([...obstruction.holdIds, ...carried.holdIds])],
+        }],
+      }
+    }),
+
+  /* Over a volume's facet the hold seats on it, flush, its ring kept on the
+     flat part, and says what it runs into there (ADR-018). A volume never sits
+     on a volume, and nothing sits on the hold's own back */
+  holdHoldOnFacet: (id, volumeId, facet, u, v) =>
+    set((state) => {
+      const hold = state.wall.holds.find((h) => h.id === id)
+      if (!hold || hold.type === 'volume' || volumeId === id) return state
+      const seated = seatOnFacet(state.wall, hold, volumeId, facet, u, v)
+      if (!seated) return state
+      const { candidate, shrunk } = seated
+
+      const current = state.heldHolds
+      if (current.length === 1 && current[0].id === id && current[0].seat?.volumeId === volumeId &&
+        current[0].seat.facet === facet && current[0].u === candidate.u && current[0].v === candidate.v &&
+        current[0].size === shrunk.size) return state
+
+      const obstruction = findHoldObstruction(state.wall.faces, collisionPlacements(state.wall.holds), candidate)
+      return {
+        heldHolds: [{
+          id,
+          faceId: candidate.faceId,
+          u: candidate.u,
+          v: candidate.v,
+          seat: { volumeId, facet },
+          ...shrunk,
+          clear: obstruction.clear,
           blockedHoldIds: obstruction.holdIds,
         }],
       }
@@ -1073,24 +1267,45 @@ export const useWallStore = create<WallState>()(
   holdGroup: (positions) =>
     set((state) => {
       if (sameHeldPositions(state.heldHolds, positions)) return state
-      const byId = new Map(positions.map((position) => [position.id, position]))
-      const candidates = wallPlacements(state.wall.holds.map((hold) => {
-        const position = byId.get(hold.id)
-        return position ? onFace(hold, position.faceId, position.u, position.v) : hold
+      const moving = new Set(positions.map((position) => position.id))
+      const holdsById = new Map(state.wall.holds.map((hold) => [hold.id, hold]))
+      /* A member over a facet seats as it would carried alone, but never on a
+         volume this same drag is moving, whose facet is not where it was */
+      const seated = new Map(positions.flatMap((position) => {
+        const hold = holdsById.get(position.id)
+        if (!position.seat || !hold || hold.type === 'volume' || moving.has(position.seat.volumeId)) return []
+        const seat = seatOnFacet(state.wall, hold, position.seat.volumeId, position.seat.facet, position.u, position.v)
+        return seat ? [[position.id, seat] as const] : []
       }))
+      const held = positions.map((position) => {
+        const seat = seated.get(position.id)
+        return seat
+          ? { ...position, faceId: seat.candidate.faceId, u: seat.candidate.u, v: seat.candidate.v, ...seat.shrunk }
+          : position
+      })
+      const heldById = new Map(held.map((position) => [position.id, position]))
+      const movedHolds = state.wall.holds.map((hold) => {
+        const position = heldById.get(hold.id)
+        return position ? atHeldPosition(hold, position) : hold
+      })
+      const candidates = collisionPlacements(movedHolds)
+      const carried = carriedObstructions(state.wall.faces, movedHolds, moving)
       const surfaces = resolveWallSurfaces(state.wall.faces).byId
       const finite = (position: { u: number; v: number }) => Number.isFinite(position.u) && Number.isFinite(position.v)
       /* One build of the wall's solids for the whole group, not one per held hold */
-      const obstructions = findHoldObstructions(state.wall.faces, candidates, positions.filter(finite).map((position) => position.id))
-      const heldHolds = positions.map((position) => {
+      const obstructions = findHoldObstructions(state.wall.faces, candidates, held.filter(finite).map((position) => position.id))
+      const heldHolds = held.map((position) => {
         const candidate = candidates.find((hold) => hold.id === position.id)
         const surface = surfaces[position.faceId]
         const obstruction = obstructions.get(position.id) ?? { clear: false, holdIds: [] }
+        const riders = carried.get(position.id)!
+        /* A seat's fit on its facet is part of the obstruction test */
+        const fits = position.seat ? seated.has(position.id) : Boolean(surface && candidate && holdFitsSurface(surface, candidate))
+        const { onWall, ...rest } = position
         return {
-          id: position.id, faceId: position.faceId, u: position.u, v: position.v,
-          clear: Boolean(position.onWall && finite(position) && candidate && surface &&
-            holdFitsSurface(surface, candidate) && obstruction.clear),
-          blockedHoldIds: obstruction.holdIds,
+          ...rest,
+          clear: Boolean(onWall && finite(position) && candidate && fits && obstruction.clear && riders.clear),
+          blockedHoldIds: [...new Set([...obstruction.holdIds, ...riders.holdIds])],
         }
       })
       return { heldHolds }
@@ -1106,20 +1321,23 @@ export const useWallStore = create<WallState>()(
       const positions = new Map(held.map((hold) => [hold.id, hold]))
       const holds = state.wall.holds.map((hold) => {
         const position = positions.get(hold.id)
-        return position ? onFace(hold, position.faceId, position.u, position.v) : hold
+        return position ? atHeldPosition(hold, position) : hold
       })
-      const placements = wallPlacements(holds)
+      const placements = collisionPlacements(holds)
       const surfaces = resolveWallSurfaces(state.wall.faces).byId
       for (const position of held) {
         const candidate = placements.find((hold) => hold.id === position.id)
         const surface = surfaces[position.faceId]
-        if (!candidate || !surface || !holdFitsSurface(surface, candidate) ||
+        /* A seated hold's fit on its facet is part of the clearance test */
+        const fitsUnder = position.seat ? true : Boolean(candidate && surface && holdFitsSurface(surface, candidate))
+        if (!candidate || !surface || !fitsUnder ||
           !holdPlacementIsClear(state.wall.faces, placements, candidate)) return { heldHolds: [] }
       }
+      const carried = carriedObstructions(state.wall.faces, holds, new Set(positions.keys()))
+      if ([...carried.values()].some((riders) => !riders.clear)) return { heldHolds: [] }
       const changed = held.some((position) => {
         const before = state.wall.holds.find((hold) => hold.id === position.id)
-        const previous = before && placementOf(before)
-        return !previous || position.faceId !== previous.faceId || position.u !== previous.u || position.v !== previous.v
+        return !before || !heldWhereItIs(before, position)
       })
       if (!changed) return { heldHolds: [] }
       return {
@@ -1143,7 +1361,7 @@ export const useWallStore = create<WallState>()(
       leavingPanels: [],
       deletingHoldIds: [],
       leavingHolds: [],
-      blockingHoldIds: holdsInOverlaps(findWallOverlaps(wall.faces, wallPlacements(wall.holds))),
+      blockingHoldIds: holdsInOverlaps(findWallOverlaps(wall.faces, collisionPlacements(wall.holds))),
     }),
 
   clearHolds: () =>

@@ -272,6 +272,16 @@
       "beech": "Faia",
       "oak": "Carvalho",
       "walnut": "Nogueira"
+    },
+    "resize": {
+      "noRoom_one": "Não há espaço para esta agarra nesse tamanho",
+      "noRoom": "Não há espaço para estas agarras nesse tamanho",
+      "smallest": "Uma agarra não fica menor que isso",
+      "largest": "Uma agarra não fica maior que isso",
+      "wouldDrop_one": "{{count}} agarra sairia deste volume",
+      "wouldDrop": "{{count}} agarras sairiam deste volume",
+      "dropped_one": "{{count}} agarra saiu do volume",
+      "dropped": "{{count}} agarras saíram do volume"
     }
   },
   "about": {

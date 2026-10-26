@@ -1,3 +1,5 @@
+import { MOUSE } from 'three'
+
 export const CAMERA = {
   FOV: 50,
   NEAR: 0.1,
@@ -17,6 +19,17 @@ export const ORBIT_CONTROLS = {
   MAX_DISTANCE: 15,
 } as const
 
+/* Middle drag pans like the hand in an image editor; the wheel zooms. Space
+   held swaps LEFT to a pan at runtime (useHandPan) */
+export const ORBIT_MOUSE_BUTTONS = {
+  LEFT: MOUSE.ROTATE,
+  MIDDLE: MOUSE.PAN,
+  RIGHT: MOUSE.PAN,
+} as const
+
+/** Held, it turns a left drag into a pan. KeyboardEvent.code, so it holds on any layout */
+export const HAND_PAN_KEY = 'Space'
+
 export const KEYBOARD_SHORTCUTS = {
   DELETE_HOLD: ['Backspace', 'Delete'] as readonly string[],
   ROTATE_HOLD: ['r', 'R'] as readonly string[],
@@ -24,6 +37,9 @@ export const KEYBOARD_SHORTCUTS = {
      so closing the selection on it would undo the click it just made */
   DESELECT: ['Escape'] as readonly string[],
   FRAME_WALL: ['f', 'F'] as readonly string[],
+  /* The keypad's + and - arrive as the same keys; with Cmd or Ctrl they stay the browser's zoom */
+  GROW_HOLD: ['+', '='] as readonly string[],
+  SHRINK_HOLD: ['-', '_'] as readonly string[],
   NUDGE_UP: ['ArrowUp', 'w', 'W'] as readonly string[],
   NUDGE_DOWN: ['ArrowDown', 's', 'S'] as readonly string[],
   NUDGE_LEFT: ['ArrowLeft', 'a', 'A'] as readonly string[],

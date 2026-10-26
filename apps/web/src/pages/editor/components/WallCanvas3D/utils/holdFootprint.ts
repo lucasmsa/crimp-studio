@@ -1,3 +1,4 @@
+import type * as THREE from 'three'
 import type { CollisionBox, HoldType } from '@/stores/wallStore'
 import { getModelScaleFactor, getModelVariant, getModelVariants, measureModelCollisionBox, modelCollisionHull, proceduralHoldScale } from './holdModels'
 import type { HoldHull } from '@crimp-studio/wall-geometry'
@@ -39,10 +40,12 @@ export function measureWorstCaseFootprint(
   )
   if (boxes.length === 0) return measureHoldFootprint(type, undefined, size, rotationDeg)
 
+  const reaches = boxes.map((box) => box.reach)
   return {
     halfW: Math.max(...boxes.map((box) => box.halfW)),
     halfH: Math.max(...boxes.map((box) => box.halfH)),
     depth: Math.max(...boxes.map((box) => box.depth)),
+    ...(reaches.every((reach) => reach !== undefined) ? { reach: Math.max(...reaches) } : {}),
   }
 }
 
@@ -55,4 +58,12 @@ export function measureHoldHull(
 ): HoldHull | undefined {
   const model = getModelVariant(type, variant)
   return model ? modelCollisionHull(model, getModelScaleFactor(model, type, size), rotationDeg) : undefined
+}
+
+/** How far a geometry's outline seen from the front reaches from its bolt, metres, at any turn (ADR-019) */
+export function outlineReach(geometry: THREE.BufferGeometry): number {
+  const position = geometry.getAttribute('position')
+  let reach = 0
+  for (let i = 0; i < position.count; i++) reach = Math.max(reach, Math.hypot(position.getX(i), position.getY(i)))
+  return reach
 }

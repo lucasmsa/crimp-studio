@@ -1,11 +1,13 @@
 import * as THREE from 'three'
-import type { FaceTree, WallFace } from './faceTree'
+import type { FaceTree, Point2, WallFace } from './faceTree'
 import type { FaceTransform, FaceTransforms } from './faceTransform'
 import { computeFaceTransforms } from './faceTransform'
+import type { FacetFrame, MountedHold, SurfaceFrame } from './holdMount'
+import { faceMount, holdSurfaceFrame } from './holdMount'
 import type { Prism } from './prism'
-import { boxPrism, convexPolyhedron, movedPrism, polygonPrism } from './prism'
+import { boxPrism, convexPolyhedron, discPrism, movedPrism, polygonPrism } from './prism'
 import { CM_TO_M, WALL_DEPTH } from './units'
-import { resolveWallSurfaces } from './resolvedSurfaces'
+import { resolveWallSurfaces, seatedFootprintRadius } from './resolvedSurfaces'
 
 /**
  * A volume's real shape (ADR-018): a convex polyhedron in the hold's own frame,
@@ -26,15 +28,37 @@ export interface HoldBox {
   depth: number
   /** A volume collides as this instead of the box; the box still bounds its footprint */
   hull?: HoldHull
+  /**
+   * How far the outline seen from the front reaches from the bolt, cm, whatever
+   * the turn. On a volume facet the hold takes up this disc (ADR-019)
+   */
+  reach?: number
 }
 
 /** What the geometry layer needs to know about a hold. The store's holds fit this */
 export interface HoldPlacement {
   id: string
+  /** The face it is bolted to, or for a seated hold the face its volume is bolted to */
   faceId: string
+  /** cm on the face, or for a seated hold on its facet from the facet's middle */
   u: number
   v: number
   collisionBox?: HoldBox
+  /** Bolted to a volume's facet rather than to the face (ADR-018) */
+  seat?: VolumeSeat
+}
+
+/**
+ * Where a hold on a volume sits, as collision needs it: the volume's own
+ * placement on the face, the facet's frame in the volume's model frame, and the
+ * facet's flat part. Carried whole, so a bend or a turn of the volume moves
+ * the hold with it without the store's help.
+ */
+export interface VolumeSeat {
+  volume: { id: string; u: number; v: number; rotation?: number }
+  facet: FacetFrame
+  /** The facet's flat part in the facet's own frame, cm, convex and counter-clockwise */
+  polygon: readonly Point2[]
 }
 
 /** A solid and what it belongs to, so a refusal can point at the thing in the way */
@@ -45,6 +69,8 @@ export interface WallSolid {
   id?: string
   /** The face a hold is bolted to, so its own panel is not a collision */
   faceId?: string
+  /** The volume a seated hold is bolted to, so its own volume is not a collision */
+  volumeId?: string
 }
 
 /** Until a hold reports its measured box, it reserves this much plywood */
@@ -86,25 +112,54 @@ export function panelSolid(face: WallFace, transform: FaceTransform): WallSolid 
  */
 export function holdSolid(hold: HoldPlacement, transform: FaceTransform): WallSolid {
   const box = hold.collisionBox ?? FALLBACK_BOX
+  if (hold.seat) return seatedHoldSolid(hold, hold.seat, box, transform)
   if (box.hull) return { solid: hullSolid(hold, box.hull, transform), kind: 'hold', id: hold.id, faceId: hold.faceId }
 
-  const depthM = box.depth * CM_TO_M
-  const standoff = SURFACE_CLEARANCE + depthM / 2
-
-  const center = new THREE.Vector3(hold.u * CM_TO_M, hold.v * CM_TO_M, standoff)
+  const center = new THREE.Vector3(hold.u * CM_TO_M, hold.v * CM_TO_M, standoffOf(box))
     .applyQuaternion(transform.quaternion)
     .add(transform.position)
 
   return {
-    solid: boxPrism(
-      center,
-      transform.quaternion,
-      new THREE.Vector3(box.halfW * CM_TO_M, box.halfH * CM_TO_M, depthM / 2),
-    ),
+    solid: boxPrism(center, transform.quaternion, halfExtentsOf(box)),
     kind: 'hold',
     id: hold.id,
     faceId: hold.faceId,
   }
+}
+
+/**
+ * A hold on a volume facet: the disc its ring draws, as deep as its box, stood
+ * on the facet instead of the face, through the chain a rendered hold takes
+ * (face, volume, facet). It
+ * keeps its volume's face for the floor's sake but answers for the plywood
+ * there like anything else, since it is not bolted to it.
+ */
+function seatedHoldSolid(hold: HoldPlacement, seat: VolumeSeat, box: HoldBox, transform: FaceTransform): WallSolid {
+  const frame = seatFrame(hold, seat, transform)
+  const center = new THREE.Vector3(0, 0, standoffOf(box)).applyQuaternion(frame.quaternion).add(frame.position)
+
+  return {
+    solid: discPrism(center, frame.quaternion, seatedFootprintRadius(box) * CM_TO_M, (box.depth * CM_TO_M) / 2),
+    kind: 'hold',
+    id: hold.id,
+    faceId: hold.faceId,
+    volumeId: seat.volume.id,
+  }
+}
+
+/** Where a seated hold's (u, v) lands in the world, with the facet's orientation */
+export function seatFrame(hold: HoldPlacement, seat: VolumeSeat, transform: FaceTransform): SurfaceFrame {
+  const volume: MountedHold = { ...seat.volume, mount: faceMount(hold.faceId) }
+  const mounted: MountedHold = { id: hold.id, mount: { kind: 'volume', volumeId: volume.id, facet: 0 }, u: hold.u, v: hold.v }
+  return holdSurfaceFrame(mounted, { [hold.faceId]: transform }, new Map([[volume.id, volume]]), () => seat.facet)!
+}
+
+function standoffOf(box: HoldBox): number {
+  return SURFACE_CLEARANCE + (box.depth * CM_TO_M) / 2
+}
+
+function halfExtentsOf(box: HoldBox): THREE.Vector3 {
+  return new THREE.Vector3(box.halfW * CM_TO_M, box.halfH * CM_TO_M, (box.depth * CM_TO_M) / 2)
 }
 
 /**

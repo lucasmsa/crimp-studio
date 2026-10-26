@@ -1,25 +1,21 @@
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useWallStore } from '@/stores/wallStore'
+import { useUnavailableReasonStore } from '@/stores/unavailableReason'
 import { redo, undo } from '@/stores/wallHistory'
 import {
   KEYBOARD_SHORTCUTS,
   NUDGE_DISTANCE,
   NUDGE_DISTANCE_SHIFT,
 } from '../constants/editor3d'
-
-/** A text field owns its own keys, its undo included */
-function isTyping(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLInputElement ||
-    target instanceof HTMLTextAreaElement ||
-    (target instanceof HTMLElement && target.isContentEditable)
-  )
-}
+import { ownsKeys } from '../utils/keyTargets'
+import { resizeOutcomeReason, resizeStepsFor } from '../utils/resizeReason'
 
 /**
  * Handles all keyboard shortcuts for the wall editor:
  * - Cmd/Ctrl+Z: undo; with Shift, or as Ctrl+Y: redo
  * - R: rotate selected hold 45°
+ * - + and -: grow or shrink every selected hold one step (ADR-019)
  * - Delete/Backspace: remove selected hold
  * - Escape: deselect
  * - F: frame the whole wall straight on
@@ -35,10 +31,13 @@ export function useEditorKeyboard() {
   const rotateHolds = useWallStore((state) => state.rotateHolds)
   const selectHold = useWallStore((state) => state.selectHold)
   const selectFace = useWallStore((state) => state.selectFace)
+  const resizeHolds = useWallStore((state) => state.resizeHolds)
+  const { t } = useTranslation()
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTyping(e.target)) return
+      /* A text field owns its own keys, its undo included */
+      if (ownsKeys(e.target)) return
 
       if ((e.metaKey || e.ctrlKey) && KEYBOARD_SHORTCUTS.UNDO.includes(e.key)) {
         e.preventDefault()
@@ -92,6 +91,15 @@ export function useEditorKeyboard() {
         return
       }
 
+      const resizeSteps = resizeStepsFor(e.key)
+      if (resizeSteps !== 0) {
+        e.preventDefault()
+        /* A key either resizes or is refused, and a refusal says why in the rail's hint line */
+        const reason = resizeOutcomeReason(resizeHolds(selectedHoldIds, resizeSteps), t)
+        if (reason) useUnavailableReasonStore.getState().explain('rail', reason)
+        return
+      }
+
       if (selectedHoldIds.length !== 1 || editorMode === 'select') return
       const selectedHoldId = selectedHoldIds[0]
 
@@ -120,8 +128,10 @@ export function useEditorKeyboard() {
     removeHolds,
     moveHold,
     rotateHolds,
+    resizeHolds,
     selectHold,
     selectFace,
     wall.holds,
+    t,
   ])
 }

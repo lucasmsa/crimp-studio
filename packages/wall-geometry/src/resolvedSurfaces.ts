@@ -109,15 +109,50 @@ function sideSurface(
 
 /** Every corner must stay within this one convex panel, including diagonal seams. */
 export function holdFitsSurface(surface: WallFace, hold: HoldPlacement): boolean {
-  const box = hold.collisionBox ?? { halfW: 15, halfH: 15 }
-  if (![hold.u, hold.v, box.halfW, box.halfH].every(Number.isFinite)) return false
-  return surface.outline.every(([au, av], index) => {
-    const [bu, bv] = surface.outline[(index + 1) % surface.outline.length]
+  return footprintFitsOutline(surface.outline, hold.u, hold.v, hold.collisionBox ?? { halfW: 15, halfH: 15 })
+}
+
+/**
+ * Whether a footprint centred at (u, v) lies wholly inside a convex,
+ * counter-clockwise outline: a panel, or the flat part of a volume facet.
+ */
+export function footprintFitsOutline(
+  outline: readonly Point2[],
+  u: number,
+  v: number,
+  box: { halfW: number; halfH: number },
+): boolean {
+  if (![u, v, box.halfW, box.halfH].every(Number.isFinite)) return false
+  return outline.every(([au, av], index) => {
+    const [bu, bv] = outline[(index + 1) % outline.length]
     const du = bu - au
     const dv = bv - av
-    const inside = du * (hold.v - av) - dv * (hold.u - au)
+    const inside = du * (v - av) - dv * (u - au)
     const extent = Math.abs(du) * box.halfH + Math.abs(dv) * box.halfW
     return inside >= extent - 1e-6
+  })
+}
+
+/**
+ * A hold on a volume facet takes up the disc its placement ring draws (ADR-018):
+ * the disc its outline reaches across, so the whole hold stays on the facet's
+ * flat part at any turn and the ring shows exactly what is checked (ADR-019).
+ * A box with no measured reach takes the disc around its corners, which holds
+ * the outline too.
+ */
+export function seatedFootprintRadius(box: { halfW: number; halfH: number; reach?: number }): number {
+  return box.reach ?? Math.hypot(box.halfW, box.halfH)
+}
+
+/** Whether a disc centred at (u, v) lies wholly inside a convex, counter-clockwise outline */
+export function discFitsOutline(outline: readonly Point2[], u: number, v: number, radius: number): boolean {
+  if (![u, v, radius].every(Number.isFinite)) return false
+  return outline.every(([au, av], index) => {
+    const [bu, bv] = outline[(index + 1) % outline.length]
+    const length = Math.hypot(bu - au, bv - av)
+    if (length === 0) return true
+    const inside = ((bu - au) * (v - av) - (bv - av) * (u - au)) / length
+    return inside >= radius - 1e-6
   })
 }
 

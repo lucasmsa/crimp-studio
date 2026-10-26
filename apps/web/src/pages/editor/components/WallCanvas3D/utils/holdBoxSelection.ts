@@ -1,6 +1,10 @@
 import * as THREE from 'three'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
+import type { GroupPosition, Hold } from '@/stores/wallStore'
+import { wallPlacements } from '@/stores/utils/holdMounts'
 import { isHoldProxy } from './holdProxy'
+import { facetOnWallUnderRay } from './facetHit'
+import { seatedBoltWorld } from './seatedHolds'
 
 export interface SelectionRectangle {
   start: { x: number; y: number }
@@ -213,6 +217,8 @@ export interface HoldDragAnchor {
   v: number
   screen: { x: number; y: number }
   surfaceMatrix: THREE.Matrix4
+  /** Bolted to a volume facet: u and v are on the facet, so it drapes rather than slide with its panel (ADR-018) */
+  seated?: boolean
 }
 
 /** Snapshot bolt positions once so preview renders cannot accumulate drag error. */
@@ -237,10 +243,61 @@ export function holdDragAnchors(
 }
 
 /**
+ * The selection's anchors for a carry: its holds on panels, and its holds on
+ * a volume facet whose volume stays put. A hold whose volume is selected too
+ * rides that volume and gets none (ADR-018). Null while a panel a member
+ * needs has not mounted, so a carry never moves part of a selection.
+ */
+export function selectionDragAnchors(
+  holds: readonly Hold[],
+  selectedIds: readonly string[],
+  panelMeshes: ReadonlyMap<string, THREE.Mesh>,
+  camera: THREE.Camera,
+  canvasSize: CanvasSize,
+): HoldDragAnchor[] | null {
+  const selected = holds.filter((hold) => selectedIds.includes(hold.id))
+  const onPanels = wallPlacements(selected)
+  const loose = selected.filter((hold) => hold.mount.kind === 'volume' && !selectedIds.includes(hold.mount.volumeId))
+  const panelAnchors = holdDragAnchors(onPanels, panelMeshes, camera, canvasSize)
+  const seatedAnchors = loose.flatMap((hold) => {
+    const anchor = seatedDragAnchor(hold, holds, panelMeshes, camera, canvasSize)
+    return anchor ? [anchor] : []
+  })
+  if (panelAnchors.length !== onPanels.length || seatedAnchors.length !== loose.length) return null
+  return [...panelAnchors, ...seatedAnchors]
+}
+
+function seatedDragAnchor(
+  hold: Hold,
+  holds: readonly Hold[],
+  panelMeshes: ReadonlyMap<string, THREE.Mesh>,
+  camera: THREE.Camera,
+  canvasSize: CanvasSize,
+): HoldDragAnchor | null {
+  const mount = hold.mount
+  if (mount.kind !== 'volume') return null
+  const volume = holds.find((candidate) => candidate.id === mount.volumeId)
+  if (volume?.mount.kind !== 'face') return null
+  const panel = panelMeshes.get(volume.mount.faceId)
+  if (!panel) return null
+  panel.updateWorldMatrix(true, false)
+  const bolt = seatedBoltWorld(volume, mount.facet, hold.u, hold.v, panel.matrixWorld)
+  if (!bolt) return null
+  camera.updateWorldMatrix(true, false)
+  return {
+    id: hold.id, faceId: volume.mount.faceId, u: hold.u, v: hold.v,
+    screen: screenOf(bolt, camera, canvasSize), surfaceMatrix: panel.matrixWorld.clone(), seated: true,
+  }
+}
+
+/**
  * Moves a carried group. Holds on one panel slide together by the pointer's
  * travel measured on that panel, so their real spacing never changes. A hold
- * that would slide off its panel drapes onto whatever plywood is under its own
- * screen position instead, which is how it crosses a seam.
+ * that would slide off its panel, or one on a volume facet, drapes onto
+ * whatever is under its own screen position instead, which is how it crosses
+ * a seam. A volume facet in front of the plywood takes it, as it would a hold
+ * carried alone, unless the volume is in the carry: `standing` is every hold
+ * the carry leaves where it is (ADR-018).
  */
 export function projectHoldDrag(
   anchors: HoldDragAnchor[],
@@ -248,22 +305,39 @@ export function projectHoldDrag(
   panelMeshes: ReadonlyMap<string, THREE.Mesh>,
   camera: THREE.Camera,
   canvasSize: { width: number; height: number },
-) {
+  standing: readonly Hold[] = [],
+): GroupPosition[] {
   camera.updateWorldMatrix(true, false)
   const panels = [...panelMeshes].filter(([, mesh]) => isRendered(mesh, camera))
-  const slides = panelSlides(anchors, delta, camera, canvasSize)
+  const facetAt = (screen: { x: number; y: number }) =>
+    facetOnWallUnderRay(rayAt(screen, camera, canvasSize).ray, standing, (faceId) => panelMeshes.get(faceId)?.matrixWorld)
+  const slides = panelSlides(anchors.filter((anchor) => !anchor.seated), delta, camera, canvasSize)
   return anchors.map((anchor) => {
-    const slide = slides.get(anchor.faceId)
+    const target = { x: anchor.screen.x + delta.x, y: anchor.screen.y + delta.y }
+    const slide = anchor.seated ? undefined : slides.get(anchor.faceId)
     if (slide) {
       const u = anchor.u + slide.u
       const v = anchor.v + slide.v
-      const screen = screenOf(new THREE.Vector3(u * CM_TO_M, v * CM_TO_M, 0).applyMatrix4(anchor.surfaceMatrix), camera, canvasSize)
+      const world = new THREE.Vector3(u * CM_TO_M, v * CM_TO_M, 0).applyMatrix4(anchor.surfaceMatrix)
+      const screen = screenOf(world.clone(), camera, canvasSize)
+      const facet = facetAt(screen)
+      if (facet && facet.distance < world.distanceTo(rayAt(screen, camera, canvasSize).ray.origin)) {
+        return seatedPosition(anchor.id, facet, standing)
+      }
       if (plywoodUnder(screen, panels, camera, canvasSize)?.faceId === anchor.faceId) {
         return { id: anchor.id, faceId: anchor.faceId, u, v, onWall: true }
       }
     }
-    return drapeAnchor(anchor, { x: anchor.screen.x + delta.x, y: anchor.screen.y + delta.y }, panels, camera, canvasSize)
+    return drapeAnchor(anchor, target, panels, camera, canvasSize, facetAt(target), standing)
   })
+}
+
+type FacetUnder = NonNullable<ReturnType<typeof facetOnWallUnderRay>>
+
+function seatedPosition(id: string, facet: FacetUnder, standing: readonly Hold[]): GroupPosition {
+  const volume = standing.find((hold) => hold.id === facet.volumeId)
+  const faceId = volume?.mount.kind === 'face' ? volume.mount.faceId : ''
+  return { id, faceId, u: facet.hit.u, v: facet.hit.v, onWall: true, seat: { volumeId: facet.volumeId, facet: facet.hit.index } }
 }
 
 type CanvasSize = { width: number; height: number }
@@ -322,9 +396,18 @@ function plywoodUnder(screen: { x: number; y: number }, panels: Array<[string, T
   return null
 }
 
-/** Puts one anchor on the plywood under its screen position, or keeps a red ghost on its own plane */
-function drapeAnchor(anchor: HoldDragAnchor, screen: { x: number; y: number }, panels: Array<[string, THREE.Mesh]>, camera: THREE.Camera, canvasSize: CanvasSize) {
+/** Puts one anchor on the facet or plywood nearest the camera under its screen position, or keeps a red ghost on its own plane */
+function drapeAnchor(
+  anchor: HoldDragAnchor,
+  screen: { x: number; y: number },
+  panels: Array<[string, THREE.Mesh]>,
+  camera: THREE.Camera,
+  canvasSize: CanvasSize,
+  facet: FacetUnder | null,
+  standing: readonly Hold[],
+): GroupPosition {
   const under = plywoodUnder(screen, panels, camera, canvasSize)
+  if (facet && (!under || facet.distance <= under.hit.distance)) return seatedPosition(anchor.id, facet, standing)
   if (under) {
     const local = under.mesh.worldToLocal(under.hit.point.clone())
     return { id: anchor.id, faceId: under.faceId, u: local.x / CM_TO_M, v: local.y / CM_TO_M, onWall: true }
