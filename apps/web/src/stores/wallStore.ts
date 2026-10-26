@@ -5,6 +5,7 @@ import { historyEquality, type LastEdit } from './utils/historyEquality'
 import { sharedHoldType } from './utils/sharedHoldType'
 import { lookOf, PLAIN_LOOK, sameLook, wearing, withChalk, withColor, withFinish, type HoldLook } from './utils/holdLook'
 import { planFittedFacetPlacement, planHoldPlacement, seatedCandidate } from './utils/holdPlacement'
+import { planSwap } from './utils/volumeSwap'
 import { planResize, snappedSize, steppedSize, type ResizePlan } from './utils/holdResize'
 import {
   atHeldPosition,
@@ -531,6 +532,16 @@ function resizing(state: WallState, plan: ResizePlan, key: string, gestureId?: s
   }
 }
 
+/**
+ * Changes holds' models together, the holds bolted to a swapped volume
+ * re-seated on the new model or taken off as one edit (ADR-018), or leaves
+ * the wall alone if any changed hold does not fit
+ */
+function commitSwap(state: WallState, changed: Hold[], key: string): Partial<WallState> {
+  const plan = planSwap(state.wall.faces, state.wall.holds, changed)
+  return plan.clear ? resizing(state, plan, key) : state
+}
+
 /** Puts changed holds back on the wall together, or leaves the wall alone if any does not fit */
 function commitHolds(state: WallState, changed: Hold[], key: string): Partial<WallState> {
   if (changed.length === 0 || !holdChangesFit(state.wall.faces, state.wall.holds, changed)) return state
@@ -649,7 +660,7 @@ export const useWallStore = create<WallState>()(
       const holds = holdsNamed(state, ids).filter((hold) =>
         hold.type === 'volume' && hold.variant && volumeFamilyOf(hold.variant) !== family)
       const changed = holds.map((hold) => refitAs(state, hold, { variant: inFamily(hold.variant!, family) }))
-      return commitHolds(state, changed, groupKey('setHoldsFamily', holds))
+      return commitSwap(state, changed, groupKey('setHoldsFamily', holds))
     }),
 
   reportCollisionBox: (id, collisionBox, measuredAt) =>
@@ -1120,7 +1131,7 @@ export const useWallStore = create<WallState>()(
       const holds = holdsNamed(state, ids).filter((hold) => hold.variant !== variant)
       if (holds.some((hold) => !getModelVariant(hold.type, variant))) return state
       const changed = holds.map((hold) => refitAs(state, hold, { variant }))
-      return commitHolds(state, changed, holds.length === 1 ? `setHoldVariant:${holds[0].id}` : groupKey('setHoldsVariant', holds))
+      return commitSwap(state, changed, holds.length === 1 ? `setHoldVariant:${holds[0].id}` : groupKey('setHoldsVariant', holds))
     }),
 
   rollHoldVariant: (id) => get().rollHoldsVariant([id]),
@@ -1138,12 +1149,12 @@ export const useWallStore = create<WallState>()(
         const reachable = getFamilyVariants(hold.type, volumeFamilyOf(hold.variant))
           .filter((model) => model.variant !== hold.variant)
           .map((model) => refitAs(state, hold, { variant: model.variant }))
-          .filter((candidate) => holdChangesFit(state.wall.faces, state.wall.holds, [...rolled, candidate]))
+          .filter((candidate) => planSwap(state.wall.faces, state.wall.holds, [...rolled, candidate]).clear)
         if (reachable.length === 0) return state
         rolled.push(reachable[Math.floor(Math.random() * reachable.length)])
       }
 
-      const committed = commitHolds(state, rolled, holds.length === 1 ? `rollHoldVariant:${holds[0].id}` : groupKey('rollHoldsVariant', holds))
+      const committed = commitSwap(state, rolled, holds.length === 1 ? `rollHoldVariant:${holds[0].id}` : groupKey('rollHoldsVariant', holds))
       if (committed === state) return state
       const types = new Set(holds.map((hold) => hold.type))
       return {

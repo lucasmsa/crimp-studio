@@ -5,8 +5,10 @@ import {
   measureWorstCaseFootprint,
 } from '../../WallCanvas3D/utils/holdFootprint'
 import { getFamilyVariants } from '../../WallCanvas3D/utils/holdModels'
-import { volumeFamilyOf } from '../../../config/volumeFamilies'
+import { inFamily, volumeFamilyOf, type VolumeFamily } from '../../../config/volumeFamilies'
 import { holdChangesFit, refitHold, rotatedHold } from '../../WallCanvas3D/utils/holdRefit'
+import { planSwap } from '@/stores/utils/volumeSwap'
+import type { ResizePlan } from '@/stores/utils/holdResize'
 
 /**
  * Whether the selected holds could all become this type at once.
@@ -29,16 +31,28 @@ export function typeChangeFits(
   return holdChangesFit(faces, holds, changed)
 }
 
-/** Whether the selected holds, all of one type, could all take this model where they sit */
-export function variantChangeFits(
-  faces: FaceTree,
-  holds: Hold[],
-  members: Hold[],
-  variant: string,
-): boolean {
-  const changed = members.map((hold) =>
+/** What the selected holds, all of one type, taking this model would do, the holds on a swapped volume included (ADR-018) */
+export function variantChangePlan(faces: FaceTree, holds: Hold[], members: Hold[], variant: string): ResizePlan {
+  const changed = members.filter((hold) => hold.variant !== variant).map((hold) =>
     refitHold(faces, hold, measureHoldFootprint(hold.type, variant, hold.size, hold.rotation), { variant }))
-  return holdChangesFit(faces, holds, changed)
+  return planSwap(faces, holds, changed)
+}
+
+/** Whether the selected holds, all of one type, could all take this model where they sit */
+export function variantChangeFits(faces: FaceTree, holds: Hold[], members: Hold[], variant: string): boolean {
+  const plan = variantChangePlan(faces, holds, members, variant)
+  return plan.clear || !plan.changed
+}
+
+/** What rebuilding the selected volumes in this family would do to the wall */
+export function familyChangePlan(faces: FaceTree, holds: Hold[], members: Hold[], family: VolumeFamily): ResizePlan {
+  const changed = members
+    .filter((hold) => hold.type === 'volume' && hold.variant && volumeFamilyOf(hold.variant) !== family)
+    .map((hold) => {
+      const variant = inFamily(hold.variant!, family)
+      return refitHold(faces, hold, measureHoldFootprint(hold.type, variant, hold.size, hold.rotation), { variant })
+    })
+  return planSwap(faces, holds, changed)
 }
 
 /** Whether every selected hold has some other model of its type, in its family, that fits where it sits */

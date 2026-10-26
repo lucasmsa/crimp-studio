@@ -13,6 +13,7 @@ import { wallCenteringOffset } from '../utils/wallCentering'
 import { previewFaceTree } from '../utils/previewFaceTree'
 import { heldHoldWarnings, heldResizeWarnings, holdsAsHeld, holdsAsResized } from '../utils/heldHold'
 import { seatedHoldGroups } from '../utils/seatedHolds'
+import { useSwapPreviewStore } from '@/stores/swapPreview'
 
 export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void) {
   const {
@@ -47,6 +48,8 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     dismissLeavingPanel: state.dismissLeavingPanel,
   })))
 
+  const swapDropping = useSwapPreviewStore((state) => state.droppingHoldIds)
+
   /* A bend that stopped flashes; a hold being carried into a neighbour stays
      lit for as long as it is there; so does a hold a seam passes through or a
      trim would take. All arrive the same way here */
@@ -56,11 +59,13 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       ...(shapePreview?.blockingHoldIds ?? []),
       ...heldHoldWarnings(heldHolds, wall.holds),
       ...heldResizeWarnings(heldResize),
+      /* A hovered model or family on the card names the holds it would take off a volume */
+      ...swapDropping,
       ...(drawnSeam?.blockedHoldIds ?? []),
       /* A clear trim is allowed to take its holds, so only a refused one reddens them */
       ...(drawnSeam && !drawnSeam.clear ? drawnSeam.leavingHoldIds : []),
     ],
-    [blockingHoldIds, heldHolds, heldResize, wall.holds, drawnSeam, shapePreview],
+    [blockingHoldIds, heldHolds, heldResize, swapDropping, wall.holds, drawnSeam, shapePreview],
   )
 
   const previewFaces = useMemo(() => previewFaceTree(wall.faces, shapePreview), [wall.faces, shapePreview])

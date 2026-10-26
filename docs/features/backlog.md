@@ -172,8 +172,10 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   - [x] A selection holding a hold on a volume moves as a group. 2026-10-22: a hold
     whose volume is selected rides it; any other member lands on the facet or
     plywood in front under its own screen position, by the single-hold rules
-  - [ ] Shape and family swaps re-seat by world position and drop misfits, with the
-    count in the hint line and the dropped holds tinted red before the click
+  - [x] Shape and family swaps re-seat by world position and drop misfits, with the
+    count in the hint line and the dropped holds tinted red before the click.
+    2026-10-26: on the hold card's hint line, where the model row lives; the click
+    says how many came off (ADR-018)
 - [x] Real-size holds on volumes: holds are drawn at least 19cm wide so they read at the
   default zoom, so most volume facets fit none (two of five on a Plywood SQUAT).
   Deferred 2026-10-19. Answered 2026-10-20 by shrinking to fit instead (ADR-019): at

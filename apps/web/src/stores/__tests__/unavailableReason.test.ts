@@ -21,4 +21,16 @@ describe('unavailable reason', () => {
     vi.advanceTimersByTime(UNAVAILABLE_REASON_MS)
     expect(state().reason).toBeNull()
   })
+
+  it('withdraws a reason only while it is still the one showing', () => {
+    state().explain('hold', 'preview')
+    state().withdraw('hold', 'preview')
+
+    expect(state().reason).toBeNull()
+
+    state().explain('hold', 'newer')
+    state().withdraw('hold', 'preview')
+
+    expect(state().reason).toEqual({ surface: 'hold', text: 'newer' })
+  })
 })
