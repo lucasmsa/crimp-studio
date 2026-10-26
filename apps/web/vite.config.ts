@@ -18,5 +18,7 @@ export default defineConfig({
     globals: true,
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    /* Every core but one timed out the slower page tests whenever the machine was busy */
+    maxWorkers: '50%',
   },
 })
