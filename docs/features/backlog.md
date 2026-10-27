@@ -186,7 +186,10 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   handles on one selected hold and + and - for any selection, a third to three times
   the default size in 25 steps; a resized volume carries its holds and drops the ones
   that no longer fit, with the count in the hint line (ADR-019)
-- [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds
+- [ ] Wall resizing: drag wall edges; clamp or warn when shrinking would orphan holds.
+  Shaped 2026-10-27 in ADR-020: left, right and top move as whole-wall sides in 5cm
+  steps, 1 to 20m wide and 1 to 8m tall; a shrink takes off the holds it cuts off,
+  red and counted first, one undo
 - [x] Rectangle selection of holds: a dedicated Select tool draws a screen rectangle
   with mouse or touch, including visible hold centers across panel seams. Group paint
   and delete are atomic undoable edits; hidden holds stay unselected. Selection is

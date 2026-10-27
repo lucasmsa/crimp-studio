@@ -1,0 +1,72 @@
+# ADR-020: Wall resizing moves whole sides
+
+## Status
+Accepted 2026-10-27. Not yet implemented.
+
+## Context
+
+Every wall starts at 400 by 500cm (`createDefaultWall`) and nothing makes it bigger;
+Trim (ADR-011) is the only way to make it smaller. The wall is a tree of hinged flat
+panels (ADR-006, ADR-010), so "the wall's edge" is several panels' edges, and a
+seam's ends are shared by the two panels it hinges. A panel whose side ends at a
+seam cannot grow on its own: the hinge would no longer match the panel across it.
+
+## Decision
+
+**The left, right and top sides move as whole-wall sides.** Dragging the left side
+moves the left edge of every panel on that side by the same amount, so a bent wall
+widens as one piece and every hinge stays matched. The bottom stays on the floor;
+height changes from the top. Per-panel edge drags were rejected because a side that
+ends at a seam would have to drag its neighbour anyway.
+
+**Cuts and bends keep their angles.** A seam that meets a moved side extends or
+shortens along its own line, so its end on that side rises or drops and every hinge
+angle stays as it was. A bent top panel, such as a roof at 135 degrees, grows along
+its own slope. A top trimmed on a diagonal moves along its panel and keeps its angle.
+Keeping a seam's end at its height was rejected: the seam would swing to a new angle
+and tilt the panel across it.
+
+**Steps and limits.** A side snaps every 5cm. Width runs from 1 to 20m and height
+from 1 to 8m. A shrink is also refused where a panel would end up narrower than
+`MIN_FACE_SIZE` (40cm, ADR-010) or where it would cut through a panel shaped as a
+prow or recess (ADR-014); the exact test for the second is settled during
+implementation.
+
+**A shrink takes off the holds it cuts off.** While a side is dragged inward, every
+hold that would no longer sit wholly on plywood turns red and the hint line counts
+them: holds past the new edge, holds straddling it, and volumes with the holds bolted
+to them. Letting go takes them off; one undo brings back the wall and the holds.
+This matches Trim and volume resizing (ADR-019). Stopping the side at the outermost
+hold was rejected because a full wall could then never shrink; sliding holds inward
+was rejected because it moves holds placed on purpose and piles them together.
+
+**A drag that cannot land shows it, then snaps back.** Past a limit or a refused
+shrink, the side keeps following the pointer, the wall outline turns red and the hint
+line says why; letting go leaves the wall as it was.
+
+**The view holds still.** Nothing in the scene moves under the pointer during a drag;
+on release the view eases to frame the new wall with the camera motion token
+(ADR-017).
+
+**Handles.** The side handles show in Shape Panels, where wall structure is already
+edited. Each is the hold resize handle's square (ADR-019) at the middle of its side,
+and the whole side is grabbable, with an ew-resize or ns-resize cursor. While
+dragging, a label beside the handle reads like the status strip: "4.35 m wide",
+"3.20 m tall", or for a bent top panel its own length, "2.40 m long". Tab reaches
+each handle and the arrow keys move it 5cm per press, one undo step per held key,
+with the same refusals as a drag. Touch gets the editor's 44px targets.
+
+## Data
+
+Panel outlines are edited in place; `wall.width` and `wall.height` take the new flat
+span, since the camera framing reads them. No change to the saved document's shape,
+so no version bump. A drag or a held key is one history step.
+
+## Consequences
+
+- A wall can now grow, so problem generation and the plywood readout have to expect
+  walls up to 20 by 8m.
+- A drag can take holds off that are not selected; the red tint and the count are the
+  only warning before the release, as with Trim.
+- Resizing joins Trim, volume resize and volume swaps as the fourth edit that can drop
+  holds, all through the same leaving animation and single undo step.
