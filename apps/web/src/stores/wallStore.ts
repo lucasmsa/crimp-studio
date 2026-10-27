@@ -38,6 +38,7 @@ import {
 import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
 import type { FaceTree, HoldHull, HoldMount, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
 import {
+  CM_TO_M,
   createRootFaceTree,
   faceMount,
   findLegalFaceAngle,
@@ -52,6 +53,7 @@ import {
   validatePanelShape,
 } from '@crimp-studio/wall-geometry'
 import type { CutRefusal, Seam } from '@/pages/editor/components/WallCanvas3D/utils/faceCut'
+import { normalizedWall, resizeWallSide, type WallResize, type WallResizeRefusal, type WallSide } from '@/pages/editor/components/WallCanvas3D/utils/wallResize'
 import {
   canCutAlong,
   canTrimAlong,
@@ -206,9 +208,16 @@ export interface DrawnSeam {
 }
 
 export interface CameraRequest {
-  kind: 'frameWall' | 'aimAtPanel'
+  kind: 'frameWall' | 'aimAtPanel' | 'shift'
   id: number
+  /** For a shift: how far everything just moved in the scene, metres, for the camera to move with it */
+  offset?: [number, number, number]
 }
+
+/** A side of the wall being dragged, drawn where it would land until the drag does (ADR-020) */
+export type HeldWallResize = WallResize & { side: WallSide; delta: number }
+
+export type WallSideOutcome = { kind: 'resized'; dropped: number } | { kind: 'refused'; refusal: WallResizeRefusal }
 
 export interface ShapePreview extends PanelShapeValidation {
   faceId: string
@@ -270,6 +279,7 @@ export interface WallState {
   heldHolds: HeldHold[]
   /** A hold a handle is resizing, before the drag lands. Null when none is */
   heldResize: HeldResize | null
+  heldWallResize: HeldWallResize | null
   /**
    * Holds an undo or redo took off the wall, still drawn while they pop off.
    * The wall itself changed at once; these are what the renderer shows in the
@@ -312,6 +322,12 @@ export interface WallState {
   /** Keeps the size a handle drag shows if it fits, or puts the hold back */
   dropResize: () => void
   cancelResize: () => void
+  /** Drags a side of the wall `delta` cm outward, in 5cm steps; the wall does not change until it lands (ADR-020) */
+  holdWallResize: (side: WallSide, delta: number) => void
+  dropWallResize: () => void
+  cancelWallResize: () => void
+  /** Moves a side by whole 5cm steps from the keyboard; a held key is one edit */
+  nudgeWallSide: (side: WallSide, steps: number) => WallSideOutcome
   rotateHold: (id: string) => void
   /** Turns every hold on its own bolt, or none of them if any would no longer fit */
   rotateHolds: (ids: string[]) => void
@@ -522,6 +538,30 @@ function edit(wall: Wall, key: string, gestureId?: string): Pick<WallState, 'wal
   return { wall: holds === wall.holds ? wall : { ...wall, holds }, lastEdit: { key, at: Date.now(), gestureId } }
 }
 
+/** The wall's sides move in steps this size, cm (ADR-020) */
+const WALL_SIDE_STEP = 5
+
+/**
+ * A moved side as one edit: the sheet put back with its corner at the origin,
+ * the holds it left off the plywood popping off, and the camera told how far
+ * everything moved when the wall re-centred on its new size, so nothing jumps
+ */
+function wallResizing(state: WallState, plan: WallResize, key: string, gestureId?: string): Partial<WallState> {
+  const normal = normalizedWall(plan)
+  const dropped = new Set(plan.droppedHoldIds)
+  const offset: [number, number, number] = [
+    (plan.shift - (plan.width - state.wall.width) / 2) * CM_TO_M,
+    ((state.wall.height - plan.height) / 2) * CM_TO_M,
+    0,
+  ]
+  return {
+    ...edit({ ...state.wall, faces: normal.tree, holds: normal.holds, width: plan.width, height: plan.height }, key, gestureId),
+    selectedHoldIds: dropped.size ? state.selectedHoldIds.filter((id) => !dropped.has(id)) : state.selectedHoldIds,
+    leavingHolds: dropped.size ? [...state.leavingHolds, ...normal.droppedHolds] : state.leavingHolds,
+    cameraRequest: { kind: 'shift', offset, id: (state.cameraRequest?.id ?? 0) + 1 },
+  }
+}
+
 /** A planned resize as one edit; the holds that come off a resized volume pop off as they go */
 function resizing(state: WallState, plan: ResizePlan, key: string, gestureId?: string): Partial<WallState> {
   const dropped = new Set(plan.droppedHoldIds)
@@ -597,6 +637,7 @@ export const useWallStore = create<WallState>()(
   blockingHoldIds: [],
   heldHolds: [],
   heldResize: null,
+  heldWallResize: null,
   leavingHolds: [],
   lastEdit: null,
 
@@ -759,6 +800,34 @@ export const useWallStore = create<WallState>()(
     }),
 
   cancelResize: () => set((state) => (state.heldResize ? { heldResize: null } : state)),
+
+  holdWallResize: (side, delta) =>
+    set((state) => {
+      const stepped = Math.round(delta / WALL_SIDE_STEP) * WALL_SIDE_STEP
+      const held = state.heldWallResize
+      if (held?.side === side && held.delta === stepped) return state
+      const plan = resizeWallSide(state.wall.faces, state.wall.holds, side, stepped)
+      return { heldWallResize: { ...plan, side, delta: stepped } }
+    }),
+
+  dropWallResize: () =>
+    set((state) => {
+      const held = state.heldWallResize
+      if (!held || held.refusal || held.delta === 0) return { heldWallResize: null }
+      const plan = resizeWallSide(state.wall.faces, state.wall.holds, held.side, held.delta)
+      if (plan.refusal) return { heldWallResize: null }
+      return { heldWallResize: null, ...wallResizing(state, plan, `resizeWall:${held.side}`, `wallSide:${++editGesture}`) }
+    }),
+
+  cancelWallResize: () => set((state) => (state.heldWallResize ? { heldWallResize: null } : state)),
+
+  nudgeWallSide: (side, steps) => {
+    const state = get()
+    const plan = resizeWallSide(state.wall.faces, state.wall.holds, side, steps * WALL_SIDE_STEP)
+    if (plan.refusal) return { kind: 'refused', refusal: plan.refusal }
+    set(wallResizing(state, plan, `nudgeWallSide:${side}`))
+    return { kind: 'resized', dropped: plan.droppedHoldIds.length }
+  },
 
   rotateHold: (id) => get().rotateHolds([id]),
 
@@ -1368,6 +1437,7 @@ export const useWallStore = create<WallState>()(
       drawnSeam: null,
       shapePreview: null,
       heldHolds: [],
+      heldWallResize: null,
       justCut: null,
       leavingPanels: [],
       deletingHoldIds: [],

@@ -20,8 +20,16 @@ changes, update this doc in the same PR.
 - Store model: one `Wall` with `id`, `name`, `width`, `height`, `faces`, `holds[]`.
   Holds use resolved climbing-surface coordinates (`faceId`, `u`, `v`), including
   generated side triangles.
-- Wall resizing is a backlog item. Panel angles are per-face and animate as springs on
-  the angles, rebuilding the tree each frame so no seam cracks mid-animation.
+- Wall resizing (ADR-020): in Shape Panels, the left, right and top sides each carry a
+  square handle at their middle. A drag moves that side of the whole wall in 5cm steps,
+  every panel on it together; seams meeting the side extend along their own line and a
+  bent top panel grows along its slope. The bottom stays on the floor. Width runs 1 to
+  20m and height 1 to 8m; a panel narrower than 40cm or a shaped panel refuses it. A
+  shrink takes off the holds it leaves off the plywood, red and counted in the chip
+  beside the handle first, and one undo brings everything back. Arrow keys on a focused
+  handle move it 5cm a press. `width` and `height` are the flat sheet's span.
+- Panel angles are per-face and animate as springs on the angles, rebuilding the tree
+  each frame so no seam cracks mid-animation.
 - A panel is 24cm thick (`WALL_DEPTH`): the plywood plus the frame behind it, which is
   what a gym wall shows at its edges. At 8cm the edge read as card stock wherever the
   wall was seen near edge on. The slab extrudes backwards from the surface at z=0, so two

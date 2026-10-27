@@ -14,6 +14,7 @@ import { previewFaceTree } from '../utils/previewFaceTree'
 import { heldHoldWarnings, heldResizeWarnings, holdsAsHeld, holdsAsResized } from '../utils/heldHold'
 import { seatedHoldGroups } from '../utils/seatedHolds'
 import { useSwapPreviewStore } from '@/stores/swapPreview'
+import { refusedResizeFaces } from '../utils/wallResize'
 
 export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void) {
   const {
@@ -25,6 +26,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     blockingHoldIds,
     heldHolds,
     heldResize,
+    heldWallResize,
     leavingHolds,
     dismissLeaving,
     drawnSeam,
@@ -40,6 +42,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
     blockingHoldIds: state.blockingHoldIds,
     heldHolds: state.heldHolds,
     heldResize: state.heldResize,
+    heldWallResize: state.heldWallResize,
     leavingHolds: state.leavingHolds,
     dismissLeaving: state.dismissLeaving,
     drawnSeam: state.drawnSeam,
@@ -61,14 +64,21 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       ...heldResizeWarnings(heldResize),
       /* A hovered model or family on the card names the holds it would take off a volume */
       ...swapDropping,
+      /* A side dragged inward names the holds it would take off the plywood (ADR-020) */
+      ...(heldWallResize?.droppedHoldIds ?? []),
       ...(drawnSeam?.blockedHoldIds ?? []),
       /* A clear trim is allowed to take its holds, so only a refused one reddens them */
       ...(drawnSeam && !drawnSeam.clear ? drawnSeam.leavingHoldIds : []),
     ],
-    [blockingHoldIds, heldHolds, heldResize, swapDropping, wall.holds, drawnSeam, shapePreview],
+    [blockingHoldIds, heldHolds, heldResize, swapDropping, heldWallResize, wall.holds, drawnSeam, shapePreview],
   )
 
-  const previewFaces = useMemo(() => previewFaceTree(wall.faces, shapePreview), [wall.faces, shapePreview])
+  /* A side being dragged draws the wall where it would land, before the wall changes */
+  const previewFaces = useMemo(
+    () => heldWallResize?.tree ?? previewFaceTree(wall.faces, shapePreview),
+    [heldWallResize, wall.faces, shapePreview],
+  )
+  const resizeRefusedFaceIds = useMemo(() => refusedResizeFaces(wall.faces, heldWallResize), [wall.faces, heldWallResize])
   const faces = useMemo(() => {
     const candidate = resolveWallSurfaces(previewFaces)
     if (!shapePreview || shapePreview.clear) return candidate.surfaces
@@ -123,8 +133,10 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
 
   /* A hold carried over a volume's facet draws seated there, ridden by that volume */
   const drawnHolds = useMemo(
-    () => holdsAsResized(holdsAsHeld(wall.holds, heldHolds), heldResize),
-    [wall.holds, heldHolds, heldResize],
+    () => heldWallResize
+      ? [...heldWallResize.holds, ...heldWallResize.droppedHolds]
+      : holdsAsResized(holdsAsHeld(wall.holds, heldHolds), heldResize),
+    [wall.holds, heldHolds, heldResize, heldWallResize],
   )
 
   const panels = faces.map((face) => {
@@ -152,8 +164,9 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
       isDimmed: selectedFaceId !== null && face.id !== selectedFaceId,
       /* Red is for what the wall refuses. A panel a trim takes along is fine to
          take, so it is hatched in ink like the offcut instead */
-      isDoomed: shapePreview !== null && !shapePreview.clear &&
-        (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id)),
+      isDoomed: (shapePreview !== null && !shapePreview.clear &&
+        (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id))) ||
+        resizeRefusedFaceIds.has(face.ownerId),
       isCarried: Boolean(drawnSeam?.clear && drawnSeam.leavingFaceIds.includes(face.id)),
       meshRef: registerFaceMesh(face.id),
       registerHoldMesh,

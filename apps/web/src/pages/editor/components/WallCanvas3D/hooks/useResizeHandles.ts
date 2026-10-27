@@ -22,7 +22,7 @@ interface HandleDrag {
 }
 
 /** The pointer in the canvas's pixels: the handles' layer covers the canvas exactly */
-function pointerOnCanvas(e: React.PointerEvent<HTMLElement>): ScreenPoint {
+export function pointerOnCanvas(e: React.PointerEvent<HTMLElement>): ScreenPoint {
   const layer = e.currentTarget.parentElement!.getBoundingClientRect()
   return { x: e.clientX - layer.left, y: e.clientY - layer.top }
 }

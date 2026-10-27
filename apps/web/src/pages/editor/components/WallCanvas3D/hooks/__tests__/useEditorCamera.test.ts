@@ -233,3 +233,17 @@ it('asks for a frame when a panel is selected that the camera turns toward', () 
 
   expect(scene.invalidate).toHaveBeenCalled()
 })
+
+it('moves with the wall when it re-centres on a new size, so the view does not jump (ADR-020)', () => {
+  scene.controls = { target: new THREE.Vector3(0.2, 0.1, 0) }
+  const { result } = renderHook(() => useEditorCamera())
+  const position = scene.camera!.position.clone()
+  const target = scene.controls.target.clone()
+
+  act(() => useWallStore.setState({ cameraRequest: { kind: 'shift', offset: [0.5, -0.25, 0], id: 99 } }))
+
+  expect(scene.camera!.position.toArray()).toEqual(position.add(new THREE.Vector3(0.5, -0.25, 0)).toArray())
+  expect(scene.controls.target.toArray()).toEqual(target.clone().add(new THREE.Vector3(0.5, -0.25, 0)).toArray())
+  expect(result.current.toArray()).toEqual(scene.controls.target.toArray())
+  expect(scene.invalidate).toHaveBeenCalled()
+})

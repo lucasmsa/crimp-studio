@@ -1,7 +1,7 @@
 # ADR-020: Wall resizing moves whole sides
 
 ## Status
-Accepted 2026-10-27. Not yet implemented.
+Accepted 2026-10-27. Implemented on `wall/resize` (2026-10-27).
 
 ## Context
 
@@ -70,3 +70,37 @@ so no version bump. A drag or a held key is one history step.
   only warning before the release, as with Trim.
 - Resizing joins Trim, volume resize and volume swaps as the fourth edit that can drop
   holds, all through the same leaving animation and single undo step.
+
+## Implementation (2026-10-27)
+
+- `resizeWallSide` unfolds every panel into the root's flat sheet through the
+  seam frames the cut code already composes (`frameToParent`), moves the side
+  there and folds each panel back. A side is the sheet's border edges, those no
+  other panel shares, whose outward normal is within 45 degrees of left, right or
+  up. A vertex on the side slides along its other edge's line to the moved side,
+  which is what extends a diagonal seam along itself and grows a roof along its
+  slope. Vertex counts never change, so every child keeps its seam edge. Holds
+  keep their place on the sheet and are re-expressed in their panel's new frame;
+  tests check every kept hold's world position on flat, bent and diagonally cut
+  walls.
+- The prow and recess rule settled as: a move refused when any panel it changes
+  carries a shape.
+- A refused move is still drawn where the pointer took it while every changed
+  panel stays convex, and those panels draw red (`isDoomed`, the refused shape
+  preview's look); a move that could not be drawn leaves the wall as it is and
+  every panel red. The chip beside the handle, built like the seam chip, reads
+  the size, "Takes N holds", and the reason. So the count and the reason sit
+  beside the pointer, not on the hint line the decision named, which keyboard
+  refusals still use.
+- On release the sheet is moved back so the root's corner is at the origin, and
+  the store sends the camera a `shift` request: everything in the scene moved by
+  half the change in width and height, plus the left side's growth, as the wall
+  re-centred. The camera moves by the same amount in a layout effect, before the
+  frame is drawn, and the existing framing then eases if the wall no longer fits.
+- The handle sits at the middle of the side's longest edge, and the grabbable
+  strip runs along that edge only; on a side made of several panels the others
+  are reached through the handle. A drag is measured along a 100cm ruler projected
+  on screen when it begins.
+- Handles are focusable buttons named for their side; arrow keys toward the side
+  grow it, away from it shrink it, and a refusal goes to the rail's hint line.
+
