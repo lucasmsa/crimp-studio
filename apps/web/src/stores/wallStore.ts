@@ -807,6 +807,12 @@ export const useWallStore = create<WallState>()(
       const held = state.heldWallResize
       if (held?.side === side && held.delta === stepped) return state
       const plan = resizeWallSide(state.wall.faces, state.wall.holds, side, stepped)
+      /* A refused move that could not even be drawn keeps the last step that could,
+         red, so the side does not snap back to the wall under the pointer */
+      const lastDrawn = held?.side === side && held.tree !== state.wall.faces ? held : null
+      if (plan.refusal && plan.tree === state.wall.faces && lastDrawn) {
+        return { heldWallResize: { ...lastDrawn, refusal: plan.refusal, width: plan.width, height: plan.height, delta: stepped } }
+      }
       return { heldWallResize: { ...plan, side, delta: stepped } }
     }),
 

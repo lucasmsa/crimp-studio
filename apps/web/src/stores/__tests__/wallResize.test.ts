@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { faceMount, getFace } from '@crimp-studio/wall-geometry'
-import { createDefaultWall, useWallStore, type Hold } from '../wallStore'
+import { createDefaultWall, useWallStore, type Hold, type Wall } from '../wallStore'
+import chainedWall from '@/pages/editor/components/WallCanvas3D/utils/__tests__/fixtures/chainedWallAtHeightLimit.json'
 import { undo } from '../wallHistory'
 
 const state = () => useWallStore.getState()
@@ -86,5 +87,23 @@ describe('dragging a side of the wall (ADR-020)', () => {
     expect(state().wall.height).toBe(510)
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
     expect(state().nudgeWallSide('top', 60)).toEqual({ kind: 'refused', refusal: 'limit' })
+  })
+})
+
+describe('dragging a side past where the wall can be drawn (ADR-020)', () => {
+  beforeEach(() => {
+    state().replaceWall({ ...createDefaultWall(), ...(chainedWall as unknown as Pick<Wall, 'width' | 'height' | 'faces'>) })
+    useWallStore.temporal.getState().clear()
+  })
+
+  it('keeps showing the last step it could draw, red, rather than snapping back to the wall', () => {
+    state().holdWallResize('left', 140)
+    const lastDrawn = state().heldWallResize!.tree
+
+    state().holdWallResize('left', 200)
+
+    expect(state().heldWallResize).toMatchObject({ delta: 200, refusal: 'limit' })
+    expect(state().heldWallResize!.tree).toBe(lastDrawn)
+    expect(state().heldWallResize!.tree).not.toBe(state().wall.faces)
   })
 })

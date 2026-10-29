@@ -109,7 +109,13 @@ so no version bump. A drag or a held key is one history step.
   frame is drawn, and the existing framing then eases if the wall no longer fits.
 - The handle sits at the middle of the side's longest edge, and the grabbable
   strip runs along that edge only; on a side made of several panels the others
-  are reached through the handle. A drag is measured along a 100cm ruler projected
+  are reached through the handle. During a drag the handle stays on the edge it
+  started on: on a side split by a steep diagonal seam, extending the seam shrinks
+  one edge and grows the other, and re-picking the longest edge hopped the handle
+  185px after one step (2026-10-29 review).
+- A refused move that cannot be drawn keeps showing the last step that could, red,
+  rather than the wall as it was. The same review saw the side snap back under the
+  pointer once a steep seam's end reached the floor and its panel collapsed. A drag is measured along a 100cm ruler projected
   on screen when it begins.
 - Handles are focusable buttons named for their side; arrow keys toward the side
   grow it, away from it shrink it, and a refusal goes to the rail's hint line.

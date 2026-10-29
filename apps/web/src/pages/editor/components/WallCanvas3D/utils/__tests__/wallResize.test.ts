@@ -229,3 +229,15 @@ describe('shaped panels on a moved side (ADR-020, ADR-014)', () => {
     expect(resized.holds).toEqual([onSide])
   })
 })
+
+describe('a side handle during a drag (ADR-020)', () => {
+  const tree = chainedWall.faces as unknown as FaceTree
+
+  it('stays on the edge it started on when another edge of the side grows longer', () => {
+    const start = sideHandle(tree, 'left')!
+    const moved = resizeWallSide(tree, [], 'left', 20).tree
+
+    expect(sideHandle(moved, 'left')!.faceId).not.toBe(start.faceId)
+    expect(sideHandle(moved, 'left', start)).toMatchObject({ faceId: start.faceId, edgeIndex: start.edgeIndex })
+  })
+})

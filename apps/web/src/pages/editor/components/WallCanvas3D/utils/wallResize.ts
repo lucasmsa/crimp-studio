@@ -291,6 +291,8 @@ export function refusedResizeFaces(tree: FaceTree, held: Pick<WallResize, 'tree'
 export interface SideHandle {
   /** The panel the handle sits on: the one with the longest edge on that side */
   faceId: string
+  /** Which of that panel's edges, so a drag can keep the handle on it */
+  edgeIndex: number
   /** The middle of that edge, in the panel's own frame, cm */
   at: Point2
   /** That edge's two ends, in the same frame: the strip a drag can start from */
@@ -303,17 +305,22 @@ export interface SideHandle {
   lengthCm: number
 }
 
-/** Where a side's handle sits and which way it pulls (ADR-020); null for a side with no edge */
-export function sideHandle(tree: FaceTree, side: WallSide): SideHandle | null {
+/**
+ * Where a side's handle sits and which way it pulls (ADR-020); null for a side
+ * with no edge. A drag passes the handle it started on as `pinned`, so the handle
+ * stays on that edge even when another edge of the side grows longer
+ */
+export function sideHandle(tree: FaceTree, side: WallSide, pinned?: Pick<SideHandle, 'faceId' | 'edgeIndex'>): SideHandle | null {
   const faces = listFaces(tree)
   const frames = sheetFramesOf(tree, faces)
   const sheet = new Map(faces.map((face) => [face.id, face.outline.map((p) => pointToParent(frames.get(face.id)!, p))]))
   const moved = movedEdges(faces, sheet, side)
-  const edges = faces.flatMap((face) => [...moved.get(face.id)!].map((i) => ({ face, edge: edgeOf(face.outline, i) })))
+  const edges = faces.flatMap((face) => [...moved.get(face.id)!].map((i) => ({ face, i, edge: edgeOf(face.outline, i) })))
   if (edges.length === 0) return null
 
   const length = ([a, b]: [Point2, Point2]) => Math.hypot(b[0] - a[0], b[1] - a[1])
-  const { face, edge } = edges.reduce((best, next) => (length(next.edge) > length(best.edge) + EPSILON ? next : best))
+  const kept = pinned && edges.find(({ face, i }) => face.id === pinned.faceId && i === pinned.edgeIndex)
+  const { face, i: edgeIndex, edge } = kept || edges.reduce((best, next) => (length(next.edge) > length(best.edge) + EPSILON ? next : best))
   const frame = frames.get(face.id)!
   const [ax, ay] = AXIS[side]
   /* The side's direction on the flat sheet, turned into this panel's own axes */
@@ -323,6 +330,7 @@ export function sideHandle(tree: FaceTree, side: WallSide): SideHandle | null {
   const vs = face.outline.map(([, v]) => v)
   return {
     faceId: face.id,
+    edgeIndex,
     at,
     edge,
     outward: [round(at[0] + along[0] * 100), round(at[1] + along[1] * 100)],

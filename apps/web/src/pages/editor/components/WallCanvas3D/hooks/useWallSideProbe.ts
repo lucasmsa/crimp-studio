@@ -18,13 +18,19 @@ export function useWallSideProbe() {
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
   const shows = useWallStore((state) => state.editorMode === 'shape')
-  const faces = useWallStore((state) => state.heldWallResize?.tree ?? state.wall.faces)
+  const committed = useWallStore((state) => state.wall.faces)
+  const held = useWallStore((state) => state.heldWallResize)
+  const faces = held?.tree ?? committed
   const width = useWallStore((state) => state.wall.width)
   const height = useWallStore((state) => state.wall.height)
 
   const point = useRef(new THREE.Vector3())
   const transforms = useMemo(() => computeFaceTransforms(faces), [faces])
-  const handles = useMemo(() => SIDES.map((side) => [side, sideHandle(faces, side)] as const), [faces])
+  /* The dragged side's handle stays on the edge it started on, where the wall was */
+  const handles = useMemo(() => SIDES.map((side) => {
+    const pinned = held?.side === side ? sideHandle(committed, side) ?? undefined : undefined
+    return [side, sideHandle(faces, side, pinned)] as const
+  }), [faces, committed, held?.side])
   const centering = useMemo(() => wallCenteringOffset(width, height), [width, height])
 
   useEffect(() => {
