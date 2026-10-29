@@ -173,7 +173,7 @@
         "select": "Selecionar"
       },
       "hints": {
-        "shape": "Pressione um painel para dobrá-lo na dobradiça, ou escolha um para moldar uma proa ou um recuo.",
+        "shape": "Pressione um painel para dobrá-lo na dobradiça, ou escolha um para moldar uma proa ou um recuo. Arraste o quadrado de um lado para redimensionar a parede.",
         "blade": "Pressione um painel e arraste para desenhar uma emenda. A parte de lá passa a dobrar nela.",
         "trim": "Pressione um painel e arraste para desenhar uma emenda. A parte de lá sai, com as agarras e todo painel articulado nela."
       }
@@ -282,6 +282,20 @@
       "wouldDrop": "{{count}} agarras sairiam deste volume",
       "dropped_one": "{{count}} agarra saiu do volume",
       "dropped": "{{count}} agarras saíram do volume"
+    },
+    "wallSide": {
+      "wide": "{{value}} m de largura",
+      "long": "{{value}} m de comprimento",
+      "hint": "Arraste para redimensionar a parede, ou use as setas",
+      "handle": {
+        "left": "Lado esquerdo da parede",
+        "right": "Lado direito da parede",
+        "top": "Topo da parede"
+      },
+      "refusal": {
+        "limit": "Paredes vão de 1 a 20 m de largura e de 1 a 8 m de altura",
+        "shaped": "Há uma proa ou um recuo neste lado. Aplaine para mover o lado"
+      }
     }
   },
   "about": {

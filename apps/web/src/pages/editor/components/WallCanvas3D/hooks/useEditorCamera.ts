@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWallStore, type Wall } from '@/stores/wallStore'
@@ -78,6 +78,22 @@ function useProfileFraming(): THREE.Vector3 {
     /* This effect can land after the frame the request itself asked for */
     invalidate()
   }, [cameraRequest, invalidate])
+
+  /* A wall that grew re-centres on its new size, which moves everything in the
+     scene at once; the camera moves with it in the same commit, before the
+     frame is drawn, so the view stays where it was and the framing then eases
+     to the new wall if it no longer fits (ADR-020) */
+  useLayoutEffect(() => {
+    if (cameraRequest?.kind !== 'shift' || !cameraRequest.offset) return
+    const offset = new THREE.Vector3(...cameraRequest.offset)
+    camera.position.add(offset)
+    const controls = orbitTarget(get())
+    if (controls) {
+      controls.add(offset)
+      target.copy(controls)
+    } else target.add(offset)
+    invalidate()
+  }, [cameraRequest, camera, get, target, invalidate])
 
   /* The hand always wins, as it does for the swing: a press or a wheel during a
      refit or a reset hands the camera straight back */

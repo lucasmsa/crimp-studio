@@ -173,7 +173,7 @@
         "select": "Select"
       },
       "hints": {
-        "shape": "Press a panel to bend it on its hinge, or pick it to shape a prow or a recess.",
+        "shape": "Press a panel to bend it on its hinge, or pick it to shape a prow or a recess. Drag a side's square to resize the wall.",
         "blade": "Press a panel and drag to draw a seam. The far piece hinges on it.",
         "trim": "Press a panel and drag to draw a seam. The far piece goes, with its holds and every panel hinged on it."
       }
@@ -282,6 +282,20 @@
       "wouldDrop": "{{count}} holds would come off this volume",
       "dropped_one": "{{count}} hold came off the volume",
       "dropped": "{{count}} holds came off the volume"
+    },
+    "wallSide": {
+      "wide": "{{value}} m wide",
+      "long": "{{value}} m long",
+      "hint": "Drag to resize the wall, or use the arrow keys",
+      "handle": {
+        "left": "Left side of the wall",
+        "right": "Right side of the wall",
+        "top": "Top of the wall"
+      },
+      "refusal": {
+        "limit": "Walls run 1 to 20 m wide and 1 to 8 m tall",
+        "shaped": "A prow or recess sits on this side. Flatten it to move the side"
+      }
     }
   },
   "about": {

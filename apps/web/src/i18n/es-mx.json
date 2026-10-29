@@ -173,7 +173,7 @@
         "select": "Seleccionar"
       },
       "hints": {
-        "shape": "Presiona un panel para doblarlo en su bisagra, o elígelo para moldear una proa o un hueco.",
+        "shape": "Presiona un panel para doblarlo en su bisagra, o elígelo para moldear una proa o un hueco. Arrastra el cuadrado de un lado para cambiar el tamaño del muro.",
         "blade": "Presiona un panel y arrastra para trazar una unión. La parte de allá se articula en ella.",
         "trim": "Presiona un panel y arrastra para trazar una unión. La parte de allá se va, con sus presas y cada panel articulado en ella."
       }
@@ -282,6 +282,20 @@
       "wouldDrop": "{{count}} presas se saldrían de este volumen",
       "dropped_one": "{{count}} presa salió del volumen",
       "dropped": "{{count}} presas salieron del volumen"
+    },
+    "wallSide": {
+      "wide": "{{value}} m de ancho",
+      "long": "{{value}} m de largo",
+      "hint": "Arrastra para cambiar el tamaño del muro, o usa las flechas",
+      "handle": {
+        "left": "Lado izquierdo del muro",
+        "right": "Lado derecho del muro",
+        "top": "Parte superior del muro"
+      },
+      "refusal": {
+        "limit": "Los muros van de 1 a 20 m de ancho y de 1 a 8 m de alto",
+        "shaped": "Hay una proa o un hueco en este lado. Aplánalo para mover el lado"
+      }
     }
   },
   "about": {

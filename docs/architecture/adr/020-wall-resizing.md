@@ -1,7 +1,7 @@
 # ADR-020: Wall resizing moves whole sides
 
 ## Status
-Accepted 2026-10-27. Not yet implemented.
+Accepted 2026-10-27. Implemented on `wall/resize` (2026-10-27).
 
 ## Context
 
@@ -70,3 +70,53 @@ so no version bump. A drag or a held key is one history step.
   only warning before the release, as with Trim.
 - Resizing joins Trim, volume resize and volume swaps as the fourth edit that can drop
   holds, all through the same leaving animation and single undo step.
+
+## Implementation (2026-10-27)
+
+- `resizeWallSide` unfolds every panel into the root's flat sheet through the
+  seam frames the cut code already composes (`frameToParent`), moves the side
+  there and folds each panel back. A side is the sheet's border edges, those no
+  other panel shares, whose outward normal is within 45 degrees of left, right or
+  up. A vertex on the side slides along its other edge's line to the moved side,
+  which is what extends a diagonal seam along itself and grows a roof along its
+  slope. Vertex counts never change, so every child keeps its seam edge. Holds
+  keep their place on the sheet and are re-expressed in their panel's new frame;
+  tests check every kept hold's world position on flat, bent and diagonally cut
+  walls.
+- The prow and recess rule settled as: a move may stretch a shaped panel when no
+  hold sits on its front or sides and its shape still passes `validatePanelShape`,
+  the check its sliders use; a shaped panel with holds refuses, since its front is
+  laid out from the outline and would shift under them. A first cut refused every
+  shaped panel, which locked the top of a real wall whose recess ran to the top
+  edge (2026-10-29 review). A hold on a shaped panel's side stays as it is when
+  its panel does not change.
+- Limits judge only the dimension the side changes, the width for left and right
+  and the height for the top, within 0.01cm, and refuse only a move that takes it
+  further out of range. The first cut judged both within a millionth of a
+  centimetre: on a wall unfolded through five chained panels and taken to 8m, the
+  height came out 800.000001cm and every side refused as too tall (same review).
+- A refused move is still drawn where the pointer took it while every changed
+  panel stays convex, and those panels draw red (`isDoomed`, the refused shape
+  preview's look); a move that could not be drawn leaves the wall as it is and
+  every panel red. The chip beside the handle, built like the seam chip, reads
+  the size, "Takes N holds", and the reason. So the count and the reason sit
+  beside the pointer, not on the hint line the decision named, which keyboard
+  refusals still use.
+- On release the sheet is moved back so the root's corner is at the origin, and
+  the store sends the camera a `shift` request: everything in the scene moved by
+  half the change in width and height, plus the left side's growth, as the wall
+  re-centred. The camera moves by the same amount in a layout effect, before the
+  frame is drawn, and the existing framing then eases if the wall no longer fits.
+- The handle sits at the middle of the side's longest edge, and the grabbable
+  strip runs along that edge only; on a side made of several panels the others
+  are reached through the handle. During a drag the handle stays on the edge it
+  started on: on a side split by a steep diagonal seam, extending the seam shrinks
+  one edge and grows the other, and re-picking the longest edge hopped the handle
+  185px after one step (2026-10-29 review).
+- A refused move that cannot be drawn keeps showing the last step that could, red,
+  rather than the wall as it was. The same review saw the side snap back under the
+  pointer once a steep seam's end reached the floor and its panel collapsed. A drag is measured along a 100cm ruler projected
+  on screen when it begins.
+- Handles are focusable buttons named for their side; arrow keys toward the side
+  grow it, away from it shrink it, and a refusal goes to the rail's hint line.
+

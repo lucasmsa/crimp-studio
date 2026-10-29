@@ -75,7 +75,7 @@ const MIN_DRAW_CM = 1
 
 const createFaceId = () => `face_${Math.random().toString(36).substring(2, 9)}`
 
-const IDENTITY: SeamFrame = { origin: [0, 0], u: [1, 0], v: [0, 1] }
+export const IDENTITY: SeamFrame = { origin: [0, 0], u: [1, 0], v: [0, 1] }
 
 /* 2D helpers, all in one face's frame */
 const subtract = (p: Point2, q: Point2): Point2 => [p[0] - q[0], p[1] - q[1]]
@@ -166,7 +166,7 @@ function seamHitsHold(seam: Seam, hold: Hold): boolean {
 }
 
 /** A frame given inside another, expressed in the outer frame's parent */
-function frameToParent(outer: SeamFrame, inner: SeamFrame): SeamFrame {
+export function frameToParent(outer: SeamFrame, inner: SeamFrame): SeamFrame {
   const turn = (d: Point2): Point2 => [
     d[0] * outer.u[0] + d[1] * outer.v[0],
     d[0] * outer.u[1] + d[1] * outer.v[1],
