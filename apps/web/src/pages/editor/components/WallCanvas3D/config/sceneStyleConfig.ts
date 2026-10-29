@@ -19,3 +19,15 @@ export const toonConfig = {
       the middle band and reads grey, which is not what a gym looks like */
   gradientSteps: [165, 215, 255],
 } as const
+
+/**
+ * Contact shading (N8AO) where panels meet, in a recess's corners and under
+ * volumes, picked on rendered candidates 2026-10-29 (ADR-022). Radius and
+ * falloff are in metres; half resolution keeps it to a quarter of the pixels.
+ */
+export const contactShadingConfig = {
+  halfRes: true,
+  aoRadius: 1,
+  distanceFalloff: 0.5,
+  intensity: 4,
+} as const

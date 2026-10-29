@@ -34,8 +34,10 @@ changes, update this doc in the same PR.
   what a gym wall shows at its edges. At 8cm the edge read as card stock wherever the
   wall was seen near edge on. The slab extrudes backwards from the surface at z=0, so two
   panels bent apart fold on both front surfaces rather than leaving a wedge.
-- Directional key light with shadows; panels cast, holds receive. Post-processing:
-  composer multisampling plus SMAA, subtle vignette.
+- Directional key light with soft variance shadows, aimed at the middle of the wall
+  with its shadow box fitted around all of it, refitting as the wall changes (ADR-022);
+  panels cast, holds receive. Post-processing: composer multisampling, N8AO contact
+  shading in creases and under volumes, SMAA, subtle vignette.
 
 ## Hold system
 

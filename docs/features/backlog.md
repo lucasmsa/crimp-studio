@@ -79,6 +79,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   the wall no longer fits; same for long walls (ADR-021). A drag only previews, so the
   camera never followed it; with depth capped at 60cm even a prow-to-recess flip moves
   the profile's middle 60cm, which does not pass the off-centre slack (2026-10-29)
+- [x] Wall lighting (2026-10-29, ADR-022): the key light fits the whole wall with soft
+  variance shadows, and N8AO shades creases, recess corners and the wall under volumes.
+  Removes the sawtooth band and the hard wedge on long chained walls. Picked from four
+  rendered candidates; three r186 cascaded `SunLight` is the follow-up if hold shadows
+  blur on very long walls
 - [ ] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a
   neighbour hangs from (`child-in-the-way`); move the end clear or cut the neighbour
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).

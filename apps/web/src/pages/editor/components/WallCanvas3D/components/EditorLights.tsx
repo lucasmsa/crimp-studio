@@ -1,5 +1,6 @@
 import { colors } from '@/lib/colors'
 import { SCENE_STYLE } from '../config/sceneStyleConfig'
+import { useKeyLightFit } from '../hooks/useKeyLightFit'
 
 /**
  * Toon rig: one hard key + flat ambient. The cel bands come from the
@@ -48,6 +49,36 @@ function ToonLights({ shadowHalfSpan }: { shadowHalfSpan: number }) {
 }
 
 /**
+ * The editor's toon rig: the same raked key as ToonLights, aimed at the wall's
+ * middle with its shadow box fitted around the whole wall (useKeyLightFit), so
+ * a long chain keeps its shadows to the far end. Variance shadow maps give the
+ * edges real softness; three r182 drops PCFSoftShadowMap to plain PCF, which
+ * left every edge hard. Contact shading (N8AO in WallScene) carries the
+ * creases, so the key's own shadow can be lighter than the thumbnail rig's.
+ */
+function WallToonLights() {
+  const keyLight = useKeyLightFit()
+
+  return (
+    <>
+      <ambientLight intensity={1.7} />
+      <directionalLight
+        ref={keyLight}
+        intensity={1.1}
+        shadow-intensity={0.55}
+        castShadow
+        shadow-mapSize-width={8192}
+        shadow-mapSize-height={8192}
+        shadow-radius={6}
+        shadow-blurSamples={16}
+        shadow-bias={-0.0005}
+        shadow-normalBias={0.006}
+      />
+    </>
+  )
+}
+
+/**
  * Standard rig: three-point setup. Key with soft shadows, cool slate rim
  * for edge separation, warm low fill so the wall does not read flat.
  */
@@ -88,11 +119,12 @@ function StandardLights() {
 }
 
 interface EditorLightsProps {
-  /** Half the toon key's shadow frustum, in metres. The wall needs all 5; a
-      close-up of one hold takes a smaller one so its shadow edge stays smooth */
+  /** A fixed toon shadow frustum, half its span in metres, for a close-up of
+      one hold so its shadow edge stays smooth. Without it the key fits the wall */
   shadowHalfSpan?: number
 }
 
-export function EditorLights({ shadowHalfSpan = 5 }: EditorLightsProps = {}) {
-  return SCENE_STYLE === 'toon' ? <ToonLights shadowHalfSpan={shadowHalfSpan} /> : <StandardLights />
+export function EditorLights({ shadowHalfSpan }: EditorLightsProps = {}) {
+  if (SCENE_STYLE !== 'toon') return <StandardLights />
+  return shadowHalfSpan === undefined ? <WallToonLights /> : <ToonLights shadowHalfSpan={shadowHalfSpan} />
 }

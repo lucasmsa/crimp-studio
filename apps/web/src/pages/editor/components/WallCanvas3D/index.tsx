@@ -26,7 +26,9 @@ export function WallCanvas3D() {
           far: CAMERA.FAR,
           position: [0, 0, CAMERA.INITIAL_DISTANCE],
         }}
-        shadows={{ type: THREE.PCFSoftShadowMap }}
+        /* Variance shadow maps blur by shadow-radius; r182 turns PCFSoftShadowMap
+           into plain PCF, whose edges stay hard (ADR-022) */
+        shadows={{ type: THREE.VSMShadowMap }}
         /* No tone mapping: the filmic curve rolls the top of the range off, which
            turns a white painted panel grey and softens the cel bands it is
            supposed to keep hard */

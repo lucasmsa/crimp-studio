@@ -1,6 +1,8 @@
 import { useState, useCallback } from 'react'
 import { OrbitControls } from '@react-three/drei'
-import { EffectComposer, SMAA, Vignette } from '@react-three/postprocessing'
+import { EffectComposer, N8AO, SMAA, Vignette } from '@react-three/postprocessing'
+import { colors } from '@/lib/colors'
+import { contactShadingConfig } from '../config/sceneStyleConfig'
 import { Wall3D } from './Wall3D'
 import { EditorLights } from './EditorLights'
 import { useEditorCamera } from '../hooks/useEditorCamera'
@@ -47,6 +49,7 @@ export function WallScene() {
           every edge in the editor renders aliased. SMAA on top keeps edges
           clean on dpr-1 displays where MSAA alone still shows steps */}
       <EffectComposer multisampling={8}>
+        <N8AO {...contactShadingConfig} color={colors.scene.outline} />
         <SMAA />
         <Vignette eskil={false} offset={0.1} darkness={0.4} />
       </EffectComposer>
