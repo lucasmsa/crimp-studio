@@ -8,9 +8,11 @@ import {
   getFace,
   isConvexCCW,
   listFaces,
+  sideSurfaceId,
   type FaceTree,
 } from '@crimp-studio/wall-geometry'
 import { cutFaceAlong, type Seam } from '../faceCut'
+import chainedWall from './fixtures/chainedWallAtHeightLimit.json'
 import { normalizedWall, refusedResizeFaces, resizeWallSide, sideHandle } from '../wallResize'
 
 const PANEL = '#E8D5B7'
@@ -137,11 +139,11 @@ describe('moving a side of the wall (ADR-020)', () => {
     expect(resizeWallSide(tree, [], 'top', -405).refusal).toBe('limit')
   })
 
-  it('refuses to move a side through a panel shaped as a prow or recess', () => {
+  it('refuses to move a side through a shaped panel with holds on it', () => {
     const tree = createRootFaceTree(400, 500, PANEL)
     const shaped = { ...tree, byId: { [tree.rootId]: { ...getFace(tree, tree.rootId), shape: { depth: 30, taper: 1, tilt: 0 } } } }
 
-    expect(resizeWallSide(shaped, [], 'right', 50).refusal).toBe('shaped')
+    expect(resizeWallSide(shaped, [hold('on', tree.rootId, 200, 200)], 'right', 50).refusal).toBe('shaped')
   })
 
   it('reddens only the panels a refused drag would change, and every panel when it could not draw the move', () => {
@@ -149,7 +151,7 @@ describe('moving a side of the wall (ADR-020)', () => {
     const { tree, newFaceId } = cutFaceAlong(base, [], base.rootId, upright(200))
     const tooFar = resizeWallSide(tree, [], 'right', 1700)
     const prow = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: 30, taper: 1, tilt: 0 } } } }
-    const shaped = resizeWallSide(prow, [], 'right', 50)
+    const shaped = resizeWallSide(prow, [hold('on', newFaceId, 50, 250)], 'right', 50)
 
     expect([...refusedResizeFaces(tree, tooFar)]).toEqual([newFaceId])
     expect(refusedResizeFaces(prow, shaped).size).toBe(2)
@@ -175,5 +177,55 @@ describe('where a side\'s handle sits (ADR-020)', () => {
     const { tree } = roofWall()
 
     expect(sideHandle(tree, 'right')).toMatchObject({ faceId: tree.rootId, at: [400, 150] })
+  })
+})
+
+describe('limits on a wall unfolded through a chain of panels (ADR-020)', () => {
+  /* A real wall: five panels chained off the root's right edge, its top taken to the 8m limit */
+  const tree = chainedWall.faces as unknown as FaceTree
+
+  it('lets the left and right sides move on a wall already at its height limit', () => {
+    expect(resizeWallSide(tree, [], 'left', 5).refusal).toBeNull()
+    expect(resizeWallSide(tree, [], 'right', -5).refusal).toBeNull()
+  })
+
+  it('still stops the top past 8m', () => {
+    expect(resizeWallSide(tree, [], 'top', 5).refusal).toBe('limit')
+  })
+
+  it('moves the top down through its empty recess, which still fits its shape', () => {
+    expect(resizeWallSide(tree, [], 'top', -50).refusal).toBeNull()
+  })
+})
+
+describe('shaped panels on a moved side (ADR-020, ADR-014)', () => {
+  /** A 400 x 500 wall cut upright at 200, the right half shaped as a recess */
+  function recessWall() {
+    const base = createRootFaceTree(400, 500, PANEL)
+    const { tree, newFaceId } = cutFaceAlong(base, [], base.rootId, upright(200))
+    const shaped = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: -60, taper: 0.6, tilt: 0 } } } }
+    return { tree: shaped, recess: newFaceId }
+  }
+
+  it('stretches an empty recess with its side, the shape still valid', () => {
+    const { tree } = recessWall()
+
+    expect(resizeWallSide(tree, [], 'top', 50).refusal).toBeNull()
+  })
+
+  it('refuses to stretch a recess that has holds on it', () => {
+    const { tree, recess } = recessWall()
+
+    expect(resizeWallSide(tree, [hold('in', recess, 100, 250)], 'top', 50).refusal).toBe('shaped')
+  })
+
+  it('leaves a hold on a recess side alone when the move does not change that panel', () => {
+    const { tree, recess } = recessWall()
+    const onSide = { ...hold('side', sideSurfaceId(recess, 0, 0), 10, 5) }
+
+    const resized = resizeWallSide(tree, [onSide], 'left', 30)
+
+    expect(resized.refusal).toBeNull()
+    expect(resized.holds).toEqual([onSide])
   })
 })

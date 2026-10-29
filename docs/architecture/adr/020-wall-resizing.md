@@ -83,8 +83,18 @@ so no version bump. A drag or a held key is one history step.
   keep their place on the sheet and are re-expressed in their panel's new frame;
   tests check every kept hold's world position on flat, bent and diagonally cut
   walls.
-- The prow and recess rule settled as: a move refused when any panel it changes
-  carries a shape.
+- The prow and recess rule settled as: a move may stretch a shaped panel when no
+  hold sits on its front or sides and its shape still passes `validatePanelShape`,
+  the check its sliders use; a shaped panel with holds refuses, since its front is
+  laid out from the outline and would shift under them. A first cut refused every
+  shaped panel, which locked the top of a real wall whose recess ran to the top
+  edge (2026-10-29 review). A hold on a shaped panel's side stays as it is when
+  its panel does not change.
+- Limits judge only the dimension the side changes, the width for left and right
+  and the height for the top, within 0.01cm, and refuse only a move that takes it
+  further out of range. The first cut judged both within a millionth of a
+  centimetre: on a wall unfolded through five chained panels and taken to 8m, the
+  height came out 800.000001cm and every side refused as too tall (same review).
 - A refused move is still drawn where the pointer took it while every changed
   panel stays convex, and those panels draw red (`isDoomed`, the refused shape
   preview's look); a move that could not be drawn leaves the wall as it is and

@@ -8,7 +8,9 @@ import {
   minWidthAcross,
   pointToChild,
   pointToParent,
+  resolveWallSurfaces,
   seamFrame,
+  validatePanelShape,
 } from '@crimp-studio/wall-geometry'
 import { holdsMountedOn } from '@/stores/utils/holdMounts'
 import { frameToParent, IDENTITY, MIN_FACE_SIZE } from './faceCut'
@@ -62,16 +64,19 @@ export function resizeWallSide(tree: FaceTree, holds: Hold[], side: WallSide, de
   const height = newBounds.vMax - newBounds.vMin
   const result = { width: round(width), height: round(height), shift: round(oldBounds.uMin - newBounds.uMin) }
 
-  const refusal = refusalFor(changed, after, width, height)
+  const shapedWithHolds = shapedPanelsCarryingHolds(tree, changed, holds)
   /* A refused move is still drawn where the pointer took it, red, while every panel stays a panel */
-  const drawable = refusal !== 'shaped' && changed.every((face) => isConvexCCW(after.get(face.id)!))
-  if (!drawable) return { tree, holds, droppedHoldIds: [], droppedHolds: [], ...result, refusal }
+  const drawable = !shapedWithHolds && changed.every((face) => isConvexCCW(after.get(face.id)!))
+  const sizeRefusal = refusalFor(changed, after, side, sizeOf(oldBounds, side), sizeOf(newBounds, side))
+  if (!drawable) return { tree, holds, droppedHoldIds: [], droppedHolds: [], ...result, refusal: shapedWithHolds ? 'shaped' : sizeRefusal }
 
   const { tree: next, frames } = foldedTree(tree, faces, after)
+  const refusal = sizeRefusal ?? (shapesStillHold(next, changed) ? null : 'shaped')
   const kept: Hold[] = []
   const dropped: Hold[] = []
   for (const hold of holds) {
-    if (hold.mount.kind !== 'face') { kept.push(hold); continue }
+    /* On a volume, or on a shaped panel's side, which only an unchanged panel can have: it stays */
+    if (hold.mount.kind !== 'face' || !tree.byId[hold.mount.faceId]) { kept.push(hold); continue }
     const faceId = hold.mount.faceId
     const onSheet = pointToParent(sheetFrames.get(faceId)!, [hold.u, hold.v])
     const [u, v] = pointToChild(frames.get(faceId)!, onSheet)
@@ -184,10 +189,34 @@ function slideOnto(p: Point2, side: [Point2, Point2], along: [Point2, Point2], o
   return [p[0] + t * direction[0], p[1] + t * direction[1]]
 }
 
-function refusalFor(changed: WallFace[], after: Map<string, Point2[]>, width: number, height: number): WallResizeRefusal | null {
+/** The one dimension a side changes: the width for left and right, the height for the top */
+function sizeOf(bounds: ReturnType<typeof sheetBounds>, side: WallSide): number {
+  return side === 'top' ? bounds.vMax - bounds.vMin : bounds.uMax - bounds.uMin
+}
+
+/* Unfolding through a chain of panels leaves float dust far below a millimetre */
+const LIMIT_TOLERANCE = 0.01
+
+/**
+ * Only the dimension the side changes is judged, and only a move that takes it
+ * further out of range is refused, so a wall already outside the limits can be
+ * brought back in
+ */
+function outOfLimits(side: WallSide, before: number, after: number): boolean {
   const { minWidth, maxWidth, minHeight, maxHeight } = WALL_SIZE_LIMITS
-  if (width < minWidth - EPSILON || width > maxWidth + EPSILON || height < minHeight - EPSILON || height > maxHeight + EPSILON) return 'limit'
-  if (changed.some((face) => face.shape && (face.shape.depth !== 0 || face.shape.taper !== 1 || face.shape.tilt !== 0))) return 'shaped'
+  const [min, max] = side === 'top' ? [minHeight, maxHeight] : [minWidth, maxWidth]
+  if (after > max + LIMIT_TOLERANCE && after > before) return true
+  return after < min - LIMIT_TOLERANCE && after < before
+}
+
+function refusalFor(
+  changed: WallFace[],
+  after: Map<string, Point2[]>,
+  side: WallSide,
+  sizeBefore: number,
+  sizeAfter: number,
+): WallResizeRefusal | null {
+  if (outOfLimits(side, sizeBefore, sizeAfter)) return 'limit'
   if (changed.some((face) => {
     const outline = after.get(face.id)!
     return !isConvexCCW(outline) || minWidthAcross(outline) < MIN_FACE_SIZE - EPSILON
@@ -300,5 +329,23 @@ export function sideHandle(tree: FaceTree, side: WallSide): SideHandle | null {
     measure: side === 'top' ? (bent ? 'long' : 'tall') : 'wide',
     lengthCm: round(Math.max(...vs) - Math.min(...vs)),
   }
+}
+
+const isShaped = (face: WallFace) => Boolean(face.shape && (face.shape.depth !== 0 || face.shape.taper !== 1 || face.shape.tilt !== 0))
+
+/**
+ * Whether the move changes a shaped panel that has holds on its front or its
+ * sides: its front is laid out from the outline, so it would shift under them
+ */
+function shapedPanelsCarryingHolds(tree: FaceTree, changed: WallFace[], holds: Hold[]): boolean {
+  const shaped = new Set(changed.filter(isShaped).map((face) => face.id))
+  if (shaped.size === 0) return false
+  const surfaces = resolveWallSurfaces(tree).byId
+  return holds.some((hold) => hold.mount.kind === 'face' && shaped.has(surfaces[hold.mount.faceId]?.ownerId ?? ''))
+}
+
+/** Every changed shaped panel's shape still passes the checks its sliders use, on the moved panel (ADR-014) */
+function shapesStillHold(tree: FaceTree, changed: WallFace[]): boolean {
+  return changed.filter(isShaped).every((face) => validatePanelShape(tree, [], face.id, face.shape!).clear)
 }
 
