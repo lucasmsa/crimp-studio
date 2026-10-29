@@ -2,7 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
-import { rectOutline, WALL_DEPTH } from '@crimp-studio/wall-geometry'
+import { WALL_DEPTH } from '@crimp-studio/wall-geometry'
 import { useEditorCamera } from '../useEditorCamera'
 import { CAMERA } from '../../constants/editor3d'
 
@@ -33,7 +33,7 @@ function pullRoot(depth: number) {
   const wall = useWallStore.getState().wall
   const id = wall.faces.rootId
   useWallStore.setState({ wall: { ...wall, faces: { ...wall.faces, byId: {
-    ...wall.faces.byId, [id]: { ...wall.faces.byId[id], shape: { depth, taper: 1, tilt: 0 } },
+    ...wall.faces.byId, [id]: { ...wall.faces.byId[id], shape: { depth, lean: 0, tilt: 0 } },
   } } } })
 }
 
@@ -44,40 +44,26 @@ function settle() {
 }
 
 it('centers a recess behind the original sheet', () => {
-  pullRoot(-200)
+  pullRoot(-60)
   const { result } = renderHook(() => useEditorCamera())
 
   settle()
 
-  expect(result.current.z).toBeCloseTo(-1 + WALL_DEPTH / 2)
+  expect(result.current.z).toBeCloseTo(-0.3 + WALL_DEPTH / 2)
 })
 
-it('refits when equal depth changes from outward to inward', () => {
-  pullRoot(200)
+it('holds still when a committed shape still fits the view (ADR-021)', () => {
+  pullRoot(60)
   const { result } = renderHook(() => useEditorCamera())
   settle()
-  expect(result.current.z).toBeCloseTo(1 + WALL_DEPTH / 2)
+  expect(result.current.z).toBeCloseTo(0.3 + WALL_DEPTH / 2)
+  const position = scene.camera!.position.clone()
 
-  act(() => pullRoot(-200))
+  act(() => pullRoot(-60))
   settle()
 
-  expect(result.current.z).toBeCloseTo(-1 + WALL_DEPTH / 2)
-})
-
-it('fits expanded taper width rather than the original sheet width', () => {
-  const wall = useWallStore.getState().wall
-  const root = wall.faces.byId[wall.faces.rootId]
-  useWallStore.setState({ wall: { ...wall, faces: { rootId: root.id, byId: {
-    [root.id]: { ...root, outline: rectOutline(400, 300), childIds: ['top'] },
-    top: { id: 'top', parentId: root.id, seamEdge: 2, outline: rectOutline(400, 200),
-      angle: 0, color: root.color, childIds: [], shape: { depth: 100, taper: 1.5, tilt: 0 } },
-  } } } })
-  const { result } = renderHook(() => useEditorCamera())
-
-  settle()
-
-  const expectedDistance = 6 / (2 * Math.tan(THREE.MathUtils.degToRad(CAMERA.FOV) / 2)) * 1.15 + 0.5
-  expect(scene.camera!.position.distanceTo(result.current)).toBeCloseTo(expectedDistance)
+  expect(result.current.z).toBeCloseTo(0.3 + WALL_DEPTH / 2)
+  expect(scene.camera!.position.distanceTo(position)).toBeCloseTo(0)
 })
 
 it('backs off far enough on a portrait screen to keep the wall width in view', () => {

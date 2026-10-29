@@ -30,7 +30,7 @@ it('renders front and sides from the preview while keeping the document unchange
 
   act(() => {
     useWallStore.getState().beginShape(faceId)
-    useWallStore.getState().previewShape({ depth: 100, taper: 1, tilt: 0 })
+    useWallStore.getState().previewShape({ depth: 50, lean: 0, tilt: 0 })
   })
 
   expect(result.current.panels.length).toBeGreaterThan(1)
@@ -52,8 +52,8 @@ it('renders front and sides from the preview while keeping the document unchange
 it('keeps side hold identity and paint on the matching render surface', () => {
   const wall = useWallStore.getState().wall
   const faceId = wall.faces.rootId
-  const sideId = `${faceId}:side:1:0`
-  const shape = { depth: 100, taper: 1, tilt: 0, sideColors: { [sideId]: '#123456' } }
+  const sideId = `${faceId}:side:1`
+  const shape = { depth: 50, lean: 0, tilt: 0, sideColors: { [sideId]: '#123456' } }
   const faces = { ...wall.faces, byId: { ...wall.faces.byId, [faceId]: { ...wall.faces.byId[faceId], shape } } }
   const side = resolveWallSurfaces(faces).byId[sideId]
   useWallStore.setState({ wall: { ...wall, faces, holds: [{
@@ -71,9 +71,9 @@ it('keeps side hold identity and paint on the matching render surface', () => {
 it('keeps a collapsed occupied side visible as a conflict without moving its hold', () => {
   const wall = useWallStore.getState().wall
   const faceId = wall.faces.rootId
-  const sideId = `${faceId}:side:1:0`
+  const sideId = `${faceId}:side:1`
   const faces = { ...wall.faces, byId: { ...wall.faces.byId, [faceId]: {
-    ...wall.faces.byId[faceId], shape: { depth: 100, taper: 1, tilt: 0 },
+    ...wall.faces.byId[faceId], shape: { depth: 50, lean: 0, tilt: 0 },
   } } }
   useWallStore.setState({ wall: { ...wall, faces, holds: [{
     id: 'side-hold', mount: faceMount(sideId), type: 'crimp', size: 1, u: 250, v: 20,
@@ -84,7 +84,7 @@ it('keeps a collapsed occupied side visible as a conflict without moving its hol
 
   act(() => {
     useWallStore.getState().beginShape(faceId)
-    useWallStore.getState().previewShape({ depth: 0, taper: 1, tilt: 0 })
+    useWallStore.getState().previewShape({ depth: 0, lean: 0, tilt: 0 })
   })
 
   const ghost = result.current.panels.find((panel) => panel.face.id === sideId)!

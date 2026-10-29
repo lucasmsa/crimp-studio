@@ -1,4 +1,5 @@
 import type { FaceTree } from '@crimp-studio/wall-geometry'
+import { panelShapeIsActive } from '@crimp-studio/wall-geometry'
 
 /** Structural edits must not change the edge identities of a shaped branch. */
 export function faceStructureIsLocked(tree: FaceTree, faceId: string): boolean {
@@ -13,7 +14,7 @@ export function faceBendIsLocked(tree: FaceTree, faceId: string): boolean {
 function branchIsLocked(tree: FaceTree, faceId: string, bend: boolean): boolean {
   const hasShape = (id: string) => {
     const shape = tree.byId[id]?.shape
-    return Boolean(shape && (!bend || shape.depth !== 0 || shape.taper !== 1 || shape.tilt !== 0))
+    return Boolean(shape && (!bend || panelShapeIsActive(shape)))
   }
   const face = tree.byId[faceId]
   if (!face) return true

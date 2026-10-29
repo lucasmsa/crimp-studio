@@ -236,14 +236,18 @@
       "label": "Forma local",
       "hint": "Profundidade positiva puxa para fora; negativa cria um recuo.",
       "depth": "Profundidade",
-      "taper": "Tamanho da frente",
-      "tilt": "Inclinação da frente",
-      "units": {
-        "cm": "{{value}} cm",
-        "percent": "{{value}}%",
-        "degrees": "{{value}} graus"
+      "lean": "Frente",
+      "tilt": "Inclinação",
+      "readout": {
+        "depthIn": "{{value}} cm para dentro",
+        "depthOut": "{{value}} cm para fora",
+        "flat": "plano",
+        "front": "{{width}} x {{height}} cm",
+        "tiltIn": "{{value}} graus, topo para dentro",
+        "tiltOut": "{{value}} graus, topo para fora",
+        "tiltFlat": "{{value}} graus"
       },
-      "side": "Triângulo de conexão — sua forma acompanha a frente. As agarras devem caber dentro deste triângulo.",
+      "side": "Painel lateral. Acompanha a frente, e as agarras devem caber dentro dele.",
       "editFront": "Editar frente",
       "locked": "Seções com forma local mantêm suas emendas. Aplane a seção para dobrá-la pela dobradiça.",
       "refusal": {
@@ -251,9 +255,14 @@
         "overlap": "Esta forma cruza um painel ou uma agarra. Solte para restaurar a forma anterior.",
         "floor": "Esta forma atravessaria o chão. Solte para restaurar a forma anterior.",
         "degenerate": "Estes valores dobrariam ou colapsariam uma lateral. Solte para restaurar a forma anterior.",
-        "occupied-side": "Uma lateral com agarras não pode colapsar nem se inverter. Mova ou remova essas agarras primeiro."
+        "occupied-side": "Uma lateral com agarras não pode colapsar nem se inverter. Mova ou remova essas agarras primeiro.",
+        "too-deep": "Nenhuma parte da caixa pode ficar a mais de 60 cm da parede. Solte para restaurar a forma anterior.",
+        "small-front": "A frente ficaria com menos de 40 cm de largura. Solte para restaurar a forma anterior."
       },
-      "needsDepth": "Defina uma profundidade primeiro: tamanho e inclinação da frente moldam uma proa ou um recuo, então esperam o painel ter um."
+      "needsDepth": "Defina uma profundidade primeiro: a frente e sua inclinação moldam uma proa ou um recuo, então esperam o painel ter um.",
+      "rebuilt": "{{count}} formas mudaram para seguir as regras de caixa",
+      "rebuilt_one": "{{count}} forma mudou para seguir as regras de caixa",
+      "dismissRebuilt": "Fechar"
     },
     "look": {
       "label": "Visual",

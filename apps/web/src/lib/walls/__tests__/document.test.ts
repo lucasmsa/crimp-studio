@@ -175,7 +175,7 @@ describe('parseDocument', () => {
   it('refuses invalid shape parameters instead of silently flattening a prow', () => {
     const document = toDocument(wall(), 'Cave Project', SAVED_AT)
     Object.assign(document.wall.faces.byId[document.wall.faces.rootId], {
-      shape: { depth: 50, taper: -1, tilt: 0 },
+      shape: { depth: 50, lean: -1, tilt: 0 },
     })
     expect(parseDocument(JSON.stringify(document))).toEqual({ ok: false, reason: 'not-a-wall' })
   })
@@ -198,7 +198,7 @@ describe('summarise', () => {
 describe('summarise shaped panels', () => {
   it('counts a shaped panel once, not once per generated side', () => {
     const source = wall()
-    source.faces.byId[source.faces.rootId].shape = { depth: 70, taper: 0.8, tilt: 5 }
+    source.faces.byId[source.faces.rootId].shape = { depth: -50, lean: 15, tilt: 5 }
 
     expect(summarise(toDocument(source, source.name, SAVED_AT)).faceCount).toBe(1)
   })
@@ -208,8 +208,8 @@ describe('version 3 shaped surfaces', () => {
   it('round trips shape parameters, side paint and side holds without resolved geometry or measurements', () => {
     const source = wall()
     const face = source.faces.byId[source.faces.rootId]
-    const sideId = `${face.id}:side:1:0`
-    face.shape = { depth: 70, taper: 0.8, tilt: 5, sideColors: { [sideId]: '#123456' } }
+    const sideId = `${face.id}:side:1`
+    face.shape = { depth: -50, lean: 15, tilt: 5, sideColors: { [sideId]: '#123456' } }
     const side = resolveWallSurfaces(source.faces).byId[sideId]
     const [u, v] = outlineCentroid(side.outline)
     source.holds[0] = { ...source.holds[0], mount: faceMount(side.id), u, v }
@@ -234,24 +234,24 @@ describe('version 3 shaped surfaces', () => {
     const holds = current.wall.holds.map(({ mount, ...hold }) => ({ ...hold, faceId: mountedFaceId({ mount })! }))
     const document = { ...current, version: 2, wall: { ...current.wall, holds } }
     const parsed = parseDocument(JSON.stringify(document))
-    expect(parsed).toEqual({ ok: true, document: JSON.parse(JSON.stringify(current)) })
+    expect(parsed).toEqual({ ok: true, document: JSON.parse(JSON.stringify(current)), shapesChanged: 0 })
   })
 
   it('retains cached side paint on a flattened section, but refuses holds on its absent sides', () => {
     const source = wall()
     const face = source.faces.byId[source.faces.rootId]
-    const sideId = `${face.id}:side:1:0`
-    face.shape = { depth: 0, taper: 1, tilt: 0, sideColors: { [sideId]: '#123456' } }
+    const sideId = `${face.id}:side:1`
+    face.shape = { depth: 0, lean: 0, tilt: 0, sideColors: { [sideId]: '#123456' } }
     expect(roundTrip(source).ok).toBe(true)
     source.holds[0].mount = faceMount(sideId)
     expect(roundTrip(source)).toEqual({ ok: false, reason: 'not-a-wall' })
   })
 
   it.each([
-    { depth: 201, taper: 1, tilt: 0 },
-    { depth: 30, taper: 1, tilt: 61 },
-    { depth: 0, taper: 0.8, tilt: 0 },
-    { depth: 30, taper: 1, tilt: 0, sideColors: { foreign: '#123456' } },
+    { depth: 201, lean: 0, tilt: 0 },
+    { depth: 30, lean: 0, tilt: 61 },
+    { depth: 0, lean: 15, tilt: 0 },
+    { depth: 30, lean: 0, tilt: 0, sideColors: { foreign: '#123456' } },
   ])('refuses invalid shape metadata %j', (shape) => {
     const source = wall()
     source.faces.byId[source.faces.rootId].shape = shape
@@ -267,7 +267,7 @@ describe('version 3 shaped surfaces', () => {
   it('refuses an array masquerading as the side paint map', () => {
     const source = wall()
     Object.assign(source.faces.byId[source.faces.rootId], {
-      shape: { depth: 30, taper: 1, tilt: 0, sideColors: [] },
+      shape: { depth: 30, lean: 0, tilt: 0, sideColors: [] },
     })
     expect(roundTrip(source)).toEqual({ ok: false, reason: 'not-a-wall' })
   })

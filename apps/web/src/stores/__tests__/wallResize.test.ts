@@ -3,6 +3,7 @@ import { faceMount, getFace } from '@crimp-studio/wall-geometry'
 import { createDefaultWall, useWallStore, type Hold, type Wall } from '../wallStore'
 import chainedWall from '@/pages/editor/components/WallCanvas3D/utils/__tests__/fixtures/chainedWallAtHeightLimit.json'
 import { undo } from '../wallHistory'
+import { migrateLegacyShapes } from '@/lib/walls/migrateShapes'
 
 const state = () => useWallStore.getState()
 const root = () => state().wall.faces.rootId
@@ -92,7 +93,8 @@ describe('dragging a side of the wall (ADR-020)', () => {
 
 describe('dragging a side past where the wall can be drawn (ADR-020)', () => {
   beforeEach(() => {
-    state().replaceWall({ ...createDefaultWall(), ...(chainedWall as unknown as Pick<Wall, 'width' | 'height' | 'faces'>) })
+    const saved = chainedWall as unknown as Pick<Wall, 'width' | 'height' | 'faces'>
+    state().replaceWall({ ...createDefaultWall(), ...saved, faces: migrateLegacyShapes(saved.faces, []).faces })
     useWallStore.temporal.getState().clear()
   })
 

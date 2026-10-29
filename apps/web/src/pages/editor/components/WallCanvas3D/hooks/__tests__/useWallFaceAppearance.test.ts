@@ -27,7 +27,7 @@ it('colors an invalid candidate independently of selection dimming', () => {
 
 it('builds a generated side from its own outline without an artificial hinge seam', () => {
   const tree = createRootFaceTree(400, 500, colors.wall.surface)
-  tree.byId[tree.rootId].shape = { depth: 100, taper: 1, tilt: 0 }
+  tree.byId[tree.rootId].shape = { depth: 50, lean: 0, tilt: 0 }
   const side = resolveWallSurfaces(tree).surfaces.find((face) => face.kind === 'side')!
 
   const { result } = renderHook(() => useWallFaceAppearance(side, false, false, null, false))

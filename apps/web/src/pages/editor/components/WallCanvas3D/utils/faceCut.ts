@@ -1,6 +1,7 @@
 import type { Hold } from '@/stores/wallStore'
 import type { FaceTree, Point2, SeamFrame, WallFace } from '@crimp-studio/wall-geometry'
 import {
+  MIN_FACE_SIZE,
   computeFaceTransforms,
   edgeOf,
   faceLocalToWorld,
@@ -23,9 +24,6 @@ export interface Seam {
   a: Point2
   b: Point2
 }
-
-/** A panel narrower than this anywhere is not a climbing surface, it is a strip of trim */
-export const MIN_FACE_SIZE = 40
 
 export type CutRefusal = 'too-small' | 'child-in-the-way' | 'holds-in-the-way' | 'shaped'
 

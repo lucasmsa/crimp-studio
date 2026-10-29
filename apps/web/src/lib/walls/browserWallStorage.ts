@@ -25,7 +25,7 @@ export function browserWallStorage(store: Storage = localStorage): WallStorage {
 
     const parsed = parseDocument(raw)
     return parsed.ok
-      ? { ok: true, document: parsed.document }
+      ? { ok: true, document: parsed.document, shapesChanged: parsed.shapesChanged }
       : { ok: false, reason: parsed.reason }
   }
 

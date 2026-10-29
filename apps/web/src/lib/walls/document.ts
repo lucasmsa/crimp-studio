@@ -5,6 +5,7 @@ import type { Hold, HoldFinish, HoldType, Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { DEFAULT_HOLD_SIZE, MAX_HOLD_SIZE, MIN_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
 import { RETIRED_FACETS } from '@/pages/editor/config/retiredFacets'
+import { migrateLegacyShapes } from './migrateShapes'
 
 /**
  * Bumped when the shape below changes in a way an older reader cannot handle.
@@ -12,8 +13,10 @@ import { RETIRED_FACETS } from '@/pages/editor/config/retiredFacets'
  * the index of the parent edge they hinge on (ADR-010). 3: parametric fronts,
  * painted generated sides, and hold faceIds referencing resolved surfaces.
  * 4: a hold names what it is bolted to, a surface or a volume's facet (ADR-018).
+ * 5: recesses and prows are boxes, with a side lean in place of a front scale
+ * and one side per edge instead of two triangles (ADR-021).
  */
-export const WALL_DOCUMENT_VERSION = 4
+export const WALL_DOCUMENT_VERSION = 5
 
 /** A hold as it is written down: what was chosen, never what was measured */
 export interface SavedHold {
@@ -62,7 +65,8 @@ export interface WallSummary {
 }
 
 export type ParseResult =
-  | { ok: true; document: WallDocument }
+  /* shapesChanged counts old shapes that could not be rebuilt as they were (ADR-021) */
+  | { ok: true; document: WallDocument; shapesChanged: number }
   | { ok: false; reason: ParseFailure }
 
 /** Why a saved wall was refused, for the message that says so */
@@ -182,16 +186,19 @@ export function parseDocument(raw: string): ParseResult {
   // The envelope survives each migration; only the face representation changes.
   if (!isWallEnvelope(value)) return { ok: false, reason: 'not-a-wall' }
   if (!isFaceTreeOf(value.wall.faces, isWallFaceV2)) return { ok: false, reason: 'not-a-wall' }
-  const document = value.version === WALL_DOCUMENT_VERSION
-    ? value as WallDocument
-    : migrateV3toV4(value.version === 2 ? migrateV2toV3(value as WallDocumentV3) : value as WallDocumentV3)
-  if (!Object.values(document.wall.faces.byId).every(isWallFaceV3)) return { ok: false, reason: 'not-a-wall' }
+  const shapeIsSound = value.version === WALL_DOCUMENT_VERSION ? isBoxShapeSound : isLegacyShapeSound
+  if (!Object.values(value.wall.faces.byId).every(shapeIsSound)) return { ok: false, reason: 'not-a-wall' }
+  const { document, shapesChanged } = value.version === WALL_DOCUMENT_VERSION
+    ? { document: value as WallDocument, shapesChanged: 0 }
+    : migrateV4toV5(value.version === 4
+      ? value as WallDocument
+      : migrateV3toV4(value.version === 2 ? migrateV2toV3(value as WallDocumentV3) : value as WallDocumentV3))
   const resolved = resolveWallSurfaces(document.wall.faces)
   if (Object.keys(resolved.byId).length !== resolved.surfaces.length ||
       !mountsAreSound(document.wall.holds, (surfaceId) => Object.hasOwn(resolved.byId, surfaceId))) {
     return { ok: false, reason: 'not-a-wall' }
   }
-  return { ok: true, document }
+  return { ok: true, document, shapesChanged }
 }
 
 /** Existing face IDs already name their fronts; no hold coordinates need remapping. */
@@ -203,6 +210,15 @@ function migrateV2toV3(document: WallDocumentV3): WallDocumentV3 {
 function migrateV3toV4(document: WallDocumentV3): WallDocument {
   const holds = document.wall.holds.map(({ faceId, ...hold }) => ({ ...hold, mount: faceMount(faceId) }))
   return { ...document, version: 4, wall: { ...document.wall, holds } }
+}
+
+/** Shapes rebuilt as boxes, and holds on the old triangle sides moved onto the new ones */
+function migrateV4toV5(document: WallDocument): { document: WallDocument; shapesChanged: number } {
+  const { faces, holds, shapesChanged } = migrateLegacyShapes(document.wall.faces, document.wall.holds.map(restoredHold))
+  return {
+    document: { ...document, version: WALL_DOCUMENT_VERSION, wall: { ...document.wall, faces, holds: holds.map(savedHold) } },
+    shapesChanged,
+  }
 }
 
 /**
@@ -436,18 +452,27 @@ function isWallFaceV2(value: unknown, byId: Record<string, unknown>): value is W
   return Number.isInteger(value.seamEdge) && (value.seamEdge as number) >= 0 && (value.seamEdge as number) < edges
 }
 
-function isWallFaceV3(face: WallFace): boolean {
+function isBoxShapeSound(face: WallFace): boolean {
+  if (face.shape === undefined) return true
+  const shape: unknown = face.shape
+  if (!isRecord(shape) || !panelShapeParametersAreValid(shape as unknown as PanelShape)) return false
+  return sideColorsAreSound(shape.sideColors, face.outline.map((_, edge) => sideSurfaceId(face.id, edge)))
+}
+
+/** Versions 3 and 4: a front scale instead of a lean, and paint per triangle */
+function isLegacyShapeSound(face: WallFace): boolean {
   if (face.shape === undefined) return true
   const shape: unknown = face.shape
   if (!isRecord(shape) || !Number.isFinite(shape.depth) || !Number.isFinite(shape.taper) ||
       !Number.isFinite(shape.tilt) || (shape.taper as number) <= 0) return false
-  if (!panelShapeParametersAreValid(shape as unknown as PanelShape)) return false
-  if (shape.sideColors === undefined) return true
-  if (!isRecord(shape.sideColors)) return false
-  const allowed = new Set(face.outline.flatMap((_, edge) => [
-    sideSurfaceId(face.id, edge, 0), sideSurfaceId(face.id, edge, 1),
-  ]))
-  return Object.entries(shape.sideColors).every(([id, color]) => allowed.has(id) && typeof color === 'string')
+  return sideColorsAreSound(shape.sideColors, face.outline.flatMap((_, edge) => [0, 1].map((triangle) => `${face.id}:side:${edge}:${triangle}`)))
+}
+
+function sideColorsAreSound(sideColors: unknown, sideIds: string[]): boolean {
+  if (sideColors === undefined) return true
+  if (!isRecord(sideColors)) return false
+  const allowed = new Set(sideIds)
+  return Object.entries(sideColors).every(([id, color]) => allowed.has(id) && typeof color === 'string')
 }
 
 function isPoint(value: unknown): value is Point2 {

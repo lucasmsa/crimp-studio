@@ -72,11 +72,13 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   cutting of shaped sections are outside this increment. See `docs/prd/wall-sections.md`.
 - [ ] Rebuild recesses and prows as boxes (ADR-021, grilled 2026-10-29): four flat
   sides leaning in by one angle, front size as that lean in cm, tilt hinged at the
-  front's bottom (30 deg), depth to 60cm, labelled sliders, crossings past a joint
-  refused, saves migrate. Sign-off: the reviewed wall's recess rendered from three
-  angles with crossings marked
-- [ ] Camera holds still while a shape slider is dragged and refits on release only if
-  the wall no longer fits; same for long walls (ADR-021)
+  front's bottom (30 deg), depth to 60cm for the whole box, labelled sliders, crossings
+  past a joint refused, saves migrate. Built 2026-10-29 on `shapes/boxes`; waiting on
+  sign-off: the reviewed wall's recess rendered from three angles with crossings marked
+- [x] Camera holds still while a shape slider is dragged and refits on release only if
+  the wall no longer fits; same for long walls (ADR-021). A drag only previews, so the
+  camera never followed it; with depth capped at 60cm even a prow-to-recess flip moves
+  the profile's middle 60cm, which does not pass the off-centre slack (2026-10-29)
 - [ ] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a
   neighbour hangs from (`child-in-the-way`); move the end clear or cut the neighbour
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).

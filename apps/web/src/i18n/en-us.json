@@ -236,14 +236,18 @@
       "label": "Local shape",
       "hint": "Positive depth pulls out; negative depth makes a recess.",
       "depth": "Depth",
-      "taper": "Front size",
-      "tilt": "Front tilt",
-      "units": {
-        "cm": "{{value}} cm",
-        "percent": "{{value}}%",
-        "degrees": "{{value}} deg"
+      "lean": "Front",
+      "tilt": "Tilt",
+      "readout": {
+        "depthIn": "{{value}} cm in",
+        "depthOut": "{{value}} cm out",
+        "flat": "flat",
+        "front": "{{width}} x {{height}} cm",
+        "tiltIn": "{{value}} deg top in",
+        "tiltOut": "{{value}} deg top out",
+        "tiltFlat": "{{value}} deg"
       },
-      "side": "Connecting triangle — its shape follows the front. Holds must fit inside this triangle.",
+      "side": "Side panel. It follows the front, and holds must fit inside it.",
       "editFront": "Edit front",
       "locked": "Shaped sections keep their seams. Flatten the section to use hinge bending.",
       "refusal": {
@@ -251,9 +255,14 @@
         "overlap": "This shape overlaps a panel or hold. Release to restore the previous shape.",
         "floor": "This shape would pass through the floor. Release to restore the previous shape.",
         "degenerate": "These settings would fold or collapse a side. Release to restore the previous shape.",
-        "occupied-side": "A side carrying holds cannot collapse or turn inside out. Move or remove those holds first."
+        "occupied-side": "A side carrying holds cannot collapse or turn inside out. Move or remove those holds first.",
+        "too-deep": "No part of the box may sit more than 60 cm off the wall. Release to restore the previous shape.",
+        "small-front": "The front would be under 40 cm across. Release to restore the previous shape."
       },
-      "needsDepth": "Set a depth first: front size and tilt shape a prow or recess, so they wait until the panel has one."
+      "needsDepth": "Set a depth first: the front and its tilt shape a prow or a recess, so they wait until the panel has one.",
+      "rebuilt": "{{count}} shapes changed to fit the box rules",
+      "rebuilt_one": "{{count}} shape changed to fit the box rules",
+      "dismissRebuilt": "Dismiss"
     },
     "look": {
       "label": "Look",

@@ -23,7 +23,7 @@ export interface WallStorage {
 }
 
 export type ReadResult =
-  | { ok: true; document: WallDocument }
+  | { ok: true; document: WallDocument; shapesChanged: number }
   | { ok: false; reason: ParseFailure | 'missing' }
 
 export type WriteResult = { ok: true } | { ok: false; reason: WriteFailure }

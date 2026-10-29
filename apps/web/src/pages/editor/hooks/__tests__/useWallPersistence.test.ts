@@ -2,6 +2,7 @@ import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { wallStorage } from '@/lib/walls'
+import { useWallLibraryStore } from '@/stores/wallLibrary'
 import { useWallPersistence } from '../useWallPersistence'
 
 describe('shaped wall autosave', () => {
@@ -46,7 +47,7 @@ describe('shaped wall autosave', () => {
     await act(async () => {})
     const store = useWallStore.getState()
     const faceId = store.wall.faces.rootId
-    const shape = { depth: 100, taper: 0.6, tilt: 10 }
+    const shape = { depth: -50, lean: 25, tilt: 5 }
     act(() => {
       store.beginShape(faceId)
       store.previewShape(shape)
@@ -77,7 +78,7 @@ describe('shaped wall autosave', () => {
     const faceId = store.wall.faces.rootId
     act(() => {
       store.beginShape(faceId)
-      store.previewShape({ depth: 100, taper: 0.6, tilt: 10 })
+      store.previewShape({ depth: -50, lean: 25, tilt: 5 })
       store.commitShape()
     })
     await act(async () => vi.advanceTimersByTimeAsync(400))
@@ -86,13 +87,28 @@ describe('shaped wall autosave', () => {
 
     act(() => {
       store.beginShape(faceId)
-      store.previewShape({ depth: 100, taper: -1, tilt: 10 })
+      store.previewShape({ depth: -50, lean: -1, tilt: 5 })
       store.commitShape()
       store.beginShape(faceId)
-      store.previewShape({ depth: 120, taper: 0.7, tilt: 10 })
+      store.previewShape({ depth: 55, lean: 20, tilt: 10 })
       store.cancelShape()
     })
     await act(async () => vi.advanceTimersByTimeAsync(600))
     expect(localStorage.getItem('crimp.wall.current')).toBe(saved)
+  })
+
+  it('says how many shapes changed when it restores a wall saved before ADR-021', async () => {
+    const faces = createDefaultWall().faces
+    faces.byId[faces.rootId].shape = { depth: -200, taper: 0.46, tilt: 0 } as never
+    localStorage.setItem('crimp.wall.current', JSON.stringify({
+      version: 4, id: 'old', name: 'Old', savedAt: '2026-10-28T00:00:00.000Z', wall: { width: 400, height: 500, faces, holds: [] },
+    }))
+    useWallLibraryStore.getState().noteRebuiltShapes(0)
+
+    renderHook(useWallPersistence)
+    await act(async () => {})
+
+    expect(useWallStore.getState().wall.faces.byId[faces.rootId].shape?.depth).toBe(-60)
+    expect(useWallLibraryStore.getState().rebuiltShapes).toBe(1)
   })
 })

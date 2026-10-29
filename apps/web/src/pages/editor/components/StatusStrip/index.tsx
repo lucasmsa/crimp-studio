@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils'
 import { countChip } from '../../config/editorControlStyles'
 import { useWallReadout } from './hooks/useWallReadout'
 import { useWallSaveState } from './hooks/useWallSaveState'
+import { useShapeRebuildNotice } from './hooks/useShapeRebuildNotice'
 
 /* Phones wrap the strip into two short rows of smaller chips rather than
    scrolling it sideways, where the last chips read as cut off */
@@ -13,6 +14,7 @@ export function StatusStrip() {
   const { t } = useTranslation()
   const { readout, holdCount, panelCount } = useWallReadout()
   const { name, saved } = useWallSaveState()
+  const rebuilt = useShapeRebuildNotice()
 
   return (
     <div
@@ -37,6 +39,20 @@ export function StatusStrip() {
       </span>
       <span className={chip} data-testid="readout-plywood">
         {t('editor.readout.plywood', { value: readout.plywood })}
+      </span>
+      <span role="status" className="contents">
+        {rebuilt.visible && (
+          <button
+            type="button"
+            className={cn(chip, 'cursor-pointer normal-case')}
+            onClick={rebuilt.dismiss}
+            aria-label={`${rebuilt.message}. ${rebuilt.dismissLabel}`}
+            data-testid="shapes-rebuilt"
+          >
+            {rebuilt.message}
+            <span aria-hidden="true" className="ml-2">x</span>
+          </button>
+        )}
       </span>
     </div>
   )

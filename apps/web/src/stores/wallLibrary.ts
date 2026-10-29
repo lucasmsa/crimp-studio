@@ -11,6 +11,9 @@ interface WallLibraryState {
   /** When the last library write landed in storage; the saved stamp keys off it */
   lastWrite: number | null
   noteWrite: () => void
+  /** Shapes the last loaded wall could not keep as they were (ADR-021); zero once read */
+  rebuiltShapes: number
+  noteRebuiltShapes: (count: number) => void
 }
 
 /**
@@ -23,4 +26,6 @@ export const useWallLibraryStore = create<WallLibraryState>((set) => ({
   markSaved: (signature) => set({ savedSignature: signature }),
   lastWrite: null,
   noteWrite: () => set({ lastWrite: Date.now() }),
+  rebuiltShapes: 0,
+  noteRebuiltShapes: (count) => set({ rebuiltShapes: count }),
 }))

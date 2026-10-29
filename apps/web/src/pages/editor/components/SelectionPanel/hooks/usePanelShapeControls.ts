@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { useWallStore } from '@/stores/wallStore'
 import { PANEL_SHAPE_CONTROLS, SHAPE_EDIT_KEYS } from '../config/panelShapeControls'
 import type { ShapeControlKey } from '../config/panelShapeControls'
-import { shapeControlValue, shapeFromControl } from '../utils/panelShapeControls'
+import { frontReadoutSize, shapeControlValue, shapeFromControl, shapeReadout } from '../utils/panelShapeControls'
 
-const FLAT = { depth: 0, taper: 1, tilt: 0 }
+const FLAT = { depth: 0, lean: 0, tilt: 0 }
 
 /** A range gesture only changes preview state until release or keyboard keyup. */
 export function usePanelShapeControls(faceId: string) {
@@ -70,15 +70,21 @@ export function usePanelShapeControls(faceId: string) {
   }, [faceId])
 
   const needsDepth = shape.depth === 0
+  const front = frontReadoutSize(wall.faces, faceId, shape)
+  const readoutOf = (key: ShapeControlKey) => {
+    const readout = shapeReadout(key, shape, front)
+    return t(readout.key, readout.values)
+  }
 
   return {
     needsDepth,
     needsDepthHint: t('editor.shape.needsDepth'),
-    controls: PANEL_SHAPE_CONTROLS.map(({ unit, ...control }) => ({
+    controls: PANEL_SHAPE_CONTROLS.map((control) => ({
       ...control,
       value: shapeControlValue(shape, control.key),
       label: t(`editor.shape.${control.key}`),
-      readout: t(`editor.shape.units.${unit}`, { value: shapeControlValue(shape, control.key) }),
+      readout: readoutOf(control.key),
+      'aria-valuetext': readoutOf(control.key),
       disabled: control.key !== 'depth' && needsDepth,
       'aria-describedby': describedBy(Boolean(active && !active.clear), control.key !== 'depth' && needsDepth),
       onChange: change(control.key),

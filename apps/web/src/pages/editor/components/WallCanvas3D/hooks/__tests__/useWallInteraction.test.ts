@@ -83,10 +83,10 @@ describe('panel bend interaction', () => {
     act(() => useWallStore.setState({ wall: {
       ...wall,
       faces: { ...wall.faces, byId: { ...wall.faces.byId, [faceId]: {
-        ...wall.faces.byId[faceId], shape: { depth: 100, taper: 1, tilt: 0 },
+        ...wall.faces.byId[faceId], shape: { depth: 100, lean: 0, tilt: 0 },
       } } },
     } }))
-    const target = kind === 'front' ? faceId : `${faceId}:side:1:0`
+    const target = kind === 'front' ? faceId : `${faceId}:side:1`
     result.current.registerFaceMesh(target)(new THREE.Mesh())
 
     act(() => result.current.handleFacePointerDown(target)(press()))
@@ -100,11 +100,11 @@ describe('panel bend interaction', () => {
   it('holds the camera and draws a refused seam on a shaped branch, cutting nothing', () => {
     const { result, faceId } = mountInteraction()
     useWallStore.getState().beginShape(faceId)
-    useWallStore.getState().previewShape({ depth: 80, taper: 1, tilt: 0 })
+    useWallStore.getState().previewShape({ depth: 50, lean: 0, tilt: 0 })
     useWallStore.getState().commitShape()
     useWallStore.getState().setEditorMode('blade')
     const wall = useWallStore.getState().wall
-    const sideId = `${faceId}:side:1:0`
+    const sideId = `${faceId}:side:1`
     const side = new THREE.Mesh(new THREE.PlaneGeometry(20, 20))
     side.updateMatrixWorld()
     result.current.registerFaceMesh(sideId)(side)
@@ -136,7 +136,7 @@ describe('panel bend interaction', () => {
   it('does not arm a blade on a side that does not exist', () => {
     const { result, faceId } = mountInteraction()
     useWallStore.getState().setEditorMode('blade')
-    const sideId = `${faceId}:side:1:0`
+    const sideId = `${faceId}:side:1`
     result.current.registerFaceMesh(sideId)(new THREE.Mesh())
 
     act(() => result.current.handleFacePointerDown(sideId)(press()))

@@ -24,9 +24,9 @@ function volumeId(): string {
 }
 
 describe('parseDocument, given a version 3 wall', () => {
-  it('brings it up to version 4', () => {
-    expect(WALL_DOCUMENT_VERSION).toBe(4)
-    expect(parsed(V3).version).toBe(4)
+  it('brings it up to the current version', () => {
+    expect(WALL_DOCUMENT_VERSION).toBe(5)
+    expect(parsed(V3).version).toBe(5)
   })
 
   it('turns every hold faceId into a face mount and keeps where it sits', () => {

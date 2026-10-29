@@ -10,6 +10,7 @@ import {
   outlineArea,
   outlineBounds,
   rectOutline,
+  MIN_FACE_SIZE,
 } from '@crimp-studio/wall-geometry'
 import type { Seam } from '../faceCut'
 import {
@@ -18,7 +19,6 @@ import {
   canTrimAlong,
   cutFaceAlong,
   mergeFaceIntoParent,
-  MIN_FACE_SIZE,
   seamAngleDeg,
   seamThrough,
   trimFaceAlong,

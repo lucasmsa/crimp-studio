@@ -236,14 +236,18 @@
       "label": "Forma local",
       "hint": "La profundidad positiva saca el panel; la negativa crea un hueco.",
       "depth": "Profundidad",
-      "taper": "Tamaño del frente",
-      "tilt": "Inclinación del frente",
-      "units": {
-        "cm": "{{value}} cm",
-        "percent": "{{value}}%",
-        "degrees": "{{value}} grados"
+      "lean": "Frente",
+      "tilt": "Inclinación",
+      "readout": {
+        "depthIn": "{{value}} cm hacia dentro",
+        "depthOut": "{{value}} cm hacia fuera",
+        "flat": "plano",
+        "front": "{{width}} x {{height}} cm",
+        "tiltIn": "{{value}} grados, arriba hacia dentro",
+        "tiltOut": "{{value}} grados, arriba hacia fuera",
+        "tiltFlat": "{{value}} grados"
       },
-      "side": "Triángulo de conexión: su forma sigue al frente. Las presas deben caber dentro de este triángulo.",
+      "side": "Panel lateral. Sigue al frente, y las presas deben caber dentro de él.",
       "editFront": "Editar frente",
       "locked": "Las secciones con forma local conservan sus uniones. Aplana la sección para doblarla sobre su bisagra.",
       "refusal": {
@@ -251,9 +255,14 @@
         "overlap": "Esta forma se cruza con un panel o una presa. Suelta para restaurar la forma anterior.",
         "floor": "Esta forma atravesaría el piso. Suelta para restaurar la forma anterior.",
         "degenerate": "Estos valores doblarían o colapsarían un lateral. Suelta para restaurar la forma anterior.",
-        "occupied-side": "Un lateral con presas no puede colapsar ni invertirse. Mueve o elimina esas presas primero."
+        "occupied-side": "Un lateral con presas no puede colapsar ni invertirse. Mueve o elimina esas presas primero.",
+        "too-deep": "Ninguna parte de la caja puede quedar a más de 60 cm de la pared. Suelta para restaurar la forma anterior.",
+        "small-front": "El frente quedaría con menos de 40 cm de ancho. Suelta para restaurar la forma anterior."
       },
-      "needsDepth": "Define una profundidad primero: el tamaño y la inclinación del frente dan forma a una proa o un hueco, así que esperan a que el panel tenga uno."
+      "needsDepth": "Define una profundidad primero: el frente y su inclinación dan forma a una proa o un hueco, así que esperan a que el panel tenga uno.",
+      "rebuilt": "{{count}} formas cambiaron para seguir las reglas de caja",
+      "rebuilt_one": "{{count}} forma cambió para seguir las reglas de caja",
+      "dismissRebuilt": "Cerrar"
     },
     "look": {
       "label": "Aspecto",

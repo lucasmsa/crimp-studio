@@ -20,6 +20,7 @@ export {
   isConvexCCW,
   listFaces,
   minWidthAcross,
+  MIN_FACE_SIZE,
   outlineArea,
   outlineBounds,
   outlineCentroid,
@@ -62,9 +63,18 @@ export {
   holdPlacementIsClear,
   wallIsClear,
   validatePanelShape,
-  panelShapeParametersAreValid,
-  panelShapeIsActive,
 } from './wallLegality'
+
+export type { BoxFront } from './boxShape'
+export {
+  boxFront,
+  frontSize,
+  panelShapeIsActive,
+  panelShapeParametersAreValid,
+  MAX_FRONT_TILT,
+  MAX_SHAPE_DEPTH,
+  MAX_SIDE_LEAN,
+} from './boxShape'
 
 export { CM_TO_M, HOLD_EMBED_DEPTH, WALL_DEPTH } from './units'
 

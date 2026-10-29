@@ -1,12 +1,13 @@
 /** A point in a face's own frame, in cm: u along the seam, v into the face */
 export type Point2 = readonly [number, number]
 
+/** A recess or prow, built as a box on the panel's opening (ADR-021) */
 export interface PanelShape {
-  /** Signed distance from the structural sheet, in centimetres. */
+  /** cm from the sheet to the front's hinge: positive out (a prow), negative in (a recess) */
   depth: number
-  /** Uniform front scale about its centroid; one preserves its original size. */
-  taper: number
-  /** Degrees around the sheet-horizontal axis through the front centroid. */
+  /** Degrees every side leans in from square to the sheet; zero keeps the front the size of the opening */
+  lean: number
+  /** Degrees the front turns on its lowest edge; positive brings its top toward the climber */
   tilt: number
   sideColors?: Record<string, string>
 }
@@ -187,6 +188,9 @@ export function findEdgeThrough(outline: Point2[], p: Point2, q: Point2): number
     })
   })
 }
+
+/** A panel narrower than this anywhere is not a climbing surface, it is a strip of trim */
+export const MIN_FACE_SIZE = 40
 
 /**
  * The narrowest the piece gets: the smallest distance between two parallel

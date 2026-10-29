@@ -168,6 +168,6 @@ describe('parseDocument, given a version 2 wall', () => {
   it('reads back what it migrated, unchanged', () => {
     const document = migrated()
 
-    expect(parseDocument(JSON.stringify(document))).toEqual({ ok: true, document })
+    expect(parseDocument(JSON.stringify(document))).toEqual({ ok: true, document, shapesChanged: 0 })
   })
 })

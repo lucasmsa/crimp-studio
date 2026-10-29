@@ -100,6 +100,7 @@ export function useWallLibrary(onClose: () => void, mode: LibraryMode) {
       }
 
       put(fromDocument(result.document))
+      useWallLibraryStore.getState().noteRebuiltShapes(result.shapesChanged)
       clearHistory()
       return true
     },
