@@ -70,6 +70,15 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   valid gestures make one undo step. Shapes, side paint and hold attachments persist.
   Generated sides stay tied to the front; independent side shaping and structural
   cutting of shaped sections are outside this increment. See `docs/prd/wall-sections.md`.
+- [ ] Rebuild recesses and prows as boxes (ADR-021, grilled 2026-10-29): four flat
+  sides leaning in by one angle, front size as that lean in cm, tilt hinged at the
+  front's bottom (30 deg), depth to 60cm, labelled sliders, crossings past a joint
+  refused, saves migrate. Sign-off: the reviewed wall's recess rendered from three
+  angles with crossings marked
+- [ ] Camera holds still while a shape slider is dragged and refits on release only if
+  the wall no longer fits; same for long walls (ADR-021)
+- [ ] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a
+  neighbour hangs from (`child-in-the-way`); move the end clear or cut the neighbour
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).
   `computeWallProfile` measures the face outlines at the climbing surface only, so a flat
   wall reads 0.00m deep while standing 24cm off the room. Measuring the back corners too
