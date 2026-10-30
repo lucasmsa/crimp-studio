@@ -22,7 +22,8 @@ export const toonConfig = {
 
 /**
  * Contact shading (N8AO) where panels meet, in a recess's corners and under
- * volumes, picked on rendered candidates 2026-10-29 (ADR-022). Radius and
+ * volumes, picked on rendered candidates 2026-10-29 and drawn only while the
+ * wall is still (ADR-022). Radius and
  * falloff are in metres; half resolution keeps it to a quarter of the pixels.
  */
 export const contactShadingConfig = {
@@ -30,4 +31,10 @@ export const contactShadingConfig = {
   aoRadius: 1,
   distanceFalloff: 0.5,
   intensity: 4,
+} as const
+
+/** When the shading comes back after a drag, orbit or zoom, and how long it takes to fade in, in ms */
+export const contactShadingTiming = {
+  stillMs: 150,
+  fadeMs: 150,
 } as const

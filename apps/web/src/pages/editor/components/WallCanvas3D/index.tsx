@@ -16,6 +16,7 @@ export function WallCanvas3D() {
 
   return (
     <div
+      data-wall-canvas
       className="relative h-full w-full overflow-hidden rounded-lg border-2 border-border"
       style={{ backgroundImage: `linear-gradient(to bottom, ${room.top}, ${room.bottom})` }}
     >
@@ -26,9 +27,10 @@ export function WallCanvas3D() {
           far: CAMERA.FAR,
           position: [0, 0, CAMERA.INITIAL_DISTANCE],
         }}
-        /* Variance shadow maps blur by shadow-radius; r182 turns PCFSoftShadowMap
-           into plain PCF, whose edges stay hard (ADR-022) */
-        shadows={{ type: THREE.VSMShadowMap }}
+        /* PCF softens by each light's shadow-radius. PCFSoftShadowMap is plain PCF
+           in r182 and gone in r186; VSM blurred as softly but doubled the work of
+           every drawn frame by re-blurring the shadow map (ADR-022) */
+        shadows={{ type: THREE.PCFShadowMap }}
         /* No tone mapping: the filmic curve rolls the top of the range off, which
            turns a white painted panel grey and softens the cel bands it is
            supposed to keep hard */

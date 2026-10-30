@@ -51,10 +51,10 @@ function ToonLights({ shadowHalfSpan }: { shadowHalfSpan: number }) {
 /**
  * The editor's toon rig: the same raked key as ToonLights, aimed at the wall's
  * middle with its shadow box fitted around the whole wall (useKeyLightFit), so
- * a long chain keeps its shadows to the far end. Variance shadow maps give the
- * edges real softness; three r182 drops PCFSoftShadowMap to plain PCF, which
- * left every edge hard. Contact shading (N8AO in WallScene) carries the
- * creases, so the key's own shadow can be lighter than the thumbnail rig's.
+ * a long chain keeps its shadows to the far end. shadow-radius spreads PCF's
+ * samples, which is what softens the edges; the old rig set none and every
+ * edge came out hard. Contact shading (N8AO in WallScene) carries the creases,
+ * so the key's own shadow can be lighter than the thumbnail rig's.
  */
 function WallToonLights() {
   const keyLight = useKeyLightFit()
@@ -70,7 +70,6 @@ function WallToonLights() {
         shadow-mapSize-width={8192}
         shadow-mapSize-height={8192}
         shadow-radius={6}
-        shadow-blurSamples={16}
         shadow-bias={-0.0005}
         shadow-normalBias={0.006}
       />

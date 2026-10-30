@@ -10,6 +10,7 @@ import { useEditorKeyboard } from '../hooks/useEditorKeyboard'
 import { useBlockingHoldFlash } from '../hooks/useBlockingHoldFlash'
 import { useDemandFrames } from '../hooks/useDemandFrames'
 import { useHandPan } from '../hooks/useHandPan'
+import { useContactShadingWhenStill } from '../hooks/useContactShadingWhenStill'
 import { ORBIT_CONTROLS, ORBIT_MOUSE_BUTTONS } from '../constants/editor3d'
 
 export function WallScene() {
@@ -20,6 +21,7 @@ export function WallScene() {
   useBlockingHoldFlash()
   useDemandFrames()
   useHandPan()
+  const contactShading = useContactShadingWhenStill()
 
   const handleDragStateChange = useCallback((isDragging: boolean) => {
     setOrbitEnabled(!isDragging)
@@ -49,7 +51,7 @@ export function WallScene() {
           every edge in the editor renders aliased. SMAA on top keeps edges
           clean on dpr-1 displays where MSAA alone still shows steps */}
       <EffectComposer multisampling={8}>
-        <N8AO {...contactShadingConfig} color={colors.scene.outline} />
+        <N8AO ref={contactShading} {...contactShadingConfig} color={colors.scene.outline} />
         <SMAA />
         <Vignette eskil={false} offset={0.1} darkness={0.4} />
       </EffectComposer>
