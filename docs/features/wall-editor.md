@@ -34,11 +34,11 @@ changes, update this doc in the same PR.
   what a gym wall shows at its edges. At 8cm the edge read as card stock wherever the
   wall was seen near edge on. The slab extrudes backwards from the surface at z=0, so two
   panels bent apart fold on both front surfaces rather than leaving a wedge.
-- Directional key light with soft PCF shadows, aimed at the middle of the wall with its
-  shadow box fitted around all of it, refitting as the wall changes (ADR-022); panels
-  cast, holds receive. Post-processing: composer multisampling, N8AO contact shading in
-  creases and under volumes (off while a press, drag, orbit or zoom is under way, fading
-  back in 150ms after release), SMAA, subtle vignette.
+- Two-tone light (ADR-022): a warm key with soft PCF shadows, aimed at the middle of
+  the wall with its shadow box fitted around all of it and refitting as the wall changes,
+  over a cool fill, so shade and the far sides of a box read cool. Panels cast, holds
+  receive. Shade on panels is drawn with ink hatching fixed to the plywood, fading on
+  far panels. Post-processing: composer multisampling, SMAA, subtle vignette.
 
 ## Hold system
 

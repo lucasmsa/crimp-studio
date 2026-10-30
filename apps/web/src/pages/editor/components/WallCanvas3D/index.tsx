@@ -16,7 +16,6 @@ export function WallCanvas3D() {
 
   return (
     <div
-      data-wall-canvas
       className="relative h-full w-full overflow-hidden rounded-lg border-2 border-border"
       style={{ backgroundImage: `linear-gradient(to bottom, ${room.top}, ${room.bottom})` }}
     >

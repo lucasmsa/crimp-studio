@@ -80,11 +80,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   camera never followed it; with depth capped at 60cm even a prow-to-recess flip moves
   the profile's middle 60cm, which does not pass the off-centre slack (2026-10-29)
 - [x] Wall lighting (2026-10-29, ADR-022): the key light fits the whole wall with soft
-  PCF shadows, and N8AO shades creases, recess corners and the wall under volumes while
-  the wall is still (it costs 5.5ms a frame at 2x, so drags and orbits run without it).
-  Removes the sawtooth band and the hard wedge on long chained walls. Picked from four
-  rendered candidates; three r186 cascaded `SunLight` is the follow-up if hold shadows
-  blur on very long walls
+  PCF shadows, removing the sawtooth band and the hard wedge on long chained walls.
+  Two-tone light (warm key, cool fill) and ink hatching in shade give the boxes depth
+  at no frame cost; N8AO was tried and dropped (5.5ms a frame, and blinking when limited
+  to a still wall). Three r186 cascaded `SunLight` is the follow-up if hold shadows blur
+  on very long walls
 - [ ] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a
   neighbour hangs from (`child-in-the-way`); move the end clear or cut the neighbour
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).

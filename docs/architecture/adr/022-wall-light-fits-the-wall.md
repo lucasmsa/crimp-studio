@@ -1,4 +1,4 @@
-# ADR-022: The editor's key light fits the wall, with soft shadows and contact shading at rest
+# ADR-022: The editor's light fits the wall, two-tone, with ink-hatched shade
 
 ## Status
 Accepted 2026-10-29. Picked from four rendered candidates on the reviewed wall.
@@ -33,35 +33,39 @@ wall's profile and sizes its orthographic shadow box to the sphere around the wa
 intensity 0.55 instead of 0.72). The radius spreads PCF's samples, which gives the soft
 edges; the old rig set none.
 
-**N8AO adds contact shading while the wall is still**: half resolution, 1m radius, 0.5m
-falloff, intensity 4, tinted with the scene's ink outline colour. A press anywhere on the
-canvas or its handles, or a wheel zoom, switches the pass off; it fades back in over
-150ms, 150ms after release (`useContactShadingWhenStill`). Hovering keeps it, since the
-placement glow redraws on every move and blinking shading would read as a bug. N8AO is
-bundled in `@react-three/postprocessing`, so no package is added.
+**The light is two-tone.** A warm key (`colors.scene.wallLight.key`, intensity 1.7) and
+a cool fill: a tinted ambient at 0.6 and a blue sky over a grey floor at 1.15. Lit
+plywood still reads as paint; shade and the far sides of a box go cool, so every face
+reads by its angle.
 
-**Measured before settling** (production build, `tools/perf` bench, 200 holds, 1440x900
-at 2x, main-thread work per drawn frame while dragging one hold, median of two runs each):
-today's rig 8ms; fitted PCF 8ms; fitted VSM 18-19ms; fitted PCF with N8AO 14ms at any
-N8AO quality setting; fitted VSM with N8AO 41-53ms. VSM re-blurs the 8192 shadow map on
-every drawn frame, so it was dropped for PCF with a radius, which looks the same here. The
-shading's fixed 5.5ms is why it runs only at rest. As shipped: hold drag 4-8ms, group drag
-6-7ms, orbit 8-9ms (back to today's rig); hover keeps the shading at 10-17ms.
-
-Presses are tracked by `wallPressTracker`, whose window listeners are added when the
-module loads: box select and group drag stop `pointermove` and `pointerup` at the window
-during their gesture, so a listener added later from an effect missed the release and
-left the shading off.
+**Shade is drawn with ink hatching** in the panel shader (`shadeHatchShader`): diagonal
+lines 6cm apart, fixed to the plywood in world space, thickening as the shade deepens,
+fading out where they would sit closer than about four pixels. It reuses the placement
+glow's world position and is the editor's existing hatch idiom.
 
 The thumbnail studio keeps its fixed rig (`shadowHalfSpan`), since its framing is one hold.
 
+## How it got here (2026-10-29)
+
+Four candidates were rendered on the reviewed wall and C, the fitted light with VSM
+shadows and N8AO ambient occlusion, was picked. Benchmarked on a production build
+(`tools/perf`, 200 holds, 1440x900 at 2x, main-thread work per drawn frame while dragging
+one hold, two runs each): today's rig 8ms; fitted PCF 8ms; fitted VSM 18-19ms; fitted PCF
+with N8AO 14ms at any N8AO quality; fitted VSM with N8AO 41-53ms. VSM re-blurs the 8192
+shadow map on every drawn frame, so it went to PCF with a radius. N8AO's fixed 5.5ms was
+then limited to a still wall, and in use that read as blinking: the shading lifted off on
+every press and settled back after it. Lucas asked for something steady that costs
+nothing and reads less generic, and picked two-tone light with hatching from four new
+renders. Its frames drawn while dragging a hold (1375 and 1413) sit within the plain
+light's (1360 and 1456).
+
 ## Consequences
 
-- Shadow sharpness now depends on wall size: an 8192 map over the fitted box gives a
-  texel of about 0.9mm on a 4 x 5 m wall (1.2mm before) and about 4mm on a 30m chain.
-  If hold shadows blur on long walls, the next step is three r186's `SunLight`, whose
-  cascades follow the camera; it needs three 0.182 to 0.186 in both packages and
-  postprocessing 6.39.5.
-- A still wall pays for the shading once per redraw; drags, orbits and zooms do not.
-  Shape sliders and hover still draw with it.
-- The shading visibly lifts off as a drag starts and settles back after it.
+- Shadow sharpness depends on wall size: an 8192 map over the fitted box gives a texel
+  of about 0.9mm on a 4 x 5 m wall (1.2mm before) and about 4mm on a 30m chain. If hold
+  shadows blur on long walls, the next step is three r186's `SunLight`, whose cascades
+  follow the camera; it needs three 0.182 to 0.186 in both packages and postprocessing
+  6.39.5.
+- The lit wall takes a slight warm cast; white panels are no longer pure white on screen.
+- Holds are not hatched; only panels carry the shade lines.
+- No screen-space pass is added, so nothing changes between a drag and a still wall.

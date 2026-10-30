@@ -1,5 +1,5 @@
 import { colors } from '@/lib/colors'
-import { SCENE_STYLE } from '../config/sceneStyleConfig'
+import { SCENE_STYLE, wallLightConfig } from '../config/sceneStyleConfig'
 import { useKeyLightFit } from '../hooks/useKeyLightFit'
 
 /**
@@ -53,19 +53,27 @@ function ToonLights({ shadowHalfSpan }: { shadowHalfSpan: number }) {
  * middle with its shadow box fitted around the whole wall (useKeyLightFit), so
  * a long chain keeps its shadows to the far end. shadow-radius spreads PCF's
  * samples, which is what softens the edges; the old rig set none and every
- * edge came out hard. Contact shading (N8AO in WallScene) carries the creases,
- * so the key's own shadow can be lighter than the thumbnail rig's.
+ * edge came out hard.
+ *
+ * Two-tone (ADR-022): the fill is cool from every side, a blue sky over a grey
+ * floor, and the key is warm and stronger to match, so lit plywood still reads
+ * as paint while shade and the far sides of a box go cool. Ink hatching in the
+ * panel shader marks the shade (shadeHatchShader), so the key's own shadow can
+ * stay lighter than the thumbnail rig's.
  */
 function WallToonLights() {
   const keyLight = useKeyLightFit()
+  const { key, ambient, sky, ground } = colors.scene.wallLight
 
   return (
     <>
-      <ambientLight intensity={1.7} />
+      <ambientLight color={ambient} intensity={wallLightConfig.ambientIntensity} />
+      <hemisphereLight args={[sky, ground, wallLightConfig.skyIntensity]} />
       <directionalLight
         ref={keyLight}
-        intensity={1.1}
-        shadow-intensity={0.55}
+        color={key}
+        intensity={wallLightConfig.keyIntensity}
+        shadow-intensity={wallLightConfig.shadowIntensity}
         castShadow
         shadow-mapSize-width={8192}
         shadow-mapSize-height={8192}

@@ -21,20 +21,34 @@ export const toonConfig = {
 } as const
 
 /**
- * Contact shading (N8AO) where panels meet, in a recess's corners and under
- * volumes, picked on rendered candidates 2026-10-29 and drawn only while the
- * wall is still (ADR-022). Radius and
- * falloff are in metres; half resolution keeps it to a quarter of the pixels.
+ * The editor's two-tone light (ADR-022): a warm key and a cool fill, so shade
+ * reads cool and sunlit plywood warm and every face of a box reads by its angle.
+ * Colours live in colors.scene.wallLight; these are the strengths.
  */
-export const contactShadingConfig = {
-  halfRes: true,
-  aoRadius: 1,
-  distanceFalloff: 0.5,
-  intensity: 4,
+export const wallLightConfig = {
+  keyIntensity: 1.7,
+  ambientIntensity: 0.6,
+  skyIntensity: 1.15,
+  shadowIntensity: 0.55,
 } as const
 
-/** When the shading comes back after a drag, orbit or zoom, and how long it takes to fade in, in ms */
-export const contactShadingTiming = {
-  stillMs: 150,
-  fadeMs: 150,
+/**
+ * Ink hatching in shade, drawn in the panel shader (ADR-022). Lines run
+ * diagonally across the plywood in world space so they stay put under an
+ * orbit; they thicken as the shade deepens and fade out where they would sit
+ * closer than about four pixels, so far panels do not turn to grey noise.
+ */
+export const shadeHatchConfig = {
+  /** Distance between lines, in metres */
+  pitchM: 0.06,
+  /** Lit-to-albedo ratio where hatching starts, and where it reaches full weight */
+  shadeStart: 0.84,
+  shadeFull: 0.62,
+  /** Half a line's width at full weight, as a fraction of the pitch */
+  maxHalfWidth: 0.17,
+  /** How much ink the lines carry */
+  strength: 0.6,
+  /** Line density (lines per pixel) where the hatching starts and finishes fading out */
+  fadeStart: 0.18,
+  fadeEnd: 0.3,
 } as const

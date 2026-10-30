@@ -19,6 +19,7 @@ import { SEAM_LIFT, SEAM_WIDTH } from '../config/seamStyle'
 
 import { useWallFaceAppearance } from '../hooks/useWallFaceAppearance'
 import { placementGlowCacheKey, patchPlacementGlow } from '../utils/placementGlowShader'
+import { patchWallMaterial, wallMaterialCacheKey } from '../utils/shadeHatchShader'
 
 interface WallFace3DProps {
   face: WallFace
@@ -200,8 +201,8 @@ export function WallFace3D({
               map={texture}
               gradientMap={gradientMap}
               shadowSide={THREE.BackSide}
-              onBeforeCompile={patchPlacementGlow}
-              customProgramCacheKey={placementGlowCacheKey}
+              onBeforeCompile={patchWallMaterial}
+              customProgramCacheKey={wallMaterialCacheKey}
             />
             {/* Inverted hull rim around the panel */}
             <mesh geometry={outlineGeometry!} raycast={() => null}>
