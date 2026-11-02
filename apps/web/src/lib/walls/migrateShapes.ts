@@ -82,9 +82,8 @@ export function migrateLegacyShapes(faces: FaceTree, holds: Hold[]): Migrated {
 }
 
 /**
- * Version 5 shapes rebuilt from the kit (ADR-023): sides stand square, so a lean
- * is dropped and the front grows to the opening; depth and tilt round to the
- * nearest kit size. A hold on a side keeps its place on that side, or moves onto
+ * Version 5 shapes rebuilt from the kit (ADR-023): depth, tilt and lean round to
+ * the nearest kit size, a lean to square or one of the two presets. A hold on a side keeps its place on that side, or moves onto
  * the panel when the shape loads flat.
  */
 export function migrateLeaningShapes(faces: FaceTree, holds: Hold[]): Migrated {
@@ -96,8 +95,8 @@ export function migrateLeaningShapes(faces: FaceTree, holds: Hold[]): Migrated {
       byId[face.id] = face
       continue
     }
-    const kit = nearestKitShape(leaning.depth, leaning.tilt)
-    if (kit.depth !== leaning.depth || kit.tilt !== leaning.tilt || leaning.lean !== 0) changed.add(face.id)
+    const kit = nearestKitShape(leaning.depth, leaning.tilt, leaning.lean)
+    if (kit.depth !== leaning.depth || kit.tilt !== leaning.tilt || (kit.lean ?? 0) !== leaning.lean) changed.add(face.id)
     byId[face.id] = { ...face, shape: { ...kit, ...(leaning.sideColors && { sideColors: leaning.sideColors }) } }
   }
   const tree: FaceTree = { rootId: faces.rootId, byId }

@@ -79,6 +79,18 @@ describe('resolveWallSurfaces', () => {
       .forEach((side) => expect(faceNormal(side.transform).dot(sheetNormal)).toBeCloseTo(0))
   })
 
+  it('leans every side in by the same margin on a lean preset', () => {
+    const { tree, id } = shaped({ depth: -50, tilt: 0, lean: 15 })
+    const margin = 50 * Math.tan((15 * Math.PI) / 180)
+    const front = resolveWallSurfaces(tree).byId[id]
+    const expected = [[margin, margin], [200 - margin, margin], [200 - margin, 200 - margin], [margin, 200 - margin]]
+
+    front.outline.forEach(([u, v], index) => {
+      expect(u).toBeCloseTo(expected[index][0])
+      expect(v).toBeCloseTo(expected[index][1])
+    })
+  })
+
   it.each([15, -15])('tilts %i degrees on the front\'s bottom edge, positive bringing the top out', (tilt) => {
     const flat = shaped({ depth: -40, tilt: 0 })
     const tilted = shaped({ depth: -40, tilt })
@@ -213,9 +225,20 @@ describe('validatePanelShape', () => {
     { depth: 20, tilt: 45 },
     { depth: NaN, tilt: 0 },
     { depth: 0, tilt: 15 },
+    { depth: 30, tilt: 0, lean: 20 },
+    { depth: 0, tilt: 0, lean: 15 },
   ])('rejects out-of-range shape %j', (shape) => {
     const { tree, id } = shaped()
     expect(validatePanelShape(tree, [], id, shape)).toMatchObject({ clear: false, reason: 'degenerate' })
+  })
+
+  it('accepts a 30 degree lean that leaves a climbing front, and refuses one that does not', () => {
+    const { tree, id } = shaped()
+    const narrow = createRootFaceTree(100, 200, PANEL)
+
+    // 60 cm deep at 30 degrees takes 34.6 cm off each side: 200 leaves 131, 100 leaves 31
+    expect(validatePanelShape(tree, [], id, { depth: -60, tilt: 0, lean: 30 })).toMatchObject({ clear: true })
+    expect(validatePanelShape(narrow, [], narrow.rootId, { depth: -60, tilt: 0, lean: 30 })).toMatchObject({ clear: false, reason: 'small-front' })
   })
 
   it('rejects a tilt that carries the top of the front past the depth of a frame', () => {

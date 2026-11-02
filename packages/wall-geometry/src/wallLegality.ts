@@ -1,5 +1,5 @@
 import type { FaceTree, PanelShape, Point2, WallFace } from './faceTree'
-import { getFace, hingeSegment, isConvexCCW, outlineCentroid, sheetUp } from './faceTree'
+import { getFace, hingeSegment, isConvexCCW, MIN_FACE_SIZE, minWidthAcross, outlineCentroid, sheetUp } from './faceTree'
 import type { FaceTransforms } from './faceTransform'
 import { computeFaceTransforms, faceLocalToWorld } from './faceTransform'
 import { polygonPrism, prismsIntersect } from './prism'
@@ -502,7 +502,7 @@ function sharedBoundary(a: WallSolid, b: WallSolid): { point: boolean; edge: boo
 
 export interface PanelShapeValidation {
   clear: boolean
-  reason: 'off-surface' | 'overlap' | 'floor' | 'degenerate' | 'too-deep' | 'occupied-side' | null
+  reason: 'off-surface' | 'overlap' | 'floor' | 'degenerate' | 'too-deep' | 'small-front' | 'occupied-side' | null
   blockingHoldIds: string[]
   blockingFaceIds: string[]
 }
@@ -577,10 +577,11 @@ function panelInterior(surface: ResolvedSurface) {
 /**
  * Why a builder could not cut this box, or null when they could: every edge of
  * the opening keeps a side that meets the front along a real edge running the
- * same way, the front hinges on its lowest edge, and no part of it sits
- * further off the sheet than a frame is deep (ADR-021, ADR-023).
+ * same way, the front hinges on its lowest edge, no part of it sits further
+ * off the sheet than a frame is deep, and a leaning box leaves a front at
+ * least a climbing panel across (ADR-021, ADR-023).
  */
-function boxRefusal(face: WallFace, up: Point2, shape: PanelShape): 'degenerate' | 'too-deep' | null {
+function boxRefusal(face: WallFace, up: Point2, shape: PanelShape): 'degenerate' | 'too-deep' | 'small-front' | null {
   const box = boxFront(face.outline, up, shape)
   if (!box || !isConvexCCW(box.outline)) return 'degenerate'
   const keepsEveryEdge = face.outline.every(([au, av], edge) => {
@@ -594,5 +595,5 @@ function boxRefusal(face: WallFace, up: Point2, shape: PanelShape): 'degenerate'
   if (!keepsEveryEdge || !hingeIsLowest) return 'degenerate'
   /* A corner through the sheet is an overlap, reported below */
   if (box.corners.some((corner) => corner.z * Math.sign(shape.depth) > MAX_SHAPE_DEPTH + 1e-6)) return 'too-deep'
-  return null
+  return minWidthAcross(box.outline) < MIN_FACE_SIZE - 1e-6 ? 'small-front' : null
 }

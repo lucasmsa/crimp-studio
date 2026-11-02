@@ -3,6 +3,19 @@ import { nearestKitShape, panelShapeParametersAreValid } from '../boxShape'
 
 describe('nearestKitShape', () => {
   it.each([
+    [22, 15],
+    [10, 15],
+    [27, 30],
+    [60, 30],
+  ])('rounds a lean of %i degrees to the %i preset', (lean, preset) => {
+    expect(nearestKitShape(-50, 0, lean)).toEqual({ depth: -50, tilt: 0, lean: preset })
+  })
+
+  it('leaves a square box without a lean, as one saved today', () => {
+    expect(nearestKitShape(-50, 0, 5)).toEqual({ depth: -50, tilt: 0 })
+  })
+
+  it.each([
     [-200, -25, { depth: -60, tilt: -25 }],
     [-47, 8, { depth: -45, tilt: 10 }],
     [-42.5, -7.5, { depth: -45, tilt: -10 }],

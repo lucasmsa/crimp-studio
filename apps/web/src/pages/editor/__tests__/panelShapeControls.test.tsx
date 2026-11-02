@@ -176,9 +176,41 @@ describe('local panel controls', () => {
     expect(screen.getByTestId('shape-tilt-value')).toHaveTextContent('15 deg top in')
   })
 
+  it('leans the sides on one click, one undo step, and greys out a lean that would not fit', () => {
+    const state = useWallStore.getState()
+    state.beginShape(state.wall.faces.rootId)
+    state.previewShape({ depth: -60, tilt: 0 })
+    state.commitShape()
+    const history = useWallStore.temporal.getState().pastStates.length
+    render(<SelectionPanel />)
+    expect(screen.getByTestId('shape-sides-0')).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByTestId('shape-sides-15'))
+
+    const wall = useWallStore.getState().wall
+    expect(wall.faces.byId[wall.faces.rootId].shape).toMatchObject({ depth: -60, lean: 15 })
+    expect(useWallStore.temporal.getState().pastStates).toHaveLength(history + 1)
+    expect(screen.getByTestId('shape-sides-15')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByTestId('shape-sides-blocked')).not.toBeInTheDocument()
+  })
+
+  it('greys out a lean that would leave the front under 40 cm, and says why', () => {
+    const wall = createDefaultWall()
+    const root = wall.faces.byId[wall.faces.rootId]
+    wall.faces.byId[root.id] = { ...root, outline: [[0, 0], [100, 0], [100, 500], [0, 500]], shape: { depth: -60, tilt: 0 } }
+    useWallStore.getState().replaceWall({ ...wall, width: 100 })
+    useWallStore.getState().selectFace(root.id)
+    render(<SelectionPanel />)
+
+    /* 60 cm in at 30 degrees takes 34.6 cm off each side of a 100 cm opening */
+    expect(screen.getByTestId('shape-sides-30')).toBeDisabled()
+    expect(screen.getByTestId('shape-sides-15')).not.toBeDisabled()
+    expect(screen.getByTestId('shape-sides-blocked')).toHaveTextContent('Greyed-out leans would not fit this panel')
+  })
+
   it('flattens all shape parameters while retaining side paint', () => {
     const sideColors = { side: '#123456' }
-    expect(shapeFromControl({ depth: 80, tilt: 20, sideColors }, 'depth', 0))
+    expect(shapeFromControl({ depth: 50, lean: 15, tilt: 20, sideColors }, 'depth', 0))
       .toEqual({ depth: 0, tilt: 0, sideColors })
   })
 })

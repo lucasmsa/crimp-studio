@@ -328,7 +328,9 @@ changes, update this doc in the same PR.
   top out". Depth steps by 5cm to 60cm out (a prow) or in (a recess). Tilt steps by 5
   degrees to 30, turning the front on its bottom edge, positive bringing the top toward
   the climber. Sides stand square on the opening, so the front is the size of the
-  opening. The surrounding structural anchors stay fixed (ADR-014).
+  opening, unless the Sides buttons lean them in by 15 or 30 degrees; a lean that would
+  leave the front under 40cm across is greyed out, with a note saying it does not fit.
+  The surrounding structural anchors stay fixed (ADR-014).
 - No part of the box may sit more than 60cm off the sheet, so a tall front tilts little:
   each 5 degrees rises 8.7cm per metre of front. A 5m front 50cm in tilts 5 degrees top
   out, its top then 6.3cm behind the sheet; a 1m front 30cm in or out tilts 15.
@@ -340,11 +342,11 @@ changes, update this doc in the same PR.
   may pass into the other's plywood, and coplanar sheets may not overlap. Frames meeting
   behind the wall are fine. A box's own boards are one build and only meet at joints.
 - While a control is held, the candidate appears without changing the saved wall.
-  Off-surface holds, overlaps, floor penetration, a box too deep and collapsing occupied
-  sides show a conflict and red affected surfaces or holds. Release rejects that
+  Off-surface holds, overlaps, floor penetration, a box too deep, a front too small and
+  collapsing occupied sides show a conflict and red affected surfaces or holds. Release rejects that
   candidate; valid release creates one undo step. Escape, focus loss, pointer
   cancellation and leaving the editor discard the preview.
-- Flattening resets tilt and retains side paint for later extension. Remove side holds
+- Flattening resets tilt and lean and retains side paint for later extension. Remove side holds
   before flattening or reversing depth. Active shapes lock hinge bending; stored shape
   recipes also lock structural cutting and merging through their branch. Generated
   sides cannot be independently shaped, cut or bent.
@@ -356,7 +358,7 @@ changes, update this doc in the same PR.
   only previews, so the camera holds still; on release it eases only if the wall no
   longer fits the shot or its middle moved more than 60cm.
 - Older saves load converted (document version 6): depth rounds to the nearest 5cm and
-  tilt to the nearest 5 degrees, a lean is dropped so the front grows to the opening,
+  tilt to the nearest 5 degrees, a lean to the nearest of square, 15 and 30,
   and version 4 paint and holds on the old triangles move to the side on the same edge.
   A shape that then fails validation loads flat, its side holds moved onto the panel
   where they were. The status strip says how many shapes changed until dismissed.

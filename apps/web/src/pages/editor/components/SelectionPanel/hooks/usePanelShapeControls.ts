@@ -1,10 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { ChangeEvent, KeyboardEvent, PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useWallStore } from '@/stores/wallStore'
 import { PANEL_SHAPE_CONTROLS, SHAPE_EDIT_KEYS } from '../config/panelShapeControls'
 import type { ShapeControlKey } from '../config/panelShapeControls'
-import { shapeControlValue, shapeFromControl, shapeReadout } from '../utils/panelShapeControls'
+import { shapeControlValue, shapeFromControl, shapeReadout, sideLeanOptions, withLean } from '../utils/panelShapeControls'
+import { wallPlacements } from '@/stores/utils/holdMounts'
 
 const FLAT = { depth: 0, tilt: 0 }
 
@@ -70,6 +71,20 @@ export function usePanelShapeControls(faceId: string) {
   }, [faceId])
 
   const needsDepth = shape.depth === 0
+  const placements = wallPlacements(wall.holds)
+  const leanOptions = useMemo(
+    () => sideLeanOptions(wall.faces, placements, faceId, shape),
+    [wall.faces, placements, faceId, shape],
+  )
+  /* A preset is one click, so it previews and commits at once: one undo step */
+  const chooseLean = (lean: number) => {
+    const state = useWallStore.getState()
+    state.beginShape(faceId)
+    state.previewShape(withLean(state.shapePreview?.shape ?? current, lean))
+    state.commitShape()
+  }
+  const someLeanBlocked = !needsDepth && leanOptions.some((option) => !option.fits)
+
   const readoutOf = (key: ShapeControlKey) => {
     const readout = shapeReadout(key, shape)
     return t(readout.key, readout.values)
@@ -95,6 +110,17 @@ export function usePanelShapeControls(faceId: string) {
       onKeyDown: keyDown,
       onKeyUp: keyUp,
     })),
+    sides: {
+      label: t('editor.shape.sides'),
+      options: leanOptions.map((option) => ({
+        value: option.lean,
+        label: option.lean === 0 ? t('editor.shape.sidesSquare') : t('editor.shape.sidesLean', { value: option.lean }),
+        pressed: option.chosen,
+        unavailable: needsDepth || !option.fits,
+        onSelect: () => chooseLean(option.lean),
+      })),
+      blockedHint: someLeanBlocked ? t('editor.shape.sidesBlocked') : null,
+    },
     invalid: Boolean(active && !active.clear),
     conflict: active && !active.clear ? t(`editor.shape.refusal.${active.reason}`, { defaultValue: t('editor.shape.refusal.overlap') }) : null,
   }

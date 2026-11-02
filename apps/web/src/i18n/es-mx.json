@@ -254,12 +254,17 @@
         "floor": "Esta forma atravesaría el piso. Suelta para restaurar la forma anterior.",
         "degenerate": "Estos valores doblarían o colapsarían un lateral. Suelta para restaurar la forma anterior.",
         "occupied-side": "Un lateral con presas no puede colapsar ni invertirse. Mueve o elimina esas presas primero.",
-        "too-deep": "Ninguna parte de la caja puede quedar a más de 60 cm de la pared. Suelta para restaurar la forma anterior."
+        "too-deep": "Ninguna parte de la caja puede quedar a más de 60 cm de la pared. Suelta para restaurar la forma anterior.",
+        "small-front": "El frente quedaría con menos de 40 cm de ancho. Suelta para restaurar la forma anterior."
       },
       "needsDepth": "Define una profundidad primero: la inclinación da forma a una proa o un hueco, así que espera a que el panel tenga uno.",
       "rebuilt": "{{count}} formas cambiaron para seguir las reglas de caja",
       "rebuilt_one": "{{count}} forma cambió para seguir las reglas de caja",
-      "dismissRebuilt": "Cerrar"
+      "dismissRebuilt": "Cerrar",
+      "sides": "Laterales",
+      "sidesSquare": "Rectos",
+      "sidesLean": "{{value}} grados hacia dentro",
+      "sidesBlocked": "Las inclinaciones en gris no caben en este panel."
     },
     "look": {
       "label": "Aspecto",

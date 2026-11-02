@@ -15,8 +15,8 @@ import { migrateLeaningShapes, migrateLegacyShapes } from './migrateShapes'
  * 4: a hold names what it is bolted to, a surface or a volume's facet (ADR-018).
  * 5: recesses and prows are boxes, with a side lean in place of a front scale
  * and one side per edge instead of two triangles (ADR-021).
- * 6: boxes come from a kit: square sides, so no lean, and depth and tilt from
- * fixed steps (ADR-023).
+ * 6: boxes come from a kit: depth and tilt in fixed steps, sides square unless
+ * they carry one of two lean presets (ADR-023).
  */
 export const WALL_DOCUMENT_VERSION = 6
 
@@ -472,7 +472,7 @@ function isWallFaceV2(value: unknown, byId: Record<string, unknown>): value is W
 function isKitShapeSound(face: WallFace): boolean {
   if (face.shape === undefined) return true
   const shape: unknown = face.shape
-  if (!isRecord(shape) || 'lean' in shape || !panelShapeParametersAreValid(shape as unknown as PanelShape)) return false
+  if (!isRecord(shape) || !panelShapeParametersAreValid(shape as unknown as PanelShape)) return false
   return sideColorsAreSound(shape.sideColors, face.outline.map((_, edge) => sideSurfaceId(face.id, edge)))
 }
 

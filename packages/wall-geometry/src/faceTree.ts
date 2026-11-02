@@ -5,8 +5,10 @@ export type Point2 = readonly [number, number]
 export interface PanelShape {
   /** cm from the sheet to the front's hinge, in 10cm steps: positive out (a prow), negative in (a recess) */
   depth: number
-  /** Degrees the front turns on its lowest edge, 0, 15 or 30 either way; positive brings its top toward the climber */
+  /** Degrees the front turns on its lowest edge, in 5 degree steps to 30; positive brings its top toward the climber */
   tilt: number
+  /** Degrees every side leans in from square: absent for square, or 15 or 30 (ADR-023) */
+  lean?: number
   sideColors?: Record<string, string>
 }
 

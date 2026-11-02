@@ -75,6 +75,7 @@ export {
   MAX_FRONT_TILT,
   MAX_SHAPE_DEPTH,
   SHAPE_DEPTH_STEP,
+  SIDE_LEAN_PRESETS,
 } from './boxShape'
 
 export { CM_TO_M, HOLD_EMBED_DEPTH, WALL_DEPTH } from './units'

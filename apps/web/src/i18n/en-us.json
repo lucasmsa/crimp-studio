@@ -254,12 +254,17 @@
         "floor": "This shape would pass through the floor. Release to restore the previous shape.",
         "degenerate": "These settings would fold or collapse a side. Release to restore the previous shape.",
         "occupied-side": "A side carrying holds cannot collapse or turn inside out. Move or remove those holds first.",
-        "too-deep": "No part of the box may sit more than 60 cm off the wall. Release to restore the previous shape."
+        "too-deep": "No part of the box may sit more than 60 cm off the wall. Release to restore the previous shape.",
+        "small-front": "The front would be under 40 cm across. Release to restore the previous shape."
       },
       "needsDepth": "Set a depth first: tilt shapes a prow or a recess, so it waits until the panel has one.",
       "rebuilt": "{{count}} shapes changed to fit the box rules",
       "rebuilt_one": "{{count}} shape changed to fit the box rules",
-      "dismissRebuilt": "Dismiss"
+      "dismissRebuilt": "Dismiss",
+      "sides": "Sides",
+      "sidesSquare": "Square",
+      "sidesLean": "{{value}} deg in",
+      "sidesBlocked": "Greyed-out leans would not fit this panel."
     },
     "look": {
       "label": "Look",

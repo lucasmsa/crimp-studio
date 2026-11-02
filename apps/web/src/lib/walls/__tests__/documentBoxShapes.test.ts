@@ -102,12 +102,20 @@ describe('parseDocument, given a version 4 wall with shaped panels', () => {
 })
 
 describe('parseDocument, given a version 5 wall with leaning boxes (ADR-023)', () => {
-  it('stands the sides square and rounds depth and tilt onto the kit, counting the change', () => {
-    const { document, shapesChanged } = loaded(saved(5, rootWithShape({ depth: -47, lean: 30, tilt: 2 })))
+  it('rounds depth, tilt and lean onto the kit, counting the change', () => {
+    const { document, shapesChanged } = loaded(saved(5, rootWithShape({ depth: -47, lean: 27, tilt: 2 })))
     const faces = document.wall.faces
 
     expect(document.version).toBe(6)
-    expect(faces.byId[faces.rootId].shape).toEqual({ depth: -45, tilt: 0 })
+    expect(faces.byId[faces.rootId].shape).toEqual({ depth: -45, tilt: 0, lean: 30 })
+    expect(shapesChanged).toBe(1)
+  })
+
+  it('stands a slight lean square, the front growing to the opening', () => {
+    const { document, shapesChanged } = loaded(saved(5, rootWithShape({ depth: -40, lean: 5, tilt: 0 })))
+    const faces = document.wall.faces
+
+    expect(faces.byId[faces.rootId].shape).toEqual({ depth: -40, tilt: 0 })
     expect(resolveWallSurfaces(faces).byId[faces.rootId].outline).toEqual(faces.byId[faces.rootId].outline)
     expect(shapesChanged).toBe(1)
   })
@@ -138,7 +146,7 @@ describe('parseDocument, given a version 6 wall', () => {
     expect(loaded(raw)).toEqual({ ok: true, document: JSON.parse(raw), shapesChanged: 0 })
   })
 
-  it.each([{ depth: -43, tilt: 0 }, { depth: -40, tilt: 7 }, { depth: -40, lean: 0, tilt: 0 }])('refuses a shape off the kit %j', (shape) => {
+  it.each([{ depth: -43, tilt: 0 }, { depth: -40, tilt: 7 }, { depth: -40, lean: 20, tilt: 0 }])('refuses a shape off the kit %j', (shape) => {
     expect(parseDocument(saved(6, rootWithShape(shape)))).toEqual({ ok: false, reason: 'not-a-wall' })
   })
 })

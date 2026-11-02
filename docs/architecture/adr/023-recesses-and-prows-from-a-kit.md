@@ -20,9 +20,11 @@ the neighbouring panel's cut edge lies in the side's own plane for its first 24c
 
 ## Decision
 
-**Sides are square.** Each side stands at 90 degrees to the sheet on its edge of the
-opening, so the front is the size of the opening. `lean` leaves the recipe; a shape is
-depth, tilt and side paint.
+**Sides are square, or lean by a preset.** Each side stands at 90 degrees to the sheet
+on its edge of the opening, so the front is the size of the opening. Square alone read
+blocky on a whole-wall recess, so two fixed leans, 15 and 30 degrees, give a funnelled
+box when one is wanted; a lean that would leave the front under 40cm across is refused.
+A shape is depth, tilt, an optional `lean` (absent when square) and side paint.
 
 **Sizes come from a short list.** Depth is 0 or 5 to 60cm in 5cm steps, in or out.
 Tilt is 0 to 30 degrees in 5 degree steps, top in or out, still hinged at the bottom
@@ -37,13 +39,13 @@ parts. A side is drawn in front of the neighbouring panel's cut edge, which shar
 plane. Collision keeps the 24cm solid behind each surface: the frame is still there.
 
 **Saved shapes convert on load** (document version 6). Depth rounds to the nearest
-5cm and tilt to the nearest 5 degrees, halves away from zero; a lean is dropped, so the front grows to the
-opening; version 4 shapes go straight to the kit, their triangle holds and paint moved
+5cm and tilt to the nearest 5 degrees, halves away from zero, and a lean to the
+nearest of square, 15 and 30; version 4 shapes go straight to the kit, their triangle holds and paint moved
 as before. A shape that then fails validation loads flat, and loading says how many
 shapes changed.
 
 ## Consequences
 
-- Funnelled boxes and fronts smaller than their opening are gone; the Front slider goes.
-- Every box is one of 12 depths each way x 13 tilts per opening, sizes a builder cuts.
+- The Front slider goes; a funnelled box is one of two fixed leans, chosen with a button.
+- Every box is one of 12 depths each way x 13 tilts x 3 leans per opening, sizes a builder cuts.
 - Boards are a drawing: holds, collision and the overlap rules see the same surfaces.

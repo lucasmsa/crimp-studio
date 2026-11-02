@@ -1116,7 +1116,7 @@ export const useWallStore = create<WallState>()(
     const shape = { ...preview.shape, sideColors: owner.shape?.sideColors }
     const check = validatePanelShape(state.wall.faces, wallPlacements(state.wall.holds), owner.id, shape)
     const previous = owner.shape ?? DEFAULT_SHAPE
-    if (!check.clear || (previous.depth === shape.depth && previous.tilt === shape.tilt)) {
+    if (!check.clear || (previous.depth === shape.depth && previous.tilt === shape.tilt && (previous.lean ?? 0) === (shape.lean ?? 0))) {
       return { shapePreview: null }
     }
     const faces = { ...state.wall.faces, byId: { ...state.wall.faces.byId, [owner.id]: { ...owner, shape } } }

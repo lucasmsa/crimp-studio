@@ -39,8 +39,8 @@ export function getSurface(tree: FaceTree, surfaceId: string): ResolvedSurface |
 function resolveFace(tree: FaceTree, face: WallFace, structural: FaceTransform): ResolvedSurface[] {
   const front: ResolvedSurface = { ...face, ownerId: face.id, kind: 'front', transform: structural }
   if (!face.shape || !panelShapeIsActive(face.shape)) return [front]
-  const { depth, tilt } = face.shape
-  if (![depth, tilt].every(Number.isFinite)) return [front]
+  const { depth, tilt, lean = 0 } = face.shape
+  if (![depth, tilt, lean].every(Number.isFinite)) return [front]
   const box = boxFront(face.outline, sheetUp(tree, face.id), face.shape)
   if (!box) return [front]
 
