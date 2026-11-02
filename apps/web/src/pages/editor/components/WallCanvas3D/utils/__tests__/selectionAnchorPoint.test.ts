@@ -24,7 +24,7 @@ describe('faceSelectionAnchor', () => {
 
   it('anchors a generated side in its resolved frame', () => {
     const tree = createRootFaceTree(400, 500, PANEL)
-    tree.byId[tree.rootId].shape = { depth: 50, lean: 0, tilt: 0 }
+    tree.byId[tree.rootId].shape = { depth: 50, tilt: 0 }
     const resolved = resolveWallSurfaces(tree)
     const side = resolved.surfaces.find((surface) => surface.id.endsWith(':side:1'))!
 
@@ -105,7 +105,7 @@ describe('holdSelectionAnchor', () => {
 
 it('centers a hold group across front and connecting side frames', () => {
   const tree = createRootFaceTree(400, 500, PANEL)
-  tree.byId[tree.rootId].shape = { depth: 50, lean: 0, tilt: 0 }
+  tree.byId[tree.rootId].shape = { depth: 50, tilt: 0 }
   const { transforms } = resolveWallSurfaces(tree)
   const holds: Hold[] = [
     { id: 'front', mount: faceMount(tree.rootId), type: 'crimp', size: 10, u: 100, v: 200 },

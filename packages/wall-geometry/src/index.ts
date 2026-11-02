@@ -68,12 +68,13 @@ export {
 export type { BoxFront } from './boxShape'
 export {
   boxFront,
-  frontSize,
+  nearestKitShape,
   panelShapeIsActive,
   panelShapeParametersAreValid,
+  FRONT_TILT_STEP,
   MAX_FRONT_TILT,
   MAX_SHAPE_DEPTH,
-  MAX_SIDE_LEAN,
+  SHAPE_DEPTH_STEP,
 } from './boxShape'
 
 export { CM_TO_M, HOLD_EMBED_DEPTH, WALL_DEPTH } from './units'

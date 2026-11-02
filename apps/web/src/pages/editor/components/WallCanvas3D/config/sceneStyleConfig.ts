@@ -20,6 +20,9 @@ export const toonConfig = {
   gradientSteps: [165, 215, 255],
 } as const
 
+/** A box's front and sides are drawn as plywood boards this thick, in metres (ADR-023) */
+export const KIT_BOARD_THICKNESS = 0.018
+
 /**
  * The editor's two-tone light (ADR-022): a warm key and a cool fill, so shade
  * reads cool and sunlit plywood warm and every face of a box reads by its angle.

@@ -5,7 +5,7 @@ import type { Hold, HoldFinish, HoldType, Wall } from '@/stores/wallStore'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { DEFAULT_HOLD_SIZE, MAX_HOLD_SIZE, MIN_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
 import { RETIRED_FACETS } from '@/pages/editor/config/retiredFacets'
-import { migrateLegacyShapes } from './migrateShapes'
+import { migrateLeaningShapes, migrateLegacyShapes } from './migrateShapes'
 
 /**
  * Bumped when the shape below changes in a way an older reader cannot handle.
@@ -15,8 +15,10 @@ import { migrateLegacyShapes } from './migrateShapes'
  * 4: a hold names what it is bolted to, a surface or a volume's facet (ADR-018).
  * 5: recesses and prows are boxes, with a side lean in place of a front scale
  * and one side per edge instead of two triangles (ADR-021).
+ * 6: boxes come from a kit: square sides, so no lean, and depth and tilt from
+ * fixed steps (ADR-023).
  */
-export const WALL_DOCUMENT_VERSION = 5
+export const WALL_DOCUMENT_VERSION = 6
 
 /** A hold as it is written down: what was chosen, never what was measured */
 export interface SavedHold {
@@ -186,13 +188,9 @@ export function parseDocument(raw: string): ParseResult {
   // The envelope survives each migration; only the face representation changes.
   if (!isWallEnvelope(value)) return { ok: false, reason: 'not-a-wall' }
   if (!isFaceTreeOf(value.wall.faces, isWallFaceV2)) return { ok: false, reason: 'not-a-wall' }
-  const shapeIsSound = value.version === WALL_DOCUMENT_VERSION ? isBoxShapeSound : isLegacyShapeSound
+  const shapeIsSound = shapeCheckFor(value.version)
   if (!Object.values(value.wall.faces.byId).every(shapeIsSound)) return { ok: false, reason: 'not-a-wall' }
-  const { document, shapesChanged } = value.version === WALL_DOCUMENT_VERSION
-    ? { document: value as WallDocument, shapesChanged: 0 }
-    : migrateV4toV5(value.version === 4
-      ? value as WallDocument
-      : migrateV3toV4(value.version === 2 ? migrateV2toV3(value as WallDocumentV3) : value as WallDocumentV3))
+  const { document, shapesChanged } = toCurrentShapes(value as WallDocument | WallDocumentV3)
   const resolved = resolveWallSurfaces(document.wall.faces)
   if (Object.keys(resolved.byId).length !== resolved.surfaces.length ||
       !mountsAreSound(document.wall.holds, (surfaceId) => Object.hasOwn(resolved.byId, surfaceId))) {
@@ -213,8 +211,27 @@ function migrateV3toV4(document: WallDocumentV3): WallDocument {
 }
 
 /** Shapes rebuilt as boxes, and holds on the old triangle sides moved onto the new ones */
-function migrateV4toV5(document: WallDocument): { document: WallDocument; shapesChanged: number } {
-  const { faces, holds, shapesChanged } = migrateLegacyShapes(document.wall.faces, document.wall.holds.map(restoredHold))
+/** Shapes as each version wrote them, before they are brought up to the kit */
+function shapeCheckFor(version: number): (face: WallFace) => boolean {
+  if (version === WALL_DOCUMENT_VERSION) return isKitShapeSound
+  return version === 5 ? isLeaningShapeSound : isLegacyShapeSound
+}
+
+function toCurrentShapes(document: WallDocument | WallDocumentV3): { document: WallDocument; shapesChanged: number } {
+  if (document.version === WALL_DOCUMENT_VERSION) return { document: document as WallDocument, shapesChanged: 0 }
+  if (document.version === 5) return withShapes(document as WallDocument, migrateLeaningShapes)
+  const v4 = document.version === 4
+    ? document as WallDocument
+    : migrateV3toV4(document.version === 2 ? migrateV2toV3(document as WallDocumentV3) : document as WallDocumentV3)
+  return withShapes(v4, migrateLegacyShapes)
+}
+
+/** Shapes rebuilt from the kit, holds on old sides moved with them (ADR-021, ADR-023) */
+function withShapes(
+  document: WallDocument,
+  migrate: typeof migrateLegacyShapes,
+): { document: WallDocument; shapesChanged: number } {
+  const { faces, holds, shapesChanged } = migrate(document.wall.faces, document.wall.holds.map(restoredHold))
   return {
     document: { ...document, version: WALL_DOCUMENT_VERSION, wall: { ...document.wall, faces, holds: holds.map(savedHold) } },
     shapesChanged,
@@ -452,10 +469,18 @@ function isWallFaceV2(value: unknown, byId: Record<string, unknown>): value is W
   return Number.isInteger(value.seamEdge) && (value.seamEdge as number) >= 0 && (value.seamEdge as number) < edges
 }
 
-function isBoxShapeSound(face: WallFace): boolean {
+function isKitShapeSound(face: WallFace): boolean {
   if (face.shape === undefined) return true
   const shape: unknown = face.shape
-  if (!isRecord(shape) || !panelShapeParametersAreValid(shape as unknown as PanelShape)) return false
+  if (!isRecord(shape) || 'lean' in shape || !panelShapeParametersAreValid(shape as unknown as PanelShape)) return false
+  return sideColorsAreSound(shape.sideColors, face.outline.map((_, edge) => sideSurfaceId(face.id, edge)))
+}
+
+/** Version 5: a box with leaning sides, sides painted one per edge */
+function isLeaningShapeSound(face: WallFace): boolean {
+  if (face.shape === undefined) return true
+  const shape: unknown = face.shape
+  if (!isRecord(shape) || ![shape.depth, shape.lean, shape.tilt].every(Number.isFinite)) return false
   return sideColorsAreSound(shape.sideColors, face.outline.map((_, edge) => sideSurfaceId(face.id, edge)))
 }
 

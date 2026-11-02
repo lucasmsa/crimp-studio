@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { useWallStore } from '@/stores/wallStore'
 import { PANEL_SHAPE_CONTROLS, SHAPE_EDIT_KEYS } from '../config/panelShapeControls'
 import type { ShapeControlKey } from '../config/panelShapeControls'
-import { frontReadoutSize, shapeControlValue, shapeFromControl, shapeReadout } from '../utils/panelShapeControls'
+import { shapeControlValue, shapeFromControl, shapeReadout } from '../utils/panelShapeControls'
 
-const FLAT = { depth: 0, lean: 0, tilt: 0 }
+const FLAT = { depth: 0, tilt: 0 }
 
 /** A range gesture only changes preview state until release or keyboard keyup. */
 export function usePanelShapeControls(faceId: string) {
@@ -70,9 +70,8 @@ export function usePanelShapeControls(faceId: string) {
   }, [faceId])
 
   const needsDepth = shape.depth === 0
-  const front = frontReadoutSize(wall.faces, faceId, shape)
   const readoutOf = (key: ShapeControlKey) => {
-    const readout = shapeReadout(key, shape, front)
+    const readout = shapeReadout(key, shape)
     return t(readout.key, readout.values)
   }
 

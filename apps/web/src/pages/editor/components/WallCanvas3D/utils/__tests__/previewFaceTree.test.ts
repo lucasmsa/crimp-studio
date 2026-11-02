@@ -4,7 +4,7 @@ import { previewFaceTree } from '../previewFaceTree'
 
 it('resolves a candidate front without mutating the committed tree', () => {
   const tree = createRootFaceTree(400, 500, '#ffffff')
-  const shape = { depth: -50, lean: 15, tilt: 5 }
+  const shape = { depth: -50, tilt: 5 }
 
   const preview = previewFaceTree(tree, { faceId: tree.rootId, shape })
 
@@ -15,7 +15,7 @@ it('resolves a candidate front without mutating the committed tree', () => {
 })
 
 describe('absent shape preview', () => {
-  it.each([null, { faceId: 'removed', shape: { depth: 50, lean: 0, tilt: 0 } }])(
+  it.each([null, { faceId: 'removed', shape: { depth: 50, tilt: 0 } }])(
     'reuses the committed tree when there is no live owner', (preview) => {
       const tree = createRootFaceTree(400, 500, '#ffffff')
       expect(previewFaceTree(tree, preview)).toBe(tree)

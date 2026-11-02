@@ -142,7 +142,7 @@ describe('moving a side of the wall (ADR-020)', () => {
 
   it('refuses to move a side through a shaped panel with holds on it', () => {
     const tree = createRootFaceTree(400, 500, PANEL)
-    const shaped = { ...tree, byId: { [tree.rootId]: { ...getFace(tree, tree.rootId), shape: { depth: 30, lean: 0, tilt: 0 } } } }
+    const shaped = { ...tree, byId: { [tree.rootId]: { ...getFace(tree, tree.rootId), shape: { depth: 30, tilt: 0 } } } }
 
     expect(resizeWallSide(shaped, [hold('on', tree.rootId, 200, 200)], 'right', 50).refusal).toBe('shaped')
   })
@@ -151,7 +151,7 @@ describe('moving a side of the wall (ADR-020)', () => {
     const base = createRootFaceTree(400, 500, PANEL)
     const { tree, newFaceId } = cutFaceAlong(base, [], base.rootId, upright(200))
     const tooFar = resizeWallSide(tree, [], 'right', 1700)
-    const prow = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: 30, lean: 0, tilt: 0 } } } }
+    const prow = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: 30, tilt: 0 } } } }
     const shaped = resizeWallSide(prow, [hold('on', newFaceId, 50, 250)], 'right', 50)
 
     expect([...refusedResizeFaces(tree, tooFar)]).toEqual([newFaceId])
@@ -197,7 +197,7 @@ describe('limits on a wall unfolded through a chain of panels (ADR-020)', () => 
 
   it('moves the top down through its empty recess, which still fits its shape', () => {
     const recess = getFace(tree, 'face_cq2ix4y')
-    const withRecess = { ...tree, byId: { ...tree.byId, [recess.id]: { ...recess, shape: { depth: -60, lean: 45, tilt: 0 } } } }
+    const withRecess = { ...tree, byId: { ...tree.byId, [recess.id]: { ...recess, shape: { depth: -60, tilt: 0 } } } }
 
     expect(resizeWallSide(withRecess, [], 'top', -50).refusal).toBeNull()
   })
@@ -208,7 +208,7 @@ describe('shaped panels on a moved side (ADR-020, ADR-014)', () => {
   function recessWall() {
     const base = createRootFaceTree(400, 500, PANEL)
     const { tree, newFaceId } = cutFaceAlong(base, [], base.rootId, upright(200))
-    const shaped = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: -60, lean: 25, tilt: 0 } } } }
+    const shaped = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: -60, tilt: 0 } } } }
     return { tree: shaped, recess: newFaceId }
   }
 

@@ -7,7 +7,7 @@ import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/h
 import { faceBendIsLocked, faceStructureIsLocked } from '../utils/faceStructureIsLocked'
 import { faceMount } from '@crimp-studio/wall-geometry'
 
-const shape = { depth: 50, lean: 15, tilt: 0 }
+const shape = { depth: 50, tilt: 0 }
 const state = () => useWallStore.getState()
 
 describe('panel shape transactions', () => {
@@ -42,7 +42,7 @@ describe('panel shape transactions', () => {
   it('discards invalid or cancelled previews without an edit', () => {
     const wall = state().wall
     state().beginShape(wall.faces.rootId)
-    state().previewShape({ ...shape, lean: -1 })
+    state().previewShape({ ...shape, depth: 25 })
     expect(state().shapePreview?.clear).toBe(false)
     state().commitShape()
     expect(state().wall).toBe(wall)
@@ -96,15 +96,16 @@ describe('panel shape transactions', () => {
     expect(state().selectedFaceId).toBe(sideId)
 
     state().beginShape(id)
-    state().previewShape({ depth: 0, lean: 0, tilt: 0 })
+    state().previewShape({ depth: 0, tilt: 0 })
     state().commitShape()
     expect(resolveWallSurfaces(state().wall.faces).byId[sideId]).toBeUndefined()
     expect(faceBendIsLocked(state().wall.faces, id)).toBe(false)
     expect(faceStructureIsLocked(state().wall.faces, id)).toBe(true)
     state().setFaceAngle(id, 5)
     expect(state().wall.faces.byId[id].angle).toBe(5)
+    /* A recess: on a panel leaning out, a prow's square bottom board would run into the floor */
     state().beginShape(id)
-    state().previewShape(shape)
+    state().previewShape({ depth: -50, tilt: 0 })
     state().commitShape()
     expect(resolveWallSurfaces(state().wall.faces).byId[sideId].color).toBe('#CAFE00')
   })
@@ -135,7 +136,7 @@ describe('panel shape transactions', () => {
 
     const wall = state().wall
     state().beginShape(id)
-    state().previewShape({ depth: 0, lean: 0, tilt: 0 })
+    state().previewShape({ depth: 0, tilt: 0 })
     expect(state().shapePreview).toMatchObject({ clear: false, reason: 'occupied-side' })
     state().commitShape()
     expect(state().wall).toBe(wall)
@@ -144,14 +145,17 @@ describe('panel shape transactions', () => {
   it('revalidates on release when a hold was placed after a valid preview', () => {
     const id = state().wall.faces.rootId
     state().beginShape(id)
-    state().previewShape({ ...shape, lean: 30 })
+    state().previewShape({ depth: -50, tilt: 0 })
+    state().commitShape()
+    state().beginShape(id)
+    state().previewShape({ depth: -20, tilt: 0 })
     expect(state().shapePreview?.clear).toBe(true)
-    state().addHold(id, 20, 100)
+    state().addHold(`${id}:side:1`, 250, 35)
     expect(state().wall.holds).toHaveLength(1)
     const wall = state().wall
     state().commitShape()
     expect(state().wall).toBe(wall)
-    expect(state().wall.faces.byId[id].shape).toBeUndefined()
+    expect(state().wall.faces.byId[id].shape?.depth).toBe(-50)
   })
 
   it('guards shape topology and refuses structural operations on generated surfaces', () => {
@@ -211,7 +215,7 @@ describe('panel shape transactions', () => {
       expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
       undo()
       state().beginShape(id)
-      state().previewShape({ ...shape, lean: -1 })
+      state().previewShape({ ...shape, depth: 25 })
       state().commitShape()
       expect(useWallStore.temporal.getState().futureStates).toHaveLength(1)
       redo()

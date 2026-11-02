@@ -6,7 +6,7 @@ import { useWallReadout } from '../useWallReadout'
 describe('useWallReadout', () => {
   beforeEach(() => {
     const wall = createDefaultWall()
-    wall.faces.byId[wall.faces.rootId].shape = { depth: 50, lean: 15, tilt: 0 }
+    wall.faces.byId[wall.faces.rootId].shape = { depth: 50, tilt: 0 }
     useWallStore.getState().replaceWall(wall)
   })
 

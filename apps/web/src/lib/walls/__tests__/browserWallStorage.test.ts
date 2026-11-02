@@ -51,7 +51,7 @@ describe('browserWallStorage', () => {
     const source = wall('prow')
     const root = source.faces.byId[source.faces.rootId]
     const sideId = `${root.id}:side:1`
-    root.shape = { depth: 50, lean: 15, tilt: 0, sideColors: { [sideId]: '#123456' } }
+    root.shape = { depth: 50, tilt: 0, sideColors: { [sideId]: '#123456' } }
     source.holds = [{ id: 'side-hold', mount: faceMount(sideId), u: 100, v: 20, type: 'crimp', size: 10 }]
     const saved = toDocument(source, 'Prow study', '2026-09-17T12:00:00.000Z')
     expect(await walls.write(saved)).toEqual({ ok: true })

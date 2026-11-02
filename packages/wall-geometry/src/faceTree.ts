@@ -3,11 +3,9 @@ export type Point2 = readonly [number, number]
 
 /** A recess or prow, built as a box on the panel's opening (ADR-021) */
 export interface PanelShape {
-  /** cm from the sheet to the front's hinge: positive out (a prow), negative in (a recess) */
+  /** cm from the sheet to the front's hinge, in 10cm steps: positive out (a prow), negative in (a recess) */
   depth: number
-  /** Degrees every side leans in from square to the sheet; zero keeps the front the size of the opening */
-  lean: number
-  /** Degrees the front turns on its lowest edge; positive brings its top toward the climber */
+  /** Degrees the front turns on its lowest edge, 0, 15 or 30 either way; positive brings its top toward the climber */
   tilt: number
   sideColors?: Record<string, string>
 }

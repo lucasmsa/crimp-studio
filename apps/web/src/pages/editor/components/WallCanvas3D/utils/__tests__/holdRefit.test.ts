@@ -7,7 +7,7 @@ import { placementOf } from '@/stores/utils/holdMounts'
 
 it('refits a hold against the generated side it belongs to', () => {
   const faces = createRootFaceTree(400, 500, '#ffffff')
-  faces.byId[faces.rootId].shape = { depth: 50, lean: 0, tilt: 0 }
+  faces.byId[faces.rootId].shape = { depth: 50, tilt: 0 }
   const side = resolveWallSurfaces(faces).surfaces.find((face) => face.id.endsWith(':side:1'))!
   const hold: Hold = { id: 'h', type: 'crimp', size: 1, mount: faceMount(side.id), u: 0, v: 0 }
   const box = { halfW: 5, halfH: 5, depth: 5 }

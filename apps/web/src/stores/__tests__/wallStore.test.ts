@@ -853,7 +853,7 @@ describe('wallStore', () => {
       const trimmedId = useWallStore.getState().selectedFaceId!
       const { beginShape, previewShape, commitShape } = useWallStore.getState()
       beginShape(shapedId)
-      previewShape({ depth: 60, lean: 0, tilt: 0 })
+      previewShape({ depth: 60, tilt: 0 })
       commitShape()
       const sideId = Object.values(resolveWallSurfaces(useWallStore.getState().wall.faces).byId)
         .find((surface) => surface.ownerId === shapedId && surface.kind === 'side')!.id
@@ -908,7 +908,7 @@ describe('wallStore', () => {
       const wall = useWallStore.getState().wall
       const root = wall.faces.byId[rootFaceId()]
       useWallStore.setState({ wall: { ...wall, faces: { ...wall.faces, byId: {
-        ...wall.faces.byId, [root.id]: { ...root, shape: { depth: 50, lean: 15, tilt: 0 } },
+        ...wall.faces.byId, [root.id]: { ...root, shape: { depth: 50, tilt: 0 } },
       } } } })
       useWallStore.temporal.getState().clear()
 

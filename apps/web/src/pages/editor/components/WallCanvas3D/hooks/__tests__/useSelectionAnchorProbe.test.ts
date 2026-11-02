@@ -23,7 +23,7 @@ it('projects a side selection and hides its anchor when a preview collapses that
   const wall = useWallStore.getState().wall
   const id = wall.faces.rootId
   useWallStore.setState({ wall: { ...wall, faces: { ...wall.faces, byId: { ...wall.faces.byId,
-    [id]: { ...wall.faces.byId[id], shape: { depth: 50, lean: 0, tilt: 0 } },
+    [id]: { ...wall.faces.byId[id], shape: { depth: 50, tilt: 0 } },
   } } }, selectedFaceId: `${id}:side:1` })
   renderHook(() => useSelectionAnchorProbe())
   act(() => scene.frame())
@@ -33,7 +33,7 @@ it('projects a side selection and hides its anchor when a preview collapses that
 
   act(() => {
     useWallStore.getState().beginShape(id)
-    useWallStore.getState().previewShape({ depth: 0, lean: 0, tilt: 0 })
+    useWallStore.getState().previewShape({ depth: 0, tilt: 0 })
   })
   act(() => scene.frame())
   expect(selectionAnchor.onScreen).toBe(false)

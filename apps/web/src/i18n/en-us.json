@@ -236,13 +236,11 @@
       "label": "Local shape",
       "hint": "Positive depth pulls out; negative depth makes a recess.",
       "depth": "Depth",
-      "lean": "Front",
       "tilt": "Tilt",
       "readout": {
         "depthIn": "{{value}} cm in",
         "depthOut": "{{value}} cm out",
         "flat": "flat",
-        "front": "{{width}} x {{height}} cm",
         "tiltIn": "{{value}} deg top in",
         "tiltOut": "{{value}} deg top out",
         "tiltFlat": "{{value}} deg"
@@ -256,10 +254,9 @@
         "floor": "This shape would pass through the floor. Release to restore the previous shape.",
         "degenerate": "These settings would fold or collapse a side. Release to restore the previous shape.",
         "occupied-side": "A side carrying holds cannot collapse or turn inside out. Move or remove those holds first.",
-        "too-deep": "No part of the box may sit more than 60 cm off the wall. Release to restore the previous shape.",
-        "small-front": "The front would be under 40 cm across. Release to restore the previous shape."
+        "too-deep": "No part of the box may sit more than 60 cm off the wall. Release to restore the previous shape."
       },
-      "needsDepth": "Set a depth first: the front and its tilt shape a prow or a recess, so they wait until the panel has one.",
+      "needsDepth": "Set a depth first: tilt shapes a prow or a recess, so it waits until the panel has one.",
       "rebuilt": "{{count}} shapes changed to fit the box rules",
       "rebuilt_one": "{{count}} shape changed to fit the box rules",
       "dismissRebuilt": "Dismiss"

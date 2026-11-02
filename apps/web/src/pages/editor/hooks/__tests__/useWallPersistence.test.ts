@@ -47,7 +47,7 @@ describe('shaped wall autosave', () => {
     await act(async () => {})
     const store = useWallStore.getState()
     const faceId = store.wall.faces.rootId
-    const shape = { depth: -50, lean: 25, tilt: 5 }
+    const shape = { depth: -50, tilt: 0 }
     act(() => {
       store.beginShape(faceId)
       store.previewShape(shape)
@@ -78,7 +78,7 @@ describe('shaped wall autosave', () => {
     const faceId = store.wall.faces.rootId
     act(() => {
       store.beginShape(faceId)
-      store.previewShape({ depth: -50, lean: 25, tilt: 5 })
+      store.previewShape({ depth: -50, tilt: 0 })
       store.commitShape()
     })
     await act(async () => vi.advanceTimersByTimeAsync(400))
@@ -87,10 +87,10 @@ describe('shaped wall autosave', () => {
 
     act(() => {
       store.beginShape(faceId)
-      store.previewShape({ depth: -50, lean: -1, tilt: 5 })
+      store.previewShape({ depth: -50, tilt: 7 })
       store.commitShape()
       store.beginShape(faceId)
-      store.previewShape({ depth: 55, lean: 20, tilt: 10 })
+      store.previewShape({ depth: 40, tilt: 0 })
       store.cancelShape()
     })
     await act(async () => vi.advanceTimersByTimeAsync(600))

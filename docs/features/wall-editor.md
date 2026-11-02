@@ -323,43 +323,44 @@ changes, update this doc in the same PR.
 
 ## Local prows and recesses
 
-- A shaped panel is a box a gym could build (ADR-021). Selecting a front in Shape Panels
-  exposes Depth, Front and Tilt, each read out as what it does: "45 cm in", "120 x 340
-  cm", "15 deg top out". Depth runs to 60cm out (a prow) or in (a recess). Front sets
-  how far every side leans in, by one angle up to 60 degrees, so the front keeps an
-  equal margin all round; dragging right makes it bigger. Tilt turns the front on its
-  bottom edge, up to 30 degrees, positive bringing the top toward the climber. The
-  surrounding structural anchors stay fixed (ADR-014).
-- No part of the box may sit more than 60cm off the sheet, so a tall front can barely
-  tilt: on a 5m panel 40cm deep, 5 degrees top out already carries the top through the
-  sheet. A front under 40cm across is refused, and so is any lean that folds a side.
-- Each side is one flat sheet on its edge of the opening (one per edge), accepting paint
-  and holds; a hold must fit entirely inside it. Selecting a side shows its paint and
-  Edit front, which selects the owning front's controls.
+- A shaped panel is a box built from a kit (ADR-021, ADR-023). Selecting a front in
+  Shape Panels exposes Depth and Tilt, each read out as what it does: "40 cm in", "15 deg
+  top out". Depth steps by 10cm to 60cm out (a prow) or in (a recess). Tilt steps by 15
+  degrees to 30, turning the front on its bottom edge, positive bringing the top toward
+  the climber. Sides stand square on the opening, so the front is the size of the
+  opening. The surrounding structural anchors stay fixed (ADR-014).
+- No part of the box may sit more than 60cm off the sheet. A 15 degree tilt rises 27cm
+  for every metre of front, so tilt fits only on short panels: a 1m front 30cm in or
+  out tilts 15 degrees top out, while a 2m front tilts only as a 60cm recess,
+  top out, its top then 6.4cm behind the sheet.
+- The front and each side are drawn as 18mm plywood boards with the editor's ink
+  outline. Each side is one flat board on its edge of the opening (one per edge),
+  accepting paint and holds; a hold must fit entirely inside it. Selecting a side shows
+  its paint and Edit front, which selects the owning front's controls.
 - A box and the panel beside it may meet only at their joint: neither climbing surface
   may pass into the other's plywood, and coplanar sheets may not overlap. Frames meeting
-  behind the wall are fine. A box's own sheets are one build and only meet at joints.
+  behind the wall are fine. A box's own boards are one build and only meet at joints.
 - While a control is held, the candidate appears without changing the saved wall.
-  Off-surface holds, overlaps, floor penetration, a box too deep, a front too small and
-  collapsing occupied sides show a conflict and red affected surfaces or holds. Release rejects that candidate;
-  valid release creates one undo step. Escape, focus loss, pointer cancellation and
-  leaving the editor discard the preview.
-- Flattening resets front and tilt and retains side paint for later extension.
-  Remove side holds before flattening or reversing depth. Active shapes lock hinge
-  bending; stored shape recipes also lock structural cutting and merging through
-  their branch. Generated sides cannot be independently shaped, cut or bent.
-- Front and tilt wait for a depth, and say so under the sliders instead of only
-  fading out. A focused run of arrow keys on one slider is one undo step; Escape from a
-  slider drops an unfinished preview first, then closes the card.
+  Off-surface holds, overlaps, floor penetration, a box too deep and collapsing occupied
+  sides show a conflict and red affected surfaces or holds. Release rejects that
+  candidate; valid release creates one undo step. Escape, focus loss, pointer
+  cancellation and leaving the editor discard the preview.
+- Flattening resets tilt and retains side paint for later extension. Remove side holds
+  before flattening or reversing depth. Active shapes lock hinge bending; stored shape
+  recipes also lock structural cutting and merging through their branch. Generated
+  sides cannot be independently shaped, cut or bent.
+- Tilt waits for a depth, and says so under the sliders instead of only fading out. A
+  focused run of arrow keys on one slider is one undo step; Escape from a slider drops
+  an unfinished preview first, then closes the card.
 - Panel contours are thin dark lines and the selected edge is pink. Camera framing uses
   signed resolved bounds so recesses and prows remain centered. Dragging a shape slider
   only previews, so the camera holds still; on release it eases only if the wall no
   longer fits the shot or its middle moved more than 60cm.
-- Walls saved before ADR-021 (document version 4) load converted: depth clamps to 60cm,
-  the old front size becomes the lean giving the same front width at the hinge, tilt
-  keeps its angle, and paint and holds on the old triangles move to the side on the same
-  edge. A shape that then fails validation loads flat, its side holds moved onto the
-  panel where they were. The status strip says how many shapes changed until dismissed.
+- Older saves load converted (document version 6): depth rounds to the nearest 10cm and
+  tilt to the nearest 15 degrees, a lean is dropped so the front grows to the opening,
+  and version 4 paint and holds on the old triangles move to the side on the same edge.
+  A shape that then fails validation loads flat, its side holds moved onto the panel
+  where they were. The status strip says how many shapes changed until dismissed.
 
 ## Hold collision
 

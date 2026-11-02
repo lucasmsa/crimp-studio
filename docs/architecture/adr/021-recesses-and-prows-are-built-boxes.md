@@ -1,7 +1,8 @@
 # ADR-021: Recesses and prows are built like boxes
 
 ## Status
-Accepted 2026-10-29. Supersedes ADR-014's shape rules (depth, taper, tilt and the
+Accepted 2026-10-29; leaning sides, the Front slider and continuous depth and tilt
+superseded by ADR-023 (2026-11-02). Supersedes ADR-014's shape rules (depth, taper, tilt and the
 triangular sides); ADR-014's structural anchors, surface ids, previews and side
 paint stand. Implemented 2026-10-29 (document version 5).
 

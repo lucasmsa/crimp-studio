@@ -1,14 +1,11 @@
 import * as THREE from 'three'
 import type { FaceTree, PanelShape, Point2, ResolvedWallSurfaces, WallFace } from '@crimp-studio/wall-geometry'
 import {
-  boxFront,
   CM_TO_M,
   computeFaceTransforms,
   faceLocalToWorld,
   faceMount,
-  frontSize,
-  MAX_SHAPE_DEPTH,
-  MAX_SIDE_LEAN,
+  nearestKitShape,
   outlineCentroid,
   panelShapeParametersAreValid,
   resolveWallSurfaces,
@@ -30,31 +27,40 @@ export interface LegacyPanelShape {
   sideColors?: Record<string, string>
 }
 
+/** A shape as version 5 wrote it: a box whose sides leaned in by `lean` degrees (ADR-021) */
+export interface LeaningPanelShape {
+  depth: number
+  lean: number
+  tilt: number
+  sideColors?: Record<string, string>
+}
+
+type Migrated = { faces: FaceTree; holds: Hold[]; shapesChanged: number }
+type SideHolds = Map<string, { ownerId: string; edge: number; world: THREE.Vector3 }>
+
 const LEGACY_SIDE = /^(.+):side:(\d+):([01])$/
+const BOX_SIDE = /^(.+):side:(\d+)$/
 
-/** How finely the lean that matches an old front width is searched for, in steps */
-const LEAN_SEARCH_STEPS = 40
-
-const FLAT: PanelShape = { depth: 0, lean: 0, tilt: 0 }
+const FLAT: PanelShape = { depth: 0, tilt: 0 }
 
 /**
- * Old shapes rebuilt as boxes (ADR-021). Depth clamps to a frame's depth, the
- * old front size becomes the lean that gives the same front width, and tilt
- * keeps its angle on the new bottom hinge. A shape that then fails validation
- * loads flat. A hold on an old side moves to the new side on the same edge, or
- * onto the panel when that side is gone, at the point it was nearest.
+ * Version 4 shapes rebuilt from the kit (ADR-021, ADR-023): depth and tilt round
+ * to the nearest kit size, tilt now hinged at the front's bottom edge, and the
+ * front takes the whole opening. Paint and holds on the old triangles move to
+ * the side on the same edge, or onto the panel when that side is gone, at the
+ * point they were nearest. A shape that then fails validation loads flat.
  *
  * Returns how many shapes changed beyond their side panels being rebuilt.
  */
-export function migrateLegacyShapes(faces: FaceTree, holds: Hold[]): { faces: FaceTree; holds: Hold[]; shapesChanged: number } {
-  const legacyStructural = computeFaceTransforms(faces)
-  const sideHolds = new Map<string, { ownerId: string; edge: number; world: THREE.Vector3 }>()
+export function migrateLegacyShapes(faces: FaceTree, holds: Hold[]): Migrated {
+  const structural = computeFaceTransforms(faces)
+  const sideHolds: SideHolds = new Map()
   for (const hold of holds) {
     if (hold.mount.kind !== 'face') continue
     const match = LEGACY_SIDE.exec(hold.mount.faceId)
     const owner = match && faces.byId[match[1]]
     if (!match || !owner) continue
-    const world = legacySidePoint(faces, owner, Number(match[2]), Number(match[3]), hold.u, hold.v, legacyStructural[owner.id])
+    const world = legacySidePoint(faces, owner, Number(match[2]), Number(match[3]), hold.u, hold.v, structural[owner.id])
     if (world) sideHolds.set(hold.id, { ownerId: owner.id, edge: Number(match[2]), world })
   }
 
@@ -66,15 +72,52 @@ export function migrateLegacyShapes(faces: FaceTree, holds: Hold[]): { faces: Fa
       byId[face.id] = face
       continue
     }
+    const kit = legacyIsActive(legacy) ? nearestKitShape(legacy.depth, legacy.tilt) : FLAT
+    if (legacyIsActive(legacy) && (kit.depth !== legacy.depth || kit.tilt !== legacy.tilt || legacy.taper !== 1)) changed.add(face.id)
     const sideColors = migratedSideColors(face.id, legacy.sideColors)
-    const converted = legacyIsActive(legacy) ? convertedShape(faces, face, legacy) : { shape: FLAT, exact: true }
-    if (!converted.exact) changed.add(face.id)
-    byId[face.id] = { ...face, shape: { ...converted.shape, ...(sideColors && { sideColors }) } }
+    byId[face.id] = { ...face, shape: { ...kit, ...(sideColors && { sideColors }) } }
   }
 
-  let tree: FaceTree = { rootId: faces.rootId, byId }
+  return settled({ rootId: faces.rootId, byId }, holds, sideHolds, changed)
+}
+
+/**
+ * Version 5 shapes rebuilt from the kit (ADR-023): sides stand square, so a lean
+ * is dropped and the front grows to the opening; depth and tilt round to the
+ * nearest kit size. A hold on a side keeps its place on that side, or moves onto
+ * the panel when the shape loads flat.
+ */
+export function migrateLeaningShapes(faces: FaceTree, holds: Hold[]): Migrated {
+  const changed = new Set<string>()
+  const byId: Record<string, WallFace> = {}
+  for (const face of Object.values(faces.byId)) {
+    const leaning = face.shape as unknown as LeaningPanelShape | undefined
+    if (!leaning) {
+      byId[face.id] = face
+      continue
+    }
+    const kit = nearestKitShape(leaning.depth, leaning.tilt)
+    if (kit.depth !== leaning.depth || kit.tilt !== leaning.tilt || leaning.lean !== 0) changed.add(face.id)
+    byId[face.id] = { ...face, shape: { ...kit, ...(leaning.sideColors && { sideColors: leaning.sideColors }) } }
+  }
+  const tree: FaceTree = { rootId: faces.rootId, byId }
+
+  const resolved = resolveWallSurfaces(tree)
+  const sideHolds: SideHolds = new Map()
+  for (const hold of holds) {
+    if (hold.mount.kind !== 'face') continue
+    const match = BOX_SIDE.exec(hold.mount.faceId)
+    const side = match && resolved.byId[hold.mount.faceId]
+    if (!match || !side) continue
+    sideHolds.set(hold.id, { ownerId: match[1], edge: Number(match[2]), world: faceLocalToWorld(side.transform, hold.u, hold.v) })
+  }
+
+  return settled(tree, holds, sideHolds, changed)
+}
+
+/** Flattening one shape can only take plywood away, so this settles */
+function settled(tree: FaceTree, holds: Hold[], sideHolds: SideHolds, changed: Set<string>): Migrated {
   let placed = rehomed(holds, sideHolds, tree)
-  /* Flattening one shape can only take plywood away, so this settles */
   for (;;) {
     const placements = wallPlacements(placed)
     const failing = Object.values(tree.byId).filter((face) => face.shape && face.shape.depth !== 0 &&
@@ -87,33 +130,11 @@ export function migrateLegacyShapes(faces: FaceTree, holds: Hold[]): { faces: Fa
     }
     placed = rehomed(holds, sideHolds, tree)
   }
-
   return { faces: tree, holds: placed, shapesChanged: changed.size }
 }
 
 function legacyIsActive(shape: LegacyPanelShape): boolean {
   return shape.depth !== 0 || shape.taper !== 1 || shape.tilt !== 0
-}
-
-function convertedShape(tree: FaceTree, face: WallFace, legacy: LegacyPanelShape): { shape: PanelShape; exact: boolean } {
-  const depth = Math.max(-MAX_SHAPE_DEPTH, Math.min(MAX_SHAPE_DEPTH, legacy.depth))
-  if (depth === 0) return { shape: FLAT, exact: false }
-  const up = sheetUp(tree, face.id)
-  const widthAt = (lean: number) => {
-    const front = boxFront(face.outline, up, { depth, lean, tilt: 0 })
-    return front ? frontSize(front, up).width : 0
-  }
-  const target = Math.min(legacy.taper, 1) * widthAt(0)
-  let narrowest = 0
-  let widest = MAX_SIDE_LEAN
-  for (let step = 0; step < LEAN_SEARCH_STEPS; step++) {
-    const lean = (narrowest + widest) / 2
-    if (widthAt(lean) > target) narrowest = lean
-    else widest = lean
-  }
-  const lean = Math.round(narrowest * 100) / 100
-  const exact = depth === legacy.depth && legacy.taper <= 1 && Math.abs(widthAt(lean) - target) < 1
-  return { shape: { depth, lean, tilt: legacy.tilt }, exact }
 }
 
 /** Old paint keyed per triangle becomes paint per side; the first triangle's paint wins */
@@ -128,7 +149,7 @@ function migratedSideColors(faceId: string, colors?: Record<string, string>): Re
 }
 
 /** Holds from old sides, mounted where they now land: on the new side for that edge, or on the panel */
-function rehomed(holds: Hold[], sideHolds: Map<string, { ownerId: string; edge: number; world: THREE.Vector3 }>, tree: FaceTree): Hold[] {
+function rehomed(holds: Hold[], sideHolds: SideHolds, tree: FaceTree): Hold[] {
   const resolved = resolveWallSurfaces(tree)
   return holds.map((hold) => {
     const old = sideHolds.get(hold.id)

@@ -54,7 +54,7 @@ describe('wallSilhouette', () => {
     const faces = createRootFaceTree(300, 400, PANEL)
     const sideId = `${faces.rootId}:side:1`
     faces.byId[faces.rootId].shape = {
-      depth: -50, lean: 15, tilt: 5, sideColors: { [sideId]: '#2874B2' },
+      depth: -50, tilt: 0, sideColors: { [sideId]: '#2874B2' },
     }
 
     const drawing = draw(faces, [hold(sideId, 10, 10)])

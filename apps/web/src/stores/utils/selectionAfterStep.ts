@@ -32,7 +32,7 @@ export function selectionAfterStep(before: Wall, after: Wall): StepSelection {
       const previous = before.faces.byId[id]
       const next = after.faces.byId[id]
       if (previous.shape && next.shape && previous.color === next.color &&
-          previous.shape.depth === next.shape.depth && previous.shape.lean === next.shape.lean &&
+          previous.shape.depth === next.shape.depth &&
           previous.shape.tilt === next.shape.tilt) {
         const colorsBefore = previous.shape.sideColors ?? {}
         const colorsAfter = next.shape.sideColors ?? {}

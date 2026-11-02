@@ -83,7 +83,7 @@ describe('panel bend interaction', () => {
     act(() => useWallStore.setState({ wall: {
       ...wall,
       faces: { ...wall.faces, byId: { ...wall.faces.byId, [faceId]: {
-        ...wall.faces.byId[faceId], shape: { depth: 100, lean: 0, tilt: 0 },
+        ...wall.faces.byId[faceId], shape: { depth: 100, tilt: 0 },
       } } },
     } }))
     const target = kind === 'front' ? faceId : `${faceId}:side:1`
@@ -100,7 +100,7 @@ describe('panel bend interaction', () => {
   it('holds the camera and draws a refused seam on a shaped branch, cutting nothing', () => {
     const { result, faceId } = mountInteraction()
     useWallStore.getState().beginShape(faceId)
-    useWallStore.getState().previewShape({ depth: 50, lean: 0, tilt: 0 })
+    useWallStore.getState().previewShape({ depth: 50, tilt: 0 })
     useWallStore.getState().commitShape()
     useWallStore.getState().setEditorMode('blade')
     const wall = useWallStore.getState().wall

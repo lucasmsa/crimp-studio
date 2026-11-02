@@ -70,11 +70,12 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   valid gestures make one undo step. Shapes, side paint and hold attachments persist.
   Generated sides stay tied to the front; independent side shaping and structural
   cutting of shaped sections are outside this increment. See `docs/prd/wall-sections.md`.
-- [ ] Rebuild recesses and prows as boxes (ADR-021, grilled 2026-10-29): four flat
-  sides leaning in by one angle, front size as that lean in cm, tilt hinged at the
-  front's bottom (30 deg), depth to 60cm for the whole box, labelled sliders, crossings
-  past a joint refused, saves migrate. Built 2026-10-29 on `shapes/boxes`; waiting on
-  sign-off: the reviewed wall's recess rendered from three angles with crossings marked
+- [x] Rebuild recesses and prows as boxes (ADR-021, 2026-10-29): flat sides, tilt
+  hinged at the front's bottom, the whole box within 60cm, labelled sliders, crossings
+  past a joint refused, saves migrate. Renders of the reviewed recess signed off
+- [ ] Recesses and prows from a kit (ADR-023, 2026-11-02): square sides, depth in 10cm
+  steps, tilt 0/15/30, 18mm inked boards, version 6 saves. Built on `shapes/kit`;
+  waiting on Lucas's look on his own wall
 - [x] Camera holds still while a shape slider is dragged and refits on release only if
   the wall no longer fits; same for long walls (ADR-021). A drag only previews, so the
   camera never followed it; with depth capped at 60cm even a prow-to-recess flip moves

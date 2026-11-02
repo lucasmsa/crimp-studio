@@ -448,7 +448,7 @@ function sameHeldPositions(held: HeldHold[], positions: GroupPosition[]): boolea
     held[index].seat?.volumeId === position.seat?.volumeId && held[index].seat?.facet === position.seat?.facet)
 }
 let editGesture = 0
-const DEFAULT_SHAPE: PanelShape = { depth: 0, lean: 0, tilt: 0 }
+const DEFAULT_SHAPE: PanelShape = { depth: 0, tilt: 0 }
 
 /**
  * The model a hold of this type gets. The armed pick when there is one, and
@@ -1116,7 +1116,7 @@ export const useWallStore = create<WallState>()(
     const shape = { ...preview.shape, sideColors: owner.shape?.sideColors }
     const check = validatePanelShape(state.wall.faces, wallPlacements(state.wall.holds), owner.id, shape)
     const previous = owner.shape ?? DEFAULT_SHAPE
-    if (!check.clear || (previous.depth === shape.depth && previous.lean === shape.lean && previous.tilt === shape.tilt)) {
+    if (!check.clear || (previous.depth === shape.depth && previous.tilt === shape.tilt)) {
       return { shapePreview: null }
     }
     const faces = { ...state.wall.faces, byId: { ...state.wall.faces.byId, [owner.id]: { ...owner, shape } } }

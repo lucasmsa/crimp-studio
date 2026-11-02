@@ -33,7 +33,7 @@ function pullRoot(depth: number) {
   const wall = useWallStore.getState().wall
   const id = wall.faces.rootId
   useWallStore.setState({ wall: { ...wall, faces: { ...wall.faces, byId: {
-    ...wall.faces.byId, [id]: { ...wall.faces.byId[id], shape: { depth, lean: 0, tilt: 0 } },
+    ...wall.faces.byId, [id]: { ...wall.faces.byId[id], shape: { depth, tilt: 0 } },
   } } } })
 }
 
