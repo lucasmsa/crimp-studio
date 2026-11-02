@@ -158,28 +158,46 @@ describe('panel shape transactions', () => {
     expect(state().wall.faces.byId[id].shape?.depth).toBe(-50)
   })
 
-  it('guards shape topology and refuses structural operations on generated surfaces', () => {
+  it('refuses seams, bends and merges on a box side, and bends or merges on a shaped panel', () => {
     const id = state().wall.faces.rootId
     state().beginShape(id)
     state().previewShape(shape)
     state().commitShape()
     const wall = state().wall
+
+    state().beginSeam('blade', `${id}:side:1`, [100, 10])
+    state().aimSeam([100, 40])
+    expect(state().drawnSeam).toMatchObject({ clear: false, reason: 'box-side' })
+    state().releaseSeam()
+    expect(state().drawnSeam).toBeNull()
     for (const faceId of [id, `${id}:side:1`]) {
-      state().beginSeam('blade', faceId, [100, 100])
-      state().aimSeam([100, 160])
-      expect(state().drawnSeam).toMatchObject({ clear: false, reason: 'shaped' })
-      expect(state().drawnSeam?.seam).not.toBeNull()
-      state().releaseSeam()
-      expect(state().drawnSeam).toBeNull()
       state().setFaceAngle(faceId, 20)
       state().removeFace(faceId)
-      expect(state().wall).toBe(wall)
     }
+    expect(state().wall).toBe(wall)
     state().beginShape(`${id}:side:1`)
     expect(state().shapePreview).toBeNull()
   })
 
-  it('locks cuts on ancestors and prevents merging a shaped child into its parent', () => {
+  it('cuts through a box, keeping it on the piece that stands on the floor (ADR-023)', () => {
+    const id = state().wall.faces.rootId
+    state().beginShape(id)
+    state().previewShape({ depth: -40, tilt: 0 })
+    state().commitShape()
+
+    state().beginSeam('blade', id, [0, 300])
+    state().aimSeam([400, 300])
+    expect(state().drawnSeam).toMatchObject({ clear: true })
+    state().releaseSeam()
+
+    const faces = state().wall.faces
+    const far = state().selectedFaceId!
+    expect(faces.byId[id].shape).toEqual({ depth: -40, tilt: 0 })
+    expect(faces.byId[id].outline).toEqual([[0, 0], [400, 0], [400, 300], [0, 300]])
+    expect(faces.byId[far].shape).toBeUndefined()
+  })
+
+  it('cuts beside a shaped child, and still will not merge it into its parent', () => {
     const rootId = state().wall.faces.rootId
     state().beginSeam('blade', rootId, [200, 250])
     state().aimSeam([250, 250])
@@ -189,16 +207,13 @@ describe('panel shape transactions', () => {
     state().previewShape(shape)
     expect(state().shapePreview?.clear).toBe(true)
     state().commitShape()
-    const wall = state().wall
 
-    expect(faceStructureIsLocked(wall.faces, rootId)).toBe(true)
     state().beginSeam('trim', rootId, [100, 100])
     state().aimSeam([160, 100])
-    expect(state().drawnSeam).toMatchObject({ clear: false, reason: 'shaped', offcut: null })
-    state().releaseSeam()
+    expect(state().drawnSeam?.reason).not.toBe('shaped')
+    state().cancelSeam()
+    const wall = state().wall
     state().removeFace(childId)
-    state().setFaceAngle(rootId, 10)
-    expect(state().drawnSeam).toBeNull()
     expect(state().wall).toBe(wall)
   })
 

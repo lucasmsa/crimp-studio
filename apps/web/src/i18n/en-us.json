@@ -110,7 +110,10 @@
         "holds-in-the-way": "Holds sit on the seam. Move them first",
         "would-clip": "That would pass through the panel next to it",
         "not-one-panel": "Merging would leave an L, not a panel. Merge its neighbour first",
-        "shaped": "This panel sits on a shaped branch, which keeps its seams. Flatten the prow or recess to cut here"
+        "shaped": "The box would not fit on the piece that keeps it. Change its shape or cut elsewhere",
+        "side-holds": "A side carrying holds would lose its edge. Move those holds first",
+        "box-side": "The sides of a prow or recess are not cut. Cut its front",
+        "tilted": "Set the tilt to 0 to cut through this box"
       },
       "takes": {
         "panels_one": "Takes {{count}} panel",

@@ -346,10 +346,16 @@ changes, update this doc in the same PR.
   collapsing occupied sides show a conflict and red affected surfaces or holds. Release rejects that
   candidate; valid release creates one undo step. Escape, focus loss, pointer
   cancellation and leaving the editor discard the preview.
-- Flattening resets tilt and lean and retains side paint for later extension. Remove side holds
-  before flattening or reversing depth. Active shapes lock hinge bending; stored shape
-  recipes also lock structural cutting and merging through their branch. Generated
-  sides cannot be independently shaped, cut or bent.
+- Flattening resets tilt and lean and retains side paint for later extension. Remove
+  side holds before flattening or reversing depth. Active shapes lock hinge bending;
+  stored shape recipes also lock merging through their branch. Generated sides cannot be
+  independently shaped, cut or bent.
+- Blade and Trim cut through a box drawn on its front (ADR-023): the seam runs across
+  the whole opening, the piece on the hinge's side keeps the box rebuilt on its new
+  outline, and the far piece starts flat. Side paint and holds follow their side. The
+  seam is refused, with the reason, when a side carrying holds would lose its whole
+  edge, when the box would no longer fit, when the front is tilted, or when drawn on a
+  side.
 - Tilt waits for a depth, and says so under the sliders instead of only fading out. A
   focused run of arrow keys on one slider is one undo step; Escape from a slider drops
   an unfinished preview first, then closes the card.

@@ -38,6 +38,16 @@ plywood boards, each with the editor's ink outline, so the box reads as assemble
 parts. A side is drawn in front of the neighbouring panel's cut edge, which shares its
 plane. Collision keeps the 24cm solid behind each surface: the frame is still there.
 
+**A cut goes through a box.** ADR-014 locked cuts anywhere on a shaped branch. A cut
+only renumbers the edges of the panel it splits, so the lock now covers merging alone:
+the piece on the hinge's side keeps the box, rebuilt on its smaller opening, and the
+far piece starts flat. Side paint and holds follow their side to the edge it now runs
+along, a hold shifted by however much of the edge's start the seam took. The cut is
+refused when a side carrying holds would lose its whole edge, when the rebuilt box no
+longer validates, or when the front is tilted, since a tilted front is not laid out in
+the panel's frame. A seam drawn on a box's side is refused; on its front it runs across
+the whole opening.
+
 **Saved shapes convert on load** (document version 6). Depth rounds to the nearest
 5cm and tilt to the nearest 5 degrees, halves away from zero, and a lean to the
 nearest of square, 15 and 30; version 4 shapes go straight to the kit, their triangle holds and paint moved

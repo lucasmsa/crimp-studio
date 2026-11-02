@@ -110,7 +110,10 @@
         "holds-in-the-way": "Hay presas sobre la unión. Muévelas primero",
         "would-clip": "Eso atravesaría el panel de al lado",
         "not-one-panel": "Unir dejaría una L, no un panel. Une primero el vecino",
-        "shaped": "Este panel está en una rama con forma, que conserva sus uniones. Aplana la proa o el hueco para cortar aquí"
+        "shaped": "La caja no cabría en la pieza que se queda con ella. Cambia su forma o corta en otro lugar",
+        "side-holds": "Un lateral con presas perdería su borde. Mueve esas presas primero",
+        "box-side": "Los laterales de una proa o un hueco no se cortan. Corta su frente",
+        "tilted": "Pon la inclinación en 0 para cortar esta caja"
       },
       "takes": {
         "panels_one": "Se lleva {{count}} panel",

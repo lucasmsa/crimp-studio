@@ -25,6 +25,7 @@ import {
   trimPreview,
 } from '../faceCut'
 import { faceMount } from '@crimp-studio/wall-geometry'
+import type { PanelShape } from '@crimp-studio/wall-geometry'
 
 const PANEL = '#E8D5B7'
 const WIDTH = 400
@@ -433,5 +434,51 @@ describe('mergeFaceIntoParent', () => {
     expect(canMergeIntoParent(split.tree, stacked.newFaceId)).toBe(false)
     expect(mergeFaceIntoParent(split.tree, split.holds, stacked.newFaceId).tree).toBe(split.tree)
     expect(canMergeIntoParent(split.tree, split.newFaceId)).toBe(true)
+  })
+})
+
+describe('cutting through a box (ADR-023)', () => {
+  const boxed = (shape: PanelShape) => {
+    const faces = tree()
+    faces.byId[faces.rootId] = { ...faces.byId[faces.rootId], shape }
+    return faces
+  }
+
+  it('moves side paint and holds onto the edges they now run along', () => {
+    const faces = tree()
+    const id = faces.rootId
+    faces.byId[id] = { ...faces.byId[id], shape: { depth: -40, tilt: 0, sideColors: { [`${id}:side:1`]: '#111111', [`${id}:side:2`]: '#222222', [`${id}:side:3`]: '#333333' } } }
+    const right = makeHold(`${id}:side:1`, 250, 20, 'right')
+    const left = makeHold(`${id}:side:3`, 350, 20, 'left')
+
+    expect(canCutAlong(faces, [right, left], id, level(300))).toMatchObject({ ok: true })
+    const cut = cutFaceAlong(faces, [right, left], id, level(300))
+
+    expect(cut.tree.byId[id].shape).toEqual({ depth: -40, tilt: 0, sideColors: { [`${id}:side:1`]: '#111111', [`${id}:side:3`]: '#333333' } })
+    expect(cut.holds.find((hold) => hold.id === 'right')).toMatchObject({ mount: faceMount(`${id}:side:1`), u: 250, v: 20 })
+    // The left edge used to start at the top corner, 500 up; it now starts at the seam, 300 up
+    expect(cut.holds.find((hold) => hold.id === 'left')).toMatchObject({ mount: faceMount(`${id}:side:3`), u: 150, v: 20 })
+  })
+
+  it('refuses a cut that takes the whole edge of a side carrying holds', () => {
+    const faces = boxed({ depth: -40, tilt: 0 })
+    const top = makeHold(`${faces.rootId}:side:2`, 200, 20, 'top')
+
+    expect(canCutAlong(faces, [top], faces.rootId, level(300))).toMatchObject({ ok: false, reason: 'side-holds', blockingHoldIds: ['top'] })
+  })
+
+  it('refuses a cut that leaves the box too little room', () => {
+    // 60 cm in at 30 degrees takes 34.6 cm off each side of a 100 cm tall piece
+    const faces = boxed({ depth: -60, tilt: 0, lean: 30 })
+
+    expect(canCutAlong(faces, [], faces.rootId, level(100))).toMatchObject({ ok: false, reason: 'shaped' })
+    expect(canCutAlong(faces, [], faces.rootId, level(300))).toMatchObject({ ok: true })
+  })
+
+  it('refuses to cut through a tilted box, and trims follow the same rules', () => {
+    const faces = boxed({ depth: -60, tilt: 5 })
+
+    expect(canCutAlong(faces, [], faces.rootId, level(300))).toMatchObject({ ok: false, reason: 'tilted' })
+    expect(canTrimAlong(faces, [], faces.rootId, level(300))).toMatchObject({ ok: false, reason: 'tilted' })
   })
 })

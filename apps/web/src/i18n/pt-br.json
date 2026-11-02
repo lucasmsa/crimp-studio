@@ -110,7 +110,10 @@
         "holds-in-the-way": "Há agarras em cima da emenda. Mova elas antes",
         "would-clip": "Isso atravessaria o painel ao lado",
         "not-one-panel": "Juntar deixaria um L, não um painel. Junte o vizinho antes",
-        "shaped": "Este painel está num galho moldado, que mantém as emendas. Aplaine a proa ou o recuo para cortar aqui"
+        "shaped": "A caixa não caberia na parte que fica com ela. Mude a forma ou corte em outro lugar",
+        "side-holds": "Uma lateral com agarras perderia sua borda. Mova essas agarras primeiro",
+        "box-side": "As laterais de uma proa ou recuo não são cortadas. Corte a frente",
+        "tilted": "Deixe a inclinação em 0 para cortar esta caixa"
       },
       "takes": {
         "panels_one": "Leva {{count}} painel",

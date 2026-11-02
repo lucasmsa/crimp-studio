@@ -982,7 +982,9 @@ export const useWallStore = create<WallState>()(
       const { faces, holds } = state.wall
       const surface = resolveWallSurfaces(faces).byId[drawn.faceId]
       if (!surface) return { drawnSeam: null }
-      const seam = seamThrough(surface.outline, drawn.anchor, point)
+      /* A box's front stands in for its panel: the seam runs across the whole
+         opening, which a leaning box's front is smaller than (ADR-023) */
+      const seam = seamThrough(surface.kind === 'front' ? faces.byId[surface.ownerId].outline : surface.outline, drawn.anchor, point)
       if (!seam) {
         return {
           drawnSeam: {
@@ -1000,14 +1002,14 @@ export const useWallStore = create<WallState>()(
 
       if (drawn.seam && sameSeam(drawn.seam, seam)) return state
 
-      if (faceStructureIsLocked(faces, drawn.faceId)) {
+      if (surface.kind === 'side') {
         return {
           drawnSeam: {
             ...drawn,
             seam,
             angleDeg: seamAngleDeg(faces, surface.ownerId, seam),
             clear: false,
-            reason: 'shaped',
+            reason: 'box-side',
             blockedHoldIds: [],
             offcut: null,
             leavingHoldIds: [],
@@ -1041,7 +1043,6 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       const drawn = state.drawnSeam
       if (!drawn) return state
-      if (faceStructureIsLocked(state.wall.faces, drawn.faceId)) return { drawnSeam: null }
       /* Nowhere to cut: the seam springs back and the wall is as it was */
       if (!drawn.seam || !drawn.clear) return { drawnSeam: null }
 
