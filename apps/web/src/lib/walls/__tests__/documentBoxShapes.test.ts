@@ -91,7 +91,7 @@ describe('parseDocument, given a version 4 wall with shaped panels', () => {
     expect(Object.keys(resolveWallSurfaces(document.wall.faces).byId)).toEqual([id])
   })
 
-  it('loads the reviewed wall with its recess flat: 60 cm in and tilted 30 degrees top in, an 8 m front passes the frame', () => {
+  it('loads the reviewed wall with its recess flat: 60 cm in and tilted 25 degrees top in, an 8 m front passes the frame', () => {
     const raw = JSON.stringify({ version: 4, id: 'chained', name: 'Chained', savedAt: '2026-10-29T00:00:00.000Z', wall: { ...chainedWall, holds: [] } })
 
     const { document, shapesChanged } = loaded(raw)
@@ -103,11 +103,11 @@ describe('parseDocument, given a version 4 wall with shaped panels', () => {
 
 describe('parseDocument, given a version 5 wall with leaning boxes (ADR-023)', () => {
   it('stands the sides square and rounds depth and tilt onto the kit, counting the change', () => {
-    const { document, shapesChanged } = loaded(saved(5, rootWithShape({ depth: -45, lean: 30, tilt: 5 })))
+    const { document, shapesChanged } = loaded(saved(5, rootWithShape({ depth: -47, lean: 30, tilt: 2 })))
     const faces = document.wall.faces
 
     expect(document.version).toBe(6)
-    expect(faces.byId[faces.rootId].shape).toEqual({ depth: -50, tilt: 0 })
+    expect(faces.byId[faces.rootId].shape).toEqual({ depth: -45, tilt: 0 })
     expect(resolveWallSurfaces(faces).byId[faces.rootId].outline).toEqual(faces.byId[faces.rootId].outline)
     expect(shapesChanged).toBe(1)
   })
@@ -138,7 +138,7 @@ describe('parseDocument, given a version 6 wall', () => {
     expect(loaded(raw)).toEqual({ ok: true, document: JSON.parse(raw), shapesChanged: 0 })
   })
 
-  it.each([{ depth: -45, tilt: 0 }, { depth: -40, tilt: 5 }, { depth: -40, lean: 0, tilt: 0 }])('refuses a shape off the kit %j', (shape) => {
+  it.each([{ depth: -43, tilt: 0 }, { depth: -40, tilt: 7 }, { depth: -40, lean: 0, tilt: 0 }])('refuses a shape off the kit %j', (shape) => {
     expect(parseDocument(saved(6, rootWithShape(shape)))).toEqual({ ok: false, reason: 'not-a-wall' })
   })
 })

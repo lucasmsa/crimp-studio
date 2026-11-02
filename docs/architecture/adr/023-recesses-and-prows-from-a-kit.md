@@ -24,9 +24,11 @@ the neighbouring panel's cut edge lies in the side's own plane for its first 24c
 opening, so the front is the size of the opening. `lean` leaves the recipe; a shape is
 depth, tilt and side paint.
 
-**Sizes come from a short list.** Depth is 0 or 10 to 60cm in 10cm steps, in or out.
-Tilt is 0, 15 or 30 degrees, top in or out, still hinged at the bottom edge and still
-inside the 60cm box. The sliders step through these values and a saved shape with any
+**Sizes come from a short list.** Depth is 0 or 5 to 60cm in 5cm steps, in or out.
+Tilt is 0 to 30 degrees in 5 degree steps, top in or out, still hinged at the bottom
+edge and still inside the 60cm box. (First built as 10cm and 15 degree steps; on his
+wall Lucas found the jumps too large, and at 15 degrees no front taller than about 2m
+could tilt at all.) The sliders step through these values and a saved shape with any
 other value is refused.
 
 **The parts read as boards.** A shaped panel's front and sides are drawn as 18mm
@@ -35,7 +37,7 @@ parts. A side is drawn in front of the neighbouring panel's cut edge, which shar
 plane. Collision keeps the 24cm solid behind each surface: the frame is still there.
 
 **Saved shapes convert on load** (document version 6). Depth rounds to the nearest
-10cm and tilt to the nearest preset; a lean is dropped, so the front grows to the
+5cm and tilt to the nearest 5 degrees, halves away from zero; a lean is dropped, so the front grows to the
 opening; version 4 shapes go straight to the kit, their triangle holds and paint moved
 as before. A shape that then fails validation loads flat, and loading says how many
 shapes changed.
@@ -43,5 +45,5 @@ shapes changed.
 ## Consequences
 
 - Funnelled boxes and fronts smaller than their opening are gone; the Front slider goes.
-- Every box is one of 6 depths x 5 tilts per opening, which is what a builder cuts.
+- Every box is one of 12 depths each way x 13 tilts per opening, sizes a builder cuts.
 - Boards are a drawing: holds, collision and the overlap rules see the same surfaces.

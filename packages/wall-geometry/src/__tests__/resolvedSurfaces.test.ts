@@ -208,8 +208,8 @@ describe('validatePanelShape', () => {
 
   it.each([
     { depth: 70, tilt: 0 },
-    { depth: 25, tilt: 0 },
-    { depth: 20, tilt: 10 },
+    { depth: 23, tilt: 0 },
+    { depth: 20, tilt: 12 },
     { depth: 20, tilt: 45 },
     { depth: NaN, tilt: 0 },
     { depth: 0, tilt: 15 },

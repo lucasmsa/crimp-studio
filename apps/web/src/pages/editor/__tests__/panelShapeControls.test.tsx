@@ -159,11 +159,11 @@ describe('local panel controls', () => {
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(0)
   })
 
-  it('reads each slider as what it does to the box, stepping through the kit', () => {
+  it('reads each slider as what it does to the box, stepping through the kit by 5', () => {
     render(<SelectionPanel />)
 
-    expect(screen.getByTestId('shape-depth')).toHaveAttribute('step', '10')
-    expect(screen.getByTestId('shape-tilt')).toHaveAttribute('step', '15')
+    expect(screen.getByTestId('shape-depth')).toHaveAttribute('step', '5')
+    expect(screen.getByTestId('shape-tilt')).toHaveAttribute('step', '5')
     expect(screen.queryByTestId('shape-lean')).not.toBeInTheDocument()
 
     fireEvent.change(screen.getByTestId('shape-depth'), { target: { value: '-40' } })

@@ -5,13 +5,13 @@ import type { PanelShape, Point2 } from './faceTree'
 export const MAX_SHAPE_DEPTH = 60
 
 /** Depths come in these steps, in cm, in or out (ADR-023) */
-export const SHAPE_DEPTH_STEP = 10
+export const SHAPE_DEPTH_STEP = 5
 
 /** The furthest a front turns on its hinge, in degrees */
 export const MAX_FRONT_TILT = 30
 
 /** Tilts come in these steps, in degrees, top in or out (ADR-023) */
-export const FRONT_TILT_STEP = 15
+export const FRONT_TILT_STEP = 5
 
 /** Below this a 3x3 system is parallel planes rather than a corner */
 const SINGULAR = 1e-9

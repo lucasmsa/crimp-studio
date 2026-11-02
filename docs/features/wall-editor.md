@@ -325,14 +325,13 @@ changes, update this doc in the same PR.
 
 - A shaped panel is a box built from a kit (ADR-021, ADR-023). Selecting a front in
   Shape Panels exposes Depth and Tilt, each read out as what it does: "40 cm in", "15 deg
-  top out". Depth steps by 10cm to 60cm out (a prow) or in (a recess). Tilt steps by 15
+  top out". Depth steps by 5cm to 60cm out (a prow) or in (a recess). Tilt steps by 5
   degrees to 30, turning the front on its bottom edge, positive bringing the top toward
   the climber. Sides stand square on the opening, so the front is the size of the
   opening. The surrounding structural anchors stay fixed (ADR-014).
-- No part of the box may sit more than 60cm off the sheet. A 15 degree tilt rises 27cm
-  for every metre of front, so tilt fits only on short panels: a 1m front 30cm in or
-  out tilts 15 degrees top out, while a 2m front tilts only as a 60cm recess,
-  top out, its top then 6.4cm behind the sheet.
+- No part of the box may sit more than 60cm off the sheet, so a tall front tilts little:
+  each 5 degrees rises 8.7cm per metre of front. A 5m front 50cm in tilts 5 degrees top
+  out, its top then 6.3cm behind the sheet; a 1m front 30cm in or out tilts 15.
 - The front and each side are drawn as 18mm plywood boards with the editor's ink
   outline. Each side is one flat board on its edge of the opening (one per edge),
   accepting paint and holds; a hold must fit entirely inside it. Selecting a side shows
@@ -356,8 +355,8 @@ changes, update this doc in the same PR.
   signed resolved bounds so recesses and prows remain centered. Dragging a shape slider
   only previews, so the camera holds still; on release it eases only if the wall no
   longer fits the shot or its middle moved more than 60cm.
-- Older saves load converted (document version 6): depth rounds to the nearest 10cm and
-  tilt to the nearest 15 degrees, a lean is dropped so the front grows to the opening,
+- Older saves load converted (document version 6): depth rounds to the nearest 5cm and
+  tilt to the nearest 5 degrees, a lean is dropped so the front grows to the opening,
   and version 4 paint and holds on the old triangles move to the side on the same edge.
   A shape that then fails validation loads flat, its side holds moved onto the panel
   where they were. The status strip says how many shapes changed until dismissed.

@@ -251,7 +251,7 @@ describe('version 3 shaped surfaces', () => {
     { depth: 201, tilt: 0 },
     { depth: 30, tilt: 61 },
     { depth: 0, tilt: 15 },
-    { depth: 35, tilt: 0 },
+    { depth: 33, tilt: 0 },
     { depth: 30, lean: 0, tilt: 0 },
     { depth: 30, tilt: 0, sideColors: { foreign: '#123456' } },
   ])('refuses invalid shape metadata %j', (shape) => {

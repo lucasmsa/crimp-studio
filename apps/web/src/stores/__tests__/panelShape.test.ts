@@ -42,7 +42,7 @@ describe('panel shape transactions', () => {
   it('discards invalid or cancelled previews without an edit', () => {
     const wall = state().wall
     state().beginShape(wall.faces.rootId)
-    state().previewShape({ ...shape, depth: 25 })
+    state().previewShape({ ...shape, depth: 23 })
     expect(state().shapePreview?.clear).toBe(false)
     state().commitShape()
     expect(state().wall).toBe(wall)
@@ -215,7 +215,7 @@ describe('panel shape transactions', () => {
       expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
       undo()
       state().beginShape(id)
-      state().previewShape({ ...shape, depth: 25 })
+      state().previewShape({ ...shape, depth: 23 })
       state().commitShape()
       expect(useWallStore.temporal.getState().futureStates).toHaveLength(1)
       redo()
