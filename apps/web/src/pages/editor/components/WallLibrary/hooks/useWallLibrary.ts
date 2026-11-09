@@ -88,6 +88,7 @@ export function useWallLibrary(onClose: () => void, mode: LibraryMode) {
     async (action: PendingAction): Promise<boolean> => {
       if (action.kind === 'new') {
         put(createDefaultWall())
+        useWallLibraryStore.getState().noteRebuiltShapes(0)
         clearHistory()
         return true
       }
@@ -100,6 +101,7 @@ export function useWallLibrary(onClose: () => void, mode: LibraryMode) {
       }
 
       put(fromDocument(result.document))
+      useWallLibraryStore.getState().noteRebuiltShapes(result.shapesChanged)
       clearHistory()
       return true
     },

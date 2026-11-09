@@ -7,7 +7,8 @@ import { getToonGradientMap } from '@/lib/three/toon'
 import { createOutlineGeometry } from '@/lib/three/outline'
 import { useSceneRoom } from './useSceneRoom'
 import { useSeamFlash } from './useSeamFlash'
-import { SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
+import { KIT_BOARD_THICKNESS, SCENE_STYLE, toonConfig } from '../config/sceneStyleConfig'
+import type { BoardRole } from '../utils/kitBoard'
 import { getBlurredPlywoodTexture, getPlywoodTexture } from '../utils/wallTexture'
 import { applyFaceUvTransform, PLYWOOD_UV } from '../utils/faceUv'
 import { panelGeometry, panelShape } from '../utils/panelGeometry'
@@ -17,7 +18,10 @@ const DOOM_AMOUNT = 0.5
 
 export function useWallFaceAppearance(
   face: WallFace, isDimmed: boolean, isDoomed: boolean, cutAt: number | null, canBend: boolean, isSelected = false,
+  board: BoardRole = null,
 ) {
+  /* A box's parts are boards; the wall's panels stand for sheet and frame together */
+  const thickness = board ? KIT_BOARD_THICKNESS : undefined
   const room = useSceneRoom()
 
   /* Unfocused panels lose their detail rather than their colour: a soft
@@ -28,10 +32,10 @@ export function useWallFaceAppearance(
   /* The slab carries metre-space UVs from its extrusion; the plywood tile is
      laid over them one tile per panel width, from this panel's own corner */
   const slab = useMemo(() => {
-    const geometry = panelGeometry(face.outline)
+    const geometry = panelGeometry(face.outline, thickness)
     applyFaceUvTransform(geometry, PLYWOOD_UV)
     return geometry
-  }, [face.outline])
+  }, [face.outline, thickness])
 
   useEffect(() => () => slab.dispose(), [slab])
 
@@ -39,11 +43,11 @@ export function useWallFaceAppearance(
 
   const outlineGeometry = useMemo(() => {
     if (SCENE_STYLE !== 'toon') return null
-    const source = panelGeometry(face.outline)
+    const source = panelGeometry(face.outline, thickness)
     const outline = createOutlineGeometry(source, toonConfig.wallOutline)
     source.dispose()
     return outline
-  }, [face.outline])
+  }, [face.outline, thickness])
 
   useEffect(() => () => outlineGeometry?.dispose(), [outlineGeometry])
 
@@ -63,5 +67,8 @@ export function useWallFaceAppearance(
 
   const outlineColor = isSelected ? colors.scene.selection : colors.scene.outline
 
-  return { outlineColor, texture, slab, outlineGeometry, outlineShape, surfaceColor, seam, seamColor, gradientMap: getToonGradientMap(toonConfig.gradientSteps) }
+  /* A square side lies in the plane of its neighbour's cut edge, so it is drawn in front of it */
+  const drawsOverNeighbour = board === 'side'
+
+  return { outlineColor, texture, slab, outlineGeometry, outlineShape, surfaceColor, seam, seamColor, drawsOverNeighbour, gradientMap: getToonGradientMap(toonConfig.gradientSteps) }
 }

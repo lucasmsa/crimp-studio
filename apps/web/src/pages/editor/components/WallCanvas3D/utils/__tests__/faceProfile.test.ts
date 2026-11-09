@@ -40,7 +40,7 @@ describe('computeWallProfile', () => {
 
   it.each([100, -100])('includes connecting plywood and signed pull reach at depth %s', (depth) => {
     const tree = createRootFaceTree(400, 500, PANEL)
-    tree.byId[tree.rootId].shape = { depth, taper: 1, tilt: 0 }
+    tree.byId[tree.rootId].shape = { depth, tilt: 0 }
 
     const profile = computeWallProfile(tree, computeFaceTransforms(tree))
 

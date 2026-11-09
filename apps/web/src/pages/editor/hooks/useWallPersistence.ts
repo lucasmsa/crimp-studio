@@ -32,6 +32,7 @@ export function useWallPersistence() {
         result.ok && signatureOf(current) === untouched ? fromDocument(result.document) : null
 
       if (wall) useWallStore.getState().replaceWall(wall)
+      if (wall && result.ok) useWallLibraryStore.getState().noteRebuiltShapes(result.shapesChanged)
       markSaved(signatureOf(wall ?? current))
       setRestored(true)
     })

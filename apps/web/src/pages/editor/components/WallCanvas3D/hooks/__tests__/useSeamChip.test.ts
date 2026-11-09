@@ -19,7 +19,7 @@ afterEach(() => {
   useWallStore.setState({ drawnSeam: null })
 })
 
-it('says what a trim takes along, and why a shaped branch refuses the seam', () => {
+it('says what a trim takes along, and why a box refuses the seam', () => {
   const { result } = renderHook(() => useSeamChip())
 
   act(() => useWallStore.setState({ drawnSeam: seam({ leavingFaceIds: ['a'], leavingHoldIds: ['1', '2', '3', '4', '5', '6', '7', '8'] }) }))
@@ -31,5 +31,5 @@ it('says what a trim takes along, and why a shaped branch refuses the seam', () 
 
   act(() => useWallStore.setState({ drawnSeam: seam({ tool: 'blade', clear: false, reason: 'shaped' }) }))
   expect(result.current.takes).toBeNull()
-  expect(result.current.refusal).toMatch(/shaped branch/)
+  expect(result.current.refusal).toMatch(/The box would not fit on the piece that keeps it/)
 })

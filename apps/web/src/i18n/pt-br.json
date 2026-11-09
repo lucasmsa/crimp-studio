@@ -110,7 +110,10 @@
         "holds-in-the-way": "Há agarras em cima da emenda. Mova elas antes",
         "would-clip": "Isso atravessaria o painel ao lado",
         "not-one-panel": "Juntar deixaria um L, não um painel. Junte o vizinho antes",
-        "shaped": "Este painel está num galho moldado, que mantém as emendas. Aplaine a proa ou o recuo para cortar aqui"
+        "shaped": "A caixa não caberia na parte que fica com ela. Mude a forma ou corte em outro lugar",
+        "side-holds": "Uma lateral com agarras perderia sua borda. Mova essas agarras primeiro",
+        "box-side": "As laterais de uma proa ou recuo não são cortadas. Corte a frente",
+        "tilted": "Deixe a inclinação em 0 para cortar esta caixa"
       },
       "takes": {
         "panels_one": "Leva {{count}} painel",
@@ -236,14 +239,16 @@
       "label": "Forma local",
       "hint": "Profundidade positiva puxa para fora; negativa cria um recuo.",
       "depth": "Profundidade",
-      "taper": "Tamanho da frente",
-      "tilt": "Inclinação da frente",
-      "units": {
-        "cm": "{{value}} cm",
-        "percent": "{{value}}%",
-        "degrees": "{{value}} graus"
+      "tilt": "Inclinação",
+      "readout": {
+        "depthIn": "{{value}} cm para dentro",
+        "depthOut": "{{value}} cm para fora",
+        "flat": "plano",
+        "tiltIn": "{{value}} graus, topo para dentro",
+        "tiltOut": "{{value}} graus, topo para fora",
+        "tiltFlat": "{{value}} graus"
       },
-      "side": "Triângulo de conexão — sua forma acompanha a frente. As agarras devem caber dentro deste triângulo.",
+      "side": "Painel lateral. Acompanha a frente, e as agarras devem caber dentro dele.",
       "editFront": "Editar frente",
       "locked": "Seções com forma local mantêm suas emendas. Aplane a seção para dobrá-la pela dobradiça.",
       "refusal": {
@@ -251,9 +256,18 @@
         "overlap": "Esta forma cruza um painel ou uma agarra. Solte para restaurar a forma anterior.",
         "floor": "Esta forma atravessaria o chão. Solte para restaurar a forma anterior.",
         "degenerate": "Estes valores dobrariam ou colapsariam uma lateral. Solte para restaurar a forma anterior.",
-        "occupied-side": "Uma lateral com agarras não pode colapsar nem se inverter. Mova ou remova essas agarras primeiro."
+        "occupied-side": "Uma lateral com agarras não pode colapsar nem se inverter. Mova ou remova essas agarras primeiro.",
+        "too-deep": "Nenhuma parte da caixa pode ficar a mais de 60 cm da parede. Solte para restaurar a forma anterior.",
+        "small-front": "A frente ficaria com menos de 40 cm de largura. Solte para restaurar a forma anterior."
       },
-      "needsDepth": "Defina uma profundidade primeiro: tamanho e inclinação da frente moldam uma proa ou um recuo, então esperam o painel ter um."
+      "needsDepth": "Defina uma profundidade primeiro: a inclinação molda uma proa ou um recuo, então espera o painel ter um.",
+      "rebuilt": "{{count}} formas mudaram para seguir as regras de caixa",
+      "rebuilt_one": "{{count}} forma mudou para seguir as regras de caixa",
+      "dismissRebuilt": "Fechar",
+      "sides": "Laterais",
+      "sidesSquare": "Retas",
+      "sidesLean": "{{value}} graus para dentro",
+      "sidesBlocked": "As inclinações em cinza não cabem neste painel."
     },
     "look": {
       "label": "Visual",

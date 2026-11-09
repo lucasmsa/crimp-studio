@@ -13,6 +13,7 @@ import {
 } from '@crimp-studio/wall-geometry'
 import { cutFaceAlong, type Seam } from '../faceCut'
 import chainedWall from './fixtures/chainedWallAtHeightLimit.json'
+import { migrateLegacyShapes } from '@/lib/walls/migrateShapes'
 import { normalizedWall, refusedResizeFaces, resizeWallSide, sideHandle } from '../wallResize'
 
 const PANEL = '#E8D5B7'
@@ -141,7 +142,7 @@ describe('moving a side of the wall (ADR-020)', () => {
 
   it('refuses to move a side through a shaped panel with holds on it', () => {
     const tree = createRootFaceTree(400, 500, PANEL)
-    const shaped = { ...tree, byId: { [tree.rootId]: { ...getFace(tree, tree.rootId), shape: { depth: 30, taper: 1, tilt: 0 } } } }
+    const shaped = { ...tree, byId: { [tree.rootId]: { ...getFace(tree, tree.rootId), shape: { depth: 30, tilt: 0 } } } }
 
     expect(resizeWallSide(shaped, [hold('on', tree.rootId, 200, 200)], 'right', 50).refusal).toBe('shaped')
   })
@@ -150,7 +151,7 @@ describe('moving a side of the wall (ADR-020)', () => {
     const base = createRootFaceTree(400, 500, PANEL)
     const { tree, newFaceId } = cutFaceAlong(base, [], base.rootId, upright(200))
     const tooFar = resizeWallSide(tree, [], 'right', 1700)
-    const prow = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: 30, taper: 1, tilt: 0 } } } }
+    const prow = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: 30, tilt: 0 } } } }
     const shaped = resizeWallSide(prow, [hold('on', newFaceId, 50, 250)], 'right', 50)
 
     expect([...refusedResizeFaces(tree, tooFar)]).toEqual([newFaceId])
@@ -181,8 +182,9 @@ describe('where a side\'s handle sits (ADR-020)', () => {
 })
 
 describe('limits on a wall unfolded through a chain of panels (ADR-020)', () => {
-  /* A real wall: five panels chained off the root's right edge, its top taken to the 8m limit */
-  const tree = chainedWall.faces as unknown as FaceTree
+  /* A real wall: five panels chained off the root's right edge, its top taken to the 8m limit.
+     Saved before ADR-021, so it loads the way the editor loads it */
+  const { faces: tree } = migrateLegacyShapes(chainedWall.faces as unknown as FaceTree, [])
 
   it('lets the left and right sides move on a wall already at its height limit', () => {
     expect(resizeWallSide(tree, [], 'left', 5).refusal).toBeNull()
@@ -194,7 +196,10 @@ describe('limits on a wall unfolded through a chain of panels (ADR-020)', () => 
   })
 
   it('moves the top down through its empty recess, which still fits its shape', () => {
-    expect(resizeWallSide(tree, [], 'top', -50).refusal).toBeNull()
+    const recess = getFace(tree, 'face_cq2ix4y')
+    const withRecess = { ...tree, byId: { ...tree.byId, [recess.id]: { ...recess, shape: { depth: -60, tilt: 0 } } } }
+
+    expect(resizeWallSide(withRecess, [], 'top', -50).refusal).toBeNull()
   })
 })
 
@@ -203,7 +208,7 @@ describe('shaped panels on a moved side (ADR-020, ADR-014)', () => {
   function recessWall() {
     const base = createRootFaceTree(400, 500, PANEL)
     const { tree, newFaceId } = cutFaceAlong(base, [], base.rootId, upright(200))
-    const shaped = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: -60, taper: 0.6, tilt: 0 } } } }
+    const shaped = { ...tree, byId: { ...tree.byId, [newFaceId]: { ...getFace(tree, newFaceId), shape: { depth: -60, tilt: 0 } } } }
     return { tree: shaped, recess: newFaceId }
   }
 
@@ -221,7 +226,7 @@ describe('shaped panels on a moved side (ADR-020, ADR-014)', () => {
 
   it('leaves a hold on a recess side alone when the move does not change that panel', () => {
     const { tree, recess } = recessWall()
-    const onSide = { ...hold('side', sideSurfaceId(recess, 0, 0), 10, 5) }
+    const onSide = { ...hold('side', sideSurfaceId(recess, 0), 10, 5) }
 
     const resized = resizeWallSide(tree, [onSide], 'left', 30)
 

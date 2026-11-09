@@ -4,16 +4,17 @@ import { CM_TO_M, WALL_DEPTH } from '@crimp-studio/wall-geometry'
 
 /**
  * A panel as plywood: its outline at the surface, z = 0 in the face frame,
- * extruded backwards through the sheet's thickness. Built in the face frame
- * itself, so a pointer hit converts to face coordinates with no offset. The
- * extrusion leaves metre-space UVs, which the plywood tile is laid over.
+ * extruded backwards through the sheet's thickness, or a box's board's. Built
+ * in the face frame itself, so a pointer hit converts to face coordinates with
+ * no offset. The extrusion leaves metre-space UVs, which the plywood tile is
+ * laid over.
  */
-export function panelGeometry(outline: Point2[]): THREE.ExtrudeGeometry {
+export function panelGeometry(outline: Point2[], thickness = WALL_DEPTH): THREE.ExtrudeGeometry {
   const geometry = new THREE.ExtrudeGeometry(panelShape(outline), {
-    depth: WALL_DEPTH,
+    depth: thickness,
     bevelEnabled: false,
   })
-  geometry.translate(0, 0, -WALL_DEPTH)
+  geometry.translate(0, 0, -thickness)
   return geometry
 }
 

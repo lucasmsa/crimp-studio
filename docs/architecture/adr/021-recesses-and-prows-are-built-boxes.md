@@ -1,9 +1,10 @@
 # ADR-021: Recesses and prows are built like boxes
 
 ## Status
-Accepted 2026-10-29. Supersedes ADR-014's shape rules (depth, taper, tilt and the
+Accepted 2026-10-29; leaning sides, the Front slider and continuous depth and tilt
+superseded by ADR-023 (2026-11-02). Supersedes ADR-014's shape rules (depth, taper, tilt and the
 triangular sides); ADR-014's structural anchors, surface ids, previews and side
-paint stand. Not yet implemented.
+paint stand. Implemented 2026-10-29 (document version 5).
 
 ## Context
 
@@ -70,3 +71,29 @@ changed. The document version goes up by one.
   the load message is the only notice.
 - Sides that are single flat quads can carry larger holds than half-triangles could.
 - Problem generation reads a recess's or prow's sides as ordinary angled surfaces.
+
+## Settled while building (2026-10-29)
+
+- **Depth caps the whole box, not just the hinge.** Every corner of the front stays
+  within 60cm of the sheet. Measured at the hinge alone, a 7m front tilted 5 degrees
+  in would sit 115cm deep at its top, the cave this ADR set out to stop. Tall fronts
+  can therefore barely tilt.
+- **The steepest lean is 60 degrees.** Past it a tilted front can dip below its own
+  hinge. A 60cm box therefore narrows a front by at most 2 x 104cm.
+- **What counts as a crossing.** Two convex flat sheets sharing an edge can only meet
+  along that edge, so the crossing to refuse is in the plywood behind them: for a box
+  and the panel beside it, neither climbing surface may pass into the other's 24cm
+  solid, and coplanar sheets may not overlap. Frames meeting behind the wall stay
+  allowed, or every recess would be refused. A box's own sheets are exempt at their
+  joints: a tilted front meets a side at under 90 degrees by design.
+- **Refusals name the rule:** `too-deep` and `small-front` join `degenerate`.
+- **Migration measures front width at the hinge**, since a tilted box's front is a
+  trapezoid. A cave that cannot shrink its front enough at 60cm takes the steepest
+  lean and counts as changed.
+- **The reviewed recess loads flat.** At 60cm deep its old front width needs a
+  45 degree lean, and a 25 degree tilt top-in on an 8m front makes the sides cross
+  before the top, so the shape fails as `degenerate`.
+- **The camera needed no change.** A drag only previews, and framing reads the saved
+  wall. At 60cm a release moves the profile's middle at most 60cm, for a full flip
+  from prow to recess, and a refit needs more than 60cm or a cropped view
+  (`useEditorCamera.test.ts` holds that flip still).

@@ -1,6 +1,7 @@
 import type { Hold } from '@/stores/wallStore'
-import type { FaceTree, Point2, SeamFrame, WallFace } from '@crimp-studio/wall-geometry'
+import type { FaceTree, PanelShape, Point2, SeamFrame, WallFace } from '@crimp-studio/wall-geometry'
 import {
+  MIN_FACE_SIZE,
   computeFaceTransforms,
   edgeOf,
   faceLocalToWorld,
@@ -10,13 +11,16 @@ import {
   isConvexCCW,
   minWidthAcross,
   outlineArea,
+  panelShapeIsActive,
   pointToChild,
   pointToParent,
   seamFrame,
   sheetUp,
+  sideSurfaceId,
+  validatePanelShape,
 } from '@crimp-studio/wall-geometry'
 import { clampHoldToFace } from './holdBounds'
-import { holdsMountedOn, isOnFace, onFace, withoutOrphanedMounts } from '@/stores/utils/holdMounts'
+import { holdsMountedOn, isOnFace, onFace, wallPlacements, withoutOrphanedMounts } from '@/stores/utils/holdMounts'
 
 /** A straight seam between two points on a face's border, in the face's frame */
 export interface Seam {
@@ -24,10 +28,12 @@ export interface Seam {
   b: Point2
 }
 
-/** A panel narrower than this anywhere is not a climbing surface, it is a strip of trim */
-export const MIN_FACE_SIZE = 40
-
-export type CutRefusal = 'too-small' | 'child-in-the-way' | 'holds-in-the-way' | 'shaped'
+/**
+ * Why a seam cannot be cut. The last four are a prow's or recess's (ADR-023):
+ * the box would not fit its smaller piece, a side carrying holds would lose its
+ * edge, the seam was drawn on a side, or the front is tilted.
+ */
+export type CutRefusal = 'too-small' | 'child-in-the-way' | 'holds-in-the-way' | 'shaped' | 'side-holds' | 'box-side' | 'tilted'
 
 export interface CutCheck {
   ok: boolean
@@ -330,7 +336,7 @@ export function canCutAlong(
   const blockingHoldIds = holdsInTheWay(holds, faceId, seam)
   if (blockingHoldIds.length > 0) return REFUSED('holds-in-the-way', blockingHoldIds)
 
-  return { ok: true, blockingHoldIds: [] }
+  return boxCutRefusal(tree, holds, face, seam) ?? { ok: true, blockingHoldIds: [] }
 }
 
 /**
@@ -354,7 +360,86 @@ export function canTrimAlong(
   const blockingHoldIds = holdsInTheWay(holds, faceId, seam)
   if (blockingHoldIds.length > 0) return REFUSED('holds-in-the-way', blockingHoldIds)
 
-  return { ok: true, blockingHoldIds: [] }
+  return boxCutRefusal(tree, holds, face, seam) ?? { ok: true, blockingHoldIds: [] }
+}
+
+/**
+ * A prow or recess cut through keeps its box on the near piece, rebuilt on the
+ * smaller opening, so the cut is refused when that box no longer fits, when a
+ * side carrying holds would lose its edge, or when the front is tilted: a
+ * tilted front is not laid out in the panel's own frame (ADR-023).
+ */
+function boxCutRefusal(tree: FaceTree, holds: Hold[], face: WallFace, seam: Seam): CutCheck | null {
+  if (!panelShapeIsActive(face.shape)) return null
+  if (face.shape!.tilt !== 0) return REFUSED('tilted')
+  const { near } = splitFace(tree, face, seam)
+  const { lostHoldIds } = boxOnNearPiece(face, near, holds)
+  if (lostHoldIds.length > 0) return REFUSED('side-holds', lostHoldIds)
+  const cut = cutFaceAlong(tree, holds, face.id, seam)
+  const kept = validatePanelShape(cut.tree, wallPlacements(cut.holds), face.id, cut.tree.byId[face.id].shape!)
+  return kept.clear ? null : REFUSED('shaped')
+}
+
+/**
+ * The box rebuilt on the near piece: each side's paint and holds follow it to
+ * the edge it now runs along, a hold shifted by however much of the edge's
+ * start the seam took away. A side whose whole edge went with the far piece
+ * has no edge to stand on, so its holds are reported as lost.
+ */
+function boxOnNearPiece(face: WallFace, near: Point2[], holds: Hold[]): { shape: PanelShape; holds: Hold[]; lostHoldIds: string[] } {
+  const moved = new Map<number, { edge: number; shift: number }>()
+  edgesAlong(face.outline, near).forEach((old, edge) => {
+    if (old < 0) return
+    const [from] = edgeOf(face.outline, old)
+    moved.set(old, { edge, shift: Math.hypot(near[edge][0] - from[0], near[edge][1] - from[1]) })
+  })
+  const sideOf = (surfaceId: string) => sideEdge(face.id, surfaceId)
+
+  const shape = face.shape!
+  const sideColors = Object.fromEntries(Object.entries(shape.sideColors ?? {}).flatMap(([id, color]) => {
+    const to = moved.get(sideOf(id) ?? -1)
+    return to ? [[sideSurfaceId(face.id, to.edge), color]] : []
+  }))
+  const lostHoldIds: string[] = []
+  const carried = holds.map((hold) => {
+    const old = hold.mount.kind === 'face' ? sideOf(hold.mount.faceId) : null
+    if (old === null) return hold
+    const to = moved.get(old)
+    if (!to) {
+      lostHoldIds.push(hold.id)
+      return hold
+    }
+    return onFace(hold, sideSurfaceId(face.id, to.edge), hold.u - to.shift, hold.v)
+  })
+  const recipe: PanelShape = { depth: shape.depth, tilt: shape.tilt, ...(shape.lean !== undefined && { lean: shape.lean }) }
+  return { shape: Object.keys(sideColors).length ? { ...recipe, sideColors } : recipe, holds: carried, lostHoldIds }
+}
+
+/** The side edge a resolved side surface of this panel stands on, or null for anything else */
+function sideEdge(ownerId: string, surfaceId: string): number | null {
+  const prefix = `${ownerId}:side:`
+  return surfaceId.startsWith(prefix) ? Number(surfaceId.slice(prefix.length)) : null
+}
+
+/** For each edge of a piece, the edge of the original outline it runs along, or -1 for the seam */
+function edgesAlong(outline: Point2[], piece: Point2[]): number[] {
+  return piece.map((start, edge) => {
+    const end = piece[(edge + 1) % piece.length]
+    return outline.findIndex((_, index) => {
+      const [a, b] = edgeOf(outline, index)
+      return liesOn(start, a, b) && liesOn(end, a, b)
+    })
+  })
+}
+
+/** Whether a point lies on the segment from a to b, within a rounding of the cut */
+function liesOn(point: Point2, a: Point2, b: Point2): boolean {
+  const du = b[0] - a[0]
+  const dv = b[1] - a[1]
+  const lengthSq = du * du + dv * dv
+  const along = ((point[0] - a[0]) * du + (point[1] - a[1]) * dv) / lengthSq
+  const off = Math.abs(du * (point[1] - a[1]) - dv * (point[0] - a[0])) / Math.sqrt(lengthSq)
+  return off < 1e-4 && along > -1e-6 && along < 1 + 1e-6
 }
 
 function descendants(tree: FaceTree, faceId: string): string[] {
@@ -398,7 +483,8 @@ export function cutFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, seam
 
   const newFaceId = createFaceId()
   const farSeam = edgeMatching(nearOutline, seam.a, seam.b)
-  const near: WallFace = { ...face, outline: nearOutline, childIds: [] }
+  const box = panelShapeIsActive(face.shape) ? boxOnNearPiece(face, nearOutline, holds) : null
+  const near: WallFace = { ...face, outline: nearOutline, childIds: [], ...(box && { shape: box.shape }) }
   const farFrame = seamFrame(near, farSeam)
   const far: WallFace = {
     id: newFaceId,
@@ -414,7 +500,7 @@ export function cutFaceAlong(tree: FaceTree, holds: Hold[], faceId: string, seam
   const byId: Record<string, WallFace> = { ...tree.byId, [faceId]: near, [newFaceId]: far }
   const nearChildren: string[] = []
   const farChildren: string[] = []
-  let nextHolds = holds
+  let nextHolds = box ? box.holds : holds
 
   for (const childId of face.childIds) {
     const child = getFace(tree, childId)

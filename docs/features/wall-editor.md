@@ -19,7 +19,7 @@ changes, update this doc in the same PR.
   A cut gives both halves the paint the panel had. Defaults come from `colors.ts`.
 - Store model: one `Wall` with `id`, `name`, `width`, `height`, `faces`, `holds[]`.
   Holds use resolved climbing-surface coordinates (`faceId`, `u`, `v`), including
-  generated side triangles.
+  the generated sides of a prow or recess.
 - Wall resizing (ADR-020): in Shape Panels, the left, right and top sides each carry a
   square handle at their middle. A drag moves that side of the whole wall in 5cm steps,
   every panel on it together; seams meeting the side extend along their own line and a
@@ -34,8 +34,11 @@ changes, update this doc in the same PR.
   what a gym wall shows at its edges. At 8cm the edge read as card stock wherever the
   wall was seen near edge on. The slab extrudes backwards from the surface at z=0, so two
   panels bent apart fold on both front surfaces rather than leaving a wedge.
-- Directional key light with shadows; panels cast, holds receive. Post-processing:
-  composer multisampling plus SMAA, subtle vignette.
+- Two-tone light (ADR-022): a warm key with soft PCF shadows, aimed at the middle of
+  the wall with its shadow box fitted around all of it and refitting as the wall changes,
+  over a cool fill, so shade and the far sides of a box read cool. Panels cast, holds
+  receive. Shade on panels is drawn with ink hatching fixed to the plywood, fading on
+  far panels. Post-processing: composer multisampling, SMAA, subtle vignette.
 
 ## Hold system
 
@@ -282,7 +285,7 @@ changes, update this doc in the same PR.
   sharing a panel slide together by the pointer's travel measured on that panel, so
   their real spacing does not change with perspective. A hold that would slide off its
   panel drapes onto the plywood under its own screen position instead, which is how it
-  crosses a seam or lands on a triangular prow side. A hold re-measuring itself mid-drag
+  crosses a seam or lands on the side of a prow or recess. A hold re-measuring itself mid-drag
   does not cancel the carry. A tap on a selected hold keeps the group, a tap on
   another hold selects it, and a tap on empty space clears the selection and brings
   the crosshair back. One selected hold in Place Holds keeps its own drag.
@@ -320,26 +323,51 @@ changes, update this doc in the same PR.
 
 ## Local prows and recesses
 
-- Selecting a front in Shape Panels exposes depth, Front size and tilt. Positive
-  depth pulls outward; negative depth makes a recess. Front size preserves the
-  outline's proportions. The surrounding structural anchors stay fixed (ADR-014).
-- Connecting sides are triangular climbing surfaces. Each accepts paint and holds,
-  but a hold must fit entirely inside its triangle. Selecting a side shows its paint
-  and Edit front, which selects the owning front's controls.
+- A shaped panel is a box built from a kit (ADR-021, ADR-023). Selecting a front in
+  Shape Panels exposes Depth and Tilt, each read out as what it does: "40 cm in", "15 deg
+  top out". Depth steps by 5cm to 60cm out (a prow) or in (a recess). Tilt steps by 5
+  degrees to 30, turning the front on its bottom edge, positive bringing the top toward
+  the climber. Sides stand square on the opening, so the front is the size of the
+  opening, unless the Sides buttons lean them in by 15 or 30 degrees; a lean that would
+  leave the front under 40cm across is greyed out, with a note saying it does not fit.
+  The surrounding structural anchors stay fixed (ADR-014).
+- No part of the box may sit more than 60cm off the sheet, so a tall front tilts little:
+  each 5 degrees rises 8.7cm per metre of front. A 5m front 50cm in tilts 5 degrees top
+  out, its top then 6.3cm behind the sheet; a 1m front 30cm in or out tilts 15.
+- The front and each side are drawn as 18mm plywood boards with the editor's ink
+  outline. Each side is one flat board on its edge of the opening (one per edge),
+  accepting paint and holds; a hold must fit entirely inside it. Selecting a side shows
+  its paint and Edit front, which selects the owning front's controls.
+- A box and the panel beside it may meet only at their joint: neither climbing surface
+  may pass into the other's plywood, and coplanar sheets may not overlap. Frames meeting
+  behind the wall are fine. A box's own boards are one build and only meet at joints.
 - While a control is held, the candidate appears without changing the saved wall.
-  Off-surface holds, overlaps, floor penetration and collapsing occupied sides show
-  a conflict and red affected surfaces or holds. Release rejects that candidate;
-  valid release creates one undo step. Escape, focus loss, pointer cancellation and
-  leaving the editor discard the preview.
-- Flattening resets front size and tilt and retains side paint for later extension.
-  Remove side holds before flattening or reversing depth. Active shapes lock hinge
-  bending; stored shape recipes also lock structural cutting and merging through
-  their branch. Generated sides cannot be independently shaped, cut or bent.
-- Front size and tilt wait for a depth, and say so under the sliders instead of only
-  fading out. A focused run of arrow keys on one slider is one undo step; Escape from a
-  slider drops an unfinished preview first, then closes the card.
+  Off-surface holds, overlaps, floor penetration, a box too deep, a front too small and
+  collapsing occupied sides show a conflict and red affected surfaces or holds. Release rejects that
+  candidate; valid release creates one undo step. Escape, focus loss, pointer
+  cancellation and leaving the editor discard the preview.
+- Flattening resets tilt and lean and retains side paint for later extension. Remove
+  side holds before flattening or reversing depth. Active shapes lock hinge bending;
+  stored shape recipes also lock merging through their branch. Generated sides cannot be
+  independently shaped, cut or bent.
+- Blade and Trim cut through a box drawn on its front (ADR-023): the seam runs across
+  the whole opening, the piece on the hinge's side keeps the box rebuilt on its new
+  outline, and the far piece starts flat. Side paint and holds follow their side. The
+  seam is refused, with the reason, when a side carrying holds would lose its whole
+  edge, when the box would no longer fit, when the front is tilted, or when drawn on a
+  side.
+- Tilt waits for a depth, and says so under the sliders instead of only fading out. A
+  focused run of arrow keys on one slider is one undo step; Escape from a slider drops
+  an unfinished preview first, then closes the card.
 - Panel contours are thin dark lines and the selected edge is pink. Camera framing uses
-  signed resolved bounds so recesses and wider fronts remain centered.
+  signed resolved bounds so recesses and prows remain centered. Dragging a shape slider
+  only previews, so the camera holds still; on release it eases only if the wall no
+  longer fits the shot or its middle moved more than 60cm.
+- Older saves load converted (document version 6): depth rounds to the nearest 5cm and
+  tilt to the nearest 5 degrees, a lean to the nearest of square, 15 and 30,
+  and version 4 paint and holds on the old triangles move to the side on the same edge.
+  A shape that then fails validation loads flat, its side holds moved onto the panel
+  where they were. The status strip says how many shapes changed until dismissed.
 
 ## Hold collision
 

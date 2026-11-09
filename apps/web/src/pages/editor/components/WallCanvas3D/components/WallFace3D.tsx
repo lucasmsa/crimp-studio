@@ -19,6 +19,8 @@ import { SEAM_LIFT, SEAM_WIDTH } from '../config/seamStyle'
 
 import { useWallFaceAppearance } from '../hooks/useWallFaceAppearance'
 import { placementGlowCacheKey, patchPlacementGlow } from '../utils/placementGlowShader'
+import { patchWallMaterial, wallMaterialCacheKey } from '../utils/shadeHatchShader'
+import type { BoardRole } from '../utils/kitBoard'
 
 interface WallFace3DProps {
   face: WallFace
@@ -49,6 +51,8 @@ interface WallFace3DProps {
   isDoomed: boolean
   /** A trim being drawn would take this panel with the offcut */
   isCarried: boolean
+  /** A box's front or side, drawn as a board; null for a panel of the wall */
+  board: BoardRole
   /** The angle springs drive this group directly, so it takes no transform props */
   groupRef: React.Ref<THREE.Group>
   meshRef?: React.Ref<THREE.Mesh>
@@ -95,6 +99,7 @@ export function WallFace3D({
   isDimmed,
   isDoomed,
   isCarried,
+  board,
   groupRef,
   meshRef,
   onPointerDown,
@@ -107,8 +112,8 @@ export function WallFace3D({
   onHoldLeft,
   onPanelLeft,
 }: WallFace3DProps) {
-  const { texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap, outlineColor, outlineShape } =
-    useWallFaceAppearance(face, isDimmed, isDoomed, cutAt, canBend, isSelected)
+  const { texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap, outlineColor, outlineShape, drawsOverNeighbour } =
+    useWallFaceAppearance(face, isDimmed, isDoomed, cutAt, canBend, isSelected, board)
 
   const renderHold = (hold: Hold): React.ReactNode => {
     const facets = riders.get(hold.id)
@@ -200,8 +205,11 @@ export function WallFace3D({
               map={texture}
               gradientMap={gradientMap}
               shadowSide={THREE.BackSide}
-              onBeforeCompile={patchPlacementGlow}
-              customProgramCacheKey={placementGlowCacheKey}
+              onBeforeCompile={patchWallMaterial}
+              customProgramCacheKey={wallMaterialCacheKey}
+              polygonOffset={drawsOverNeighbour}
+              polygonOffsetFactor={-1}
+              polygonOffsetUnits={-1}
             />
             {/* Inverted hull rim around the panel */}
             <mesh geometry={outlineGeometry!} raycast={() => null}>

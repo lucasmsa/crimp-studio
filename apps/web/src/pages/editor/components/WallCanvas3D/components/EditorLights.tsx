@@ -1,5 +1,7 @@
 import { colors } from '@/lib/colors'
-import { SCENE_STYLE } from '../config/sceneStyleConfig'
+import { SCENE_STYLE, wallLightConfig } from '../config/sceneStyleConfig'
+import { useKeyLightFit } from '../hooks/useKeyLightFit'
+import { KEY_LIGHT_POSITION } from '../utils/keyLightFit'
 
 /**
  * Toon rig: one hard key + flat ambient. The cel bands come from the
@@ -28,7 +30,7 @@ function ToonLights({ shadowHalfSpan }: { shadowHalfSpan: number }) {
          10cm hold gets a staircase for an outline and speckles itself with
          acne; too narrow and a bent panel's shadow is clipped off mid-wall. */}
       <directionalLight
-        position={[8, 12, 5]}
+        position={KEY_LIGHT_POSITION}
         intensity={1.1}
         shadow-intensity={0.72}
         castShadow
@@ -41,6 +43,43 @@ function ToonLights({ shadowHalfSpan }: { shadowHalfSpan: number }) {
         shadow-camera-near={0.1}
         shadow-camera-far={24}
         shadow-bias={-0.0003}
+        shadow-normalBias={0.006}
+      />
+    </>
+  )
+}
+
+/**
+ * The editor's toon rig: the same raked key as ToonLights, aimed at the wall's
+ * middle with its shadow box fitted around the whole wall (useKeyLightFit), so
+ * a long chain keeps its shadows to the far end. shadow-radius spreads PCF's
+ * samples, which is what softens the edges; the old rig set none and every
+ * edge came out hard.
+ *
+ * Two-tone (ADR-022): the fill is cool from every side, a blue sky over a grey
+ * floor, and the key is warm and stronger to match, so lit plywood still reads
+ * as paint while shade and the far sides of a box go cool. Ink hatching in the
+ * panel shader marks the shade (shadeHatchShader), so the key's own shadow can
+ * stay lighter than the thumbnail rig's.
+ */
+function WallToonLights() {
+  const keyLight = useKeyLightFit()
+  const { key, ambient, sky, ground } = colors.scene.wallLight
+
+  return (
+    <>
+      <ambientLight color={ambient} intensity={wallLightConfig.ambientIntensity} />
+      <hemisphereLight args={[sky, ground, wallLightConfig.skyIntensity]} />
+      <directionalLight
+        ref={keyLight}
+        color={key}
+        intensity={wallLightConfig.keyIntensity}
+        shadow-intensity={wallLightConfig.shadowIntensity}
+        castShadow
+        shadow-mapSize-width={8192}
+        shadow-mapSize-height={8192}
+        shadow-radius={6}
+        shadow-bias={-0.0005}
         shadow-normalBias={0.006}
       />
     </>
@@ -88,11 +127,12 @@ function StandardLights() {
 }
 
 interface EditorLightsProps {
-  /** Half the toon key's shadow frustum, in metres. The wall needs all 5; a
-      close-up of one hold takes a smaller one so its shadow edge stays smooth */
+  /** A fixed toon shadow frustum, half its span in metres, for a close-up of
+      one hold so its shadow edge stays smooth. Without it the key fits the wall */
   shadowHalfSpan?: number
 }
 
-export function EditorLights({ shadowHalfSpan = 5 }: EditorLightsProps = {}) {
-  return SCENE_STYLE === 'toon' ? <ToonLights shadowHalfSpan={shadowHalfSpan} /> : <StandardLights />
+export function EditorLights({ shadowHalfSpan }: EditorLightsProps = {}) {
+  if (SCENE_STYLE !== 'toon') return <StandardLights />
+  return shadowHalfSpan === undefined ? <WallToonLights /> : <ToonLights shadowHalfSpan={shadowHalfSpan} />
 }

@@ -15,6 +15,7 @@ import { heldHoldWarnings, heldResizeWarnings, holdsAsHeld, holdsAsResized } fro
 import { seatedHoldGroups } from '../utils/seatedHolds'
 import { useSwapPreviewStore } from '@/stores/swapPreview'
 import { refusedResizeFaces } from '../utils/wallResize'
+import { boardRole } from '../utils/kitBoard'
 
 export function useWallSceneState(onDragStateChange: (isDragging: boolean) => void) {
   const {
@@ -168,6 +169,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
         (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id))) ||
         resizeRefusedFaceIds.has(face.ownerId),
       isCarried: Boolean(drawnSeam?.clear && drawnSeam.leavingFaceIds.includes(face.id)),
+      board: boardRole(face, previewFaces),
       meshRef: registerFaceMesh(face.id),
       registerHoldMesh,
       onPointerDown: handleFacePointerDown(face.id),

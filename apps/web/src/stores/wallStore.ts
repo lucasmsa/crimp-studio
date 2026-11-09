@@ -448,7 +448,7 @@ function sameHeldPositions(held: HeldHold[], positions: GroupPosition[]): boolea
     held[index].seat?.volumeId === position.seat?.volumeId && held[index].seat?.facet === position.seat?.facet)
 }
 let editGesture = 0
-const DEFAULT_SHAPE: PanelShape = { depth: 0, taper: 1, tilt: 0 }
+const DEFAULT_SHAPE: PanelShape = { depth: 0, tilt: 0 }
 
 /**
  * The model a hold of this type gets. The armed pick when there is one, and
@@ -982,7 +982,9 @@ export const useWallStore = create<WallState>()(
       const { faces, holds } = state.wall
       const surface = resolveWallSurfaces(faces).byId[drawn.faceId]
       if (!surface) return { drawnSeam: null }
-      const seam = seamThrough(surface.outline, drawn.anchor, point)
+      /* A box's front stands in for its panel: the seam runs across the whole
+         opening, which a leaning box's front is smaller than (ADR-023) */
+      const seam = seamThrough(surface.kind === 'front' ? faces.byId[surface.ownerId].outline : surface.outline, drawn.anchor, point)
       if (!seam) {
         return {
           drawnSeam: {
@@ -1000,14 +1002,14 @@ export const useWallStore = create<WallState>()(
 
       if (drawn.seam && sameSeam(drawn.seam, seam)) return state
 
-      if (faceStructureIsLocked(faces, drawn.faceId)) {
+      if (surface.kind === 'side') {
         return {
           drawnSeam: {
             ...drawn,
             seam,
             angleDeg: seamAngleDeg(faces, surface.ownerId, seam),
             clear: false,
-            reason: 'shaped',
+            reason: 'box-side',
             blockedHoldIds: [],
             offcut: null,
             leavingHoldIds: [],
@@ -1041,7 +1043,6 @@ export const useWallStore = create<WallState>()(
     set((state) => {
       const drawn = state.drawnSeam
       if (!drawn) return state
-      if (faceStructureIsLocked(state.wall.faces, drawn.faceId)) return { drawnSeam: null }
       /* Nowhere to cut: the seam springs back and the wall is as it was */
       if (!drawn.seam || !drawn.clear) return { drawnSeam: null }
 
@@ -1116,7 +1117,7 @@ export const useWallStore = create<WallState>()(
     const shape = { ...preview.shape, sideColors: owner.shape?.sideColors }
     const check = validatePanelShape(state.wall.faces, wallPlacements(state.wall.holds), owner.id, shape)
     const previous = owner.shape ?? DEFAULT_SHAPE
-    if (!check.clear || (previous.depth === shape.depth && previous.taper === shape.taper && previous.tilt === shape.tilt)) {
+    if (!check.clear || (previous.depth === shape.depth && previous.tilt === shape.tilt && (previous.lean ?? 0) === (shape.lean ?? 0))) {
       return { shapePreview: null }
     }
     const faces = { ...state.wall.faces, byId: { ...state.wall.faces.byId, [owner.id]: { ...owner, shape } } }

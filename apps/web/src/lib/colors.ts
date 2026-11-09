@@ -76,6 +76,14 @@ export const colors = {
       rim: '#FFB6C1',
       ground: '#6B8EAB',
     },
+    /* The editor wall's two-tone light (ADR-022): a warm key, and a cool fill of
+       ambient plus a blue sky over a grey floor, so shade reads cool */
+    wallLight: {
+      key: '#FFE7C4',
+      ambient: '#C9DCF2',
+      sky: '#BCD3EF',
+      ground: '#D8E0EA',
+    },
     hinge: '#87CEFA',
     selection: '#FFB6C1',
     /* The room the wall stands in, per theme: deep water in the dark one, a

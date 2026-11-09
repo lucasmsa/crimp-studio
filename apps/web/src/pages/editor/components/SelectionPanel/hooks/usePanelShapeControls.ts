@@ -1,12 +1,13 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { ChangeEvent, KeyboardEvent, PointerEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useWallStore } from '@/stores/wallStore'
 import { PANEL_SHAPE_CONTROLS, SHAPE_EDIT_KEYS } from '../config/panelShapeControls'
 import type { ShapeControlKey } from '../config/panelShapeControls'
-import { shapeControlValue, shapeFromControl } from '../utils/panelShapeControls'
+import { shapeControlValue, shapeFromControl, shapeReadout, sideLeanOptions, withLean } from '../utils/panelShapeControls'
+import { wallPlacements } from '@/stores/utils/holdMounts'
 
-const FLAT = { depth: 0, taper: 1, tilt: 0 }
+const FLAT = { depth: 0, tilt: 0 }
 
 /** A range gesture only changes preview state until release or keyboard keyup. */
 export function usePanelShapeControls(faceId: string) {
@@ -70,15 +71,34 @@ export function usePanelShapeControls(faceId: string) {
   }, [faceId])
 
   const needsDepth = shape.depth === 0
+  const placements = wallPlacements(wall.holds)
+  const leanOptions = useMemo(
+    () => sideLeanOptions(wall.faces, placements, faceId, shape),
+    [wall.faces, placements, faceId, shape],
+  )
+  /* A preset is one click, so it previews and commits at once: one undo step */
+  const chooseLean = (lean: number) => {
+    const state = useWallStore.getState()
+    state.beginShape(faceId)
+    state.previewShape(withLean(state.shapePreview?.shape ?? current, lean))
+    state.commitShape()
+  }
+  const someLeanBlocked = !needsDepth && leanOptions.some((option) => !option.fits)
+
+  const readoutOf = (key: ShapeControlKey) => {
+    const readout = shapeReadout(key, shape)
+    return t(readout.key, readout.values)
+  }
 
   return {
     needsDepth,
     needsDepthHint: t('editor.shape.needsDepth'),
-    controls: PANEL_SHAPE_CONTROLS.map(({ unit, ...control }) => ({
+    controls: PANEL_SHAPE_CONTROLS.map((control) => ({
       ...control,
       value: shapeControlValue(shape, control.key),
       label: t(`editor.shape.${control.key}`),
-      readout: t(`editor.shape.units.${unit}`, { value: shapeControlValue(shape, control.key) }),
+      readout: readoutOf(control.key),
+      'aria-valuetext': readoutOf(control.key),
       disabled: control.key !== 'depth' && needsDepth,
       'aria-describedby': describedBy(Boolean(active && !active.clear), control.key !== 'depth' && needsDepth),
       onChange: change(control.key),
@@ -90,9 +110,27 @@ export function usePanelShapeControls(faceId: string) {
       onKeyDown: keyDown,
       onKeyUp: keyUp,
     })),
+    sides: {
+      label: t('editor.shape.sides'),
+      options: leanOptions.map((option) => ({
+        value: option.lean,
+        label: option.lean === 0 ? t('editor.shape.sidesSquare') : t('editor.shape.sidesLean', { value: option.lean }),
+        pressed: option.chosen,
+        unavailable: needsDepth || !option.fits,
+        onSelect: () => chooseLean(option.lean),
+      })),
+      blockedHint: someLeanBlocked ? t('editor.shape.sidesBlocked') : null,
+      describedBy: sidesDescribedBy(needsDepth, someLeanBlocked),
+    },
     invalid: Boolean(active && !active.clear),
     conflict: active && !active.clear ? t(`editor.shape.refusal.${active.reason}`, { defaultValue: t('editor.shape.refusal.overlap') }) : null,
   }
+}
+
+/** Disabled Sides buttons point at whatever explains them: a missing depth, or a lean that does not fit */
+function sidesDescribedBy(waitingForDepth: boolean, someBlocked: boolean): string | undefined {
+  if (waitingForDepth) return 'shape-needs-depth'
+  return someBlocked ? 'shape-sides-blocked' : undefined
 }
 
 /** The conflict explains an invalid preview; the depth hint explains a control waiting for depth */

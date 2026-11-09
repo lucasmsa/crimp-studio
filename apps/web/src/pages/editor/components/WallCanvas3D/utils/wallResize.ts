@@ -1,11 +1,13 @@
 import type { Hold } from '@/stores/wallStore'
 import type { FaceTree, Point2, SeamFrame, WallFace } from '@crimp-studio/wall-geometry'
 import {
+  MIN_FACE_SIZE,
   edgeOf,
   footprintFitsOutline,
   isConvexCCW,
   listFaces,
   minWidthAcross,
+  panelShapeIsActive,
   pointToChild,
   pointToParent,
   resolveWallSurfaces,
@@ -13,7 +15,7 @@ import {
   validatePanelShape,
 } from '@crimp-studio/wall-geometry'
 import { holdsMountedOn } from '@/stores/utils/holdMounts'
-import { frameToParent, IDENTITY, MIN_FACE_SIZE } from './faceCut'
+import { frameToParent, IDENTITY } from './faceCut'
 
 export type WallSide = 'left' | 'right' | 'top'
 
@@ -339,7 +341,7 @@ export function sideHandle(tree: FaceTree, side: WallSide, pinned?: Pick<SideHan
   }
 }
 
-const isShaped = (face: WallFace) => Boolean(face.shape && (face.shape.depth !== 0 || face.shape.taper !== 1 || face.shape.tilt !== 0))
+const isShaped = (face: WallFace) => panelShapeIsActive(face.shape)
 
 /**
  * Whether the move changes a shaped panel that has holds on its front or its

@@ -7,7 +7,7 @@ import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/h
 import { faceBendIsLocked, faceStructureIsLocked } from '../utils/faceStructureIsLocked'
 import { faceMount } from '@crimp-studio/wall-geometry'
 
-const shape = { depth: 80, taper: 0.8, tilt: 0 }
+const shape = { depth: 50, tilt: 0 }
 const state = () => useWallStore.getState()
 
 describe('panel shape transactions', () => {
@@ -42,7 +42,7 @@ describe('panel shape transactions', () => {
   it('discards invalid or cancelled previews without an edit', () => {
     const wall = state().wall
     state().beginShape(wall.faces.rootId)
-    state().previewShape({ ...shape, taper: -1 })
+    state().previewShape({ ...shape, depth: 23 })
     expect(state().shapePreview?.clear).toBe(false)
     state().commitShape()
     expect(state().wall).toBe(wall)
@@ -62,7 +62,7 @@ describe('panel shape transactions', () => {
     expect(state().wall.faces.byId[id].color).toBe('#123456')
     const first = state().wall
     state().beginShape(id)
-    state().previewShape({ ...shape, depth: 90 })
+    state().previewShape({ ...shape, depth: 40 })
     state().commitShape()
     undo()
     expect(state().wall).toBe(first)
@@ -87,7 +87,7 @@ describe('panel shape transactions', () => {
     state().beginShape(id)
     state().previewShape(shape)
     state().commitShape()
-    const sideId = `${id}:side:1:0`
+    const sideId = `${id}:side:1`
     state().setFaceColor(sideId, '#CAFE00')
     expect(resolveWallSurfaces(state().wall.faces).byId[sideId].color).toBe('#CAFE00')
     undo()
@@ -96,15 +96,16 @@ describe('panel shape transactions', () => {
     expect(state().selectedFaceId).toBe(sideId)
 
     state().beginShape(id)
-    state().previewShape({ depth: 0, taper: 1, tilt: 0 })
+    state().previewShape({ depth: 0, tilt: 0 })
     state().commitShape()
     expect(resolveWallSurfaces(state().wall.faces).byId[sideId]).toBeUndefined()
     expect(faceBendIsLocked(state().wall.faces, id)).toBe(false)
     expect(faceStructureIsLocked(state().wall.faces, id)).toBe(true)
     state().setFaceAngle(id, 5)
     expect(state().wall.faces.byId[id].angle).toBe(5)
+    /* A recess: on a panel leaning out, a prow's square bottom board would run into the floor */
     state().beginShape(id)
-    state().previewShape(shape)
+    state().previewShape({ depth: -50, tilt: 0 })
     state().commitShape()
     expect(resolveWallSurfaces(state().wall.faces).byId[sideId].color).toBe('#CAFE00')
   })
@@ -114,7 +115,7 @@ describe('panel shape transactions', () => {
     state().beginShape(id)
     state().previewShape(shape)
     state().commitShape()
-    const side = resolveWallSurfaces(state().wall.faces).byId[`${id}:side:1:0`]
+    const side = resolveWallSurfaces(state().wall.faces).byId[`${id}:side:1`]
     const [u, v] = outlineCentroid(side.outline)
     state().addHold(side.id, u, v)
     expect(state().wall.holds).toHaveLength(1)
@@ -135,7 +136,7 @@ describe('panel shape transactions', () => {
 
     const wall = state().wall
     state().beginShape(id)
-    state().previewShape({ depth: 0, taper: 1, tilt: 0 })
+    state().previewShape({ depth: 0, tilt: 0 })
     expect(state().shapePreview).toMatchObject({ clear: false, reason: 'occupied-side' })
     state().commitShape()
     expect(state().wall).toBe(wall)
@@ -144,38 +145,59 @@ describe('panel shape transactions', () => {
   it('revalidates on release when a hold was placed after a valid preview', () => {
     const id = state().wall.faces.rootId
     state().beginShape(id)
-    state().previewShape({ ...shape, taper: 0.5 })
+    state().previewShape({ depth: -50, tilt: 0 })
+    state().commitShape()
+    state().beginShape(id)
+    state().previewShape({ depth: -20, tilt: 0 })
     expect(state().shapePreview?.clear).toBe(true)
-    state().addHold(id, 20, 100)
+    state().addHold(`${id}:side:1`, 250, 35)
     expect(state().wall.holds).toHaveLength(1)
     const wall = state().wall
     state().commitShape()
     expect(state().wall).toBe(wall)
-    expect(state().wall.faces.byId[id].shape).toBeUndefined()
+    expect(state().wall.faces.byId[id].shape?.depth).toBe(-50)
   })
 
-  it('guards shape topology and refuses structural operations on generated surfaces', () => {
+  it('refuses seams, bends and merges on a box side, and bends or merges on a shaped panel', () => {
     const id = state().wall.faces.rootId
     state().beginShape(id)
     state().previewShape(shape)
     state().commitShape()
     const wall = state().wall
-    for (const faceId of [id, `${id}:side:1:0`]) {
-      state().beginSeam('blade', faceId, [100, 100])
-      state().aimSeam([100, 160])
-      expect(state().drawnSeam).toMatchObject({ clear: false, reason: 'shaped' })
-      expect(state().drawnSeam?.seam).not.toBeNull()
-      state().releaseSeam()
-      expect(state().drawnSeam).toBeNull()
+
+    state().beginSeam('blade', `${id}:side:1`, [100, 10])
+    state().aimSeam([100, 40])
+    expect(state().drawnSeam).toMatchObject({ clear: false, reason: 'box-side' })
+    state().releaseSeam()
+    expect(state().drawnSeam).toBeNull()
+    for (const faceId of [id, `${id}:side:1`]) {
       state().setFaceAngle(faceId, 20)
       state().removeFace(faceId)
-      expect(state().wall).toBe(wall)
     }
-    state().beginShape(`${id}:side:1:0`)
+    expect(state().wall).toBe(wall)
+    state().beginShape(`${id}:side:1`)
     expect(state().shapePreview).toBeNull()
   })
 
-  it('locks cuts on ancestors and prevents merging a shaped child into its parent', () => {
+  it('cuts through a box, keeping it on the piece that stands on the floor (ADR-023)', () => {
+    const id = state().wall.faces.rootId
+    state().beginShape(id)
+    state().previewShape({ depth: -40, tilt: 0 })
+    state().commitShape()
+
+    state().beginSeam('blade', id, [0, 300])
+    state().aimSeam([400, 300])
+    expect(state().drawnSeam).toMatchObject({ clear: true })
+    state().releaseSeam()
+
+    const faces = state().wall.faces
+    const far = state().selectedFaceId!
+    expect(faces.byId[id].shape).toEqual({ depth: -40, tilt: 0 })
+    expect(faces.byId[id].outline).toEqual([[0, 0], [400, 0], [400, 300], [0, 300]])
+    expect(faces.byId[far].shape).toBeUndefined()
+  })
+
+  it('cuts beside a shaped child, and still will not merge it into its parent', () => {
     const rootId = state().wall.faces.rootId
     state().beginSeam('blade', rootId, [200, 250])
     state().aimSeam([250, 250])
@@ -185,16 +207,13 @@ describe('panel shape transactions', () => {
     state().previewShape(shape)
     expect(state().shapePreview?.clear).toBe(true)
     state().commitShape()
-    const wall = state().wall
 
-    expect(faceStructureIsLocked(wall.faces, rootId)).toBe(true)
     state().beginSeam('trim', rootId, [100, 100])
     state().aimSeam([160, 100])
-    expect(state().drawnSeam).toMatchObject({ clear: false, reason: 'shaped', offcut: null })
-    state().releaseSeam()
+    expect(state().drawnSeam?.reason).not.toBe('shaped')
+    state().cancelSeam()
+    const wall = state().wall
     state().removeFace(childId)
-    state().setFaceAngle(rootId, 10)
-    expect(state().drawnSeam).toBeNull()
     expect(state().wall).toBe(wall)
   })
 
@@ -206,16 +225,16 @@ describe('panel shape transactions', () => {
       state().beginShape(id)
       state().previewShape(shape)
       clock.mockReturnValue(6000)
-      state().previewShape({ ...shape, depth: 90 })
+      state().previewShape({ ...shape, depth: 40 })
       state().commitShape()
       expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
       undo()
       state().beginShape(id)
-      state().previewShape({ ...shape, taper: -1 })
+      state().previewShape({ ...shape, depth: 23 })
       state().commitShape()
       expect(useWallStore.temporal.getState().futureStates).toHaveLength(1)
       redo()
-      expect(state().wall.faces.byId[id].shape?.depth).toBe(90)
+      expect(state().wall.faces.byId[id].shape?.depth).toBe(40)
     } finally {
       clock.mockRestore()
     }
@@ -228,7 +247,7 @@ describe('panel shape transactions', () => {
     state().commitShape()
     state().addHold(id, 200, 250)
     const hold = state().wall.holds[0]
-    const side = resolveWallSurfaces(state().wall.faces).byId[`${id}:side:1:0`]
+    const side = resolveWallSurfaces(state().wall.faces).byId[`${id}:side:1`]
     const [u, v] = outlineCentroid(side.outline)
     const wall = state().wall
     state().holdHold(hold.id, u, v, side.id)

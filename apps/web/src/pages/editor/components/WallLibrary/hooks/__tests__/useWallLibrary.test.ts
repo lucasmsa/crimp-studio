@@ -97,6 +97,17 @@ describe('wall library pending actions', () => {
     expect(onClose).toHaveBeenCalledOnce()
   })
 
+  it('clears the shapes-changed notice when a new wall starts', async () => {
+    useWallLibraryStore.getState().noteRebuiltShapes(1)
+    const { result } = renderHook(() => useWallLibrary(vi.fn(), 'new'))
+    await act(async () => {})
+
+    await act(async () => result.current.savePendingFirst())
+
+    expect(useWallStore.getState().wall.holds).toEqual([])
+    expect(useWallLibraryStore.getState().rebuiltShapes).toBe(0)
+  })
+
   it('allows cancel after a failed save without changing the working wall or saved slot', async () => {
     const onClose = vi.fn()
     const { result } = renderHook(() => useWallLibrary(onClose, 'new'))

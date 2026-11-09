@@ -1,9 +1,10 @@
-import type { FaceTree, PanelShape } from './faceTree'
-import { getFace, hingeSegment, outlineCentroid } from './faceTree'
+import type { FaceTree, PanelShape, Point2, WallFace } from './faceTree'
+import { getFace, hingeSegment, isConvexCCW, MIN_FACE_SIZE, minWidthAcross, outlineCentroid, sheetUp } from './faceTree'
 import type { FaceTransforms } from './faceTransform'
 import { computeFaceTransforms, faceLocalToWorld } from './faceTransform'
 import { polygonPrism, prismsIntersect } from './prism'
 import type { ResolvedSurface, ResolvedWallSurfaces } from './resolvedSurfaces'
+import { boxFront, MAX_SHAPE_DEPTH, panelShapeIsActive, panelShapeParametersAreValid } from './boxShape'
 import { discFitsOutline, holdFitsSurface, resolveWallSurfaces, seatedFootprintRadius } from './resolvedSurfaces'
 import type { HoldPlacement, WallSolid } from './wallSolids'
 import { collectWallSolids, holdSolid } from './wallSolids'
@@ -27,6 +28,9 @@ export const MOVE_PRECISION = 0.2
  * a separating-axis test, so a millimetre of overlap does not count as one.
  */
 const TOUCH_TOLERANCE = 0.001
+
+/** A front edge shorter than this, in cm, has collapsed into a corner */
+const MIN_FRONT_EDGE = 1
 
 /** A seam endpoint this close to the floor plane, in metres, is standing on it */
 const FLOOR_EPSILON = 1e-4
@@ -111,18 +115,20 @@ function pairIsExempt(
     return first.parentId === second.id || second.parentId === first.id
   }
   const shared = sharedBoundary(a, b)
-  // Non-coplanar convex panels can only meet along their shared edge. Allow the
-  // plywood joint, but keep checking opposite normals and nonadjacent panels.
-  const normalDot = a.solid.normal.dot(b.solid.normal)
-  if (shared.edge && Math.abs(normalDot) < 1 - 1e-7) return true
-  if (shared.point) {
-    return !prismsIntersect(
-      panelInterior(first),
-      panelInterior(second),
-      0,
-    )
+  if (!shared.point && !shared.edge) return false
+  const plates = prismsIntersect(panelInterior(first), panelInterior(second), 0)
+  if (first.ownerId === second.ownerId) {
+    // One box is built as a unit, so its own sheets meet along their joints and
+    // only a fold that brings one surface across another counts.
+    const normalDot = a.solid.normal.dot(b.solid.normal)
+    return (shared.edge && Math.abs(normalDot) < 1 - 1e-7) || !plates
   }
-  return false
+  // A box and the panel beside it may meet at their joint, and their frames may
+  // meet behind the wall, but neither climbing surface may pass into the
+  // other's plywood (ADR-021).
+  return !plates &&
+    !prismsIntersect(panelInterior(first), b.solid, -TOUCH_TOLERANCE) &&
+    !prismsIntersect(panelInterior(second), a.solid, -TOUCH_TOLERANCE)
 }
 
 /** Every pair of solids that is closer than the build gap allows */
@@ -496,7 +502,7 @@ function sharedBoundary(a: WallSolid, b: WallSolid): { point: boolean; edge: boo
 
 export interface PanelShapeValidation {
   clear: boolean
-  reason: 'off-surface' | 'overlap' | 'floor' | 'degenerate' | 'occupied-side' | null
+  reason: 'off-surface' | 'overlap' | 'floor' | 'degenerate' | 'too-deep' | 'small-front' | 'occupied-side' | null
   blockingHoldIds: string[]
   blockingFaceIds: string[]
 }
@@ -514,6 +520,8 @@ export function validatePanelShape(
   if (!face || !panelShapeParametersAreValid(shape)) {
     return reject('degenerate')
   }
+  const unbuildable = panelShapeIsActive(shape) ? boxRefusal(face, sheetUp(tree, faceId), shape) : null
+  if (unbuildable) return reject(unbuildable)
   const candidate = { ...tree, byId: { ...tree.byId, [faceId]: { ...face, shape } } }
   const before = resolveWallSurfaces(tree)
   const resolved = resolveWallSurfaces(candidate)
@@ -566,14 +574,27 @@ function panelInterior(surface: ResolvedSurface) {
   return polygonPrism(surface.outline.map(([u, v]) => [cu + (u - cu) * scale, cv + (v - cv) * scale]), 1e-6, surface.transform)
 }
 
-/** Shared by editing and persistence; geometric overlaps are checked separately. */
-export function panelShapeParametersAreValid(shape: PanelShape): boolean {
-  return [shape.depth, shape.taper, shape.tilt].every(Number.isFinite) &&
-    Math.abs(shape.depth) <= 200 && shape.taper >= 0.2 && shape.taper <= 1.5 && Math.abs(shape.tilt) <= 60 &&
-    (Math.abs(shape.depth) >= 1e-6 || (shape.taper === 1 && shape.tilt === 0))
-}
-
-/** Paint metadata alone does not change a structural panel's geometry. */
-export function panelShapeIsActive(shape?: PanelShape): boolean {
-  return Boolean(shape && (shape.depth !== 0 || shape.taper !== 1 || shape.tilt !== 0))
+/**
+ * Why a builder could not cut this box, or null when they could: every edge of
+ * the opening keeps a side that meets the front along a real edge running the
+ * same way, the front hinges on its lowest edge, no part of it sits further
+ * off the sheet than a frame is deep, and a leaning box leaves a front at
+ * least a climbing panel across (ADR-021, ADR-023).
+ */
+function boxRefusal(face: WallFace, up: Point2, shape: PanelShape): 'degenerate' | 'too-deep' | 'small-front' | null {
+  const box = boxFront(face.outline, up, shape)
+  /* A lean that insets an opening past its own middle turns the front inside out */
+  if (!box || !isConvexCCW(box.outline)) return (shape.lean ?? 0) > 0 ? 'small-front' : 'degenerate'
+  const keepsEveryEdge = face.outline.every(([au, av], edge) => {
+    const [bu, bv] = face.outline[(edge + 1) % face.outline.length]
+    const [fu, fv] = box.outline[edge]
+    const [gu, gv] = box.outline[(edge + 1) % box.outline.length]
+    const dot = (bu - au) * (gu - fu) + (bv - av) * (gv - fv)
+    return Math.hypot(gu - fu, gv - fv) >= MIN_FRONT_EDGE && dot > 0
+  })
+  const hingeIsLowest = box.corners.every((corner) => corner.x * up[0] + corner.y * up[1] >= box.hingeHeight - 1e-6)
+  if (!keepsEveryEdge || !hingeIsLowest) return 'degenerate'
+  /* A corner through the sheet is an overlap, reported below */
+  if (box.corners.some((corner) => corner.z * Math.sign(shape.depth) > MAX_SHAPE_DEPTH + 1e-6)) return 'too-deep'
+  return minWidthAcross(box.outline) < MIN_FACE_SIZE - 1e-6 ? 'small-front' : null
 }

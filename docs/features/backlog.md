@@ -70,13 +70,27 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   valid gestures make one undo step. Shapes, side paint and hold attachments persist.
   Generated sides stay tied to the front; independent side shaping and structural
   cutting of shaped sections are outside this increment. See `docs/prd/wall-sections.md`.
-- [ ] Rebuild recesses and prows as boxes (ADR-021, grilled 2026-10-29): four flat
-  sides leaning in by one angle, front size as that lean in cm, tilt hinged at the
-  front's bottom (30 deg), depth to 60cm, labelled sliders, crossings past a joint
-  refused, saves migrate. Sign-off: the reviewed wall's recess rendered from three
-  angles with crossings marked
-- [ ] Camera holds still while a shape slider is dragged and refits on release only if
-  the wall no longer fits; same for long walls (ADR-021)
+- [x] Rebuild recesses and prows as boxes (ADR-021, 2026-10-29): flat sides, tilt
+  hinged at the front's bottom, the whole box within 60cm, labelled sliders, crossings
+  past a joint refused, saves migrate. Renders of the reviewed recess signed off
+- [x] Recesses and prows from a kit (ADR-023, 2026-11-02): square sides or 15/30 degree
+  lean presets, depth in 5cm steps, tilt in 5 degree steps to 30, cuts through a box, 18mm inked boards, version 6 saves. Checked by Lucas on his
+  own wall 2026-11-09
+- [x] Camera holds still while a shape slider is dragged and refits on release only if
+  the wall no longer fits; same for long walls (ADR-021). A drag only previews, so the
+  camera never followed it; with depth capped at 60cm even a prow-to-recess flip moves
+  the profile's middle 60cm, which does not pass the off-centre slack (2026-10-29)
+- [x] Wall lighting (2026-10-29, ADR-022): the key light fits the whole wall with soft
+  PCF shadows, removing the sawtooth band and the hard wedge on long chained walls.
+  Two-tone light (warm key, cool fill) and ink hatching in shade give the boxes depth
+  at no frame cost; N8AO was tried and dropped (5.5ms a frame, and blinking when limited
+  to a still wall). Three r186 cascaded `SunLight` is the follow-up if hold shadows blur
+  on very long walls
+- [ ] Leftovers from the ADR-021 to 023 review (2026-11-09): the seam line on a leaning
+  box's front draws past the front over the sides (the cut itself is right); while a wall
+  side is dragged the key's shadow box keeps the old size, so the new part can go
+  unshadowed until release; a seam exactly through an outline corner might drop that
+  side's paint (not reproduced)
 - [ ] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a
   neighbour hangs from (`child-in-the-way`); move the end clear or cut the neighbour
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).

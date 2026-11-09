@@ -110,7 +110,10 @@
         "holds-in-the-way": "Holds sit on the seam. Move them first",
         "would-clip": "That would pass through the panel next to it",
         "not-one-panel": "Merging would leave an L, not a panel. Merge its neighbour first",
-        "shaped": "This panel sits on a shaped branch, which keeps its seams. Flatten the prow or recess to cut here"
+        "shaped": "The box would not fit on the piece that keeps it. Change its shape or cut elsewhere",
+        "side-holds": "A side carrying holds would lose its edge. Move those holds first",
+        "box-side": "The sides of a prow or recess are not cut. Cut its front",
+        "tilted": "Set the tilt to 0 to cut through this box"
       },
       "takes": {
         "panels_one": "Takes {{count}} panel",
@@ -236,14 +239,16 @@
       "label": "Local shape",
       "hint": "Positive depth pulls out; negative depth makes a recess.",
       "depth": "Depth",
-      "taper": "Front size",
-      "tilt": "Front tilt",
-      "units": {
-        "cm": "{{value}} cm",
-        "percent": "{{value}}%",
-        "degrees": "{{value}} deg"
+      "tilt": "Tilt",
+      "readout": {
+        "depthIn": "{{value}} cm in",
+        "depthOut": "{{value}} cm out",
+        "flat": "flat",
+        "tiltIn": "{{value}} deg top in",
+        "tiltOut": "{{value}} deg top out",
+        "tiltFlat": "{{value}} deg"
       },
-      "side": "Connecting triangle — its shape follows the front. Holds must fit inside this triangle.",
+      "side": "Side panel. It follows the front, and holds must fit inside it.",
       "editFront": "Edit front",
       "locked": "Shaped sections keep their seams. Flatten the section to use hinge bending.",
       "refusal": {
@@ -251,9 +256,18 @@
         "overlap": "This shape overlaps a panel or hold. Release to restore the previous shape.",
         "floor": "This shape would pass through the floor. Release to restore the previous shape.",
         "degenerate": "These settings would fold or collapse a side. Release to restore the previous shape.",
-        "occupied-side": "A side carrying holds cannot collapse or turn inside out. Move or remove those holds first."
+        "occupied-side": "A side carrying holds cannot collapse or turn inside out. Move or remove those holds first.",
+        "too-deep": "No part of the box may sit more than 60 cm off the wall. Release to restore the previous shape.",
+        "small-front": "The front would be under 40 cm across. Release to restore the previous shape."
       },
-      "needsDepth": "Set a depth first: front size and tilt shape a prow or recess, so they wait until the panel has one."
+      "needsDepth": "Set a depth first: tilt shapes a prow or a recess, so it waits until the panel has one.",
+      "rebuilt": "{{count}} shapes changed to fit the box rules",
+      "rebuilt_one": "{{count}} shape changed to fit the box rules",
+      "dismissRebuilt": "Dismiss",
+      "sides": "Sides",
+      "sidesSquare": "Square",
+      "sidesLean": "{{value}} deg in",
+      "sidesBlocked": "Greyed-out leans would not fit this panel."
     },
     "look": {
       "label": "Look",

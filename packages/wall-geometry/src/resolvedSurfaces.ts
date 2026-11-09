@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import type { FaceTree, Point2, WallFace } from './faceTree'
-import { listFaces, outlineCentroid, sheetUp } from './faceTree'
+import { listFaces, sheetUp } from './faceTree'
+import { boxFront, panelShapeIsActive } from './boxShape'
 import type { FaceTransform, FaceTransforms } from './faceTransform'
 import { computeFaceTransforms, faceLocalToWorld } from './faceTransform'
 import type { HoldPlacement } from './wallSolids'
@@ -37,62 +38,48 @@ export function getSurface(tree: FaceTree, surfaceId: string): ResolvedSurface |
 
 function resolveFace(tree: FaceTree, face: WallFace, structural: FaceTransform): ResolvedSurface[] {
   const front: ResolvedSurface = { ...face, ownerId: face.id, kind: 'front', transform: structural }
-  if (!face.shape) return [front]
+  if (!face.shape || !panelShapeIsActive(face.shape)) return [front]
+  const { depth, tilt, lean = 0 } = face.shape
+  if (![depth, tilt, lean].every(Number.isFinite)) return [front]
+  const box = boxFront(face.outline, sheetUp(tree, face.id), face.shape)
+  if (!box) return [front]
 
-  const { depth, taper, tilt } = face.shape
-  if (![depth, taper, tilt].every(Number.isFinite)) return [front]
-  const center = outlineCentroid(face.outline)
-  const up = sheetUp(tree, face.id)
-  const rotation = new THREE.Quaternion().setFromAxisAngle(
-    new THREE.Vector3(up[1], -up[0], 0).normalize(),
-    THREE.MathUtils.degToRad(tilt),
-  )
-  const centerPoint = new THREE.Vector3(center[0] * CM_TO_M, center[1] * CM_TO_M, 0)
-  const offset = centerPoint.clone().sub(centerPoint.clone().applyQuaternion(rotation))
-  offset.z += depth * CM_TO_M
-  front.outline = face.outline.map(([u, v]): Point2 => [
-    center[0] + (u - center[0]) * taper,
-    center[1] + (v - center[1]) * taper,
-  ])
+  front.outline = box.outline
   front.transform = {
-    position: offset.applyQuaternion(structural.quaternion).add(structural.position),
-    quaternion: structural.quaternion.clone().multiply(rotation),
+    position: box.offset.clone().multiplyScalar(CM_TO_M).applyQuaternion(structural.quaternion).add(structural.position),
+    quaternion: structural.quaternion.clone().multiply(box.rotation),
   }
 
   const base = face.outline.map(([u, v]) => faceLocalToWorld(structural, u, v))
-  const moved = front.outline.map(([u, v]) => faceLocalToWorld(front.transform, u, v))
+  const corners = box.corners.map((corner) => faceLocalToWorld(structural, corner.x, corner.y, corner.z * CM_TO_M))
   const surfaces = [front]
   for (let edge = 0; edge < base.length; edge++) {
     const next = (edge + 1) % base.length
-    // The diagonal always connects the base edge's start to the front edge's end.
-    const triangles = [
-      [base[edge], base[next], moved[next]],
-      [base[edge], moved[next], moved[edge]],
-    ]
-    triangles.forEach((vertices, triangle) => {
-      const side = sideSurface(face, vertices, edge, triangle)
-      if (side) surfaces.push(side)
-    })
+    const side = sideSurface(face, [base[edge], base[next], corners[next], corners[edge]], edge)
+    if (side) surfaces.push(side)
   }
   return surfaces
 }
 
-function sideSurface(
-  owner: WallFace,
-  vertices: THREE.Vector3[],
-  edge: number,
-  triangle: number,
-): ResolvedSurface | undefined {
-  const [origin, b, c] = vertices
-  const x = b.clone().sub(origin)
-  const toC = c.clone().sub(origin)
-  const z = x.clone().cross(toC)
-  if (z.lengthSq() < 1e-14) return undefined
+/**
+ * One flat sheet from an edge of the opening to the matching edge of the front.
+ * Its frame starts at the edge's first corner with u along the edge, so a side
+ * keeps its frame while the front moves.
+ */
+function sideSurface(owner: WallFace, vertices: THREE.Vector3[], edge: number): ResolvedSurface | undefined {
+  const [origin, along] = vertices
+  const x = along.clone().sub(origin)
+  const z = newellNormal(vertices)
+  if (x.lengthSq() < 1e-14 || z.lengthSq() < 1e-14) return undefined
   x.normalize()
   z.normalize()
   const y = z.clone().cross(x).normalize()
   const quaternion = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z))
-  const id = sideSurfaceId(owner.id, edge, triangle)
+  const id = sideSurfaceId(owner.id, edge)
+  const outline = vertices.map((vertex): Point2 => {
+    const offset = vertex.clone().sub(origin)
+    return [offset.dot(x) / CM_TO_M, offset.dot(y) / CM_TO_M]
+  })
   return {
     id,
     ownerId: owner.id,
@@ -102,9 +89,29 @@ function sideSurface(
     childIds: [],
     angle: 0,
     color: owner.shape?.sideColors?.[id] ?? owner.color,
-    outline: [[0, 0], [b.distanceTo(origin) / CM_TO_M, 0], [toC.dot(x) / CM_TO_M, toC.dot(y) / CM_TO_M]],
+    outline: withoutRepeatedCorners(outline),
     transform: { position: origin.clone(), quaternion },
   }
+}
+
+/** The polygon's normal by Newell's method, which stays sound when one corner sits on an edge */
+function newellNormal(vertices: THREE.Vector3[]): THREE.Vector3 {
+  const normal = new THREE.Vector3()
+  vertices.forEach((current, index) => {
+    const next = vertices[(index + 1) % vertices.length]
+    normal.x += (current.y - next.y) * (current.z + next.z)
+    normal.y += (current.z - next.z) * (current.x + next.x)
+    normal.z += (current.x - next.x) * (current.y + next.y)
+  })
+  return normal
+}
+
+/** A side whose front edge shrank to a point is a triangle, not a quad with a doubled corner */
+function withoutRepeatedCorners(outline: Point2[]): Point2[] {
+  return outline.filter(([u, v], index) => {
+    const [nu, nv] = outline[(index + 1) % outline.length]
+    return Math.hypot(nu - u, nv - v) > 1e-6
+  })
 }
 
 /** Every corner must stay within this one convex panel, including diagonal seams. */
@@ -156,7 +163,7 @@ export function discFitsOutline(outline: readonly Point2[], u: number, v: number
   })
 }
 
-/** Stable identity also used to retain side paint while the side is collapsed. */
-export function sideSurfaceId(ownerId: string, edge: number, triangle: number): string {
-  return `${ownerId}:side:${edge}:${triangle}`
+/** One side per edge of the opening; the id also keeps a side's paint while the panel is flat */
+export function sideSurfaceId(ownerId: string, edge: number): string {
+  return `${ownerId}:side:${edge}`
 }
