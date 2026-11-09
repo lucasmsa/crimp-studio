@@ -73,9 +73,9 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
 - [x] Rebuild recesses and prows as boxes (ADR-021, 2026-10-29): flat sides, tilt
   hinged at the front's bottom, the whole box within 60cm, labelled sliders, crossings
   past a joint refused, saves migrate. Renders of the reviewed recess signed off
-- [ ] Recesses and prows from a kit (ADR-023, 2026-11-02): square sides or 15/30 degree
-  lean presets, depth in 5cm steps, tilt in 5 degree steps to 30, cuts through a box, 18mm inked boards, version 6 saves. Built on `shapes/kit`;
-  waiting on Lucas's look on his own wall
+- [x] Recesses and prows from a kit (ADR-023, 2026-11-02): square sides or 15/30 degree
+  lean presets, depth in 5cm steps, tilt in 5 degree steps to 30, cuts through a box, 18mm inked boards, version 6 saves. Checked by Lucas on his
+  own wall 2026-11-09
 - [x] Camera holds still while a shape slider is dragged and refits on release only if
   the wall no longer fits; same for long walls (ADR-021). A drag only previews, so the
   camera never followed it; with depth capped at 60cm even a prow-to-recess flip moves
