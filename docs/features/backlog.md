@@ -86,6 +86,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   at no frame cost; N8AO was tried and dropped (5.5ms a frame, and blinking when limited
   to a still wall). Three r186 cascaded `SunLight` is the follow-up if hold shadows blur
   on very long walls
+- [ ] Leftovers from the ADR-021 to 023 review (2026-11-09): the seam line on a leaning
+  box's front draws past the front over the sides (the cut itself is right); while a wall
+  side is dragged the key's shadow box keeps the old size, so the new part can go
+  unshadowed until release; a seam exactly through an outline corner might drop that
+  side's paint (not reproduced)
 - [ ] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a
   neighbour hangs from (`child-in-the-way`); move the end clear or cut the neighbour
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).

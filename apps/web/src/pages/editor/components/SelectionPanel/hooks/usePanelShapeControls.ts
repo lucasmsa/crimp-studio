@@ -120,10 +120,17 @@ export function usePanelShapeControls(faceId: string) {
         onSelect: () => chooseLean(option.lean),
       })),
       blockedHint: someLeanBlocked ? t('editor.shape.sidesBlocked') : null,
+      describedBy: sidesDescribedBy(needsDepth, someLeanBlocked),
     },
     invalid: Boolean(active && !active.clear),
     conflict: active && !active.clear ? t(`editor.shape.refusal.${active.reason}`, { defaultValue: t('editor.shape.refusal.overlap') }) : null,
   }
+}
+
+/** Disabled Sides buttons point at whatever explains them: a missing depth, or a lean that does not fit */
+function sidesDescribedBy(waitingForDepth: boolean, someBlocked: boolean): string | undefined {
+  if (waitingForDepth) return 'shape-needs-depth'
+  return someBlocked ? 'shape-sides-blocked' : undefined
 }
 
 /** The conflict explains an invalid preview; the depth hint explains a control waiting for depth */

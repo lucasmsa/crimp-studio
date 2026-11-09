@@ -127,6 +127,17 @@ describe('parseDocument, given a version 5 wall with leaning boxes (ADR-023)', (
     expect(shapesChanged).toBe(0)
   })
 
+  it('moves a hold onto its panel when its 2 cm side rounds away, instead of refusing the wall', () => {
+    const faces = rootWithShape({ depth: 2, lean: 0, tilt: 0 })
+    const id = faces.rootId
+
+    const { document, shapesChanged } = loaded(saved(5, faces, [jug(`${id}:side:1`, 250, 1)]))
+
+    expect(document.wall.faces.byId[id].shape).toEqual({ depth: 0, tilt: 0 })
+    expect(document.wall.holds[0].mount).toEqual({ kind: 'face', faceId: id })
+    expect(shapesChanged).toBe(1)
+  })
+
   it('keeps a hold on a side where it was on that side', () => {
     const faces = rootWithShape({ depth: 50, lean: 0, tilt: 0 })
     const id = faces.rootId

@@ -1,6 +1,7 @@
 import { colors } from '@/lib/colors'
 import { SCENE_STYLE, wallLightConfig } from '../config/sceneStyleConfig'
 import { useKeyLightFit } from '../hooks/useKeyLightFit'
+import { KEY_LIGHT_POSITION } from '../utils/keyLightFit'
 
 /**
  * Toon rig: one hard key + flat ambient. The cel bands come from the
@@ -29,7 +30,7 @@ function ToonLights({ shadowHalfSpan }: { shadowHalfSpan: number }) {
          10cm hold gets a staircase for an outline and speckles itself with
          acne; too narrow and a bent panel's shadow is clipped off mid-wall. */}
       <directionalLight
-        position={[8, 12, 5]}
+        position={KEY_LIGHT_POSITION}
         intensity={1.1}
         shadow-intensity={0.72}
         castShadow

@@ -239,6 +239,9 @@ describe('validatePanelShape', () => {
     // 60 cm deep at 30 degrees takes 34.6 cm off each side: 200 leaves 131, 100 leaves 31
     expect(validatePanelShape(tree, [], id, { depth: -60, tilt: 0, lean: 30 })).toMatchObject({ clear: true })
     expect(validatePanelShape(narrow, [], narrow.rootId, { depth: -60, tilt: 0, lean: 30 })).toMatchObject({ clear: false, reason: 'small-front' })
+    // At 60 cm wide the 34.6 cm insets cross and turn the front inside out: still too small, not a fold
+    const sliver = createRootFaceTree(60, 200, PANEL)
+    expect(validatePanelShape(sliver, [], sliver.rootId, { depth: -60, tilt: 0, lean: 30 })).toMatchObject({ clear: false, reason: 'small-front' })
   })
 
   it('rejects a tilt that carries the top of the front past the depth of a frame', () => {

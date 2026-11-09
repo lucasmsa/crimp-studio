@@ -94,6 +94,8 @@ describe('local panel controls', () => {
       expect(input.className).not.toMatch(/opacity/)
     }
     expect(screen.getByTestId('shape-needs-depth')).toHaveTextContent('Set a depth first')
+    expect(screen.getByTestId('shape-sides-15')).toBeDisabled()
+    expect(screen.getByRole('group', { name: 'Sides' })).toHaveAttribute('aria-describedby', 'shape-needs-depth')
 
     fireEvent.change(screen.getByTestId('shape-depth'), { target: { value: '40' } })
     expect(screen.queryByTestId('shape-needs-depth')).not.toBeInTheDocument()

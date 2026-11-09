@@ -23,7 +23,7 @@ const FRAGMENT_BODY = /* glsl */ `
   float legible = 1.0 - smoothstep(${f(hatch.fadeStart)}, ${f(hatch.fadeEnd)}, perPixel);
   float halfWidth = ${f(hatch.maxHalfWidth)} * weight;
   float line = 1.0 - smoothstep(halfWidth - perPixel, halfWidth + perPixel, abs(fract(across) - 0.5));
-  vec3 inked = uHatchInk * 0.6 + outgoingLight * 0.4;
+  vec3 inked = mix(outgoingLight, uHatchInk, ${f(hatch.inkShare)});
   outgoingLight = mix(outgoingLight, inked, line * step(0.01, weight) * ${f(hatch.strength)} * legible);
 }
 `

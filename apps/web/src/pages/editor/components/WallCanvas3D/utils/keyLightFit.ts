@@ -1,8 +1,11 @@
 import * as THREE from 'three'
 import { CM_TO_M } from '@crimp-studio/wall-geometry'
 
-/** The toon key's direction: above-right, raked well off the wall (why: EditorLights) */
-export const KEY_LIGHT_DIRECTION = new THREE.Vector3(8, 12, 5).normalize()
+/** Where the toon key sits for a close-up, above-right and raked well off the wall (why: EditorLights) */
+export const KEY_LIGHT_POSITION = [8, 12, 5] as const
+
+/** The same key's direction, which the wall's fitted key keeps */
+export const KEY_LIGHT_DIRECTION = new THREE.Vector3(...KEY_LIGHT_POSITION).normalize()
 
 /** Room past the wall's extremes so a shadow thrown off an edge is not clipped, in metres */
 const SHADOW_MARGIN = 0.5

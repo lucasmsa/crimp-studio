@@ -29,7 +29,7 @@ export function PanelShapeControls({ faceId }: { faceId: string }) {
       ))}
       <div className="space-y-1">
         <span className="block text-xs">{sides.label}</span>
-        <div className="flex gap-1.5" role="group" aria-label={sides.label} aria-describedby={sides.blockedHint ? 'shape-sides-blocked' : undefined}>
+        <div className="flex gap-1.5" role="group" aria-label={sides.label} aria-describedby={sides.describedBy}>
           {sides.options.map((option) => (
             <button
               key={option.value}

@@ -51,6 +51,8 @@ export const shadeHatchConfig = {
   maxHalfWidth: 0.17,
   /** How much ink the lines carry */
   strength: 0.6,
+  /** A line's colour: this share of ink over the lit plywood */
+  inkShare: 0.6,
   /** Line density (lines per pixel) where the hatching starts and finishes fading out */
   fadeStart: 0.18,
   fadeEnd: 0.3,

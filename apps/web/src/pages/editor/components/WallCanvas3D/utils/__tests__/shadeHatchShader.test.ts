@@ -17,7 +17,7 @@ describe('patchWallMaterial', () => {
 
     const fragment = shader.fragmentShader
     const glow = fragment.indexOf('uGlowStrength > 0.001')
-    const hatch = fragment.indexOf('uHatchInk * 0.6')
+    const hatch = fragment.indexOf('mix(outgoingLight, uHatchInk')
     const write = fragment.indexOf('#include <opaque_fragment>')
     const lit = fragment.indexOf('vec3 outgoingLight =')
     expect(glow).toBeGreaterThan(-1)

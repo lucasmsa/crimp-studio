@@ -583,7 +583,8 @@ function panelInterior(surface: ResolvedSurface) {
  */
 function boxRefusal(face: WallFace, up: Point2, shape: PanelShape): 'degenerate' | 'too-deep' | 'small-front' | null {
   const box = boxFront(face.outline, up, shape)
-  if (!box || !isConvexCCW(box.outline)) return 'degenerate'
+  /* A lean that insets an opening past its own middle turns the front inside out */
+  if (!box || !isConvexCCW(box.outline)) return (shape.lean ?? 0) > 0 ? 'small-front' : 'degenerate'
   const keepsEveryEdge = face.outline.every(([au, av], edge) => {
     const [bu, bv] = face.outline[(edge + 1) % face.outline.length]
     const [fu, fv] = box.outline[edge]

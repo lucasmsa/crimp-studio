@@ -83,10 +83,22 @@ export function migrateLegacyShapes(faces: FaceTree, holds: Hold[]): Migrated {
 
 /**
  * Version 5 shapes rebuilt from the kit (ADR-023): depth, tilt and lean round to
- * the nearest kit size, a lean to square or one of the two presets. A hold on a side keeps its place on that side, or moves onto
- * the panel when the shape loads flat.
+ * the nearest kit size, a lean to square or one of the two presets. A hold on a
+ * side is measured where it sat on the old box, then lands on the same side of
+ * the new one, or on the panel when that side is gone.
  */
 export function migrateLeaningShapes(faces: FaceTree, holds: Hold[]): Migrated {
+  /* A version 5 recipe resolves as it is: depth, lean and tilt, only unrounded */
+  const before = resolveWallSurfaces(faces)
+  const sideHolds: SideHolds = new Map()
+  for (const hold of holds) {
+    if (hold.mount.kind !== 'face') continue
+    const match = BOX_SIDE.exec(hold.mount.faceId)
+    const side = match && before.byId[hold.mount.faceId]
+    if (!match || !side) continue
+    sideHolds.set(hold.id, { ownerId: match[1], edge: Number(match[2]), world: faceLocalToWorld(side.transform, hold.u, hold.v) })
+  }
+
   const changed = new Set<string>()
   const byId: Record<string, WallFace> = {}
   for (const face of Object.values(faces.byId)) {
@@ -99,19 +111,7 @@ export function migrateLeaningShapes(faces: FaceTree, holds: Hold[]): Migrated {
     if (kit.depth !== leaning.depth || kit.tilt !== leaning.tilt || (kit.lean ?? 0) !== leaning.lean) changed.add(face.id)
     byId[face.id] = { ...face, shape: { ...kit, ...(leaning.sideColors && { sideColors: leaning.sideColors }) } }
   }
-  const tree: FaceTree = { rootId: faces.rootId, byId }
-
-  const resolved = resolveWallSurfaces(tree)
-  const sideHolds: SideHolds = new Map()
-  for (const hold of holds) {
-    if (hold.mount.kind !== 'face') continue
-    const match = BOX_SIDE.exec(hold.mount.faceId)
-    const side = match && resolved.byId[hold.mount.faceId]
-    if (!match || !side) continue
-    sideHolds.set(hold.id, { ownerId: match[1], edge: Number(match[2]), world: faceLocalToWorld(side.transform, hold.u, hold.v) })
-  }
-
-  return settled(tree, holds, sideHolds, changed)
+  return settled({ rootId: faces.rootId, byId }, holds, sideHolds, changed)
 }
 
 /** Flattening one shape can only take plywood away, so this settles */
