@@ -91,8 +91,11 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   side is dragged the key's shadow box keeps the old size, so the new part can go
   unshadowed until release; a seam exactly through an outline corner might drop that
   side's paint (not reproduced)
-- [ ] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a
-  neighbour hangs from (`child-in-the-way`); move the end clear or cut the neighbour
+- [x] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a
+  neighbour hangs from (`child-in-the-way`). The panel in the way is hatched red with its
+  hinge drawn red while the seam is drawn, and the chip says to angle the seam to miss the
+  hinge (2026-11-09). Re-hanging the neighbour was dropped: once the far piece bends, it
+  would still be bolted across both boards
 - [ ] Decide what M DEEP and M TALL mean now panels are 24cm thick (noted 2026-09-04).
   `computeWallProfile` measures the face outlines at the climbing surface only, so a flat
   wall reads 0.00m deep while standing 24cm off the room. Measuring the back corners too

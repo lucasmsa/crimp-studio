@@ -138,6 +138,30 @@ it('marks panels a clear trim carries away apart from shape conflicts', () => {
   expect(upper.blockingHoldIds).not.toContain(holdId)
 })
 
+it('marks the panel a refused blade seam would split, while the seam is drawn', () => {
+  const rootId = useWallStore.getState().wall.faces.rootId
+  useWallStore.getState().beginSeam('blade', rootId, [150, 250])
+  useWallStore.getState().aimSeam([200, 250])
+  useWallStore.getState().releaseSeam()
+  const upperId = useWallStore.getState().selectedFaceId!
+  const { result } = renderHook(() => useWallSceneState(vi.fn()))
+
+  act(() => {
+    useWallStore.getState().beginSeam('blade', rootId, [280, 100])
+    useWallStore.getState().aimSeam([280, 160])
+  })
+
+  const panelOf = (id: string) => result.current.panels.find((panel) => panel.face.id === id)!
+  expect(useWallStore.getState().drawnSeam?.reason).toBe('child-in-the-way')
+  expect(useWallStore.getState().drawnSeam?.blockedFaceIds).toEqual([upperId])
+  expect(panelOf(upperId).isInTheWay).toBe(true)
+  expect(panelOf(rootId).isInTheWay).toBe(false)
+
+  act(() => useWallStore.getState().cancelSeam())
+
+  expect(panelOf(upperId).isInTheWay).toBe(false)
+})
+
 it('hands each volume the holds bolted to it, so they turn and slide with its own springs (ADR-018)', () => {
   const wall = useWallStore.getState().wall
   const rootId = wall.faces.rootId

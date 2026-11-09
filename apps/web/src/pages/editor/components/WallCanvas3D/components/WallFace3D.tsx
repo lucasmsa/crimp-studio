@@ -51,6 +51,8 @@ interface WallFace3DProps {
   isDoomed: boolean
   /** A trim being drawn would take this panel with the offcut */
   isCarried: boolean
+  /** A blade seam being drawn would split the hinge this panel hangs from */
+  isInTheWay: boolean
   /** A box's front or side, drawn as a board; null for a panel of the wall */
   board: BoardRole
   /** The angle springs drive this group directly, so it takes no transform props */
@@ -99,6 +101,7 @@ export function WallFace3D({
   isDimmed,
   isDoomed,
   isCarried,
+  isInTheWay,
   board,
   groupRef,
   meshRef,
@@ -113,7 +116,7 @@ export function WallFace3D({
   onPanelLeft,
 }: WallFace3DProps) {
   const { texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap, outlineColor, outlineShape, drawsOverNeighbour } =
-    useWallFaceAppearance(face, isDimmed, isDoomed, cutAt, canBend, isSelected, board)
+    useWallFaceAppearance(face, isDimmed, isDoomed, cutAt, canBend, isSelected, board, isInTheWay)
 
   const renderHold = (hold: Hold): React.ReactNode => {
     const facets = riders.get(hold.id)
@@ -171,7 +174,10 @@ export function WallFace3D({
 
       {isCarried && <HatchFill shape={outlineShape} color={colors.scene.outline} />}
 
-      {isSelected && canBend && BEND_AFFORDANCES.hinge && <HingeAxis face={face} />}
+      {isInTheWay && <HatchFill shape={outlineShape} color={colors.error} />}
+
+      {/* The bend rod would sit on the red hinge a refused seam has to miss */}
+      {isSelected && canBend && !isInTheWay && BEND_AFFORDANCES.hinge && <HingeAxis face={face} />}
 
       {/* Ink line along the hinge, which every face keeps at v = 0. Two panels
           folded flat leave only a hairline between their rims, which reads as

@@ -106,7 +106,7 @@
       "remove": "Unir Abajo",
       "refusal": {
         "too-small": "El panel quedaría muy chico para escalar",
-        "child-in-the-way": "La unión cortaría un panel articulado aquí. Corta ese otro",
+        "child-in-the-way": "Un panel está articulado en este borde. Inclina la unión para no cruzar su bisagra",
         "holds-in-the-way": "Hay presas sobre la unión. Muévelas primero",
         "would-clip": "Eso atravesaría el panel de al lado",
         "not-one-panel": "Unir dejaría una L, no un panel. Une primero el vecino",

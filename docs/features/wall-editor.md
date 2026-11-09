@@ -167,7 +167,9 @@ changes, update this doc in the same PR.
   chip at the cursor end, in ink where it can be cut and red where it cannot. Release
   commits; a tap with no drag selects the panel; Escape cancels. A refused seam says why in
   the chip. Both tools refuse a seam through a hold; blade also refuses one that would split
-  the hinge a child panel hangs from, while trim takes that panel with the offcut. Blade hinges the far
+  the hinge a child panel hangs from, while trim takes that panel with the offcut. While such
+  a blade seam is drawn, that panel is hatched red and its hinge drawn red, and the chip says
+  to angle the seam to miss the hinge. Blade hinges the far
   piece on the seam; it opens a few degrees and settles flush while its seam flashes, and
   is selected. Trim throws the far piece away with its holds and every panel hinged on it.
   During the drag the offcut and every panel going with it are hatched in ink, not the

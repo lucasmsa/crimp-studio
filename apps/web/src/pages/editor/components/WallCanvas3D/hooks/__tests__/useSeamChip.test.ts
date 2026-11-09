@@ -7,7 +7,7 @@ import { useSeamChip } from '../useSeamChip'
 
 const seam = (overrides: Partial<DrawnSeam>): DrawnSeam => ({
   tool: 'trim', faceId: 'f', anchor: [0, 0], seam: { a: [0, 0], b: [0, 10] }, angleDeg: 90, clear: true,
-  blockedHoldIds: [], offcut: [], leavingHoldIds: [], leavingFaceIds: [], ...overrides,
+  blockedHoldIds: [], blockedFaceIds: [], offcut: [], leavingHoldIds: [], leavingFaceIds: [], ...overrides,
 })
 
 beforeEach(async () => {

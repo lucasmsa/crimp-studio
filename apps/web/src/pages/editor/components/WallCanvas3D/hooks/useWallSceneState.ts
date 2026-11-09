@@ -169,6 +169,7 @@ export function useWallSceneState(onDragStateChange: (isDragging: boolean) => vo
         (face.ownerId === shapePreview.faceId || shapePreview.blockingFaceIds.includes(face.id))) ||
         resizeRefusedFaceIds.has(face.ownerId),
       isCarried: Boolean(drawnSeam?.clear && drawnSeam.leavingFaceIds.includes(face.id)),
+      isInTheWay: Boolean(drawnSeam && !drawnSeam.clear && drawnSeam.blockedFaceIds.includes(face.id)),
       board: boardRole(face, previewFaces),
       meshRef: registerFaceMesh(face.id),
       registerHoldMesh,

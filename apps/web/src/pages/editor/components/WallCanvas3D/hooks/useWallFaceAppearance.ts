@@ -18,7 +18,7 @@ const DOOM_AMOUNT = 0.5
 
 export function useWallFaceAppearance(
   face: WallFace, isDimmed: boolean, isDoomed: boolean, cutAt: number | null, canBend: boolean, isSelected = false,
-  board: BoardRole = null,
+  board: BoardRole = null, isInTheWay = false,
 ) {
   /* A box's parts are boards; the wall's panels stand for sheet and frame together */
   const thickness = board ? KIT_BOARD_THICKNESS : undefined
@@ -61,9 +61,12 @@ export function useWallFaceAppearance(
     return isDimmed ? color.lerp(new THREE.Color(room.bottom), DIM_AMOUNT) : color
   }, [face.color, isDimmed, isDoomed, room.bottom])
 
-  const seam = canBend && face.parentId ? hingeSegment(face) : null
+  /* A refused blade seam shows the hinge it would split even where bending is
+     locked, since that stretch of edge is what the seam has to miss */
+  const seam = (canBend || isInTheWay) && face.parentId ? hingeSegment(face) : null
 
-  const { seamColor } = useSeamFlash(cutAt)
+  const { seamColor: flashColor } = useSeamFlash(cutAt)
+  const seamColor = isInTheWay ? colors.error : flashColor
 
   const outlineColor = isSelected ? colors.scene.selection : colors.scene.outline
 

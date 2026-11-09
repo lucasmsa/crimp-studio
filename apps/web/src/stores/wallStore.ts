@@ -199,6 +199,8 @@ export interface DrawnSeam {
   reason?: CutRefusal
   /** Holds the seam passes through */
   blockedHoldIds: string[]
+  /** Blade only: panels whose hinge the seam would split */
+  blockedFaceIds: string[]
   /** Trim only: the piece that would go, in the face's frame */
   offcut: Point2[] | null
   /** Trim only: holds that would go with the offcut */
@@ -967,6 +969,7 @@ export const useWallStore = create<WallState>()(
         angleDeg: 0,
         clear: false,
         blockedHoldIds: [],
+        blockedFaceIds: [],
         offcut: null,
         leavingHoldIds: [],
         leavingFaceIds: [],
@@ -993,6 +996,7 @@ export const useWallStore = create<WallState>()(
             clear: false,
             reason: undefined,
             blockedHoldIds: [],
+            blockedFaceIds: [],
             offcut: null,
             leavingHoldIds: [],
             leavingFaceIds: [],
@@ -1011,6 +1015,7 @@ export const useWallStore = create<WallState>()(
             clear: false,
             reason: 'box-side',
             blockedHoldIds: [],
+            blockedFaceIds: [],
             offcut: null,
             leavingHoldIds: [],
             leavingFaceIds: [],
@@ -1032,6 +1037,7 @@ export const useWallStore = create<WallState>()(
           clear: check.ok,
           reason: check.reason,
           blockedHoldIds: check.blockingHoldIds,
+          blockedFaceIds: check.blockingFaceIds,
           offcut: preview?.offcut ?? null,
           leavingHoldIds: preview?.leavingHoldIds ?? [],
           leavingFaceIds: preview?.leavingFaceIds ?? [],

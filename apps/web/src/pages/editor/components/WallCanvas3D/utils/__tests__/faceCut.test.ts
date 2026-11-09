@@ -123,6 +123,14 @@ describe('canCutAlong', () => {
     )
   })
 
+  it('names the panel whose hinge the seam would split, so the editor can point at it', () => {
+    const base = tree()
+    const { tree: stacked, newFaceId: upper } = cutFaceAlong(base, [], base.rootId, level(300))
+
+    expect(canCutAlong(stacked, [], base.rootId, upright(200, 300)).blockingFaceIds).toEqual([upper])
+    expect(canCutAlong(stacked, [], base.rootId, level(150)).blockingFaceIds).toEqual([])
+  })
+
   it('allows an upright cut on the panel above a seam, which shortens its hinge and hangs the far piece on the new seam', () => {
     const base = tree()
     const { tree: stacked, newFaceId: upper } = cutFaceAlong(base, [], base.rootId, level(300))

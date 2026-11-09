@@ -106,7 +106,7 @@
       "remove": "Merge Down",
       "refusal": {
         "too-small": "The panel would be too small to climb",
-        "child-in-the-way": "The seam would cut through a panel hinged here. Cut that one instead",
+        "child-in-the-way": "A panel hangs from this edge. Angle the seam to miss its hinge",
         "holds-in-the-way": "Holds sit on the seam. Move them first",
         "would-clip": "That would pass through the panel next to it",
         "not-one-panel": "Merging would leave an L, not a panel. Merge its neighbour first",

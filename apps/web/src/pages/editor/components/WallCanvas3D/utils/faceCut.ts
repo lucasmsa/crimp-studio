@@ -40,6 +40,8 @@ export interface CutCheck {
   reason?: CutRefusal
   /** Holds the seam would pass through, so the UI can point at them */
   blockingHoldIds: string[]
+  /** Panels whose hinge the seam would split, so the UI can point at them */
+  blockingFaceIds: string[]
 }
 
 export interface CutResult {
@@ -300,20 +302,23 @@ function childHinge(parent: WallFace, child: WallFace): [Point2, Point2] {
   return [pointToParent(frame, [from, 0]), pointToParent(frame, [to, 0])]
 }
 
-/** Whether the seam would split the hinge of one of the face's children */
-function childInTheWay(tree: FaceTree, face: WallFace, seam: Seam): boolean {
-  return face.childIds.some((childId) => seamCrossesEdge(seam, childHinge(face, getFace(tree, childId))))
+/** The face's children whose hinge the seam would split */
+function childrenInTheWay(tree: FaceTree, face: WallFace, seam: Seam): string[] {
+  return face.childIds.filter((childId) => seamCrossesEdge(seam, childHinge(face, getFace(tree, childId))))
 }
 
 function holdsInTheWay(holds: Hold[], faceId: string, seam: Seam): string[] {
   return holds.filter((hold) => isOnFace(hold, faceId) && seamHitsHold(seam, hold)).map((hold) => hold.id)
 }
 
-const REFUSED = (reason: CutRefusal, blockingHoldIds: string[] = []): CutCheck => ({
+const REFUSED = (reason: CutRefusal, blockingHoldIds: string[] = [], blockingFaceIds: string[] = []): CutCheck => ({
   ok: false,
   reason,
   blockingHoldIds,
+  blockingFaceIds,
 })
+
+const CLEAR: CutCheck = { ok: true, blockingHoldIds: [], blockingFaceIds: [] }
 
 /**
  * A cut is legal when both pieces stay usable, no child hinges on an edge the
@@ -331,12 +336,13 @@ export function canCutAlong(
   const face = getFace(tree, faceId)
   const { near, far } = splitFace(tree, face, seam)
   if (!pieceIsUsable(near) || !pieceIsUsable(far)) return REFUSED('too-small')
-  if (childInTheWay(tree, face, seam)) return REFUSED('child-in-the-way')
+  const blockingFaceIds = childrenInTheWay(tree, face, seam)
+  if (blockingFaceIds.length > 0) return REFUSED('child-in-the-way', [], blockingFaceIds)
 
   const blockingHoldIds = holdsInTheWay(holds, faceId, seam)
   if (blockingHoldIds.length > 0) return REFUSED('holds-in-the-way', blockingHoldIds)
 
-  return boxCutRefusal(tree, holds, face, seam) ?? { ok: true, blockingHoldIds: [] }
+  return boxCutRefusal(tree, holds, face, seam) ?? CLEAR
 }
 
 /**
@@ -360,7 +366,7 @@ export function canTrimAlong(
   const blockingHoldIds = holdsInTheWay(holds, faceId, seam)
   if (blockingHoldIds.length > 0) return REFUSED('holds-in-the-way', blockingHoldIds)
 
-  return boxCutRefusal(tree, holds, face, seam) ?? { ok: true, blockingHoldIds: [] }
+  return boxCutRefusal(tree, holds, face, seam) ?? CLEAR
 }
 
 /**

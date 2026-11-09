@@ -106,7 +106,7 @@
       "remove": "Juntar Abaixo",
       "refusal": {
         "too-small": "O painel ficaria pequeno demais para escalar",
-        "child-in-the-way": "A emenda cortaria um painel articulado aqui. Corte esse outro",
+        "child-in-the-way": "Um painel está articulado nesta borda. Incline a emenda para não cruzar a dobradiça dele",
         "holds-in-the-way": "Há agarras em cima da emenda. Mova elas antes",
         "would-clip": "Isso atravessaria o painel ao lado",
         "not-one-panel": "Juntar deixaria um L, não um painel. Junte o vizinho antes",
