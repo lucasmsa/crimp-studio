@@ -6,6 +6,7 @@ import { outlineCentroid, resolveWallSurfaces } from '@crimp-studio/wall-geometr
 import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
 import { faceBendIsLocked, faceStructureIsLocked } from '../utils/faceStructureIsLocked'
 import { faceMount } from '@crimp-studio/wall-geometry'
+import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 
 const shape = { depth: 50, tilt: 0 }
 const state = () => useWallStore.getState()
@@ -193,7 +194,10 @@ describe('panel shape transactions', () => {
     const faces = state().wall.faces
     const far = state().selectedFaceId!
     expect(faces.byId[id].shape).toEqual({ depth: -40, tilt: 0 })
-    expect(faces.byId[id].outline).toEqual([[0, 0], [400, 0], [400, 300], [0, 300]])
+    const fold = 20 * TNUT_PITCH_CM
+    expect(faces.byId[id].outline.map(([u, v]) => [u, v])).toEqual(
+      [[0, 0], [400, 0], [400, fold], [0, fold]].map((point) => point.map((c) => expect.closeTo(c, 6))),
+    )
     expect(faces.byId[far].shape).toBeUndefined()
   })
 

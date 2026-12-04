@@ -10,6 +10,7 @@ import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/h
 import { faceMount } from '@crimp-studio/wall-geometry'
 import { mountedFaceId } from '@crimp-studio/wall-geometry'
 import { wallPlacements } from '@/stores/utils/holdMounts'
+import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 
 const PANEL = '#E8D5B7'
 
@@ -48,6 +49,9 @@ const rootFaceId = () => useWallStore.getState().wall.faces.rootId
 function place(u: number, v: number) {
   useWallStore.getState().addHold(rootFaceId(), u, v)
 }
+
+/** An outline matcher that ignores float noise from intersecting the seam with the border */
+const closeToOutline = (outline: readonly (readonly [number, number])[]) => outline.map((point) => point.map((c) => expect.closeTo(c, 6)))
 
 /** Draws a seam through the store, as a drag would: press, aim, let go */
 function drawSeam(tool: 'blade' | 'trim', faceId: string, anchor: [number, number], toward: [number, number]) {
@@ -946,7 +950,7 @@ describe('wallStore', () => {
   })
 
   describe('drawing a seam', () => {
-    it('cuts where the seam was drawn and selects the new face', () => {
+    it('cuts on the T-nut crossing nearest the drawn seam and selects the new face', () => {
       cutLevel(250)
 
       const { wall, selectedFaceId, drawnSeam, justCut } = useWallStore.getState()
@@ -954,7 +958,7 @@ describe('wallStore', () => {
       expect(selectedFaceId).not.toBeNull()
       expect(justCut?.faceId).toBe(selectedFaceId)
       expect(drawnSeam).toBeNull()
-      expect(wall.faces.byId[rootFaceId()].outline).toEqual(rectOutline(WIDTH, 250))
+      expect(wall.faces.byId[rootFaceId()].outline).toEqual(closeToOutline(rectOutline(WIDTH, 16 * TNUT_PITCH_CM)))
     })
 
     it('shows a seam through a hold as refused, and lets go of it without cutting', () => {
@@ -981,7 +985,7 @@ describe('wallStore', () => {
 
       const hold = useWallStore.getState().wall.holds[0]
       expect(hold.mount).toEqual(faceMount(useWallStore.getState().selectedFaceId!))
-      expect(hold.v).toBe(100)
+      expect(hold.v).toBeCloseTo(350 - 16 * TNUT_PITCH_CM)
     })
 
     it('reads the seam angle in the plywood terms, and cancels cleanly', () => {
@@ -1022,7 +1026,7 @@ describe('wallStore', () => {
 
       const { wall, leavingPanels, lastEdit, selectedFaceId } = useWallStore.getState()
       expect(Object.keys(wall.faces.byId)).toEqual([rootFaceId()])
-      expect(wall.faces.byId[rootFaceId()].outline).toEqual(rectOutline(WIDTH, 150))
+      expect(wall.faces.byId[rootFaceId()].outline).toEqual(closeToOutline(rectOutline(WIDTH, 10 * TNUT_PITCH_CM)))
       expect(wall.holds.map((hold) => hold.v)).toEqual([100])
       expect(lastEdit?.key).toBe(`trimFace:${rootFaceId()}`)
       expect(selectedFaceId).toBeNull()

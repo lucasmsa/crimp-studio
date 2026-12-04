@@ -3,6 +3,7 @@ import { createRootFaceTree, faceMount } from '@crimp-studio/wall-geometry'
 import { useWallStore, type Hold } from '../wallStore'
 import { redo, undo } from '../wallHistory'
 import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
+import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 
 const WIDTH = 300
 const HEIGHT = 400
@@ -100,7 +101,7 @@ describe('holds mounted on a volume (ADR-018)', () => {
     const upper = state().wall.faces.byId[root].childIds[0]
     const volume = state().wall.holds.find((hold) => hold.id === 'vol')!
     expect(volume.mount).toEqual({ kind: 'face', faceId: upper })
-    expect(volume.v).toBeCloseTo(100)
+    expect(volume.v).toBeCloseTo(300 - 13 * TNUT_PITCH_CM)
     expect(state().wall.holds.filter((hold) => hold.mount.kind === 'volume').map((hold) => hold.mount))
       .toEqual([{ kind: 'volume', volumeId: 'vol', facet: 0 }, { kind: 'volume', volumeId: 'vol', facet: 1 }])
   })

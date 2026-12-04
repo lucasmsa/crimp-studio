@@ -6,6 +6,7 @@ import { planFacetPlacement } from '../utils/holdPlacement'
 import { collisionPlacements } from '../utils/holdMounts'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { heldHoldWarnings } from '@/pages/editor/components/WallCanvas3D/utils/heldHold'
+import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 
 const state = () => useWallStore.getState()
 const VOLUME = measureHoldFootprint('volume', 'vol_box', 10)
@@ -21,6 +22,9 @@ const TOP = 2
  * 230 both clear. Turned 100 degrees at 252 the crimp clears; one more step
  * (to 90) swings it back under the roof.
  */
+/** Where the seeded fold lands: a T-nut gap, 305cm up (ADR-024) */
+const FOLD_V = 20 * TNUT_PITCH_CM
+
 function seed(volumeV: number, rotation?: number) {
   const faces = createRootFaceTree(300, 500, '#E8D5B7')
   useWallStore.setState({
@@ -29,8 +33,8 @@ function seed(volumeV: number, rotation?: number) {
     heldHolds: [], leavingHolds: [], drawnSeam: null, justCut: null, leavingPanels: [], lastEdit: null,
     editorMode: 'holds', selectedHoldType: 'crimp', variantByType: { crimp: 'bh_5x5_01' },
   })
-  state().beginSeam('blade', faces.rootId, [150, 300])
-  state().aimSeam([200, 300])
+  state().beginSeam('blade', faces.rootId, [150, FOLD_V])
+  state().aimSeam([200, FOLD_V])
   state().releaseSeam()
   state().setFaceAngle(state().selectedFaceId!, 135)
 
@@ -132,7 +136,7 @@ describe('a volume carries the holds bolted to it (ADR-018)', () => {
   })
 
   it('refuses a turn that swings a carried hold into the wall', () => {
-    seed(252, 100)
+    seed(FOLD_V - 48, 100)
 
     state().rotateHold('box')
 

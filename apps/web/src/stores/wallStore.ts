@@ -64,6 +64,7 @@ import {
   trimFaceAlong,
   trimPreview,
 } from '@/pages/editor/components/WallCanvas3D/utils/faceCut'
+import { snapSeamAnchor, snapSeamToward } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 import {
   clampFaceAngle,
   getAngleLimits,
@@ -987,7 +988,11 @@ export const useWallStore = create<WallState>()(
       if (!surface) return { drawnSeam: null }
       /* A box's front stands in for its panel: the seam runs across the whole
          opening, which a leaning box's front is smaller than (ADR-023) */
-      const seam = seamThrough(surface.kind === 'front' ? faces.byId[surface.ownerId].outline : surface.outline, drawn.anchor, point)
+      /* Snapped to the T-nut grid and to angle steps, so the same drag always
+         makes the same seam (ADR-024) */
+      const anchor = snapSeamAnchor(drawn.anchor)
+      const outline = surface.kind === 'front' ? faces.byId[surface.ownerId].outline : surface.outline
+      const seam = seamThrough(outline, anchor, snapSeamToward(anchor, point))
       if (!seam) {
         return {
           drawnSeam: {

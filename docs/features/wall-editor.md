@@ -162,8 +162,9 @@ changes, update this doc in the same PR.
   aims at. It collapses to icons and remembers that across sessions. The armed tool's own
   settings sit under it, so hold type and model appear with the holds tool, where they
   double as the selected hold's controls.
-- Blade and trim (ADR-011): press a panel and drag. The seam runs through the press point
-  and the cursor out to the panel's border both ways, drawn on the plywood with a degree
+- Blade and trim (ADR-011, ADR-024): press a panel and drag. The press snaps to the nearest
+  crossing between T-nuts (15.25cm grid) and the seam turns in 15 degree steps toward the
+  cursor, running out to the panel's border both ways, drawn on the plywood with a degree
   chip at the cursor end, in ink where it can be cut and red where it cannot. Release
   commits; a tap with no drag selects the panel; Escape cancels. A refused seam says why in
   the chip. Both tools refuse a seam through a hold; blade also refuses one that would split
