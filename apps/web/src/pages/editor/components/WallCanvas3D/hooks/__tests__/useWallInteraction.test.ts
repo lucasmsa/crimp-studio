@@ -7,6 +7,10 @@ import { useWallInteraction } from '../useWallInteraction'
 import { useEditorKeyboard } from '../useEditorKeyboard'
 import { faceMount } from '@crimp-studio/wall-geometry'
 import { measureHoldFootprint } from '../../utils/holdFootprint'
+import { TNUT_PITCH_CM } from '../../utils/seamSnap'
+
+/** The k-th T-nut from the panel's corner, in cm: where a dropped hold bolts (ADR-025) */
+const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
 
 const scene = vi.hoisted(() => ({
   canvas: null as HTMLCanvasElement | null,
@@ -442,7 +446,7 @@ describe('hold drag interruption', () => {
 
     act(() => window.dispatchEvent(pointerEvent('pointerup')))
 
-    expect(useWallStore.getState().wall.holds[0]).toMatchObject({ u: 150, v: 120 })
+    expect(useWallStore.getState().wall.holds[0]).toMatchObject({ u: expect.closeTo(nut(9), 6), v: expect.closeTo(nut(7), 6) })
   })
 
   it('ends the drag on undo, so the release neither lands the hold nor wipes redo', () => {
@@ -489,8 +493,8 @@ describe('hold drag interruption', () => {
     })
 
     const landed = useWallStore.getState().wall.holds.find((hold) => hold.id === 'h')!
-    expect(landed.u).toBeCloseTo(300, 0)
-    expect(landed.v).toBeCloseTo(100, 0)
+    expect(landed.u).toBeCloseTo(nut(19), 0)
+    expect(landed.v).toBeCloseTo(nut(6), 0)
   })
 
   it('asks the canvas for a frame on each move of a carry, and not for a pointer just passing over', () => {

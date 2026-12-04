@@ -5,6 +5,7 @@ import { wallPlacements } from '@/stores/utils/holdMounts'
 import { isHoldProxy } from './holdProxy'
 import { facetOnWallUnderRay } from './facetHit'
 import { seatedBoltWorld } from './seatedHolds'
+import { BOLT_PITCH_M } from './placementGlow'
 
 export interface SelectionRectangle {
   start: { x: number; y: number }
@@ -299,6 +300,8 @@ function seatedDragAnchor(
  * carried alone, unless the volume is in the carry: `standing` is every hold
  * the carry leaves where it is (ADR-018).
  */
+const wholeNuts = (cm: number) => Math.round(cm / (BOLT_PITCH_M * 100)) * BOLT_PITCH_M * 100
+
 export function projectHoldDrag(
   anchors: HoldDragAnchor[],
   delta: { x: number; y: number },
@@ -316,6 +319,8 @@ export function projectHoldDrag(
     const target = { x: anchor.screen.x + delta.x, y: anchor.screen.y + delta.y }
     const slide = anchor.seated ? undefined : slides.get(anchor.faceId)
     if (slide) {
+      /* A facet seat stays where the pointer is; only a landing on plywood moves in
+         whole T-nuts, so a bolted group stays bolted and keeps its shape (ADR-025) */
       const u = anchor.u + slide.u
       const v = anchor.v + slide.v
       const world = new THREE.Vector3(u * CM_TO_M, v * CM_TO_M, 0).applyMatrix4(anchor.surfaceMatrix)
@@ -325,7 +330,7 @@ export function projectHoldDrag(
         return seatedPosition(anchor.id, facet, standing)
       }
       if (plywoodUnder(screen, panels, camera, canvasSize)?.faceId === anchor.faceId) {
-        return { id: anchor.id, faceId: anchor.faceId, u, v, onWall: true }
+        return { id: anchor.id, faceId: anchor.faceId, u: anchor.u + wholeNuts(slide.u), v: anchor.v + wholeNuts(slide.v), onWall: true }
       }
     }
     return drapeAnchor(anchor, target, panels, camera, canvasSize, facetAt(target), standing)

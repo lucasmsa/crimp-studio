@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { rectOutline } from '@crimp-studio/wall-geometry'
 import type { Point2 } from '@crimp-studio/wall-geometry'
-import { clampHoldToFace } from '../holdBounds'
+import { clampHoldToBolt, clampHoldToFace } from '../holdBounds'
 
 const sheet = rectOutline(400, 500)
 
@@ -45,5 +45,31 @@ describe('clampHoldToFace', () => {
     expect(u + v).toBeLessThanOrEqual(400 - 20 * Math.SQRT2 + 1e-6)
     expect(u).toBeGreaterThan(100)
     expect(v).toBeGreaterThan(100)
+  })
+})
+
+describe('clampHoldToBolt', () => {
+  const box = { halfW: 30, halfH: 20, depth: 10 }
+  /** The T-nuts sit half a 15.25cm pitch in from the panel's corner */
+  const nut = (index: number) => (index + 0.5) * 15.25
+
+  it('bolts a hold to the T-nut nearest where it was asked for', () => {
+    const spot = clampHoldToBolt(200, 250, box, sheet)
+
+    expect(spot.u).toBeCloseTo(nut(13))
+    expect(spot.v).toBeCloseTo(nut(16))
+  })
+
+  it('takes the next nut in when the nearest would leave the hold hanging off the edge', () => {
+    const spot = clampHoldToBolt(400, 200, box, sheet)
+
+    expect(spot.u).toBeCloseTo(nut(23))
+    expect(spot.v).toBeCloseTo(nut(13))
+  })
+
+  it('keeps the clamped spot when no nut leaves the hold whole on the face', () => {
+    const huge = { halfW: 300, halfH: 20, depth: 10 }
+
+    expect(clampHoldToBolt(10, 250, huge, sheet).u).toBe(200)
   })
 })

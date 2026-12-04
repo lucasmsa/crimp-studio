@@ -5,11 +5,14 @@ import { clearHistory, redo, undo } from '../wallHistory'
 import { colors } from '@/lib/colors'
 import { COALESCE_MS } from '../utils/historyEquality'
 import { faceMount } from '@crimp-studio/wall-geometry'
+import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 
 const PANEL = '#E8D5B7'
 const WIDTH = 300
 const HEIGHT = 400
 const T0 = 1_000_000
+/** The k-th T-nut from the panel's corner, in cm: holds move nut to nut (ADR-025) */
+const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
 
 function resetStore() {
   useWallStore.setState({
@@ -113,24 +116,24 @@ describe('wall history', () => {
   })
 
   it('coalesces a nudge run into one entry and separates a later nudge', () => {
-    seedHolds({ u: 100, v: 100 })
+    seedHolds({ u: nut(6), v: nut(6) })
     const { moveHold } = useWallStore.getState()
 
-    moveHold('hold_0', 105, 100)
+    moveHold('hold_0', nut(7), nut(6))
     vi.setSystemTime(T0 + 100)
-    moveHold('hold_0', 110, 100)
+    moveHold('hold_0', nut(8), nut(6))
     vi.setSystemTime(T0 + 200)
-    moveHold('hold_0', 115, 100)
+    moveHold('hold_0', nut(9), nut(6))
     expect(past()).toBe(1)
 
     vi.setSystemTime(T0 + 200 + COALESCE_MS)
-    moveHold('hold_0', 120, 100)
+    moveHold('hold_0', nut(10), nut(6))
     expect(past()).toBe(2)
 
     undo()
-    expect(holdById('hold_0')?.u).toBe(115)
+    expect(holdById('hold_0')?.u).toBeCloseTo(nut(9))
     undo()
-    expect(holdById('hold_0')?.u).toBe(100)
+    expect(holdById('hold_0')?.u).toBe(nut(6))
   })
 
   it('never coalesces nudges of different holds', () => {
@@ -206,18 +209,18 @@ describe('wall history', () => {
   })
 
   it('records a drag once, at the drop, and not at all when put back where it was', () => {
-    seedHolds({ u: 100, v: 100 })
+    seedHolds({ u: nut(6), v: nut(6) })
     const { holdHold, dropHold } = useWallStore.getState()
 
-    holdHold('hold_0', 120, 100)
-    holdHold('hold_0', 140, 100)
+    holdHold('hold_0', nut(7), nut(6))
+    holdHold('hold_0', nut(9), nut(6))
     expect(past()).toBe(0)
 
     dropHold()
-    expect(holdById('hold_0')?.u).toBe(140)
+    expect(holdById('hold_0')?.u).toBeCloseTo(nut(9))
     expect(past()).toBe(1)
 
-    holdHold('hold_0', 140, 100)
+    holdHold('hold_0', nut(9), nut(6))
     dropHold()
     expect(past()).toBe(1)
   })

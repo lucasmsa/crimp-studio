@@ -7,6 +7,10 @@ import { useSelectionRectangleStore } from '@/stores/selectionRectangle'
 import { useHandPanStore } from '@/stores/handPan'
 import { useEditorKeyboard } from '../useEditorKeyboard'
 import { faceMount } from '@crimp-studio/wall-geometry'
+import { TNUT_PITCH_CM } from '../../utils/seamSnap'
+
+/** The k-th T-nut from the panel's corner, in cm: group drags slide whole nuts (ADR-025) */
+const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
 
 const scene = vi.hoisted(() => ({
   canvas: null as HTMLCanvasElement | null,
@@ -48,7 +52,7 @@ describe('Select canvas gesture', () => {
     scene.camera.updateMatrixWorld()
     scene.controls.enabled = true
     const wall = createDefaultWall()
-    wall.holds = ['left', 'right'].map((id, index) => ({ id, mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 100 + index * 100, v: 100 }))
+    wall.holds = ['left', 'right'].map((id, index) => ({ id, mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: nut(6 + index * 7), v: nut(6) }))
     useWallStore.getState().replaceWall(wall)
     useWallStore.getState().setEditorMode('select')
     useWallStore.getState().selectHolds(['left'])
@@ -104,7 +108,8 @@ describe('Select canvas gesture', () => {
     pointer('pointermove', 320, 180)
     pointer('pointerup', 340, 160)
 
-    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([100, 240])
+    /* A 40cm drag slides whole T-nuts: three, 45.75cm (ADR-025) */
+    expect(useWallStore.getState().wall.holds.map((hold) => hold.u)).toEqual([nut(6), expect.closeTo(nut(16), 6)])
     expect(useWallStore.getState().selectedHoldIds).toEqual(['right'])
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
   })
@@ -172,7 +177,7 @@ describe('Select canvas gesture', () => {
     pointer('pointermove', 120, 180)
     pointer('pointerup', 140, 160)
     expect(place).toHaveBeenCalledTimes(1)
-    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
+    expect(useWallStore.getState().wall.holds.map((hold) => hold.u)).toEqual([expect.closeTo(nut(9), 6), expect.closeTo(nut(16), 6)])
   })
   it('moves a selected group in preview and commits final pointer-up coordinates', () => {
     const { panels } = mount()
@@ -189,8 +194,8 @@ describe('Select canvas gesture', () => {
     expect(useWallStore.getState().heldHolds).toHaveLength(2)
     expect(useWallStore.getState().wall).toBe(original)
     pointer('pointerup', 140, 160)
-    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
-    expect(useWallStore.getState().wall.holds.every((hold) => Math.round(hold.v) === 140)).toBe(true)
+    expect(useWallStore.getState().wall.holds.map((hold) => hold.u)).toEqual([expect.closeTo(nut(9), 6), expect.closeTo(nut(16), 6)])
+    expect(useWallStore.getState().wall.holds.map((hold) => hold.v)).toEqual([expect.closeTo(nut(9), 6), expect.closeTo(nut(9), 6)])
     expect(useWallStore.temporal.getState().pastStates).toHaveLength(1)
     expect(useWallStore.getState().selectedHoldIds).toEqual(['left', 'right'])
   })
@@ -210,7 +215,7 @@ describe('Select canvas gesture', () => {
     pointer('pointermove', 130, 170)
     pointer('pointerup', 140, 160)
 
-    expect(useWallStore.getState().wall.holds.map((hold) => Math.round(hold.u))).toEqual([140, 240])
+    expect(useWallStore.getState().wall.holds.map((hold) => hold.u)).toEqual([expect.closeTo(nut(9), 6), expect.closeTo(nut(16), 6)])
   })
 
   it.each(['escape', 'blur', 'cancel', 'second-touch', 'lost-capture'])('discards a group preview on %s and restores orbit', (cause) => {

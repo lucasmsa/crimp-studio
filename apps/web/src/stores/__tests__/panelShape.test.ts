@@ -8,6 +8,9 @@ import { faceBendIsLocked, faceStructureIsLocked } from '../utils/faceStructureI
 import { faceMount } from '@crimp-studio/wall-geometry'
 import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 
+/** The T-nut nearest a coordinate on a panel's own grid, in cm (ADR-025) */
+const nearestNut = (cm: number) => (Math.round(cm / TNUT_PITCH_CM - 0.5) + 0.5) * TNUT_PITCH_CM
+
 const shape = { depth: 50, tilt: 0 }
 const state = () => useWallStore.getState()
 
@@ -122,7 +125,7 @@ describe('panel shape transactions', () => {
     expect(state().wall.holds).toHaveLength(1)
     const holdId = state().wall.holds[0].id
     const placed = state().wall.holds[0]
-    state().moveHold(holdId, placed.u + 1, placed.v)
+    state().moveHold(holdId, placed.u, placed.v + TNUT_PITCH_CM)
     expect(state().wall.holds[0].mount).toEqual(faceMount(side.id))
     expect(state().wall.holds[0]).not.toBe(placed)
     state().rotateHold(holdId)
@@ -258,7 +261,7 @@ describe('panel shape transactions', () => {
     expect(state().heldHolds[0]?.clear).toBe(true)
     expect(state().wall).toBe(wall)
     state().dropHold()
-    expect(state().wall.holds[0]).toMatchObject({ mount: faceMount(side.id), u, v })
+    expect(state().wall.holds[0]).toMatchObject({ mount: faceMount(side.id), u: expect.closeTo(nearestNut(u), 6), v: expect.closeTo(nearestNut(v), 6) })
     undo()
     expect(state().wall.holds[0].mount).toEqual(faceMount(id))
     redo()

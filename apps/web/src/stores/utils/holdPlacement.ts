@@ -8,7 +8,7 @@ import {
   type Point2,
 } from '@crimp-studio/wall-geometry'
 import { HOLD_SIZE_STEPS, MIN_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
-import { clampDiscToOutline, clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
+import { clampDiscToOutline, clampHoldToBolt } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
 import type { CollisionBox, Hold, Wall } from '../wallStore'
 import { collisionPlacements, seatOn } from './holdMounts'
 import { sizeAtStep, sizeStepOf } from './holdResize'
@@ -40,7 +40,7 @@ export function planHoldPlacement(
   const face = resolveWallSurfaces(wall.faces).byId[faceId]
   if (!face) return null
 
-  const landed = clampHoldToFace(u, v, collisionBox, face.outline)
+  const landed = clampHoldToBolt(u, v, collisionBox, face.outline)
   const candidate = { id, faceId, u: landed.u, v: landed.v, collisionBox }
   const fits = holdFitsSurface(face, candidate) && holdPlacementIsClear(wall.faces, collisionPlacements(wall.holds), candidate)
 

@@ -229,7 +229,7 @@ changes, update this doc in the same PR.
   Escape is pressed, or undo or redo runs mid-drag: the hold springs back, and redo is
   kept.
 - Keyboard: R rotates by the configured step, + and - resize one step, Delete/Backspace removes, Escape deselects,
-  WASD/arrows nudge 5cm (20cm with Shift), clamped to bounds, F frames the whole wall.
+  WASD/arrows nudge one T-nut, 15.25cm (four with Shift), clamped to bounds, F frames the whole wall.
   None of them fire with Cmd, Ctrl or Alt held, so Cmd+R, Cmd+S and Cmd+A reach the
   browser. Enter is left alone because it activates whatever control the popover has
   focused.
@@ -382,8 +382,10 @@ changes, update this doc in the same PR.
   `Hold3D` from the mounted mesh. Fallback box is 15x15x10cm until measured.
 - Placement into an occupied space is rejected silently, and so is a rotation whose turned
   box no longer fits.
-- A keyboard nudge that does not fit resolves one axis at a time, bisecting each to
-  contact, and takes whichever order lands nearer the target. Crossing a seam stays
+- Holds bolt to T-nuts (ADR-025): a click, drag or move lands the hold on the nut nearest
+  the spot whose hold stays whole on the panel; a group drag moves in whole nuts. Holds on
+  volume facets are not snapped.
+- A keyboard nudge that does not fit stops at the furthest T-nut on its way that fits. Crossing a seam stays
   all-or-nothing, since `u` and `v` mean different plywood on each panel. Drags no longer
   use this: they show rather than refuse.
 - Changing a hold's type or model re-measures its box and pulls it back onto its face if

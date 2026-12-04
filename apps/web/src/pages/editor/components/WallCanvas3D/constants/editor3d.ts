@@ -1,4 +1,5 @@
 import { MOUSE } from 'three'
+import { BOLT_PITCH_M } from '../utils/placementGlow'
 
 export const CAMERA = {
   FOV: 50,
@@ -50,11 +51,11 @@ export const KEYBOARD_SHORTCUTS = {
   REDO: ['y', 'Y'] as readonly string[],
 } as const
 
-/** Hold nudge distance in cm */
-export const NUDGE_DISTANCE = 5
+/** Hold nudge distance in cm: one T-nut, since holds bolt to the grid (ADR-025) */
+export const NUDGE_DISTANCE = BOLT_PITCH_M * 100
 
-/** Hold nudge distance with Shift key in cm */
-export const NUDGE_DISTANCE_SHIFT = 20
+/** Hold nudge distance with Shift key in cm: four T-nuts, half a sheet */
+export const NUDGE_DISTANCE_SHIFT = 4 * NUDGE_DISTANCE
 
 /** Rotation step in degrees */
 export const ROTATION_STEP = -10

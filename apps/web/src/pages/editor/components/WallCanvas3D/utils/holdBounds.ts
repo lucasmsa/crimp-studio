@@ -1,6 +1,7 @@
 import type { Point2 } from '@crimp-studio/wall-geometry'
 import { edgeOf, outlineCentroid } from '@crimp-studio/wall-geometry'
 import type { CollisionBox } from '@/stores/wallStore'
+import { BOLT_PITCH_M, nearestBolt } from './placementGlow'
 
 /** Below this a distance is rounding, not geometry */
 const EPSILON = 1e-9
@@ -137,4 +138,40 @@ function closestOnSegment(a: Point2, b: Point2, point: Point2): Point2 {
 
   const t = Math.max(0, Math.min(1, ((point[0] - a[0]) * du + (point[1] - a[1]) * dv) / lengthSq))
   return [a[0] + du * t, a[1] + dv * t]
+}
+
+const PITCH_CM = BOLT_PITCH_M * 100
+const NEIGHBOURS = [-1, 0, 1]
+
+/**
+ * Where a hold bolts on: the T-nut nearest the spot asked for whose hold stays
+ * whole on the face, or the clamped spot itself where no nut nearby does
+ * (a hold wider than the face, a sliver). Holds land on the grid the wall is
+ * drilled to, so the same click always lands the same hold (ADR-025).
+ */
+export function clampHoldToBolt(
+  u: number,
+  v: number,
+  box: CollisionBox | undefined,
+  outline: Point2[],
+): { u: number; v: number } {
+  const clamped = clampHoldToFace(u, v, box, outline)
+  const nearest = nearestBolt(clamped.u / 100, clamped.v / 100)
+  const nuts = NEIGHBOURS.flatMap((du) => NEIGHBOURS.map((dv) => ({
+    u: nearest.x * 100 + du * PITCH_CM,
+    v: nearest.y * 100 + dv * PITCH_CM,
+  })))
+  const byDistance = nuts.sort((a, b) =>
+    Math.hypot(a.u - clamped.u, a.v - clamped.v) - Math.hypot(b.u - clamped.u, b.v - clamped.v))
+  return byDistance.find((nut) => staysWhole(nut, box, outline)) ?? clamped
+}
+
+function staysWhole(spot: { u: number; v: number }, box: CollisionBox | undefined, outline: Point2[]): boolean {
+  const kept = clampHoldToFace(spot.u, spot.v, box, outline)
+  return Math.abs(kept.u - spot.u) < 1e-6 && Math.abs(kept.v - spot.v) < 1e-6
+}
+
+/** From `start` toward `end`, the furthest whole number of T-nuts that does not pass `end` */
+export function wholeNutsToward(start: number, end: number): number {
+  return start + Math.trunc((end - start) / PITCH_CM + 1e-9) * PITCH_CM
 }

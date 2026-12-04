@@ -50,6 +50,9 @@ function place(u: number, v: number) {
   useWallStore.getState().addHold(rootFaceId(), u, v)
 }
 
+/** The k-th T-nut from a panel's corner, in cm: where placed and dragged holds bolt (ADR-025) */
+const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
+
 /** An outline matcher that ignores float noise from intersecting the seam with the border */
 const closeToOutline = (outline: readonly (readonly [number, number])[]) => outline.map((point) => point.map((c) => expect.closeTo(c, 6)))
 
@@ -119,13 +122,13 @@ describe('wallStore', () => {
   })
 
   describe('addHold', () => {
-    it('adds a hold at the given position', () => {
+    it('adds a hold bolted to the T-nut nearest the given position', () => {
       place(100, 200)
 
       const holds = useWallStore.getState().wall.holds
       expect(holds).toHaveLength(1)
-      expect(holds[0].u).toBe(100)
-      expect(holds[0].v).toBe(200)
+      expect(holds[0].u).toBeCloseTo(6.5 * TNUT_PITCH_CM)
+      expect(holds[0].v).toBeCloseTo(13.5 * TNUT_PITCH_CM)
       expect(holds[0].mount).toEqual(faceMount(rootFaceId()))
       expect(holds[0].type).toBe('jug')
       expect(holds[0].size).toBe(10)
@@ -326,30 +329,30 @@ describe('wallStore', () => {
 
       useWallStore.getState().holdHold(hold.id, 200, 300)
 
-      expect(useWallStore.getState().heldHolds[0]).toMatchObject({ u: 200, v: 300, clear: true })
+      expect(useWallStore.getState().heldHolds[0]).toMatchObject({ u: expect.closeTo(nut(13), 6), v: expect.closeTo(nut(19), 6), clear: true })
       expect(holdsNow()[0]).toMatchObject({ u: 100, v: 250 })
     })
 
-    it('lands the hold where it was let go, when it fits', () => {
+    it('lands the hold on the T-nut where it was let go, when it fits', () => {
       seedHolds({ u: 100, v: 250 })
       const [hold] = holdsNow()
       useWallStore.getState().holdHold(hold.id, 200, 300)
 
       useWallStore.getState().dropHold()
 
-      expect(holdsNow()[0]).toMatchObject({ u: 200, v: 300 })
+      expect(holdsNow()[0]).toMatchObject({ u: expect.closeTo(nut(13), 6), v: expect.closeTo(nut(19), 6) })
       expect(useWallStore.getState().heldHolds).toEqual([])
     })
 
     it('goes where the pointer goes, even onto a neighbour, and says whose spot it is', () => {
-      seedHolds({ u: 100, v: 250 }, { u: 200, v: 250 })
+      seedHolds({ u: nut(6), v: nut(16) }, { u: nut(13), v: nut(16) })
       const [moving, sitting] = holdsNow()
 
-      useWallStore.getState().holdHold(moving.id, 200, 250)
+      useWallStore.getState().holdHold(moving.id, nut(13), nut(16))
 
       expect(useWallStore.getState().heldHolds[0]).toMatchObject({
-        u: 200,
-        v: 250,
+        u: expect.closeTo(nut(13), 6),
+        v: expect.closeTo(nut(16), 6),
         clear: false,
         blockedHoldIds: [sitting.id],
       })
@@ -743,7 +746,9 @@ describe('wallStore', () => {
          on, and a hold near that seam is what it runs into */
       cutUpright(200)
       const finId = useWallStore.getState().selectedFaceId!
-      place(190, 200)
+      /* Seeded, not placed: a bolted hold sits at least half a pitch plus its
+         half-width from the seam, which the fin clears at this angle */
+      seedHolds({ u: 13 * TNUT_PITCH_CM - 21, v: 200 })
       const holdId = useWallStore.getState().wall.holds[0].id
 
       useWallStore.getState().setFaceAngle(finId, 135)
@@ -752,32 +757,32 @@ describe('wallStore', () => {
       expect(useWallStore.getState().wall.faces.byId[finId].angle).toBeLessThan(135)
     })
 
-    it('stops a hold short of the one it is dragged onto', () => {
-      seedHolds({ u: 100, v: 250 }, { u: 200, v: 250 })
+    it('stops a hold on the last T-nut short of the one it is dragged onto', () => {
+      seedHolds({ u: nut(6), v: nut(16) }, { u: nut(13), v: nut(16) })
       const [first, second] = holdsNow()
 
       useWallStore.getState().moveHold(second.id, first.u, first.v)
 
-      /* 20cm half-boxes and a centimetre of air: 41cm apart is the nearest it gets */
+      /* 20cm half-boxes and a centimetre of air make contact at 41cm apart; the
+         last nut short of that is three nuts, 45.75cm, away (ADR-025) */
       const moved = holdsNow()[1]
-      expect(moved.u).toBeGreaterThan(141)
-      expect(moved.u).toBeLessThan(141.5)
+      expect(moved.u).toBeCloseTo(nut(9))
       expect(wallOverlaps()).toHaveLength(0)
     })
 
-    it('slides a hold along its neighbour instead of freezing it', () => {
-      seedHolds({ u: 100, v: 250 }, { u: 200, v: 250 })
+    it('slides a hold along its neighbour to the last T-nut that fits instead of freezing it', () => {
+      seedHolds({ u: nut(6), v: nut(16) }, { u: nut(13), v: nut(16) })
       const [mover] = holdsNow()
 
-      /* Dragged up and across into the neighbour. It cannot have the column, and
-         40cm of climb is not enough to clear the box either, so it takes the
-         climb it was asked for and gives up the rest of the sideways travel */
-      useWallStore.getState().moveHold(mover.id, 200, 290)
+      /* Dragged up two nuts and across into the neighbour. It cannot have the
+         column, and 30.5cm of climb is not enough to clear the 40cm of boxes
+         either, so it takes the climb and stops on the last nut short of contact,
+         about 41cm off, which is nut 10 (ADR-025) */
+      useWallStore.getState().moveHold(mover.id, nut(13), nut(18))
 
       const moved = holdsNow()[0]
-      expect(moved.v).toBe(290)
-      expect(moved.u).toBeGreaterThan(158.5)
-      expect(moved.u).toBeLessThan(159)
+      expect(moved.v).toBeCloseTo(nut(18))
+      expect(moved.u).toBeCloseTo(nut(10))
       expect(wallOverlaps()).toHaveLength(0)
     })
 
@@ -787,7 +792,7 @@ describe('wallStore', () => {
 
       useWallStore.getState().moveHold(hold.id, 200, 300)
 
-      expect(useWallStore.getState().wall.holds[0]).toMatchObject({ u: 200, v: 300 })
+      expect(useWallStore.getState().wall.holds[0]).toMatchObject({ u: expect.closeTo(nut(13), 6), v: expect.closeTo(nut(19), 6) })
     })
 
     it('hands a hold to the panel it is dragged onto', () => {
@@ -800,8 +805,8 @@ describe('wallStore', () => {
 
       expect(useWallStore.getState().wall.holds[0]).toMatchObject({
         mount: faceMount(upperId),
-        u: 150,
-        v: 60,
+        u: expect.closeTo(nut(9), 6),
+        v: expect.closeTo(nut(3), 6),
       })
     })
 
@@ -962,7 +967,9 @@ describe('wallStore', () => {
     })
 
     it('shows a seam through a hold as refused, and lets go of it without cutting', () => {
-      place(150, 250)
+      /* A stated 20cm half-box: seams run between nuts and bolted holds on them,
+         so only a hold taller than a pitch reaches the seam beside it */
+      seedHolds({ u: 150, v: 250 })
       const before = useWallStore.getState().wall
       const holdId = before.holds[0].id
 
@@ -985,7 +992,7 @@ describe('wallStore', () => {
 
       const hold = useWallStore.getState().wall.holds[0]
       expect(hold.mount).toEqual(faceMount(useWallStore.getState().selectedFaceId!))
-      expect(hold.v).toBeCloseTo(350 - 16 * TNUT_PITCH_CM)
+      expect(hold.v).toBeCloseTo(nut(22) - 16 * TNUT_PITCH_CM)
     })
 
     it('reads the seam angle in the plywood terms, and cancels cleanly', () => {
@@ -1027,12 +1034,12 @@ describe('wallStore', () => {
       const { wall, leavingPanels, lastEdit, selectedFaceId } = useWallStore.getState()
       expect(Object.keys(wall.faces.byId)).toEqual([rootFaceId()])
       expect(wall.faces.byId[rootFaceId()].outline).toEqual(closeToOutline(rectOutline(WIDTH, 10 * TNUT_PITCH_CM)))
-      expect(wall.holds.map((hold) => hold.v)).toEqual([100])
+      expect(wall.holds.map((hold) => hold.v)).toEqual([expect.closeTo(nut(6), 6)])
       expect(lastEdit?.key).toBe(`trimFace:${rootFaceId()}`)
       expect(selectedFaceId).toBeNull()
       expect(leavingPanels).toHaveLength(1)
       expect(leavingPanels[0].faceId).toBe(rootFaceId())
-      expect(leavingPanels[0].holds.map((hold) => hold.v)).toEqual([200])
+      expect(leavingPanels[0].holds.map((hold) => hold.v)).toEqual([expect.closeTo(nut(13), 6)])
 
       useWallStore.getState().dismissLeavingPanel(leavingPanels[0].id)
       expect(useWallStore.getState().leavingPanels).toEqual([])

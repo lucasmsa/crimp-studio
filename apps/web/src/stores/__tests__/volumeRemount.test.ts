@@ -5,6 +5,10 @@ import { useWallStore, type Hold } from '../wallStore'
 import { undo } from '../wallHistory'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { volumeFacets } from '@/pages/editor/components/WallCanvas3D/utils/volumeFacets'
+import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
+
+/** The k-th T-nut from the panel's corner, in cm: where a hold dropped on the wall bolts (ADR-025) */
+const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
 
 const state = () => useWallStore.getState()
 const FACES = createRootFaceTree(300, 500, '#E8D5B7')
@@ -67,7 +71,7 @@ describe('dragging a hold onto, off and across volumes (ADR-018)', () => {
     state().holdHold('seated', 150, 100, ROOT)
     state().dropHold()
 
-    expect(holdById('seated')).toMatchObject({ mount: faceMount(ROOT), u: 150, v: 100 })
+    expect(holdById('seated')).toMatchObject({ mount: faceMount(ROOT), u: expect.closeTo(nut(9), 6), v: expect.closeTo(nut(6), 6) })
   })
 
   it('moves a hold from one volume to another', () => {

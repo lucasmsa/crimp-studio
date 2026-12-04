@@ -7,6 +7,7 @@ import type { Hold } from '@/stores/wallStore'
 import { seatedBoltWorld } from '../seatedHolds'
 import { volumeFacets } from '../volumeFacets'
 import { HOLD_PROXY_LAYERS } from '../holdProxy'
+import { TNUT_PITCH_CM } from '../seamSnap'
 
 const canvasSize = { width: 800, height: 600 }
 const fullRectangle = { start: { x: 0, y: 0 }, end: { x: 800, y: 600 } }
@@ -234,15 +235,25 @@ describe('screen-space group movement', () => {
     const panels = new Map([['left', left], ['right', right]])
     const originals = [{ id: 'a', faceId: 'left', u: -50, v: -50 }, { id: 'b', faceId: 'left', u: 60, v: 50 }]
     const anchors = holdDragAnchors(originals, panels, camera, canvasSize)
-    const candidates = projectHoldDrag(anchors, { x: 60, y: -10 }, panels, camera, canvasSize)
+    /* A drag that is a whole-nut slide on the left panel (eight across, one up),
+       so 'a', which stays there, is not rounded off the cursor (ADR-025) */
+    left.updateMatrixWorld()
+    const onLeft = (u: number, v: number) => {
+      const projected = new THREE.Vector3(u * 0.01, v * 0.01, 0).applyMatrix4(left.matrixWorld).project(camera)
+      return { x: (projected.x + 1) * canvasSize.width / 2, y: (1 - projected.y) * canvasSize.height / 2 }
+    }
+    const from = onLeft(originals[0].u, originals[0].v)
+    const to = onLeft(originals[0].u + 8 * TNUT_PITCH_CM, originals[0].v + TNUT_PITCH_CM)
+    const delta = { x: to.x - from.x, y: to.y - from.y }
+    const candidates = projectHoldDrag(anchors, delta, panels, camera, canvasSize)
     expect(candidates.map((candidate) => candidate.faceId)).toEqual(['left', 'right'])
     expect(candidates.every((candidate) => candidate.onWall)).toBe(true)
     for (let i = 0; i < candidates.length; i++) {
       const candidate = candidates[i]
       const projected = new THREE.Vector3(candidate.u * 0.01, candidate.v * 0.01, 0)
         .applyMatrix4(panels.get(candidate.faceId)!.matrixWorld).project(camera)
-      expect((projected.x + 1) * canvasSize.width / 2).toBeCloseTo(anchors[i].screen.x + 60)
-      expect((1 - projected.y) * canvasSize.height / 2).toBeCloseTo(anchors[i].screen.y - 10)
+      expect((projected.x + 1) * canvasSize.width / 2).toBeCloseTo(anchors[i].screen.x + delta.x)
+      expect((1 - projected.y) * canvasSize.height / 2).toBeCloseTo(anchors[i].screen.y + delta.y)
     }
   })
 

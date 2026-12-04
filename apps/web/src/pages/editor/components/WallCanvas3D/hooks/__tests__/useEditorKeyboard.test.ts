@@ -4,6 +4,10 @@ import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import { useEditorKeyboard } from '../useEditorKeyboard'
 import { useUnavailableReasonStore } from '@/stores/unavailableReason'
 import { faceMount } from '@crimp-studio/wall-geometry'
+import { TNUT_PITCH_CM } from '../../utils/seamSnap'
+
+/** The k-th T-nut from the panel's corner, in cm: a nudge moves a hold one nut (ADR-025) */
+const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
 
 function press(key: string, modifiers: KeyboardEventInit = {}) {
   const event = new KeyboardEvent('keydown', { key, cancelable: true, ...modifiers })
@@ -14,7 +18,7 @@ function press(key: string, modifiers: KeyboardEventInit = {}) {
 describe('useEditorKeyboard', () => {
   beforeEach(() => {
     const wall = createDefaultWall()
-    wall.holds = [{ id: 'h', mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: 100, v: 100 }]
+    wall.holds = [{ id: 'h', mount: faceMount(wall.faces.rootId), type: 'crimp', size: 10, u: nut(6), v: nut(6) }]
     useWallStore.getState().replaceWall(wall)
     useWallStore.getState().setEditorMode('holds')
     useWallStore.getState().selectHolds(['h'])
@@ -61,7 +65,7 @@ describe('useEditorKeyboard', () => {
 
     press('r')
     press('d')
-    expect(useWallStore.getState().wall.holds[0]).toMatchObject({ u: 105, rotation: expect.any(Number) })
+    expect(useWallStore.getState().wall.holds[0]).toMatchObject({ u: expect.closeTo(nut(7), 6), rotation: expect.any(Number) })
 
     press('Backspace')
     expect(useWallStore.getState().wall.holds).toEqual([])

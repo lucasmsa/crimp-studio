@@ -3,9 +3,13 @@ import { createRootFaceTree } from '@crimp-studio/wall-geometry'
 import { createDefaultWall, useWallStore } from '@/stores/wallStore'
 import type { CollisionBox, Hold, Wall } from '@/stores/wallStore'
 import { planHoldPlacement } from '../holdPlacement'
+import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 import { faceMount } from '@crimp-studio/wall-geometry'
 
 const BOX: CollisionBox = { halfW: 6, halfH: 6, depth: 4 }
+
+/** The k-th T-nut from the panel's corner, in cm */
+const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
 
 function wall(holds: Hold[] = []): Wall {
   return { id: 'w', name: 'Wall', width: 300, height: 400, faces: createRootFaceTree(300, 400, '#E8D5B7'), holds }
@@ -16,12 +20,12 @@ function hold(id: string, faceId: string, u: number, v: number): Hold {
 }
 
 describe('planHoldPlacement', () => {
-  it('fits on bare plywood, where the click was', () => {
+  it('fits on bare plywood, on the T-nut nearest the click', () => {
     const empty = wall()
 
     const plan = planHoldPlacement(empty, empty.faces.rootId, 150, 200, BOX)
 
-    expect(plan).toEqual({ u: 150, v: 200, fits: true })
+    expect(plan).toEqual({ u: expect.closeTo(nut(9), 6), v: expect.closeTo(nut(13), 6), fits: true })
   })
 
   it('has no room on top of another hold', () => {

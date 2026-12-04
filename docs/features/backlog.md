@@ -91,6 +91,8 @@ The single queue of upcoming work (see ADR-004). Two product pillars:
   side is dragged the key's shadow box keeps the old size, so the new part can go
   unshadowed until release; a seam exactly through an outline corner might drop that
   side's paint (not reproduced)
+- [x] Holds bolt to T-nuts: placement, drags and moves land on the nearest nut that keeps
+  the hold whole, groups move in whole nuts, nudges step one nut (ADR-025, 2026-12-04)
 - [x] Seams snap to the T-nut grid and turn in 15 degree steps, so the same drag always
   makes the same cut (ADR-024, 2026-12-04)
 - [x] A refused blade cut on a hinge says what to do: the seam's end lands on an edge a

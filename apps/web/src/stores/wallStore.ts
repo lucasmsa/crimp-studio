@@ -35,7 +35,7 @@ import {
   rotatedHold,
   withChangedHolds,
 } from '@/pages/editor/components/WallCanvas3D/utils/holdRefit'
-import { clampHoldToFace } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
+import { clampHoldToBolt, wholeNutsToward } from '@/pages/editor/components/WallCanvas3D/utils/holdBounds'
 import type { FaceTree, HoldHull, HoldMount, PanelShape, PanelShapeValidation, Point2 } from '@crimp-studio/wall-geometry'
 import {
   CM_TO_M,
@@ -734,7 +734,7 @@ export const useWallStore = create<WallState>()(
 
       const face = resolveWallSurfaces(state.wall.faces).byId[faceId ?? from.faceId]
       if (!face) return state
-      const clamped = clampHoldToFace(u, v, hold.collisionBox, face.outline)
+      const clamped = clampHoldToBolt(u, v, hold.collisionBox, face.outline)
       const to = { ...from, faceId: face.id, u: clamped.u, v: clamped.v }
       if (!holdFitsSurface(face, to)) return state
 
@@ -747,11 +747,16 @@ export const useWallStore = create<WallState>()(
         from,
         to,
       })
-      if (reached.faceId === from.faceId && reached.u === hold.u && reached.v === hold.v) {
+      /* A move cut short stops on the last T-nut before contact, not between nuts (ADR-025) */
+      const cutShort = reached.faceId !== to.faceId || reached.u !== to.u || reached.v !== to.v
+      const short = { ...to, faceId: reached.faceId, u: wholeNutsToward(from.u, reached.u), v: wholeNutsToward(from.v, reached.v) }
+      const landed = cutShort ? findLegalHoldMove({ faces: state.wall.faces, holds: collisionPlacements(state.wall.holds), from, to: short }) : reached
+      if (cutShort && (landed.u !== short.u || landed.v !== short.v)) return state
+      if (landed.faceId === from.faceId && landed.u === hold.u && landed.v === hold.v) {
         return state
       }
 
-      const moved = onFace(hold, reached.faceId, reached.u, reached.v)
+      const moved = onFace(hold, landed.faceId, landed.u, landed.v)
       const holds = state.wall.holds.map((h) => (h.id === id ? moved : h))
       /* A volume steps only where everything bolted to it can go too (ADR-018) */
       if (!carriedObstruction(state.wall.faces, holds, id).clear) return state
@@ -1304,7 +1309,7 @@ export const useWallStore = create<WallState>()(
       if (!face) return { heldHolds: [] }
       /* The panel edge stays a wall: a hold off the plywood is bolted to
          nothing, which is a different thing from one too close to a neighbour */
-      const clamped = clampHoldToFace(u, v, hold.collisionBox, face.outline)
+      const clamped = clampHoldToBolt(u, v, hold.collisionBox, face.outline)
       /* Called every frame of a drag: a pointer that has not moved changes nothing */
       const current = state.heldHolds
       if (current.length === 1 && current[0].id === id && !current[0].seat && current[0].faceId === face.id &&
