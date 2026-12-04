@@ -20,5 +20,7 @@ export default defineConfig({
     setupFiles: ['src/test/setup.ts'],
     /* Every core but one timed out the slower page tests whenever the machine was busy */
     maxWorkers: '50%',
+    /* Node 25+ ships its own localStorage global, which hides jsdom's and is undefined without a backing file */
+    execArgv: ['--no-experimental-webstorage'],
   },
 })
