@@ -369,7 +369,7 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [ ] Climber height and ape index controls on the Problems page (default 175 cm, +0)
 - [ ] Settings control for the grade scale, V or Font, one shown at a time
 - [ ] Generator refusal reasons as codes the page can translate (today the page shows a generic line and the nearest grades)
-- [ ] Style preferences (crimpy, dynamic, technical)
+- [x] Style preferences (2026-12-07, ADR-027): Random, Crimps, Slopers, Dynamic beside the grade on the Problems page
 - [ ] User feedback loop (rate routes to improve fitness function)
 - [ ] Hybrid Genetic-WFC for better constraint handling
 

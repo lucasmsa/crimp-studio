@@ -1,7 +1,8 @@
 # Problems
 
 Current behavior of the Problems page (`apps/web/src/pages/problems/`, route `/problems`).
-Spec: `docs/prd/problem-generator.md`; decisions: ADR-026 and its 2026-12-07 amendment.
+Spec: `docs/prd/problem-generator.md`; decisions: ADR-026 (and its 2026-12-07 amendment)
+and ADR-027.
 When behavior changes, update this doc in the same change.
 
 ## Page
@@ -14,21 +15,32 @@ When behavior changes, update this doc in the same change.
 
 ## Setting a problem
 
-- Pick a grade with the minus and plus buttons (V0 to V10, V4 to start) and press Set a
-  problem. The generator (`packages/route-gen`) runs in a web worker and picks from the
-  holds the wall already has.
+- Pick a grade with the minus and plus buttons (V0 to V10, V4 to start) and a style
+  (Random, Crimps, Slopers, Dynamic), then press Set a problem. The generator
+  (`packages/route-gen`) runs in a web worker. It uses the wall's holds and may add new
+  ones on free T-nuts: every second nut across each panel where a hold fits, clear of
+  edges and other holds. Each free nut offers two types drawn from the style's mix; a
+  problem uses a nut once and leans on your own holds when a line through them is as
+  good.
+- A style draws mostly its own type for new holds (Crimps, Slopers) or catchable holds
+  (Dynamic) and rewards problems that use them: the share of crimps or slopers among the
+  hand holds, or for Dynamic how far the moves reach.
+- The card says Setting only when a run takes longer than 300 ms, so a quick answer does
+  not flash.
 - One problem shows at a time. The generator returns up to three; the page shows the one
   closest to the asked grade first, and Try another walks the rest before running again
   with the next seed. A new press of Set a problem starts from a fresh random seed.
 - A wall that cannot set the grade says so and offers the grades it can set as buttons.
-  With no grade in reach, it asks for holds within reach of the floor.
+  With no grade in reach, it asks for holds within reach of the floor. With free nuts
+  this is rare: an empty wall sets problems from new holds alone.
 - Grades show in V. The climber is 175 cm with an even ape index; neither has a control
   yet.
 
 ## The shown problem
 
 - Its holds take the problem's colour and every other hold turns grey. Hold paint in the
-  wall never changes.
+  wall never changes. Holds the problem would add show see-through in its colour, with
+  a solid outline, and the card says how many.
 - Start holds get masking tape under them pointing up, one strip per hand (two make a V);
   the top hold gets a strip lettered TOP. Tape is drawn about twice real size so it reads
   with the whole wall in view.
@@ -44,7 +56,10 @@ When behavior changes, update this doc in the same change.
 ## Keeping problems
 
 - Keep it saves the shown problem in the wall (save format version 7): name, colour,
-  seed, grade and its holds with their roles. The button then reads Kept.
+  seed, grade and its holds with their roles. Its new holds are bolted on as real holds,
+  painted in the problem's colour, through the editor's own placement check; problem and
+  holds are one undo step. If a new hold no longer fits, nothing is added and the card
+  says so. The button then reads Kept.
 - A new problem takes the first colour no kept problem wears (red, orange, yellow,
   green, blue, purple, pink); after all seven, colours repeat and names get a number.
 - Your problems, in the page header, lists kept problems with their grade. Picking one
