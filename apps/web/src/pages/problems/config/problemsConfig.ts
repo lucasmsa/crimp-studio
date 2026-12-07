@@ -7,6 +7,9 @@ export const DEFAULT_CLIMBER: Climber = { heightCm: 175, apeIndexCm: 0 }
 /** One scale at a time; the settings control for Font is a follow-up */
 export const GRADE_SCALE: GradeScale = 'V'
 
+/** A run that answers sooner than this never shows Setting, so a quick answer does not flash the card */
+export const SETTING_DELAY_MS = 300
+
 export const GRADE_RANGE = { min: 0, max: 10, start: 4 } as const
 
 export const STARTING_WEIGHTS: GradeWeights = DEFAULT_WEIGHTS

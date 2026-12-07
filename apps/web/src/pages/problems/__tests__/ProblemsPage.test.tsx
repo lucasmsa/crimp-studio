@@ -120,6 +120,22 @@ describe('ProblemsPage', () => {
     expect(within(sheet).getByTestId('weight-reach')).toHaveValue('6')
   })
 
+  it('does not flash Setting when the answer comes back quickly', async () => {
+    useWallStore.getState().replaceWall({ ...createDefaultWall(), holds: boardWall().holds.slice(0, 2) })
+    renderPage()
+    const seen: string[] = []
+    const card = screen.getByTestId('problem-card')
+    const watch = new MutationObserver(() => seen.push(card.getAttribute('data-state') ?? ''))
+    watch.observe(card, { attributes: true })
+
+    fireEvent.click(screen.getByTestId('set-problem-button'))
+    await waitFor(() => expect(card).toHaveAttribute('data-state', 'refused'))
+    watch.disconnect()
+
+    expect(seen).not.toContain('setting')
+    expect(screen.getByTestId('set-problem-button')).toHaveTextContent(i18n.t('problems.set.action'))
+  })
+
   it('offers the grades the wall can set when it cannot set the one asked', async () => {
     useWallStore.getState().replaceWall({ ...createDefaultWall(), holds: boardWall().holds.slice(0, 2) })
     renderPage()

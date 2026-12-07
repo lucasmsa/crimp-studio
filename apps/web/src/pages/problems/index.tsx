@@ -52,6 +52,7 @@ export function ProblemsPage() {
             targetLabel={problems.targetLabel}
             canEasier={problems.canEasier}
             canHarder={problems.canHarder}
+            isBusy={problems.busy}
             isSetting={problems.status === 'setting'}
             onStep={problems.stepTarget}
             onSet={problems.setProblem}

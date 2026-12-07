@@ -74,6 +74,7 @@ export function useProblems() {
     canEasier: run.canEasier,
     canHarder: run.canHarder,
     status: run.status,
+    busy: run.busy,
     nearest: run.nearest.map((grade) => ({ grade, label: formatGrade(grade, GRADE_SCALE) })),
     setProblem,
     tryAnother,

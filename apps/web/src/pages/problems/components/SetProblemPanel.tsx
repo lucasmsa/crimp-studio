@@ -6,12 +6,13 @@ interface SetProblemPanelProps {
   targetLabel: string
   canEasier: boolean
   canHarder: boolean
+  isBusy: boolean
   isSetting: boolean
   onStep: (delta: number) => void
   onSet: () => void
 }
 
-export function SetProblemPanel({ targetLabel, canEasier, canHarder, isSetting, onStep, onSet }: SetProblemPanelProps) {
+export function SetProblemPanel({ targetLabel, canEasier, canHarder, isBusy, isSetting, onStep, onSet }: SetProblemPanelProps) {
   const { t } = useTranslation()
 
   return (
@@ -29,7 +30,7 @@ export function SetProblemPanel({ targetLabel, canEasier, canHarder, isSetting, 
             <Plus size={18} aria-hidden />
           </button>
         </div>
-        <Button size="lg" className="h-auto min-h-10 min-w-40 flex-1" onClick={onSet} disabled={isSetting} data-testid="set-problem-button">
+        <Button size="lg" className="h-auto min-h-10 min-w-40 flex-1" onClick={onSet} disabled={isBusy} data-testid="set-problem-button">
           {isSetting ? t('problems.set.setting') : t('problems.set.action')}
         </Button>
       </div>

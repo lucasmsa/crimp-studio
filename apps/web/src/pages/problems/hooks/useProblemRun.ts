@@ -1,6 +1,6 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Candidate, GenWall, GradeWeights } from '@crimp-studio/route-gen'
-import { DEFAULT_CLIMBER, GRADE_RANGE } from '../config/problemsConfig'
+import { DEFAULT_CLIMBER, GRADE_RANGE, SETTING_DELAY_MS } from '../config/problemsConfig'
 import { closestFirst } from '../utils/crux'
 import { generateInWorker } from '../utils/generateInWorker'
 
@@ -26,14 +26,21 @@ export function useProblemRun(genWall: GenWall, weights: GradeWeights) {
   const [run, setRun] = useState<Run | null>(null)
   const [status, setStatus] = useState<RunStatus>('idle')
   const [nearest, setNearest] = useState<number[]>([])
+  const [busy, setBusy] = useState(false)
+  const slow = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(slow.current), [])
   /* Only the last request may land: an earlier one finishing late would swap the problem under you */
   const latest = useRef(0)
 
   const generateAt = useCallback(async (grade: number, seed: number) => {
     const ticket = ++latest.current
-    setStatus('setting')
+    setBusy(true)
+    clearTimeout(slow.current)
+    slow.current = setTimeout(() => setStatus('setting'), SETTING_DELAY_MS)
     const result = await generateInWorker({ wall: genWall, climber: DEFAULT_CLIMBER, targetGrade: grade, seed, weights })
     if (ticket !== latest.current) return
+    clearTimeout(slow.current)
+    setBusy(false)
     if (!result.ok) {
       setRun(null)
       setNearest(result.nearest)
@@ -73,6 +80,8 @@ export function useProblemRun(genWall: GenWall, weights: GradeWeights) {
     tryAnother,
     setAt,
     status,
+    /** A run is out; the card only says so once it has taken a while (status 'setting') */
+    busy,
     nearest,
     current: run ? run.queue[run.index] : null,
     seed: run?.seed ?? null,
