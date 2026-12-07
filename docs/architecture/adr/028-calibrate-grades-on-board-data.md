@@ -1,0 +1,59 @@
+# ADR-028: Calibrate the grade on MoonBoard and Tension Board data
+
+## Status
+Accepted 2026-12-07. Amends ADR-026 (its starting weights) and answers the PRD's open
+question on MoonBoard data.
+
+## Context
+
+On the Problems page a 35 cm move to a pinch scored as the crux of a V5. Scoring a
+sample problem move by move showed why: a size-10 pinch adds 3 grades and a size-10 crimp
+4, whatever the move; reach adds 0.3 on a short move; and a move with no listed foot hold
+under it takes the full 3-grade feet charge even when the climber stands on the floor.
+Every weight in `config/grading.ts` is a modelled starting point.
+
+Two public sources of graded problems were checked (2026-12-07):
+
+- **MoonBoard 2016** through MoonBoardRNN (github.com/jrchang612/MoonBoardRNN, the Duh &
+  Chang 2021 code): about 25,000 problems with repeats, one board at 40 degrees, hold
+  positions on an 11 by 18 grid, and an expert difficulty score (0 to 9) per hold. No
+  hold type or size.
+- **Tension Board 2** through BoardLib (github.com/lemeryfertitta/BoardLib): climbs graded
+  at several wall angles each, hole positions and roles (start, hand, foot, finish). No
+  hold type or size.
+
+Neither has a stated licence for the problem data. Moon Climbing's terms could not be
+read and no Aurora terms were found. Weights fitted on one board transfer poorly: a
+MoonBoard model went from 0.86 to 2.35 grades mean error on an edition it did not see
+(Petashvili and Rodda 2023, arXiv 2311.12419).
+
+## Decision
+
+- **Bugs first.** Fit only after the two model bugs are fixed: the floor counts as a
+  foot for a move whose hands are low enough to stand on it, and new holds come in sizes
+  10, 15 and 20. Fitting around a bug would bend the weights to hide it.
+- **What each source sets.**
+  - MoonBoard sets the balance between reach and hold, using its expert score in place
+    of our type-and-size difficulty for its own holds, and the crux temperature.
+  - Tension Board 2 sets the angle weight from the same climb graded at different
+    angles: within one climb only the angle changes, so the difference isolates it.
+  - Type-and-size difficulty and the feet weight stay modelled and stay adjustable.
+- **The fit runs our own code.** A script in `tools/calibrate/` turns each problem into a
+  `GenWall` and fits the weights by minimising the error of `gradeProblem` itself, so the
+  numbers mean what the app computes.
+- **Data stays out of the repository.** The script downloads into an ignored folder.
+  Only the fitted numbers are committed, each with its source, dataset date, sample size
+  and fit error in a comment.
+
+Rejected: shipping the scraped data or per-climb tables (licence unknown), a learned
+model in place of the factor model (the PRD keeps the grade interrogable), pooling both
+boards for every factor (different boards grade about a grade apart, and only Tension
+varies the angle).
+
+## Consequences
+
+- Reach, angle and crux weighting rest on many graded problems instead of guesses; the
+  hold and feet factors are still models, labelled as such.
+- The licence risk of fitting on scraped data is accepted for numbers derived locally;
+  if either owner objects, the fitted numbers are reverted to the modelled ones.
+- Your own ratings on your wall remain the final check (PRD success criteria).

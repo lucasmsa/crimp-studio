@@ -102,4 +102,5 @@ Weights start from the sources above; grades given to climbed problems retune th
 
 ## Open questions
 
-- Whether the MoonBoard set can be used to calibrate weights (licence not checked).
+- Answered 2026-12-07 (ADR-028): MoonBoard 2016 sets the reach and hold balance and Tension
+  Board 2 the angle weight, fitted locally; neither dataset states a licence.
