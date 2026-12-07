@@ -18,18 +18,22 @@ holds is the slow part of using it.
   with roles: `start` (with how many hands start there, 1 or 2), `hand`, `foot`, `top`.
   A hold can sit in any number of problems. Hold paint never changes; showing a problem
   lights its holds in its colour and dims the rest.
-- **Climber**: one body, height and ape index, editable (default 175cm, ape index +0).
-  Reach is a geometric check behind one interface, so a motion model can replace it later
+- **Climber**: one body, height and ape index (default 175cm, ape index +0). The page
+  has no climber controls yet; editing them is a follow-up. Reach is a geometric check behind one interface, so a motion model can replace it later
   (NVIDIA models are evaluated in the Scan beta step).
-- **Grade**: one internal number, shown as V-scale (default) or Font.
+- **Grade**: one internal number, shown as V-scale (default) or Font. The scale is a
+  stored preference, not a toggle on the page, so one scale shows at a time.
 
 ## Flow
 
-1. Open the Problems page: the wall, read-only, with your saved problems.
-2. Pick a target grade and press Generate.
-3. Three candidates come back; each lights on the wall with its tape marks and grade
-   breakdown. The same seed gives the same three.
-4. Save the ones you like. A wall that cannot make the grade offers the nearest grades it
+1. Open the Problems page: the wall, read-only, with a grade picker beside it.
+2. Pick a target grade and press Set a problem.
+3. One problem comes back, the one closest to the asked grade, lit on the wall with its
+   tape marks. The card says in one sentence where it is hard, and the crux move is drawn
+   on the wall with tape lettered CRUX. The full breakdown and the weights sit behind
+   "How the grade works".
+4. Keep it, or press Try another for the next one at the same grade. Kept problems live
+   behind a Your problems button; picking one lights it again. A wall that cannot make the grade offers the nearest grades it
    could set and says what blocked the asked one (for example, no hold within reach above
    2.1m).
 
@@ -62,8 +66,12 @@ Weights start from the sources above; grades given to climbed problems retune th
 - `packages/route-gen`: pure TypeScript, seeded genetic algorithm (ADR-002), run in a web
   worker.
 - Problem record, save format version 7 with migration (older saves load with no problems).
-- Problems page, generate, browse three, save, show, delete.
-- Grade breakdown with adjustable weights; V-scale and Font toggle.
+- Problems page (layout picked 2026-12-07 from rendered options: wall left, one panel
+  right, plain words, no decimals on the main view), set one problem per press, keep,
+  show, delete.
+- Crux sentence and crux mark on the wall; grade breakdown with adjustable weights behind
+  "How the grade works". V-scale shown; the scale preference is stored for a later
+  settings control.
 - Start tape (1 or 2 strips per start hold) and a top mark. Look chosen 2026-12-07 from
   rendered options: off-white masking tape (#F3EEE2) with an ink outline and torn ends,
   start strips under the hold pointing up at it, and a strip lettered TOP under the top.
@@ -71,6 +79,7 @@ Weights start from the sources above; grades given to climbed problems retune th
 ### Out
 - Adding holds on free T-nuts (picking from existing holds only).
 - Style preferences, rating feedback loop, photo-to-wall angles (follow-ups).
+- Climber height and ape index controls, the settings control for V or Font (follow-ups).
 - Animated beta (Scan).
 
 ## Success criteria

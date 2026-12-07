@@ -35,6 +35,15 @@ nuts (bigger search, out of scope for the first version), a fixed average climbe
 would not move with the body), calibrating to MoonBoard data first (one fixed 40-degree
 board, licence unchecked).
 
+## Amendment 2026-12-07: the page shows one problem at a time
+
+Picked from rendered layouts. The generator still returns up to three candidates; the
+page shows the one closest to the target first and Try another walks the rest, then
+runs again with the next seed. Every candidate's grade stays inspectable behind "How the
+grade works", but the main view carries one sentence about the crux move (the move with
+the largest weight in the breakdown) and marks that move on the wall. Climber controls
+and the V or Font control wait for a settings surface; the defaults apply until then.
+
 ## Consequences
 
 - One hold can be in many problems, and roles make start tape and the top mark possible.
