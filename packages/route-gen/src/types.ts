@@ -10,7 +10,19 @@ export interface GenHold {
   position: Vec3
   /** The panel the hold is bolted to: 0 vertical, positive overhang, negative slab */
   panelAngleDeg: number
+  /** Set on a hold the generator would add: the free T-nut it goes on (ADR-027) */
+  slotId?: string
 }
+
+/** A free T-nut a new hold could be bolted to (ADR-027) */
+export interface GenSlot {
+  id: string
+  position: Vec3
+  panelAngleDeg: number
+}
+
+/** What kind of problem to lean toward: which types new holds are, and what the search rewards */
+export type Style = 'random' | 'crimps' | 'slopers' | 'dynamic'
 
 export interface GenWall {
   holds: GenHold[]
@@ -40,6 +52,9 @@ export interface GenerateRequest {
   targetGrade: number
   seed: number
   weights?: Partial<GradeWeights>
+  /** Free T-nuts the generator may add holds on; none means it uses the wall's holds only */
+  slots?: GenSlot[]
+  style?: Style
 }
 
 export type Role = 'start' | 'hand' | 'foot' | 'top'
@@ -73,6 +88,8 @@ export interface GradeBreakdown {
 
 export interface Candidate {
   holds: ProblemHold[]
+  /** Holds the problem adds on free T-nuts; the problem's holds refer to them by id */
+  newHolds: GenHold[]
   grade: number
   breakdown: GradeBreakdown
 }

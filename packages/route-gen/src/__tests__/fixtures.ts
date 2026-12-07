@@ -1,4 +1,4 @@
-import type { Climber, GenHold, GenWall, HoldType } from '../types'
+import type { Climber, GenHold, GenSlot, GenWall, HoldType } from '../types'
 
 export const CLIMBER: Climber = { heightCm: 175, apeIndexCm: 0 }
 
@@ -38,4 +38,15 @@ export function gridWall({
     }
   }
   return { holds }
+}
+
+/** Free T-nuts on a 4 m by 5 m board, two nuts (30.5 cm) apart, as the page offers them */
+export function slotGrid({ angleDeg = 0, skip = (_x: number, _y: number) => false } = {}): GenSlot[] {
+  const slots: GenSlot[] = []
+  for (let y = 22.9; y < 500; y += 30.5) {
+    for (let x = 22.9; x < 400; x += 30.5) {
+      if (!skip(x, y)) slots.push({ id: `n${Math.round(x)}-${Math.round(y)}`, position: [x, y, 0], panelAngleDeg: angleDeg })
+    }
+  }
+  return slots
 }

@@ -24,6 +24,8 @@ export const PENALTY = {
   unsafeCrux: 2,
   /** Per metre the top falls short of the highest hold the climber could reach */
   shortTopPerMetre: 1,
+  /** Per hold the problem adds on a free nut, so a line through your own holds wins a tie (ADR-027) */
+  newHold: 0.1,
 } as const
 
 /** Modelled: a fall from above this hand height on a steep panel needs care (IFSC setting guidelines) */

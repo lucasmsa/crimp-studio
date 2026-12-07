@@ -4,7 +4,9 @@ import { formatGrade, gradeProblem } from './grade'
 import { footCandidates, feetUnder, problemMoves } from './moves'
 import { geometricReach, type ReachModel } from './reach'
 import { createRng, type Rng } from './rng'
-import type { Candidate, GenerateRequest, GenerateResult, GenHold, GradeBreakdown, GradeWeights, ProblemHold } from './types'
+import { NEW_HOLD_SIZE_CM, STYLE_MIX, STYLE_REWARD } from './config/style'
+import type { Move } from './moves'
+import type { Candidate, GenerateRequest, GenerateResult, GenHold, GenSlot, GradeBreakdown, GradeWeights, HoldType, ProblemHold, Style } from './types'
 
 /** Modelled: two start holds a split start takes sit at most this far apart */
 const START_SPREAD_CM = 70
@@ -32,6 +34,7 @@ interface Context {
   byId: Map<string, GenHold>
   reach: ReachModel
   rng: Rng
+  style: Style
   target: number
   weights: Partial<GradeWeights>
   startable: GenHold[]
@@ -43,17 +46,22 @@ interface Context {
  * search (ADR-002) for three different problems within a grade of the target,
  * or the nearest grades the wall allows and why.
  */
-export function generate({ wall, climber, targetGrade, seed, weights = {} }: GenerateRequest): GenerateResult {
+export function generate({ wall, climber, targetGrade, seed, weights = {}, slots = [], style = 'random' }: GenerateRequest): GenerateResult {
   const reach = geometricReach(climber)
-  const startable = wall.holds.filter((hold) => reach.canReach({ hand: null, feet: [] }, hold))
-  const refusal = refuseUpFront(wall.holds, startable, reach)
+  const rng = createRng(seed)
+  /* Drawn before the search and from the same seed: a request without slots
+     searches exactly as before, and one with them is as repeatable (ADR-027) */
+  const holds = [...wall.holds, ...slots.map((slot) => newHoldOn(slot, style, rng))]
+  const startable = holds.filter((hold) => reach.canReach({ hand: null, feet: [] }, hold))
+  const refusal = refuseUpFront(holds, startable, reach)
   if (refusal) return { ok: false, nearest: [], reason: refusal }
 
   const ctx: Context = {
-    holds: wall.holds,
-    byId: new Map(wall.holds.map((hold) => [hold.id, hold])),
+    holds,
+    byId: new Map(holds.map((hold) => [hold.id, hold])),
     reach,
-    rng: createRng(seed),
+    rng,
+    style,
     target: targetGrade,
     weights,
     startable,
@@ -72,7 +80,15 @@ export function generate({ wall, climber, targetGrade, seed, weights = {} }: Gen
     return { ok: false, nearest, reason: outOfRange(ranked, targetGrade) }
   }
 
-  return { ok: true, candidates: diverse(within).map(toCandidate) }
+  return { ok: true, candidates: diverse(within).map((scored) => toCandidate(ctx, scored)) }
+}
+
+/** The hold a free nut would get: its type drawn from the style's mix */
+function newHoldOn(slot: GenSlot, style: Style, rng: Rng): GenHold {
+  const mix = Object.entries(STYLE_MIX[style]) as [HoldType, number][]
+  let draw = rng.next() * mix.reduce((sum, [, weight]) => sum + weight, 0)
+  const type = mix.find(([, weight]) => (draw -= weight) < 0)?.[0] ?? mix[0][0]
+  return { id: `new:${slot.id}`, slotId: slot.id, type, sizeCm: NEW_HOLD_SIZE_CM, position: slot.position, panelAngleDeg: slot.panelAngleDeg }
 }
 
 function refuseUpFront(holds: GenHold[], startable: GenHold[], reach: ReachModel): string | null {
@@ -244,11 +260,16 @@ function evaluate(ctx: Context, genome: Genome, key: string): Scored {
   const topY = ctx.byId.get(genome.hands.at(-1)!)!.position[1]
   const shortTopMetres = Math.max(0, ctx.wallTopY - topY - ctx.reach.moveSpanCm / 2) / 100
 
+  const added = [...genome.starts.map((start) => start.holdId), ...genome.hands, ...genome.feet]
+    .filter((id) => ctx.byId.get(id)!.slotId !== undefined).length
+
   const fitness = -Math.abs(breakdown.grade - ctx.target) -
     unusedFeet * PENALTY.unusedHold -
     awkward * PENALTY.awkwardMove -
     unsafe * PENALTY.unsafeCrux -
-    shortTopMetres * PENALTY.shortTopPerMetre
+    shortTopMetres * PENALTY.shortTopPerMetre -
+    added * PENALTY.newHold +
+    STYLE_REWARD * styleFit(ctx, genome, handMoves)
 
   return { key, problem, breakdown, fitness }
 }
@@ -305,6 +326,27 @@ function jaccardDistance(a: Set<string>, b: Set<string>): number {
   return 1 - shared / new Set([...a, ...b]).size
 }
 
-function toCandidate(scored: Scored): Candidate {
-  return { holds: scored.problem, grade: scored.breakdown.grade, breakdown: scored.breakdown }
+/** How far a problem is in its style, 0 to 1: its share of the style's hand holds, or for Dynamic how far its moves reach */
+function styleFit(ctx: Context, genome: Genome, handMoves: Move[]): number {
+  const hands = holdsOf(ctx, [...genome.starts.map((start) => start.holdId), ...genome.hands])
+  const share = (type: HoldType) => hands.filter((hold) => hold.type === type).length / hands.length
+  switch (ctx.style) {
+    case 'crimps':
+      return share('crimp')
+    case 'slopers':
+      return share('sloper')
+    case 'dynamic':
+      return handMoves.reduce((sum, move) => sum + Math.min(1, distance(move.from!.position, move.to.position) / ctx.reach.moveSpanCm), 0) /
+        Math.max(1, handMoves.length)
+    default:
+      return 0
+  }
+}
+
+function toCandidate(ctx: Context, scored: Scored): Candidate {
+  const newHolds = scored.problem.flatMap((hold) => {
+    const held = ctx.byId.get(hold.holdId)!
+    return held.slotId === undefined ? [] : [held]
+  })
+  return { holds: scored.problem, newHolds, grade: scored.breakdown.grade, breakdown: scored.breakdown }
 }

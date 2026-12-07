@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest'
+import { generate } from '../generate'
+import { geometricReach } from '../reach'
+import { problemMoves } from '../moves'
+import { distance } from '../geometry'
+import type { Candidate, GenerateRequest, GenHold, Style } from '../types'
+import { CLIMBER, gridWall, slotGrid } from './fixtures'
+
+const empty = { holds: [] as GenHold[] }
+const SEEDS = [1, 2, 3, 4, 5, 6]
+
+function candidatesOf(result: ReturnType<typeof generate>): Candidate[] {
+  if (!result.ok) throw new Error(`expected candidates, got: ${result.reason}`)
+  return result.candidates
+}
+
+const request = (style: Style, seed: number, extra: Partial<GenerateRequest> = {}): GenerateRequest =>
+  ({ wall: empty, climber: CLIMBER, targetGrade: 4, seed, slots: slotGrid(), style, ...extra })
+
+/** Hand holds of every candidate over a few seeds, with the holds they use */
+function handHoldsAcross(style: Style): GenHold[] {
+  return SEEDS.flatMap((seed) => candidatesOf(generate(request(style, seed))).flatMap((candidate) => {
+    const byId = new Map(candidate.newHolds.map((hold) => [hold.id, hold]))
+    return candidate.holds.filter((hold) => hold.role !== 'foot').map((hold) => byId.get(hold.holdId)!)
+  }))
+}
+
+const shareOf = (holds: GenHold[], type: GenHold['type']) => holds.filter((hold) => hold.type === type).length / holds.length
+
+describe('generate with free T-nuts', () => {
+  it('sets problems on an empty wall from new holds, each on its own slot', () => {
+    const [candidate] = candidatesOf(generate(request('random', 1)))
+
+    const ids = candidate.holds.map((hold) => hold.holdId)
+    expect(candidate.newHolds.map((hold) => hold.id).sort()).toEqual([...new Set(ids)].sort())
+    expect(new Set(candidate.newHolds.map((hold) => hold.slotId)).size).toBe(candidate.newHolds.length)
+    expect(candidate.newHolds.every((hold) => hold.sizeCm === 10)).toBe(true)
+  })
+
+  it('keeps every move of a problem on new holds within reach', () => {
+    const reach = geometricReach(CLIMBER)
+
+    for (const candidate of candidatesOf(generate(request('random', 2)))) {
+      const moves = problemMoves(candidate.holds, { holds: candidate.newHolds }, CLIMBER)
+      expect(moves.every((move) => reach.canReach(move.stance, move.to))).toBe(true)
+    }
+  })
+
+  it('gives the same problems and the same new holds for the same request', () => {
+    expect(generate(request('crimps', 3))).toEqual(generate(request('crimps', 3)))
+  })
+
+  it('leans a crimp problem toward crimps and a sloper problem toward slopers', () => {
+    const random = handHoldsAcross('random')
+
+    expect(shareOf(handHoldsAcross('crimps'), 'crimp')).toBeGreaterThan(shareOf(random, 'crimp') + 0.25)
+    expect(shareOf(handHoldsAcross('slopers'), 'sloper')).toBeGreaterThan(shareOf(random, 'sloper') + 0.25)
+  })
+
+  it('reaches further between holds on a dynamic problem', () => {
+    const meanMove = (style: Style) => {
+      const lengths = SEEDS.flatMap((seed) => candidatesOf(generate(request(style, seed))).flatMap((candidate) =>
+        problemMoves(candidate.holds, { holds: candidate.newHolds }, CLIMBER)
+          .filter((move) => move.from)
+          .map((move) => distance(move.from!.position, move.to.position))))
+      return lengths.reduce((sum, length) => sum + length, 0) / lengths.length
+    }
+
+    expect(meanMove('dynamic')).toBeGreaterThan(meanMove('random'))
+  })
+
+  it('prefers the wall’s own holds when a line through them is as good', () => {
+    const own: GenHold[] = slotGrid().map((slot) => ({ id: `own-${slot.id}`, type: 'jug', sizeCm: 10, position: slot.position, panelAngleDeg: 0 }))
+    const free = slotGrid().map((slot) => ({ ...slot, id: `free-${slot.id}`, position: [slot.position[0] + 15.25, slot.position[1], 0] as const }))
+    let added = 0
+    let total = 0
+
+    for (const seed of SEEDS) {
+      for (const candidate of candidatesOf(generate({ wall: { holds: own }, climber: CLIMBER, targetGrade: 1, seed, slots: free, style: 'random' }))) {
+        added += candidate.newHolds.length
+        total += new Set(candidate.holds.map((hold) => hold.holdId)).size
+      }
+    }
+
+    /* Measured: about 0.22 with the cost per new hold, 0.34 without it */
+    expect(added / total).toBeLessThan(0.3)
+  })
+
+  it('leans toward its style on the wall’s own holds too, with no free nuts to add', () => {
+    const wall = gridWall()
+    const byId = new Map(wall.holds.map((hold) => [hold.id, hold]))
+    const crimpShare = (style: Style) => {
+      const hands = SEEDS.flatMap((seed) => candidatesOf(generate({ wall, climber: CLIMBER, targetGrade: 5, seed, style }))
+        .flatMap((candidate) => candidate.holds.filter((hold) => hold.role !== 'foot').map((hold) => byId.get(hold.holdId)!)))
+      return shareOf(hands, 'crimp')
+    }
+
+    /* Measured: about 0.24 for Crimps against 0.125 for Random */
+    expect(crimpShare('crimps')).toBeGreaterThan(crimpShare('random') + 0.06)
+  })
+
+  it('searches exactly as before when no slots are given', () => {
+    const own = slotGrid().map((slot): GenHold => ({ id: slot.id, type: 'crimp', sizeCm: 10, position: slot.position, panelAngleDeg: 0 }))
+    const base = { wall: { holds: own }, climber: CLIMBER, targetGrade: 7, seed: 9 }
+
+    const result = generate(base)
+
+    expect(result).toEqual(generate({ ...base, slots: [], style: 'random' }))
+    expect(candidatesOf(result).every((candidate) => candidate.newHolds.length === 0)).toBe(true)
+  })
+})
