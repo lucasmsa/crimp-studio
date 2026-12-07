@@ -361,9 +361,14 @@ during a drag, under 50KB, a `reduceMotion` input.
 
 ### Problem generation
 
-- [ ] Procedural problem builder (genetic algorithm, see ADR-002); fitness must penalize hold collisions (store already exposes collision state). Runs on the wall you already have, sections and all; proposing a wall with its own sections is a second mode, not the only one. Generated problems must be humanly climbable and graded, not decorative.
-- [ ] Angle as a difficulty input: a hold's face angle (ADR-006) feeds the grade estimate and the generator's fitness
-- [ ] Difficulty assessment: heuristic grade estimate per problem. Must be interrogable: visible factor weights, per-factor contributions, no single unexplained number.
+- [x] Procedural problem builder on the wall you already have (2026-12-07, ADR-026): a seeded genetic search in `packages/route-gen`, run in a web worker from the Problems page (`docs/features/problems.md`). It picks existing holds, so hold collisions cannot arise.
+- [ ] Proposing a wall with its own sections for a problem (the builder's second mode)
+- [ ] Rate 20 generated problems on the real wall (DeepRouteSet protocol): at least 19 reasonable and 16 high quality (PRD success criteria)
+- [x] Angle as a difficulty input (2026-12-07): each hold's surface angle, facets included, feeds the grade and the generator's fitness (`toGenWall`)
+- [x] Difficulty assessment (2026-12-07): the card names the crux in words; How the grade works shows each factor's part and adjustable weights
+- [ ] Climber height and ape index controls on the Problems page (default 175 cm, +0)
+- [ ] Settings control for the grade scale, V or Font, one shown at a time
+- [ ] Generator refusal reasons as codes the page can translate (today the page shows a generic line and the nearest grades)
 - [ ] Style preferences (crimpy, dynamic, technical)
 - [ ] User feedback loop (rate routes to improve fitness function)
 - [ ] Hybrid Genetic-WFC for better constraint handling

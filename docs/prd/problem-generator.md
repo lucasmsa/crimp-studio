@@ -70,8 +70,8 @@ Weights start from the sources above; grades given to climbed problems retune th
   right, plain words, no decimals on the main view), set one problem per press, keep,
   show, delete.
 - Crux sentence and crux mark on the wall; grade breakdown with adjustable weights behind
-  "How the grade works". V-scale shown; the scale preference is stored for a later
-  settings control.
+  "How the grade works". V-scale shown; the settings control for V or Font is a
+  follow-up.
 - Start tape (1 or 2 strips per start hold) and a top mark. Look chosen 2026-12-07 from
   rendered options: off-white masking tape (#F3EEE2) with an ink outline and torn ends,
   start strips under the hold pointing up at it, and a strip lettered TOP under the top.

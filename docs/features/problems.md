@@ -1,0 +1,51 @@
+# Problems
+
+Current behavior of the Problems page (`apps/web/src/pages/problems/`, route `/problems`).
+Spec: `docs/prd/problem-generator.md`; decisions: ADR-026 and its 2026-12-07 amendment.
+When behavior changes, update this doc in the same change.
+
+## Page
+
+- The page shows the wall you are working on, read-only, beside one panel. It loads and
+  saves the same wall as the editor (`useWallPersistence`), so a problem kept here is in
+  the editor's save too. Edit wall goes back to `/editor`.
+- Nothing on the wall answers the pointer: no hover, selection or drag. You can orbit and
+  zoom within the editor's limits; panning is off so the wall stays framed.
+
+## Setting a problem
+
+- Pick a grade with the minus and plus buttons (V0 to V10, V4 to start) and press Set a
+  problem. The generator (`packages/route-gen`) runs in a web worker and picks from the
+  holds the wall already has.
+- One problem shows at a time. The generator returns up to three; the page shows the one
+  closest to the asked grade first, and Try another walks the rest before running again
+  with the next seed. A new press of Set a problem starts from a fresh random seed.
+- A wall that cannot set the grade says so and offers the grades it can set as buttons.
+  With no grade in reach, it asks for holds within reach of the floor.
+- Grades show in V. The climber is 175 cm with an even ape index; neither has a control
+  yet.
+
+## The shown problem
+
+- Its holds take the problem's colour and every other hold turns grey. Hold paint in the
+  wall never changes.
+- Start holds get masking tape under them pointing up, one strip per hand (two make a V);
+  the top hold gets a strip lettered TOP. Tape is drawn about twice real size so it reads
+  with the whole wall in view.
+- The card shows the problem's name (its colour), its grade, and one sentence naming the
+  crux: the move that counts most toward the grade and what makes it hard (a long reach,
+  the hold's type, poor feet, a steep panel). The same move is drawn on the wall as a
+  dashed arrow with a strip lettered CRUX.
+- How the grade works opens a sheet: what the grade is built from, a bar per factor
+  showing its part of this problem's grade, and the four weights as sliders (0 to 10).
+  Moving a weight regrades the shown problem at once; Back to the starting weights resets
+  them. Weights last for the visit and are not saved.
+
+## Keeping problems
+
+- Keep it saves the shown problem in the wall (save format version 7): name, colour,
+  seed, grade and its holds with their roles. The button then reads Kept.
+- A new problem takes the first colour no kept problem wears (red, orange, yellow,
+  green, blue, purple, pink); after all seven, colours repeat and names get a number.
+- Your problems, in the page header, lists kept problems with their grade. Picking one
+  shows it on the wall and closes the list; the bin removes it.
