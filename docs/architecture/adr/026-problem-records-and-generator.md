@@ -31,7 +31,7 @@ countable.
   motion model can replace it after the Scan evaluation.
 
 Rejected: problems as colour only (one problem per hold, no roles), adding holds on free
-nuts (bigger search, out of scope for the first version), a fixed average climber (grades
+nuts (bigger search, out of scope for the first version; reversed by ADR-027), a fixed average climber (grades
 would not move with the body), calibrating to MoonBoard data first (one fixed 40-degree
 board, licence unchecked).
 

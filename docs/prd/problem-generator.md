@@ -27,7 +27,8 @@ holds is the slow part of using it.
 ## Flow
 
 1. Open the Problems page: the wall, read-only, with a grade picker beside it.
-2. Pick a target grade and press Set a problem.
+2. Pick a target grade and a style (Random, Crimps, Slopers, Dynamic) and press Set a
+   problem.
 3. One problem comes back, the one closest to the asked grade, lit on the wall with its
    tape marks. The card says in one sentence where it is hard, and the crux move is drawn
    on the wall with tape lettered CRUX. The full breakdown and the weights sit behind
@@ -76,9 +77,11 @@ Weights start from the sources above; grades given to climbed problems retune th
   rendered options: off-white masking tape (#F3EEE2) with an ink outline and torn ends,
   start strips under the hold pointing up at it, and a strip lettered TOP under the top.
 
+- New holds on free T-nuts (ADR-027): shown as ghosts in the problem's colour, added to
+  the wall when the problem is kept. A style weights which types they are.
+
 ### Out
-- Adding holds on free T-nuts (picking from existing holds only).
-- Style preferences, rating feedback loop, photo-to-wall angles (follow-ups).
+- Rating feedback loop, photo-to-wall angles (follow-ups).
 - Climber height and ape index controls, the settings control for V or Font (follow-ups).
 - Animated beta (Scan).
 
