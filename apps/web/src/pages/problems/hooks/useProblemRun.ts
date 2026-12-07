@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { Candidate, GenWall, GradeWeights } from '@crimp-studio/route-gen'
+import type { Candidate, GenSlot, GenWall, GradeWeights, Style } from '@crimp-studio/route-gen'
 import { DEFAULT_CLIMBER, GRADE_RANGE, SETTING_DELAY_MS } from '../config/problemsConfig'
 import { closestFirst } from '../utils/crux'
 import { generateInWorker } from '../utils/generateInWorker'
@@ -21,7 +21,7 @@ const randomSeed = () => Math.floor(Math.random() * 2 ** 31)
  * another walks them before asking it again with the next seed, so the same
  * wall, grade and seed always give the same sequence (ADR-026, amended).
  */
-export function useProblemRun(genWall: GenWall, weights: GradeWeights) {
+export function useProblemRun(genWall: GenWall, weights: GradeWeights, slots: GenSlot[], style: Style) {
   const [target, setTarget] = useState<number>(GRADE_RANGE.start)
   const [run, setRun] = useState<Run | null>(null)
   const [status, setStatus] = useState<RunStatus>('idle')
@@ -37,7 +37,7 @@ export function useProblemRun(genWall: GenWall, weights: GradeWeights) {
     setBusy(true)
     clearTimeout(slow.current)
     slow.current = setTimeout(() => setStatus('setting'), SETTING_DELAY_MS)
-    const result = await generateInWorker({ wall: genWall, climber: DEFAULT_CLIMBER, targetGrade: grade, seed, weights })
+    const result = await generateInWorker({ wall: genWall, climber: DEFAULT_CLIMBER, targetGrade: grade, seed, weights, slots, style })
     if (ticket !== latest.current) return
     clearTimeout(slow.current)
     setBusy(false)
@@ -49,7 +49,7 @@ export function useProblemRun(genWall: GenWall, weights: GradeWeights) {
     }
     setRun({ seed, target: grade, queue: closestFirst(result.candidates, grade), index: 0 })
     setStatus('idle')
-  }, [genWall, weights])
+  }, [genWall, weights, slots, style])
 
   const setProblem = useCallback(() => generateAt(target, randomSeed()), [generateAt, target])
 

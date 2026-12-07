@@ -26,6 +26,8 @@ interface Hold3DProps {
   riders?: React.ReactNode
   /** Drawn in this colour instead of its paint (see HoldMesh) */
   color?: string
+  /** Not bolted on yet (see HoldMesh) */
+  isGhost?: boolean
 }
 
 /**

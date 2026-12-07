@@ -1,4 +1,4 @@
-import { DEFAULT_WEIGHTS, type Climber, type GradeScale, type GradeWeights } from '@crimp-studio/route-gen'
+import { DEFAULT_WEIGHTS, type Climber, type GradeScale, type GradeWeights, type Style } from '@crimp-studio/route-gen'
 import { HOLD_SWATCHES, type HoldSwatch } from '@/pages/editor/config/holdSwatches'
 
 /** The body every grade is set for until the climber controls land (PRD, Model) */
@@ -9,6 +9,9 @@ export const GRADE_SCALE: GradeScale = 'V'
 
 /** A run that answers sooner than this never shows Setting, so a quick answer does not flash the card */
 export const SETTING_DELAY_MS = 300
+
+/** The styles offered beside the grade, in the order they show (ADR-027) */
+export const STYLES: Style[] = ['random', 'crimps', 'slopers', 'dynamic']
 
 export const GRADE_RANGE = { min: 0, max: 10, start: 4 } as const
 

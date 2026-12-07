@@ -7,6 +7,7 @@ import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seam
 import '@/i18n'
 import { PROBLEM_SWATCHES } from '../config/problemsConfig'
 import { useProblems } from '../hooks/useProblems'
+import { generateInWorker } from '../utils/generateInWorker'
 
 /* jsdom has no Worker; the generator itself runs as it would inside one */
 vi.mock('../utils/generateInWorker', () => ({
@@ -60,8 +61,11 @@ describe('useProblems', () => {
 
     act(() => result.current.keep())
 
-    const [record] = useWallStore.getState().wall.problems
-    expect(record).toMatchObject({ color: PROBLEM_SWATCHES[0].hex, name: 'Red', holds })
+    const wall = useWallStore.getState().wall
+    const [record] = wall.problems
+    expect(record).toMatchObject({ color: PROBLEM_SWATCHES[0].hex, name: 'Red' })
+    expect(record.holds.map((hold) => hold.role)).toEqual(holds.map((hold) => hold.role))
+    expect(record.holds.every((hold) => wall.holds.some((onWall) => onWall.id === hold.holdId))).toBe(true)
     expect(result.current.shown?.id).toBe(record.id)
     expect(result.current.kept[0].isShown).toBe(true)
   })
@@ -98,14 +102,46 @@ describe('useProblems', () => {
     expect(result.current.weightsChanged).toBe(true)
   })
 
-  it('says the wall cannot set the grade when it has too few holds', async () => {
-    useWallStore.getState().replaceWall({ ...createDefaultWall(), holds: boardWall().holds.slice(0, 2) })
+  it('says the wall cannot set the grade, and which grades it can, when the generator refuses', async () => {
+    vi.mocked(generateInWorker).mockResolvedValueOnce({ ok: false, nearest: [2, 3], reason: 'No problem near V4' })
     const { result } = renderHook(useProblems)
 
     await act(() => result.current.setProblem())
 
     await waitFor(() => expect(result.current.status).toBe('refused'))
     expect(result.current.shown).toBeNull()
+    expect(result.current.nearest.map((grade) => grade.label)).toEqual(['V2', 'V3'])
+  })
+
+  it('sets a problem on an empty wall from new holds and bolts them on when kept', async () => {
+    useWallStore.getState().replaceWall(createDefaultWall())
+    const { result } = renderHook(useProblems)
+
+    await act(() => result.current.setProblem())
+
+    const ghosts = result.current.shown!.ghosts
+    expect(ghosts.length).toBeGreaterThanOrEqual(3)
+    expect(ghosts.every((ghost) => ghost.color === PROBLEM_SWATCHES[0].hex)).toBe(true)
+
+    act(() => result.current.keep())
+
+    const wall = useWallStore.getState().wall
+    expect(wall.holds).toHaveLength(ghosts.length)
+    expect(wall.holds.every((hold) => hold.color === PROBLEM_SWATCHES[0].hex)).toBe(true)
+    expect(result.current.shown?.id).toBe(wall.problems[0].id)
+    expect(result.current.shown?.ghosts).toEqual([])
+  })
+
+  it('asks the generator for the style picked, with the wall’s free nuts', async () => {
+    useWallStore.getState().replaceWall(createDefaultWall())
+    const { result } = renderHook(useProblems)
+
+    act(() => result.current.setStyle('crimps'))
+    await act(() => result.current.setProblem())
+
+    const request = vi.mocked(generateInWorker).mock.lastCall![0]
+    expect(request.style).toBe('crimps')
+    expect(request.slots!.length).toBeGreaterThan(150)
   })
 
   it('keeps the asked grade inside V0 to V10', () => {

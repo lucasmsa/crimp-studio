@@ -50,6 +50,7 @@ import {
   getFace,
   holdPlacementIsClear,
   holdFitsSurface,
+  mountedFaceId,
   resolveWallSurfaces,
   validatePanelShape,
 } from '@crimp-studio/wall-geometry'
@@ -430,6 +431,13 @@ export interface WallState {
   replaceWall: (wall: Wall) => void
   /** Adds a problem, or replaces the one with its id, as one undo step */
   saveProblem: (problem: Problem) => void
+  /**
+   * Keeps a generated problem with the holds it adds on free T-nuts (ADR-027):
+   * each bolted on through the same placement check as a placed hold, painted
+   * the problem's colour, all with the problem as one undo step. Adds nothing and
+   * returns false if any no longer fits
+   */
+  keepProblem: (problem: Problem, newHolds: Hold[]) => boolean
   removeProblem: (id: string) => void
   showProblem: (id: string | null) => void
   /** Carries a hold with the pointer. The wall itself does not move yet */
@@ -1490,6 +1498,30 @@ export const useWallStore = create<WallState>()(
       const others = state.wall.problems.filter((saved) => saved.id !== problem.id)
       return edit({ ...state.wall, problems: [...others, problem] }, `saveProblem:${problem.id}`)
     }),
+
+  keepProblem: (problem, newHolds) => {
+    let kept = false
+    set((state) => {
+      let wall = state.wall
+      const realIds = new Map<string, string>()
+      for (const ghost of newHolds) {
+        const id = createId()
+        const faceId = mountedFaceId(ghost)
+        const collisionBox = measureHoldFootprint(ghost.type, ghost.variant, ghost.size)
+        const plan = faceId === undefined ? null : planHoldPlacement(wall, faceId, ghost.u, ghost.v, collisionBox, id)
+        if (!plan?.fits) return state
+        wall = { ...wall, holds: [...wall.holds, { ...ghost, id, u: plan.u, v: plan.v, color: problem.color, collisionBox }] }
+        realIds.set(ghost.id, id)
+      }
+      const holds = problem.holds.map((hold) => ({ ...hold, holdId: realIds.get(hold.holdId) ?? hold.holdId }))
+      kept = true
+      return {
+        ...edit({ ...wall, problems: [...wall.problems.filter((saved) => saved.id !== problem.id), { ...problem, holds }] }, `keepProblem:${problem.id}`),
+        shownProblemId: problem.id,
+      }
+    })
+    return kept
+  },
 
   removeProblem: (id) =>
     set((state) => {

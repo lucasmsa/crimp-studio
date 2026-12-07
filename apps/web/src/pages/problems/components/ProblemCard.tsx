@@ -8,6 +8,7 @@ interface ProblemCardProps {
   shown: ShownProblem | null
   targetLabel: string
   nearest: { grade: number; label: string }[]
+  keepRefused: boolean
   onKeep: () => void
   onTryAnother: () => void
   onHow: () => void
@@ -35,7 +36,7 @@ function SettingBody() {
   return <p className="font-poster text-2xl uppercase">{t('problems.set.setting')}</p>
 }
 
-function ShownBody({ shown, onKeep, onTryAnother, onHow }: ProblemCardProps) {
+function ShownBody({ shown, keepRefused, onKeep, onTryAnother, onHow }: ProblemCardProps) {
   const { t } = useTranslation()
   if (!shown) return null
   const isKept = shown.id !== null
@@ -52,6 +53,9 @@ function ShownBody({ shown, onKeep, onTryAnother, onHow }: ProblemCardProps) {
           {shown.cruxText} {t('problems.crux.onWall')}
         </p>
       )}
+      {shown.ghosts.length > 0 && (
+        <p className="text-sm text-muted-foreground" data-testid="problem-new-holds">{t('problems.card.newHolds', { count: shown.ghosts.length })}</p>
+      )}
       <button type="button" className="w-fit cursor-pointer text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground" onClick={onHow} data-testid="open-how">
         {t('problems.card.how')}
       </button>
@@ -63,6 +67,7 @@ function ShownBody({ shown, onKeep, onTryAnother, onHow }: ProblemCardProps) {
           {t('problems.card.another')}
         </Button>
       </div>
+      {keepRefused && <p className="font-semibold text-destructive" role="alert" data-testid="keep-refused">{t('problems.card.keepRefused')}</p>}
     </>
   )
 }

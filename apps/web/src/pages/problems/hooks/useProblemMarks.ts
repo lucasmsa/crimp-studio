@@ -12,8 +12,9 @@ export function useProblemMarks(shown: ShownProblem | null): { strips: TapeStrip
 
   return useMemo(() => {
     if (!shown) return { strips: [], crux: null }
-    const frameOf = holdFramesOn(holds, computeFaceTransforms(faces))
-    const byId = new Map(holds.map((hold) => [hold.id, hold]))
+    const all = shown.ghosts.length ? [...holds, ...shown.ghosts] : holds
+    const frameOf = holdFramesOn(all, computeFaceTransforms(faces))
+    const byId = new Map(all.map((hold) => [hold.id, hold]))
     const placed = (holdId: string) => {
       const hold = byId.get(holdId)
       const frame = hold && frameOf(hold)

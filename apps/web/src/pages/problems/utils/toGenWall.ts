@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { computeFaceTransforms } from '@crimp-studio/wall-geometry'
-import type { GenWall } from '@crimp-studio/route-gen'
+import type { SurfaceFrame } from '@crimp-studio/wall-geometry'
+import type { GenWall, Vec3 } from '@crimp-studio/route-gen'
 import type { Wall } from '@/stores/wallStore'
 import { holdFramesOn } from '@/pages/editor/components/WallCanvas3D/utils/holdFrames'
 
@@ -19,18 +20,22 @@ export function toGenWall(wall: Pick<Wall, 'faces' | 'holds'>): GenWall {
   const holds = wall.holds.flatMap((hold) => {
     const frame = frameOf(hold)
     if (!frame) return []
-    const { x, y, z } = frame.position
     return [{
       id: hold.id,
       type: hold.type,
       /* The editor's size scale is 10 at a hold's catalogue size, the same reference the grade's hold factor uses */
       sizeCm: hold.size,
-      position: [x * M_TO_CM, y * M_TO_CM, z * M_TO_CM] as const,
-      panelAngleDeg: steepness(frame.quaternion),
+      ...genPlacement(frame),
     }]
   })
 
   return { holds }
+}
+
+/** A surface frame as the generator reads a place: cm off the floor, and the surface's angle */
+export function genPlacement(frame: SurfaceFrame): { position: Vec3; panelAngleDeg: number } {
+  const { x, y, z } = frame.position
+  return { position: [x * M_TO_CM, y * M_TO_CM, z * M_TO_CM], panelAngleDeg: steepness(frame.quaternion) }
 }
 
 /** Degrees from vertical: positive leans out over the climber, negative is slab (as faceSteepness reads a face) */

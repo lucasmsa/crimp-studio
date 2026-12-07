@@ -7,6 +7,7 @@ import i18n from '@/i18n'
 import { createDefaultWall, useWallStore, type Hold } from '@/stores/wallStore'
 import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 import { ProblemsPage } from '..'
+import { generateInWorker } from '../utils/generateInWorker'
 
 /* WebGL and Worker are browser services jsdom lacks; the wall reports what it was asked to show */
 vi.mock('../components/ProblemWall3D', () => ({
@@ -104,6 +105,18 @@ describe('ProblemsPage', () => {
     expect(screen.getByTestId('problem-wall')).toHaveAttribute('data-shown', 'Red')
   })
 
+  it('picks a style beside the grade and says how many new holds a problem adds', async () => {
+    useWallStore.getState().replaceWall(createDefaultWall())
+    renderPage()
+
+    fireEvent.click(screen.getByTestId('style-slopers'))
+    await setOne()
+
+    expect(screen.getByTestId('style-slopers')).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByTestId('style-random')).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByTestId('problem-new-holds')).toHaveTextContent(/^\d+ new holds, see-through until you keep it\.$/)
+  })
+
   it('opens how the grade works, with the weights to move and a way back', async () => {
     renderPage()
     await setOne()
@@ -121,7 +134,6 @@ describe('ProblemsPage', () => {
   })
 
   it('does not flash Setting when the answer comes back quickly', async () => {
-    useWallStore.getState().replaceWall({ ...createDefaultWall(), holds: boardWall().holds.slice(0, 2) })
     renderPage()
     const seen: string[] = []
     const card = screen.getByTestId('problem-card')
@@ -129,7 +141,7 @@ describe('ProblemsPage', () => {
     watch.observe(card, { attributes: true })
 
     fireEvent.click(screen.getByTestId('set-problem-button'))
-    await waitFor(() => expect(card).toHaveAttribute('data-state', 'refused'))
+    await waitFor(() => expect(card).toHaveAttribute('data-state', 'shown'))
     watch.disconnect()
 
     expect(seen).not.toContain('setting')
@@ -137,12 +149,14 @@ describe('ProblemsPage', () => {
   })
 
   it('offers the grades the wall can set when it cannot set the one asked', async () => {
-    useWallStore.getState().replaceWall({ ...createDefaultWall(), holds: boardWall().holds.slice(0, 2) })
+    vi.mocked(generateInWorker).mockResolvedValueOnce({ ok: false, nearest: [9], reason: 'No problem near V10' })
     renderPage()
+    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByTestId('grade-harder'))
 
     fireEvent.click(screen.getByTestId('set-problem-button'))
 
     await waitFor(() => expect(screen.getByTestId('problem-card')).toHaveAttribute('data-state', 'refused'))
-    expect(screen.getByTestId('problem-card')).toHaveTextContent(i18n.t('problems.refused.title', { grade: 'V4' }))
+    expect(screen.getByTestId('problem-card')).toHaveTextContent(i18n.t('problems.refused.title', { grade: 'V10' }))
+    expect(screen.getByTestId('nearest-9')).toHaveTextContent('V9')
   })
 })

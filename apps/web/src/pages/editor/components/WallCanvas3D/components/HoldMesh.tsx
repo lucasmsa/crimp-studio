@@ -25,6 +25,8 @@ import { hitAreaTag } from '../utils/holdHitArea'
 
 /** How far a hold on an unfocused panel fades toward the background */
 const DIM_AMOUNT = 0.45
+/** A hold that is not on the wall yet (a problem's new hold): see-through body, solid ink outline */
+const GHOST_OPACITY = 0.5
 
 /* Shared grip texture — created once, reused across all holds */
 let sharedGripTexture: THREE.CanvasTexture | null = null
@@ -60,6 +62,8 @@ export interface HoldMeshProps {
   riders?: React.ReactNode
   /** Drawn in this colour instead of its paint, which stays as it is (a problem lit on the wall) */
   color?: string
+  /** Not bolted on yet: a hold a generated problem would add (ADR-027) */
+  isGhost?: boolean
 }
 
 /**
@@ -83,6 +87,7 @@ export function HoldMesh({
   onAimEnd,
   riders,
   color,
+  isGhost = false,
 }: HoldMeshProps) {
   const { isHovered, onPointerEnter, onPointerMove, onPointerLeave } = useHoldHover(hold.id, isDraggingAny, { onAim, onAimEnd })
   const room = useSceneRoom()
@@ -132,7 +137,7 @@ export function HoldMesh({
     color: visual.colorOverride ?? holdColor,
     emissive: visual.colorOverride ?? '#ffffff',
     emissiveIntensity: visual.emissiveIntensity,
-    opacity: visual.opacity,
+    opacity: isGhost ? GHOST_OPACITY : visual.opacity,
     fade: isDimmed ? 1 - DIM_AMOUNT : 1,
   }
 

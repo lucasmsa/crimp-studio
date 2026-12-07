@@ -81,3 +81,39 @@ describe('problems in the store (ADR-026)', () => {
     expect(state().wall.problems).toEqual([])
   })
 })
+
+describe('keeping a problem with new holds (ADR-027)', () => {
+  const ghost = (id: string, u: number, v: number) => ({ id, type: 'crimp' as const, mount: faceMount(state().wall.faces.rootId), u, v, size: 10, color: '#7D7F7D' })
+  const withGhosts: Problem = {
+    ...problem,
+    holds: [
+      { holdId: 'low', role: 'start', hands: 2 },
+      { holdId: 'new:a', role: 'hand' },
+      { holdId: 'new:b', role: 'top' },
+    ],
+  }
+
+  it('bolts the new holds on in the problem’s colour and points the problem at them, as one undo step', () => {
+    const kept = state().keepProblem(withGhosts, [ghost('new:a', 220, 160), ghost('new:b', 220, 320)])
+
+    expect(kept).toBe(true)
+    const added = state().wall.holds.slice(3)
+    expect(added).toHaveLength(2)
+    expect(added.every((hold) => hold.color === '#C1121C' && hold.type === 'crimp' && !hold.id.startsWith('new:'))).toBe(true)
+    expect(state().wall.problems[0].holds.map((hold) => hold.holdId)).toEqual(['low', added[0].id, added[1].id])
+    expect(state().shownProblemId).toBe('p1')
+
+    undo()
+
+    expect(state().wall.holds).toHaveLength(3)
+    expect(state().wall.problems).toEqual([])
+  })
+
+  it('adds nothing when a new hold no longer fits', () => {
+    const kept = state().keepProblem(withGhosts, [ghost('new:a', 220, 160), ghost('new:b', 100, 150)])
+
+    expect(kept).toBe(false)
+    expect(state().wall.holds).toHaveLength(3)
+    expect(state().wall.problems).toEqual([])
+  })
+})

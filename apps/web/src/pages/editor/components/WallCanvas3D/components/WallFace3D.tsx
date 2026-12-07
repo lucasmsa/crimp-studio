@@ -71,6 +71,8 @@ interface WallFace3DProps {
   onPanelLeft: (panelId: string) => void
   /** A colour to draw a hold in instead of its paint, as a problem lights its holds and dims the rest */
   holdColor?: (holdId: string) => string | undefined
+  /** Holds drawn see-through because they are not on the wall yet, as a generated problem's new holds */
+  holdGhost?: (holdId: string) => boolean
 }
 
 const ignorePointer = () => {}
@@ -117,6 +119,7 @@ export function WallFace3D({
   onHoldLeft,
   onPanelLeft,
   holdColor,
+  holdGhost,
 }: WallFace3DProps) {
   const { texture, slab, outlineGeometry, surfaceColor, seam, seamColor, gradientMap, outlineColor, outlineShape, drawsOverNeighbour } =
     useWallFaceAppearance(face, isDimmed, isDoomed, cutAt, canBend, isSelected, board, isInTheWay)
@@ -134,6 +137,7 @@ export function WallFace3D({
         isDeleting={deletingHoldIds.includes(hold.id)}
         isDimmed={isDimmed}
         color={holdColor?.(hold.id)}
+        isGhost={holdGhost?.(hold.id)}
         isDraggingAny={isDraggingAny}
         onPointerDown={onHoldPointerDown(hold.id)}
         onAim={onHoldAim(hold.id)}

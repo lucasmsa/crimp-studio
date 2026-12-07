@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Minus, Plus } from 'lucide-react'
+import type { Style } from '@crimp-studio/route-gen'
 import { Button } from '@/components/ui/button'
+import { STYLES } from '../config/problemsConfig'
 
 interface SetProblemPanelProps {
   targetLabel: string
@@ -8,11 +10,13 @@ interface SetProblemPanelProps {
   canHarder: boolean
   isBusy: boolean
   isSetting: boolean
+  style: Style
+  onStyle: (style: Style) => void
   onStep: (delta: number) => void
   onSet: () => void
 }
 
-export function SetProblemPanel({ targetLabel, canEasier, canHarder, isBusy, isSetting, onStep, onSet }: SetProblemPanelProps) {
+export function SetProblemPanel({ targetLabel, canEasier, canHarder, isBusy, isSetting, style, onStyle, onStep, onSet }: SetProblemPanelProps) {
   const { t } = useTranslation()
 
   return (
@@ -33,6 +37,21 @@ export function SetProblemPanel({ targetLabel, canEasier, canHarder, isBusy, isS
         <Button size="lg" className="h-auto min-h-10 min-w-40 flex-1" onClick={onSet} disabled={isBusy} data-testid="set-problem-button">
           {isSetting ? t('problems.set.setting') : t('problems.set.action')}
         </Button>
+      </div>
+      <div className="flex border-2 border-foreground" role="radiogroup" aria-label={t('problems.style.label')} data-testid="style-picker">
+        {STYLES.map((option) => (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={style === option}
+            className="flex-1 cursor-pointer px-2 py-1.5 text-xs font-bold uppercase tracking-wide hover:bg-accent/20 aria-checked:bg-foreground aria-checked:text-background [&+&]:border-l-2 [&+&]:border-foreground"
+            onClick={() => onStyle(option)}
+            data-testid={`style-${option}`}
+          >
+            {t(`problems.style.${option}`)}
+          </button>
+        ))}
       </div>
     </section>
   )

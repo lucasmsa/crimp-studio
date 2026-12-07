@@ -54,6 +54,8 @@ export function ProblemsPage() {
             canHarder={problems.canHarder}
             isBusy={problems.busy}
             isSetting={problems.status === 'setting'}
+            style={problems.style}
+            onStyle={problems.setStyle}
             onStep={problems.stepTarget}
             onSet={problems.setProblem}
           />
@@ -62,6 +64,7 @@ export function ProblemsPage() {
             shown={problems.shown}
             targetLabel={problems.targetLabel}
             nearest={problems.nearest}
+            keepRefused={problems.keepRefused}
             onKeep={problems.keep}
             onTryAnother={problems.tryAnother}
             onHow={dialogs.openHow}

@@ -19,7 +19,7 @@ const breakdown = (moves: MoveBreakdown[]): GradeBreakdown => ({
   climber: { heightCm: 175, apeIndexCm: 0 },
 })
 
-const candidate = (grade: number): Candidate => ({ holds: [], grade, breakdown: breakdown([]) })
+const candidate = (grade: number): Candidate => ({ holds: [], newHolds: [], grade, breakdown: breakdown([]) })
 
 describe('cruxOf', () => {
   it('picks the move that counts most toward the grade', () => {

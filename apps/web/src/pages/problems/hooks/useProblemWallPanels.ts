@@ -45,6 +45,10 @@ export function useProblemWallPanels(shown: ShownProblem | null) {
   const pointerQuiet = useRef(true)
 
   const lit = useMemo(() => new Set(shown?.holds.map((hold) => hold.holdId)), [shown])
+  const ghostIds = useMemo(() => new Set(shown?.ghosts.map((hold) => hold.id)), [shown])
+  const holdGhost = useCallback((holdId: string) => ghostIds.has(holdId), [ghostIds])
+  /* A fresh problem's new holds stand on the wall with the real ones, see-through until kept */
+  const drawn = useMemo(() => (shown?.ghosts.length ? [...holds, ...shown.ghosts] : holds), [holds, shown])
   const holdColor = useCallback(
     (holdId: string) => (shown ? (lit.has(holdId) ? shown.color : colors.problem.dimmedHold) : undefined),
     [shown, lit],
@@ -53,13 +57,13 @@ export function useProblemWallPanels(shown: ShownProblem | null) {
   const centering = useMemo(() => wallCenteringOffset(width, height), [width, height])
 
   const panels = surfaces.map((face) => {
-    const onFace = holds.filter((hold) => isOnFace(hold, face.id))
+    const onFace = drawn.filter((hold) => isOnFace(hold, face.id))
     return {
       face,
       groupRef: registerFaceGroup(face.id),
       holds: onFace,
       leavingHolds: NONE,
-      riders: new Map(seatedHoldGroups(onFace, holds).map((group) => [group.volumeId, group.facets])),
+      riders: new Map(seatedHoldGroups(onFace, drawn).map((group) => [group.volumeId, group.facets])),
       seatedLeaving: NONE,
       leavingPanels: NONE,
       drawnSeam: null,
@@ -86,6 +90,7 @@ export function useProblemWallPanels(shown: ShownProblem | null) {
       onHoldLeft: ignore,
       onPanelLeft: ignore,
       holdColor,
+      holdGhost,
     }
   })
 
