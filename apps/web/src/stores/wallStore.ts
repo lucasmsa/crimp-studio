@@ -20,6 +20,7 @@ import {
   wallPlacements,
   withoutOrphanedMounts,
 } from './utils/holdMounts'
+import { prunedProblems } from './utils/problems'
 import { inFamily, volumeFamilyOf, type VolumeFamily } from '@/pages/editor/config/volumeFamilies'
 import { faceBendIsLocked, faceStructureIsLocked } from './utils/faceStructureIsLocked'
 import {
@@ -175,6 +176,28 @@ export interface Wall {
   /** Flat faces hinged into a profile; one root face means a flat wall */
   faces: FaceTree
   holds: Hold[]
+  /** Problems set on this wall's holds; a hold can sit in any number of them (ADR-026) */
+  problems: Problem[]
+}
+
+/** A hold's part in a problem: where it starts (with how many hands), a hand or foot hold, or the top */
+export interface ProblemHold {
+  holdId: string
+  role: 'start' | 'hand' | 'foot' | 'top'
+  /** Start holds only: one or two hands start here, marked with as many tape strips */
+  hands?: 1 | 2
+}
+
+/** A boulder problem on the wall's own holds. Paint stays the holds'; showing it lights them in `color` */
+export interface Problem {
+  id: string
+  name: string
+  color: string
+  /** The generator's seed, so the same wall and grade set the same problem */
+  seed: number
+  /** Internal grade number, shown as V-scale or Font */
+  grade: number
+  holds: ProblemHold[]
 }
 
 /** What a click on the canvas is aiming at: placing holds, or shaping, cutting, trimming panels */
@@ -294,6 +317,8 @@ export interface WallState {
    * load leaves it alone, which is how history tells the two apart (ADR-012)
    */
   lastEdit: LastEdit | null
+  /** The problem lit on the wall, if any. A view, so neither saved nor in history (ADR-026) */
+  shownProblemId: string | null
 
   /** Places a hold at (u, v) on the given face */
   addHold: (faceId: string, u: number, v: number) => void
@@ -403,6 +428,10 @@ export interface WallState {
   clearHolds: () => void
   /** Puts a whole wall in place of the current one, as loading a saved one does */
   replaceWall: (wall: Wall) => void
+  /** Adds a problem, or replaces the one with its id, as one undo step */
+  saveProblem: (problem: Problem) => void
+  removeProblem: (id: string) => void
+  showProblem: (id: string | null) => void
   /** Carries a hold with the pointer. The wall itself does not move yet */
   holdHold: (id: string, u: number, v: number, faceId?: string) => void
   /** Carries a hold over a volume's facet, seated on it as it would be bolted there (ADR-018) */
@@ -538,7 +567,9 @@ function placing(state: WallState, hold: Hold): Pick<WallState, 'wall' | 'lastEd
 
 function edit(wall: Wall, key: string, gestureId?: string): Pick<WallState, 'wall' | 'lastEdit'> {
   const holds = withoutOrphanedMounts(wall.holds)
-  return { wall: holds === wall.holds ? wall : { ...wall, holds }, lastEdit: { key, at: Date.now(), gestureId } }
+  const problems = prunedProblems(wall.problems, holds)
+  const unchanged = holds === wall.holds && problems === wall.problems
+  return { wall: unchanged ? wall : { ...wall, holds, problems }, lastEdit: { key, at: Date.now(), gestureId } }
 }
 
 /** The wall's sides move in steps this size, cm (ADR-020) */
@@ -614,6 +645,7 @@ export function createDefaultWall(): Wall {
     height: WALL_HEIGHT,
     faces: createRootFaceTree(WALL_WIDTH, WALL_HEIGHT, colors.wall.surface),
     holds: [],
+    problems: [],
   }
 }
 
@@ -643,6 +675,7 @@ export const useWallStore = create<WallState>()(
   heldWallResize: null,
   leavingHolds: [],
   lastEdit: null,
+  shownProblemId: null,
 
   addHold: (faceId, u, v) =>
     set((state) => {
@@ -1452,9 +1485,27 @@ export const useWallStore = create<WallState>()(
   /* A loaded wall can clip itself: the rules it was built under may not be the
      rules in force now. It comes back as it was saved and the holds that clip
      are pointed at, rather than being refused or quietly dropped (ADR-009) */
+  saveProblem: (problem) =>
+    set((state) => {
+      const others = state.wall.problems.filter((saved) => saved.id !== problem.id)
+      return edit({ ...state.wall, problems: [...others, problem] }, `saveProblem:${problem.id}`)
+    }),
+
+  removeProblem: (id) =>
+    set((state) => {
+      if (!state.wall.problems.some((problem) => problem.id === id)) return state
+      return {
+        ...edit({ ...state.wall, problems: state.wall.problems.filter((problem) => problem.id !== id) }, `removeProblem:${id}`),
+        shownProblemId: state.shownProblemId === id ? null : state.shownProblemId,
+      }
+    }),
+
+  showProblem: (id) => set({ shownProblemId: id }),
+
   replaceWall: (wall) =>
     set({
       wall,
+      shownProblemId: null,
       selectedHoldIds: [],
       selectedFaceId: null,
       drawnSeam: null,

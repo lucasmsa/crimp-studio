@@ -12,7 +12,7 @@ const BOX: CollisionBox = { halfW: 6, halfH: 6, depth: 4 }
 const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
 
 function wall(holds: Hold[] = []): Wall {
-  return { id: 'w', name: 'Wall', width: 300, height: 400, faces: createRootFaceTree(300, 400, '#E8D5B7'), holds }
+  return { id: 'w', name: 'Wall', width: 300, height: 400, faces: createRootFaceTree(300, 400, '#E8D5B7'), holds, problems: [] }
 }
 
 function hold(id: string, faceId: string, u: number, v: number): Hold {

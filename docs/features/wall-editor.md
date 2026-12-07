@@ -419,6 +419,12 @@ changes, update this doc in the same PR.
 - A save carries a version and what was chosen. Collision boxes are not saved: they are
   measured from the model, so they are measured again on load and a rescaled model does
   not leave a wall carrying stale geometry.
+- Problems (ADR-026): a wall carries problems, each with a name, colour, seed, grade and
+  its holds with roles (start, with one or two hands, hand, foot, top). A hold can sit in
+  any number of problems. Deleting, trimming or merging away a hold drops it from every
+  problem, and a problem left without a start or a top goes too; undo brings both back.
+  Saves are version 7; older saves load with no problems, and a problem that does not
+  read is dropped without refusing the wall. No editor UI yet.
 - A save that does not parse or does not have the shape of a wall is refused with the
   reason, and the wall on screen is untouched. A broken entry is skipped in the list and
   left in storage rather than swept up.

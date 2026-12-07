@@ -23,6 +23,7 @@ function resetStore() {
       height: HEIGHT,
       faces: createRootFaceTree(WIDTH, HEIGHT, PANEL),
       holds: [],
+      problems: [],
     },
     selectedHoldIds: [],
     selectedFaceId: null,
@@ -188,6 +189,7 @@ describe('wall history', () => {
       height: HEIGHT,
       faces: createRootFaceTree(WIDTH, HEIGHT, PANEL),
       holds: [],
+      problems: [],
     })
     expect(past()).toBe(0)
   })

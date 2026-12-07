@@ -33,6 +33,7 @@ function seedVolumeWithHolds() {
         onVolume('crimp_a', 0),
         onVolume('crimp_b', 1),
       ],
+      problems: [],
     },
     selectedHoldIds: [], selectedFaceId: null, deletingHoldIds: [], blockingHoldIds: [],
     heldHolds: [], leavingHolds: [], drawnSeam: null, justCut: null, leavingPanels: [], lastEdit: null,

@@ -26,6 +26,7 @@ function resetStore() {
       height: HEIGHT,
       faces: createRootFaceTree(WIDTH, HEIGHT, PANEL),
       holds: [],
+      problems: [],
     },
     selectedHoldIds: [],
     selectedFaceId: null,

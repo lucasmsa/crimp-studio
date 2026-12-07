@@ -1,7 +1,8 @@
 import type { FaceTree, HoldMount, PanelShape, Point2, WallFace } from '@crimp-studio/wall-geometry'
 import { CM_TO_M, faceMount, findEdgeThrough, isConvexCCW, panelShapeParametersAreValid, pointToChild, rectOutline, resolveWallSurfaces, seamFrame, sideSurfaceId } from '@crimp-studio/wall-geometry'
 import { HOLD_FINISHES } from '@/stores/wallStore'
-import type { Hold, HoldFinish, HoldType, Wall } from '@/stores/wallStore'
+import type { Hold, HoldFinish, HoldType, Problem, ProblemHold, Wall } from '@/stores/wallStore'
+import { prunedProblems } from '@/stores/utils/problems'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { DEFAULT_HOLD_SIZE, MAX_HOLD_SIZE, MIN_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
 import { RETIRED_FACETS } from '@/pages/editor/config/retiredFacets'
@@ -17,8 +18,12 @@ import { migrateLeaningShapes, migrateLegacyShapes } from './migrateShapes'
  * and one side per edge instead of two triangles (ADR-021).
  * 6: boxes come from a kit: depth and tilt in fixed steps, sides square unless
  * they carry one of two lean presets (ADR-023).
+ * 7: problems on the wall's holds, each with roles, a grade and a seed (ADR-026).
  */
-export const WALL_DOCUMENT_VERSION = 6
+export const WALL_DOCUMENT_VERSION = 7
+
+/** The first version whose shapes come from the kit (ADR-023) */
+const KIT_SHAPES_VERSION = 6
 
 /** A hold as it is written down: what was chosen, never what was measured */
 export interface SavedHold {
@@ -47,6 +52,7 @@ export interface WallDocument {
     height: number
     faces: FaceTree
     holds: SavedHold[]
+    problems: Problem[]
   }
 }
 
@@ -54,7 +60,7 @@ export interface WallDocument {
 type SavedHoldV3 = Omit<SavedHold, 'mount'> & { faceId: string }
 
 interface WallDocumentV3 extends Omit<WallDocument, 'wall'> {
-  wall: Omit<WallDocument['wall'], 'holds'> & { holds: SavedHoldV3[] }
+  wall: Omit<WallDocument['wall'], 'holds' | 'problems'> & { holds: SavedHoldV3[] }
 }
 
 /** What the library shows about a wall without opening it */
@@ -94,6 +100,7 @@ export function toDocument(wall: Wall, name: string, savedAt: string, id = wall.
       height: wall.height,
       faces: wall.faces,
       holds: wall.holds.map(savedHold),
+      problems: wall.problems,
     },
   }
 }
@@ -107,6 +114,7 @@ export function fromDocument(document: WallDocument): Wall {
     height: document.wall.height,
     faces: document.wall.faces,
     holds: withoutRetiredFacets(document.wall.holds).map(restoredHold),
+    problems: document.wall.problems,
   }
 }
 
@@ -179,6 +187,8 @@ export function parseDocument(raw: string): ParseResult {
 
   if (!isWallEnvelope(value)) return { ok: false, reason: 'not-a-wall' }
   if (value.version > WALL_DOCUMENT_VERSION) return { ok: false, reason: 'future-version' }
+  /* Problems came in with version 7; one that does not read is dropped, not the wall */
+  const savedProblems = value.version >= 7 ? soundProblems((value.wall as Record<string, unknown>).problems) : []
 
   if (value.version === 1) {
     if (!isFaceTreeOf(value.wall.faces, isWallFaceV1)) return { ok: false, reason: 'not-a-wall' }
@@ -190,12 +200,14 @@ export function parseDocument(raw: string): ParseResult {
   if (!isFaceTreeOf(value.wall.faces, isWallFaceV2)) return { ok: false, reason: 'not-a-wall' }
   const shapeIsSound = shapeCheckFor(value.version)
   if (!Object.values(value.wall.faces.byId).every(shapeIsSound)) return { ok: false, reason: 'not-a-wall' }
-  const { document, shapesChanged } = toCurrentShapes(value as WallDocument | WallDocumentV3)
-  const resolved = resolveWallSurfaces(document.wall.faces)
+  const { document: shaped, shapesChanged } = toCurrentShapes(value as WallDocument | WallDocumentV3)
+  const resolved = resolveWallSurfaces(shaped.wall.faces)
   if (Object.keys(resolved.byId).length !== resolved.surfaces.length ||
-      !mountsAreSound(document.wall.holds, (surfaceId) => Object.hasOwn(resolved.byId, surfaceId))) {
+      !mountsAreSound(shaped.wall.holds, (surfaceId) => Object.hasOwn(resolved.byId, surfaceId))) {
     return { ok: false, reason: 'not-a-wall' }
   }
+  const problems = prunedProblems(savedProblems, shaped.wall.holds)
+  const document = { ...shaped, version: WALL_DOCUMENT_VERSION, wall: { ...shaped.wall, problems } }
   return { ok: true, document, shapesChanged }
 }
 
@@ -207,18 +219,18 @@ function migrateV2toV3(document: WallDocumentV3): WallDocumentV3 {
 /** Every hold of an older wall is on a surface; its faceId becomes a face mount, where it sits unchanged */
 function migrateV3toV4(document: WallDocumentV3): WallDocument {
   const holds = document.wall.holds.map(({ faceId, ...hold }) => ({ ...hold, mount: faceMount(faceId) }))
-  return { ...document, version: 4, wall: { ...document.wall, holds } }
+  return { ...document, version: 4, wall: { ...document.wall, holds, problems: [] } }
 }
 
 /** Shapes rebuilt as boxes, and holds on the old triangle sides moved onto the new ones */
 /** Shapes as each version wrote them, before they are brought up to the kit */
 function shapeCheckFor(version: number): (face: WallFace) => boolean {
-  if (version === WALL_DOCUMENT_VERSION) return isKitShapeSound
+  if (version >= KIT_SHAPES_VERSION) return isKitShapeSound
   return version === 5 ? isLeaningShapeSound : isLegacyShapeSound
 }
 
 function toCurrentShapes(document: WallDocument | WallDocumentV3): { document: WallDocument; shapesChanged: number } {
-  if (document.version === WALL_DOCUMENT_VERSION) return { document: document as WallDocument, shapesChanged: 0 }
+  if (document.version >= KIT_SHAPES_VERSION) return { document: document as WallDocument, shapesChanged: 0 }
   if (document.version === 5) return withShapes(document as WallDocument, migrateLeaningShapes)
   const v4 = document.version === 4
     ? document as WallDocument
@@ -544,6 +556,24 @@ const SIZE_SLACK = 1e-9
 /** Within what the editor resizes a hold to (ADR-019) */
 function sizeIsInRange(size: number): boolean {
   return size >= MIN_HOLD_SIZE - SIZE_SLACK && size <= MAX_HOLD_SIZE + SIZE_SLACK
+}
+
+const PROBLEM_ROLES: ProblemHold['role'][] = ['start', 'hand', 'foot', 'top']
+
+function soundProblems(value: unknown): Problem[] {
+  return Array.isArray(value) ? value.filter(isProblem) : []
+}
+
+function isProblem(value: unknown): value is Problem {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string' &&
+    typeof value.color === 'string' && Number.isFinite(value.seed) && Number.isFinite(value.grade) &&
+    Array.isArray(value.holds) && value.holds.every(isProblemHold)
+}
+
+function isProblemHold(value: unknown): value is ProblemHold {
+  return isRecord(value) && typeof value.holdId === 'string' &&
+    PROBLEM_ROLES.includes(value.role as ProblemHold['role']) &&
+    (value.hands === undefined || value.hands === 1 || value.hands === 2)
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

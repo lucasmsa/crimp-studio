@@ -40,6 +40,7 @@ function wall(): Wall {
         collisionBox: { halfW: 1, halfH: 2, depth: 3 },
       },
     ],
+    problems: [],
   }
 }
 
@@ -335,5 +336,56 @@ describe('hold styles (ADR-015)', () => {
     Object.assign(document.wall.holds[0], change)
 
     expect(parseDocument(JSON.stringify(document))).toEqual({ ok: false, reason: 'not-a-wall' })
+  })
+})
+
+describe('problems (ADR-026)', () => {
+  const problem = {
+    id: 'problem_1',
+    name: 'Warm-up',
+    color: '#C1121C',
+    seed: 42,
+    grade: 3,
+    holds: [
+      { holdId: 'hold_1', role: 'start' as const, hands: 2 as const },
+      { holdId: 'hold_1', role: 'top' as const },
+    ],
+  }
+  const withProblem = (): Wall => ({ ...wall(), problems: [problem] })
+
+  it('writes problems down and reads them back', () => {
+    const parsed = roundTrip(withProblem())
+
+    expect(parsed.ok && fromDocument(parsed.document).problems).toEqual([problem])
+  })
+
+  it('loads a version 6 wall with no problems', () => {
+    const document = toDocument(wall(), 'Cave Project', SAVED_AT)
+    const { width, height, faces, holds } = document.wall
+    const parsed = parseDocument(JSON.stringify({ ...document, version: 6, wall: { width, height, faces, holds } }))
+
+    expect(parsed.ok && fromDocument(parsed.document).problems).toEqual([])
+  })
+
+  it('drops problem holds that name a hold not on the wall, and a problem left without a start', () => {
+    const dangling = {
+      ...problem,
+      id: 'problem_2',
+      holds: [{ holdId: 'gone', role: 'start' as const, hands: 1 as const }, { holdId: 'hold_1', role: 'top' as const }],
+    }
+    const extraHand = { ...problem, id: 'problem_3', holds: [...problem.holds, { holdId: 'gone', role: 'hand' as const }] }
+
+    const parsed = roundTrip({ ...wall(), problems: [dangling, extraHand] })
+
+    expect(parsed.ok && fromDocument(parsed.document).problems).toEqual([{ ...extraHand, holds: problem.holds }])
+  })
+
+  it('drops a malformed problem and keeps the wall', () => {
+    const document = toDocument(withProblem(), 'Cave Project', SAVED_AT)
+    const broken = { ...document, wall: { ...document.wall, problems: [{ id: 7, holds: 'no' }, ...document.wall.problems] } }
+
+    const parsed = parseDocument(JSON.stringify(broken))
+
+    expect(parsed.ok && fromDocument(parsed.document).problems).toEqual([problem])
   })
 })

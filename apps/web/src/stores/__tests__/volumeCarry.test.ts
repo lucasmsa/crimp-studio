@@ -36,7 +36,7 @@ const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
 function seed(volumeV: number, rotation?: number) {
   const faces = createRootFaceTree(300, 500, '#E8D5B7')
   useWallStore.setState({
-    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces, holds: [] },
+    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces, holds: [], problems: [] },
     selectedHoldIds: [], selectedFaceId: null, placedHoldId: null, deletingHoldIds: [], blockingHoldIds: [],
     heldHolds: [], leavingHolds: [], drawnSeam: null, justCut: null, leavingPanels: [], lastEdit: null,
     editorMode: 'holds', selectedHoldType: 'crimp', variantByType: { crimp: 'bh_5x5_01' },

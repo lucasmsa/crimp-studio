@@ -12,6 +12,7 @@ function wall(holds: Hold[] = []): Wall {
     height: 400,
     faces: createRootFaceTree(300, 400, '#E8D5B7'),
     holds,
+    problems: [],
   }
 }
 

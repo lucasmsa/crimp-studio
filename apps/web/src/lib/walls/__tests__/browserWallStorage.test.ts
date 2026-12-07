@@ -24,7 +24,7 @@ function memoryStorage(): Storage {
 
 function wall(id: string): Wall {
   const faces = createRootFaceTree(300, 400, PANEL)
-  return { id, name: 'My Wall', width: 300, height: 400, faces, holds: [] }
+  return { id, name: 'My Wall', width: 300, height: 400, faces, holds: [], problems: [] }
 }
 
 const document = (id: string, name: string, savedAt: string) =>

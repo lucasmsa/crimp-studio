@@ -14,7 +14,7 @@ const OAK = WOOD_SWATCHES.find((swatch) => swatch.key === 'oak')!.hex
 
 function resetStore() {
   useWallStore.setState({
-    wall: { id: 'test', name: 'My Wall', width: 400, height: 500, faces: createRootFaceTree(400, 500, '#E8D5B7'), holds: [] },
+    wall: { id: 'test', name: 'My Wall', width: 400, height: 500, faces: createRootFaceTree(400, 500, '#E8D5B7'), holds: [], problems: [] },
     selectedHoldIds: [],
     selectedFaceId: null,
     selectedHoldType: 'jug',

@@ -31,7 +31,7 @@ const onTop = (volumeId: string) => ({ kind: 'volume' as const, volumeId, facet:
 
 function seed(holds: Hold[]) {
   useWallStore.setState({
-    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces: FACES, holds },
+    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces: FACES, holds, problems: [] },
     selectedHoldIds: holds.map((hold) => hold.id), selectedFaceId: null, placedHoldId: null, deletingHoldIds: [], blockingHoldIds: [],
     heldHolds: [], leavingHolds: [], drawnSeam: null, justCut: null, leavingPanels: [], lastEdit: null,
     editorMode: 'holds', selectedHoldType: 'crimp',

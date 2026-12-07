@@ -24,7 +24,7 @@ function crimp(id: string, volumeId: string, facet: number, u = 0, v = 0): Hold 
 
 function seed(holds: Hold[]) {
   useWallStore.setState({
-    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces: FACES, holds },
+    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces: FACES, holds, problems: [] },
     selectedHoldIds: [], selectedFaceId: null, placedHoldId: null, deletingHoldIds: [], blockingHoldIds: [],
     heldHolds: [], leavingHolds: [], drawnSeam: null, justCut: null, leavingPanels: [], lastEdit: null,
     editorMode: 'holds', selectedHoldType: 'crimp',

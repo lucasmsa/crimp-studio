@@ -28,7 +28,7 @@ function topFacet(variant: string): number {
 
 function seed(holds: Hold[], selected: string[] = []) {
   useWallStore.setState({
-    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces: FACES, holds },
+    wall: { id: 'test', name: 'My Wall', width: 300, height: 500, faces: FACES, holds, problems: [] },
     selectedHoldIds: selected, selectedFaceId: null, placedHoldId: null, deletingHoldIds: [], blockingHoldIds: [],
     heldHolds: [], heldResize: null, leavingHolds: [], drawnSeam: null, justCut: null, leavingPanels: [], lastEdit: null,
     editorMode: 'select', selectedHoldType: 'crimp', variantByType: { crimp: 'bh_5x5_01' },

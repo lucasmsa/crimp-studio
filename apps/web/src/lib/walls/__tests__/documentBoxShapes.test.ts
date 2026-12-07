@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRootFaceTree, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import type { FaceTree } from '@crimp-studio/wall-geometry'
-import { parseDocument } from '../document'
+import { WALL_DOCUMENT_VERSION, parseDocument } from '../document'
 import chainedWall from '@/pages/editor/components/WallCanvas3D/utils/__tests__/fixtures/chainedWallAtHeightLimit.json'
 
 const PANEL = '#F6F4F0'
@@ -29,11 +29,11 @@ const jug = (faceId: string, u: number, v: number): SavedFaceHold =>
   ({ id: `hold-${u}-${v}`, type: 'jug', mount: { kind: 'face', faceId }, u, v, size: 10 })
 
 describe('parseDocument, given a version 4 wall with shaped panels', () => {
-  it('keeps a shape already on the kit, as version 6', () => {
+  it('keeps a shape already on the kit, at the current version', () => {
     const { document, shapesChanged } = loaded(saved(4, rootWithShape({ depth: -40, taper: 1, tilt: 0 })))
     const faces = document.wall.faces
 
-    expect(document.version).toBe(6)
+    expect(document.version).toBe(WALL_DOCUMENT_VERSION)
     expect(faces.byId[faces.rootId].shape).toEqual({ depth: -40, tilt: 0 })
     expect(shapesChanged).toBe(0)
   })
@@ -106,7 +106,7 @@ describe('parseDocument, given a version 5 wall with leaning boxes (ADR-023)', (
     const { document, shapesChanged } = loaded(saved(5, rootWithShape({ depth: -47, lean: 27, tilt: 2 })))
     const faces = document.wall.faces
 
-    expect(document.version).toBe(6)
+    expect(document.version).toBe(WALL_DOCUMENT_VERSION)
     expect(faces.byId[faces.rootId].shape).toEqual({ depth: -45, tilt: 0, lean: 30 })
     expect(shapesChanged).toBe(1)
   })
@@ -151,10 +151,15 @@ describe('parseDocument, given a version 5 wall with leaning boxes (ADR-023)', (
 })
 
 describe('parseDocument, given a version 6 wall', () => {
-  it('reads it as it is', () => {
+  it('reads it as it is, at the current version with no problems (ADR-026)', () => {
     const raw = saved(6, rootWithShape({ depth: -40, tilt: 0 }))
+    const written = JSON.parse(raw)
 
-    expect(loaded(raw)).toEqual({ ok: true, document: JSON.parse(raw), shapesChanged: 0 })
+    expect(loaded(raw)).toEqual({
+      ok: true,
+      document: { ...written, version: WALL_DOCUMENT_VERSION, wall: { ...written.wall, problems: [] } },
+      shapesChanged: 0,
+    })
   })
 
   it.each([{ depth: -43, tilt: 0 }, { depth: -40, tilt: 7 }, { depth: -40, lean: 20, tilt: 0 }])('refuses a shape off the kit %j', (shape) => {
