@@ -12,6 +12,8 @@ export interface GenHold {
   panelAngleDeg: number
   /** Set on a hold the generator would add: the free T-nut it goes on (ADR-027) */
   slotId?: string
+  /** A measured difficulty, on holdDifficulty's scale, used in place of the estimate from type and size (board data, ADR-028) */
+  difficulty?: number
 }
 
 /** A free T-nut a new hold could be bolted to (ADR-027) */

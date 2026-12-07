@@ -15,6 +15,7 @@ const OVERHANG_FOOT_LOSS = 0.6
 
 /** How hard a hold is to hold, 0 for a big jug; smaller holds of a type are harder (PRD row 2) */
 export function holdDifficulty(hold: GenHold): number {
+  if (hold.difficulty !== undefined) return hold.difficulty
   return TYPE_DIFFICULTY[hold.type] * clamp(REFERENCE_SIZE_CM / hold.sizeCm, SIZE_SCALE.min, SIZE_SCALE.max)
 }
 
@@ -40,6 +41,8 @@ export function gradeProblem(
   wall: GenWall,
   climber: Climber,
   overrides: Partial<GradeWeights> = {},
+  /** How sharply the hardest moves dominate; a calibration may set it (ADR-028) */
+  cruxTemperature: number = CRUX_TEMPERATURE,
 ): GradeBreakdown {
   const weights = { ...DEFAULT_WEIGHTS, ...overrides }
   const reach = geometricReach(climber)
@@ -57,7 +60,7 @@ export function gradeProblem(
   })
 
   const top = Math.max(0, ...scored.map((move) => move.score))
-  const pull = scored.map((move) => Math.exp((move.score - top) / CRUX_TEMPERATURE))
+  const pull = scored.map((move) => Math.exp((move.score - top) / cruxTemperature))
   const total = pull.reduce((sum, value) => sum + value, 0)
   const moves: MoveBreakdown[] = scored.map(({ fromHoldId, toHoldId, contributions }, i) => ({
     fromHoldId,

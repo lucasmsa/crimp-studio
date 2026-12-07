@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatGrade, gradeProblem } from '../grade'
+import { formatGrade, gradeProblem, holdDifficulty } from '../grade'
 import { DEFAULT_WEIGHTS } from '../config/grading'
 import type { GenWall, HoldType, ProblemHold } from '../types'
 import { CLIMBER, gridWall } from './fixtures'
@@ -106,5 +106,14 @@ describe('the floor under a low start (ADR-028)', () => {
     const [first] = gradeProblem(line, high, CLIMBER).moves
 
     expect(first.contributions.feet).toBeCloseTo(DEFAULT_WEIGHTS.feet)
+  })
+})
+
+describe('a measured hold difficulty (ADR-028)', () => {
+  it('takes the place of the estimate from type and size', () => {
+    const measured = { id: 'x', type: 'jug' as const, sizeCm: 10, position: [0, 100, 0] as const, panelAngleDeg: 0, difficulty: 0.9 }
+
+    expect(holdDifficulty(measured)).toBe(0.9)
+    expect(holdDifficulty({ ...measured, difficulty: undefined })).toBe(0)
   })
 })
