@@ -48,6 +48,11 @@ export function useWallPersistence() {
     if (!restored) return
 
     let timer: ReturnType<typeof setTimeout> | undefined
+    const write = () => {
+      timer = undefined
+      const wall = useWallStore.getState().wall
+      wallStorage.writeCurrent(toDocument(wall, wall.name, new Date().toISOString()))
+    }
 
     /* Written once the wall stops moving rather than on every frame of a drag:
        a drag is hundreds of store updates and every one of them would serialise
@@ -56,15 +61,17 @@ export function useWallPersistence() {
       if (state.wall === previous.wall) return
 
       clearTimeout(timer)
-      timer = setTimeout(() => {
-        const wall = useWallStore.getState().wall
-        wallStorage.writeCurrent(toDocument(wall, wall.name, new Date().toISOString()))
-      }, SETTLE_MS)
+      timer = setTimeout(write, SETTLE_MS)
     })
 
     return () => {
-      clearTimeout(timer)
       unsubscribe()
+      /* The next page to mount reads the wall back from storage, so an edit
+         still settling is written now rather than dropped */
+      if (timer !== undefined) {
+        clearTimeout(timer)
+        write()
+      }
     }
   }, [restored])
 }

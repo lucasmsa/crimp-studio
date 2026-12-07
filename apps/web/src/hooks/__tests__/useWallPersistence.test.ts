@@ -97,6 +97,23 @@ describe('shaped wall autosave', () => {
     expect(localStorage.getItem('crimp.wall.current')).toBe(saved)
   })
 
+  it('keeps an edit not yet written when another page takes over the wall', async () => {
+    const { unmount } = renderHook(useWallPersistence)
+    await act(async () => {})
+    const store = useWallStore.getState()
+    const faceId = store.wall.faces.rootId
+    act(() => store.addHold(faceId, 100, 200))
+    await act(async () => vi.advanceTimersByTimeAsync(400))
+    act(() => store.addHold(faceId, 200, 200))
+    await act(async () => vi.advanceTimersByTimeAsync(100))
+
+    unmount()
+    renderHook(useWallPersistence)
+    await act(async () => {})
+
+    expect(useWallStore.getState().wall.holds).toHaveLength(2)
+  })
+
   it('says how many shapes changed when it restores a wall saved before ADR-021', async () => {
     const faces = createDefaultWall().faces
     faces.byId[faces.rootId].shape = { depth: -200, taper: 0.46, tilt: 0 } as never
