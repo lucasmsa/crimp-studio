@@ -17,8 +17,10 @@ export const STYLE_MIX: Record<Style, Partial<Record<HoldType, number>>> = {
 export const STYLE_REWARD = 1
 
 /**
- * Sizes a new hold can come in, on the editor's scale where 10 is the catalogue
- * size: a bigger crimp is an easier crimp, so an easy grade can still use small
- * types (ADR-028). 20 stays inside the editor's resize range
+ * Sizes a new hold can come in: a bigger crimp is an easier crimp, so an easy
+ * grade can still use small types (ADR-028). They are the editor's resize steps
+ * 0, 2 and 4, sizes 10 x 3^(step/12) (ADR-019), so a kept hold resizes like any
+ * other; at step 4 (14.4) the widest model is 28.8 cm, which fits between free
+ * nuts two apart (30.5 cm)
  */
-export const NEW_HOLD_SIZES_CM = [10, 15, 20] as const
+export const NEW_HOLD_SIZES_CM = [0, 2, 4].map((step) => 10 * 3 ** (step / 12))

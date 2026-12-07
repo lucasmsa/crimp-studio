@@ -19,8 +19,8 @@ When behavior changes, update this doc in the same change.
   (Random, Crimps, Slopers, Dynamic), then press Set a problem. The generator
   (`packages/route-gen`) runs in a web worker. It uses the wall's holds and may add new
   ones on free T-nuts: every second nut across each panel where a hold fits, clear of
-  edges and other holds. Each free nut offers two types drawn from the style's mix; a
-  problem uses a nut once and leans on your own holds when a line through them is as
+  edges and other holds. Each free nut offers two types drawn from the style's mix, each
+  in one of three sizes (the editor's 10, 12.0 and 14.4); a problem uses a nut once and leans on your own holds when a line through them is as
   good.
 - A style draws mostly its own type for new holds (Crimps, Slopers) or catchable holds
   (Dynamic) and rewards problems that use them: the share of crimps or slopers among the

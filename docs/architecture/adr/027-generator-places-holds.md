@@ -21,8 +21,8 @@ T-nuts (ADR-025) are a fixed, countable set of places a hold could go.
   of different types, drawn with the run's seed from the style's mix, and a problem uses
   a slot at most once; the search picks from real and virtual holds alike. A cost on the
   share of new holds (not their count, which would reward stopping early) makes it
-  prefer your holds when a line through them is as good: 0.20 of holds new against 0.52
-  without it, on a board of jugs with free nuts between them.
+  prefer your holds when a line through them is as good: 0.31 of holds new against 0.49
+  without it, on a board of jugs with free nuts between them (measured after ADR-028).
 - **Swap mutation.** A random walk up a tall wall almost always passes one hard hold, and
   the grade follows its crux. The search can swap one hand hold for another within 35 cm
   (the other hold on its nut included), which regrowing the tail rarely achieved.

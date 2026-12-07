@@ -4,6 +4,8 @@ import { createDefaultWall, type Hold } from '@/stores/wallStore'
 import { planHoldPlacement } from '@/stores/utils/holdPlacement'
 import { measureHoldFootprint } from '@/pages/editor/components/WallCanvas3D/utils/holdFootprint'
 import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
+import { NEW_HOLD_SIZES_CM } from '@crimp-studio/route-gen'
+import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
 import { freeSlots } from '../freeSlots'
 import { ghostHolds } from '../ghostHolds'
 
@@ -20,6 +22,16 @@ describe('freeSlots', () => {
     expect(slots.every((slot) => planHoldPlacement(wall, slot.faceId, slot.u, slot.v, box)?.fits)).toBe(true)
     const closest = Math.min(...slots.flatMap((a, i) => slots.slice(i + 1).map((b) => Math.hypot(a.u - b.u, a.v - b.v))))
     expect(closest).toBeGreaterThanOrEqual(2 * TNUT_PITCH_CM - 1)
+  })
+
+  it('leaves room for the largest new hold of any model between two neighbouring slots', () => {
+    const widest = Math.max(...(['jug', 'crimp', 'sloper', 'pinch', 'pocket'] as const).flatMap((type) =>
+      getModelVariants(type).map((model) => {
+        const box = measureHoldFootprint(type, model.variant, Math.max(...NEW_HOLD_SIZES_CM))
+        return 2 * Math.max(box.halfW, box.halfH)
+      })))
+
+    expect(widest).toBeLessThan(2 * TNUT_PITCH_CM)
   })
 
   it('puts each slot at its world point, cm off the floor, with its panel’s angle', () => {

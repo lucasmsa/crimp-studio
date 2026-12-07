@@ -50,6 +50,23 @@ model in place of the factor model (the PRD keeps the grade interrogable), pooli
 boards for every factor (different boards grade about a grade apart, and only Tension
 varies the angle).
 
+## Outcome (2026-12-07)
+
+- **MoonBoard has no skill to give.** On 12,962 problems with five or more repeats
+  (10,352 to fit, 2,610 held out), the best free fit of all weights and the crux
+  temperature reached 1.02 grades mean error and 78% within one grade; guessing V5 for
+  every problem scores 1.08 and 82%. No MoonBoard weights are adopted.
+- **One signal holds.** Held-out error rises with the hold weight: 1.02 grades at 0, 1.13
+  at 1, 1.24 at 3, 1.42 at 5. The hold weight drops from 5 to 1.5, a modelled value. The
+  feet weight and crux temperature profiles are flat (errors within 0.1 grades) and stay.
+- **Sizes follow the editor.** New holds take the editor's resize steps 0, 2 and 4 (10,
+  12.0 and 14.4, ADR-019): sizes 15 and 20 were not steps, and at 20 the widest model
+  (40 cm) overlapped a neighbour two nuts away.
+- Tension Board 2 was not fetched; the angle weight stays modelled. Your ratings on your
+  wall are the next calibration.
+- The fit is reproducible: `tools/calibrate/run.sh fitMoonboard` after converting the
+  MoonBoardRNN scrape with `moonboard_to_json.py`.
+
 ## Consequences
 
 - Reach, angle and crux weighting rest on many graded problems instead of guesses; the

@@ -9,8 +9,11 @@ import type { GradeWeights, HoldType } from '../types'
 export const DEFAULT_WEIGHTS: GradeWeights = {
   /* PRD row 1 (Duh & Chang 2021): move distance relative to reach scores a move */
   reach: 6,
-  /* PRD row 2 (Amca et al. 2012): shallower holds need more finger force */
-  hold: 5,
+  /* PRD row 2 (Amca et al. 2012): shallower holds need more finger force. Lowered from 5:
+     on 12,962 MoonBoard 2016 problems held-out error rose with this weight (1.02 grades at
+     0, 1.13 at 1, 1.42 at 5) though the board's small holds cannot place it exactly, and at
+     5 a short move to a pinch out-scored long moves (ADR-028). Still a modelled value */
+  hold: 1.5,
   /* PRD row 3 (Baláš et al. 2014): ability tracked the steepest angle climbed, r = 0.89 */
   angle: 4,
   /* PRD row 3 (Bonelli et al. 2025): steeper walls move load from the feet to the hands */

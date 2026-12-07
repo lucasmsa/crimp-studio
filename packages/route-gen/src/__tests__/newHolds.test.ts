@@ -35,13 +35,14 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
     const ids = candidate.holds.map((hold) => hold.holdId)
     expect(candidate.newHolds.map((hold) => hold.id).sort()).toEqual([...new Set(ids)].sort())
     expect(new Set(candidate.newHolds.map((hold) => hold.slotId)).size).toBe(candidate.newHolds.length)
-    expect(candidate.newHolds.every((hold) => [10, 15, 20].includes(hold.sizeCm))).toBe(true)
+    expect(candidate.newHolds.every((hold) => [0, 2, 4].map((step) => 10 * 3 ** (step / 12)).includes(hold.sizeCm))).toBe(true)
   })
 
-  it('offers new holds in sizes 10, 15 and 20, so an easier grade can still use small types', () => {
+  it('offers new holds in three of the editor’s resize steps, so an easier grade can still use small types', () => {
     const sizes = new Set(SEEDS.flatMap((seed) => candidatesOf(generate(request('crimps', seed))).flatMap((candidate) => candidate.newHolds.map((hold) => hold.sizeCm))))
 
-    expect([...sizes].sort((a, b) => a - b)).toEqual([10, 15, 20])
+    /* The editor's sizes are 10 x 3^(step/12) (ADR-019); these are steps 0, 2 and 4 */
+    expect([...sizes].sort((a, b) => a - b)).toEqual([0, 2, 4].map((step) => 10 * 3 ** (step / 12)))
   })
 
   it('keeps every move of a problem on new holds within reach', () => {
@@ -100,8 +101,8 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
       }
     }
 
-    /* Measured: 0.20 with the cost on the share of new holds, 0.52 without it */
-    expect(added / total).toBeLessThan(0.3)
+    /* Measured: 0.31 with the cost on the share of new holds, 0.49 without it */
+    expect(added / total).toBeLessThan(0.4)
   })
 
   it('leans toward its style on the wall’s own holds too, with no free nuts to add', () => {
