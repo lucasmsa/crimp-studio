@@ -1,5 +1,5 @@
 import { computeFaceTransforms, faceMount, outlineBounds, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
-import type { GenSlot } from '@crimp-studio/route-gen'
+import { NEW_HOLD_SIZES_CM, type GenSlot } from '@crimp-studio/route-gen'
 import type { Wall } from '@/stores/wallStore'
 import { planHoldPlacement } from '@/stores/utils/holdPlacement'
 import { holdFramesOn } from '@/pages/editor/components/WallCanvas3D/utils/holdFrames'
@@ -19,8 +19,8 @@ export interface FreeSlot extends GenSlot {
 /* Two nuts apart, so new holds on neighbouring slots can never touch each other (ADR-027) */
 const SLOT_STEP_CM = 2 * TNUT_PITCH_CM
 
-/* A slot has room for a jug, the biggest of the small holds, so any type fits it */
-const slotBox = () => measureHoldFootprint('jug', getModelVariants('jug')[0]?.variant, DEFAULT_HOLD_SIZE)
+/* A slot has room for a jug at the largest size a new hold comes in, so any new hold fits it */
+const slotBox = () => measureHoldFootprint('jug', getModelVariants('jug')[0]?.variant, Math.max(...NEW_HOLD_SIZES_CM))
 
 /**
  * The free T-nuts a new hold could be bolted to, two nuts apart across every

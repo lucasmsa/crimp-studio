@@ -35,7 +35,13 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
     const ids = candidate.holds.map((hold) => hold.holdId)
     expect(candidate.newHolds.map((hold) => hold.id).sort()).toEqual([...new Set(ids)].sort())
     expect(new Set(candidate.newHolds.map((hold) => hold.slotId)).size).toBe(candidate.newHolds.length)
-    expect(candidate.newHolds.every((hold) => hold.sizeCm === 10)).toBe(true)
+    expect(candidate.newHolds.every((hold) => [10, 15, 20].includes(hold.sizeCm))).toBe(true)
+  })
+
+  it('offers new holds in sizes 10, 15 and 20, so an easier grade can still use small types', () => {
+    const sizes = new Set(SEEDS.flatMap((seed) => candidatesOf(generate(request('crimps', seed))).flatMap((candidate) => candidate.newHolds.map((hold) => hold.sizeCm))))
+
+    expect([...sizes].sort((a, b) => a - b)).toEqual([10, 15, 20])
   })
 
   it('keeps every move of a problem on new holds within reach', () => {

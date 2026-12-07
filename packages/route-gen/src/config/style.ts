@@ -16,5 +16,9 @@ export const STYLE_MIX: Record<Style, Partial<Record<HoldType, number>>> = {
 /** Modelled: grades of fitness a problem fully in its style earns, against the grade gap */
 export const STYLE_REWARD = 1
 
-/** The size a new hold is added at: the catalogue size, the editor's default */
-export const NEW_HOLD_SIZE_CM = 10
+/**
+ * Sizes a new hold can come in, on the editor's scale where 10 is the catalogue
+ * size: a bigger crimp is an easier crimp, so an easy grade can still use small
+ * types (ADR-028). 20 stays inside the editor's resize range
+ */
+export const NEW_HOLD_SIZES_CM = [10, 15, 20] as const

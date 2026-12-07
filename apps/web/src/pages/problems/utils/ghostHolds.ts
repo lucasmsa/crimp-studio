@@ -2,7 +2,6 @@ import type { GenHold } from '@crimp-studio/route-gen'
 import { faceMount } from '@crimp-studio/wall-geometry'
 import type { Hold } from '@/stores/wallStore'
 import { getModelVariants } from '@/pages/editor/components/WallCanvas3D/utils/holdModels'
-import { DEFAULT_HOLD_SIZE } from '@/pages/editor/components/WallCanvas3D/config/holdGeometryConfig'
 import type { FreeSlot } from './freeSlots'
 
 /** A model of the type picked by the slot, so a ghost always shows the same hold */
@@ -27,7 +26,7 @@ export function ghostHolds(newHolds: GenHold[], slots: ReadonlyMap<string, FreeS
       mount: faceMount(slot.faceId),
       u: slot.u,
       v: slot.v,
-      size: DEFAULT_HOLD_SIZE,
+      size: hold.sizeCm,
       variant: variantFor(hold.type, slot.id),
       color,
     }]

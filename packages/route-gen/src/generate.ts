@@ -4,7 +4,7 @@ import { formatGrade, gradeProblem } from './grade'
 import { footCandidates, feetUnder, problemMoves } from './moves'
 import { geometricReach, type ReachModel } from './reach'
 import { createRng, type Rng } from './rng'
-import { NEW_HOLD_SIZE_CM, STYLE_MIX, STYLE_REWARD } from './config/style'
+import { NEW_HOLD_SIZES_CM, STYLE_MIX, STYLE_REWARD } from './config/style'
 import type { Move } from './moves'
 import type { Candidate, GenerateRequest, GenerateResult, GenHold, GenSlot, GradeBreakdown, GradeWeights, HoldType, ProblemHold, Style } from './types'
 
@@ -87,15 +87,16 @@ export function generate({ wall, climber, targetGrade, seed, weights = {}, slots
 
 /**
  * The holds a free nut could get: two different types drawn from the style's
- * mix, so the search can pick an easier hold where a line needs one. A problem
- * uses a nut at most once (see slotClash).
+ * mix, each in a drawn size, so the search can pick an easier hold where a line
+ * needs one. A problem uses a nut at most once (see slotClash).
  */
 function newHoldsOn(slot: GenSlot, style: Style, rng: Rng): GenHold[] {
   const first = drawType(STYLE_MIX[style], rng)
   const second = drawType({ ...STYLE_MIX[style], [first]: 0 }, rng)
-  return [first, second].map((type) => ({
-    id: `new:${slot.id}:${type}`, slotId: slot.id, type, sizeCm: NEW_HOLD_SIZE_CM, position: slot.position, panelAngleDeg: slot.panelAngleDeg,
-  }))
+  return [first, second].map((type) => {
+    const sizeCm = rng.pick(NEW_HOLD_SIZES_CM)
+    return { id: `new:${slot.id}:${type}:${sizeCm}`, slotId: slot.id, type, sizeCm, position: slot.position, panelAngleDeg: slot.panelAngleDeg }
+  })
 }
 
 function drawType(weights: Partial<Record<HoldType, number>>, rng: Rng): HoldType {

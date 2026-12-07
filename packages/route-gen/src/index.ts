@@ -3,5 +3,5 @@ export { formatGrade, gradeProblem, holdDifficulty, type GradeScale } from './gr
 export { geometricReach, type ReachModel, type Stance } from './reach'
 export { problemMoves, type Move } from './moves'
 export { DEFAULT_WEIGHTS, FONT_BY_V } from './config/grading'
-export { STYLE_MIX } from './config/style'
+export { NEW_HOLD_SIZES_CM, STYLE_MIX } from './config/style'
 export type * from './types'

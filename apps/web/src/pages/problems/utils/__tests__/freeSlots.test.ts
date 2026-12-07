@@ -16,7 +16,7 @@ describe('freeSlots', () => {
     const slots = freeSlots(wall)
 
     expect(slots.length).toBeGreaterThan(150)
-    const box = measureHoldFootprint('jug', undefined, 10)
+    const box = measureHoldFootprint('jug', undefined, 20)
     expect(slots.every((slot) => planHoldPlacement(wall, slot.faceId, slot.u, slot.v, box)?.fits)).toBe(true)
     const closest = Math.min(...slots.flatMap((a, i) => slots.slice(i + 1).map((b) => Math.hypot(a.u - b.u, a.v - b.v))))
     expect(closest).toBeGreaterThanOrEqual(2 * TNUT_PITCH_CM - 1)
@@ -57,14 +57,14 @@ describe('freeSlots', () => {
 })
 
 describe('ghostHolds', () => {
-  it('turns new holds into holds on their slots, in the problem’s colour, the same model every time', () => {
+  it('turns new holds into holds on their slots, at their size, in the problem’s colour, the same model every time', () => {
     const [slot] = freeSlots(createDefaultWall())
     const slots = new Map([[slot.id, slot]])
-    const newHold = { id: `new:${slot.id}`, slotId: slot.id, type: 'crimp' as const, sizeCm: 10, position: slot.position, panelAngleDeg: 0 }
+    const newHold = { id: `new:${slot.id}`, slotId: slot.id, type: 'crimp' as const, sizeCm: 15, position: slot.position, panelAngleDeg: 0 }
 
     const [ghost] = ghostHolds([newHold], slots, '#C1121C')
 
-    expect(ghost).toMatchObject({ id: newHold.id, type: 'crimp', u: slot.u, v: slot.v, size: 10, color: '#C1121C', mount: faceMount(slot.faceId) })
+    expect(ghost).toMatchObject({ id: newHold.id, type: 'crimp', u: slot.u, v: slot.v, size: 15, color: '#C1121C', mount: faceMount(slot.faceId) })
     expect(ghostHolds([newHold], slots, '#C1121C')[0].variant).toBe(ghost.variant)
   })
 })
