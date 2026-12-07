@@ -17,10 +17,15 @@ T-nuts (ADR-025) are a fixed, countable set of places a hold could go.
   spots where a hold fits, asked through the editor's own placement check
   (`planHoldPlacement`: on the face, clear of its edges and of every hold, bolted to a
   nut). Two slots two nuts apart cannot overlap. Volume facets get no slots.
-- **Virtual holds.** `generate` takes the slots and a style. Each slot becomes one
-  virtual hold whose type is drawn, with the run's seed, from the style's mix; the search
-  picks from real and virtual holds alike. A small cost per new hold makes it prefer
-  your holds when a line through them is as good.
+- **Virtual holds.** `generate` takes the slots and a style. Each slot offers two holds
+  of different types, drawn with the run's seed from the style's mix, and a problem uses
+  a slot at most once; the search picks from real and virtual holds alike. A cost on the
+  share of new holds (not their count, which would reward stopping early) makes it
+  prefer your holds when a line through them is as good: 0.20 of holds new against 0.52
+  without it, on a board of jugs with free nuts between them.
+- **Swap mutation.** A random walk up a tall wall almost always passes one hard hold, and
+  the grade follows its crux. The search can swap one hand hold for another within 35 cm
+  (the other hold on its nut included), which regrowing the tail rarely achieved.
 - **Style.** Random (every type alike), Crimps, Slopers or Dynamic. A style weights the
   virtual holds' types and adds a fitness term: the share of hand holds of that type, or
   for Dynamic, how far the moves reach.
@@ -31,7 +36,8 @@ T-nuts (ADR-025) are a fixed, countable set of places a hold could go.
 
 Rejected: filling gaps only (the user picked new holds anywhere a problem wants them),
 the whole problem from new holds (it ignores the holds you own), every type on every
-slot (five times the search for the same choice a style already makes).
+slot (five times the search), one type per slot (tall lines then almost always crossed a
+hard hold, and only two-move problems landed near the asked grade).
 
 ## Consequences
 

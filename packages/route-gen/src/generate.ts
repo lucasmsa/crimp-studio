@@ -14,6 +14,8 @@ const START_SPREAD_CM = 70
 const MIN_PROGRESS_CM = 15
 /** Modelled: the chance a walk adds a foot under a hand that has fewer than two */
 const ADD_FOOT_CHANCE = 0.85
+/** A hand hold can be swapped for another this close, the other hold on its own nut included */
+const SWAP_RADIUS_CM = 35
 
 /** What the search evolves: start holds, the hand holds in order (the last is the top), and foot holds */
 interface Genome {
@@ -51,7 +53,7 @@ export function generate({ wall, climber, targetGrade, seed, weights = {}, slots
   const rng = createRng(seed)
   /* Drawn before the search and from the same seed: a request without slots
      searches exactly as before, and one with them is as repeatable (ADR-027) */
-  const holds = [...wall.holds, ...slots.map((slot) => newHoldOn(slot, style, rng))]
+  const holds = [...wall.holds, ...slots.flatMap((slot) => newHoldsOn(slot, style, rng))]
   const startable = holds.filter((hold) => reach.canReach({ hand: null, feet: [] }, hold))
   const refusal = refuseUpFront(holds, startable, reach)
   if (refusal) return { ok: false, nearest: [], reason: refusal }
@@ -65,7 +67,7 @@ export function generate({ wall, climber, targetGrade, seed, weights = {}, slots
     target: targetGrade,
     weights,
     startable,
-    wallTopY: Math.max(...wall.holds.map((hold) => hold.position[1])),
+    wallTopY: Math.max(...holds.map((hold) => hold.position[1])),
   }
 
   const archive = search(ctx)
@@ -83,12 +85,36 @@ export function generate({ wall, climber, targetGrade, seed, weights = {}, slots
   return { ok: true, candidates: diverse(within).map((scored) => toCandidate(ctx, scored)) }
 }
 
-/** The hold a free nut would get: its type drawn from the style's mix */
-function newHoldOn(slot: GenSlot, style: Style, rng: Rng): GenHold {
-  const mix = Object.entries(STYLE_MIX[style]) as [HoldType, number][]
+/**
+ * The holds a free nut could get: two different types drawn from the style's
+ * mix, so the search can pick an easier hold where a line needs one. A problem
+ * uses a nut at most once (see slotClash).
+ */
+function newHoldsOn(slot: GenSlot, style: Style, rng: Rng): GenHold[] {
+  const first = drawType(STYLE_MIX[style], rng)
+  const second = drawType({ ...STYLE_MIX[style], [first]: 0 }, rng)
+  return [first, second].map((type) => ({
+    id: `new:${slot.id}:${type}`, slotId: slot.id, type, sizeCm: NEW_HOLD_SIZE_CM, position: slot.position, panelAngleDeg: slot.panelAngleDeg,
+  }))
+}
+
+function drawType(weights: Partial<Record<HoldType, number>>, rng: Rng): HoldType {
+  const mix = (Object.entries(weights) as [HoldType, number][]).filter(([, weight]) => weight > 0)
   let draw = rng.next() * mix.reduce((sum, [, weight]) => sum + weight, 0)
-  const type = mix.find(([, weight]) => (draw -= weight) < 0)?.[0] ?? mix[0][0]
-  return { id: `new:${slot.id}`, slotId: slot.id, type, sizeCm: NEW_HOLD_SIZE_CM, position: slot.position, panelAngleDeg: slot.panelAngleDeg }
+  return mix.find(([, weight]) => (draw -= weight) < 0)?.[0] ?? mix[0][0]
+}
+
+/** Whether a hold sits on a free nut one of these holds already takes */
+function onTakenSlot(ctx: Context, hold: GenHold, ids: Iterable<string>): boolean {
+  if (hold.slotId === undefined) return false
+  for (const id of ids) if (ctx.byId.get(id)!.slotId === hold.slotId) return true
+  return false
+}
+
+/** Two of the problem's holds on one free nut, which no wall allows */
+function slotClash(ctx: Context, ids: string[]): boolean {
+  const slots = ids.map((id) => ctx.byId.get(id)!.slotId).filter((slot) => slot !== undefined)
+  return new Set(slots).size !== slots.length
 }
 
 function refuseUpFront(holds: GenHold[], startable: GenHold[], reach: ReachModel): string | null {
@@ -166,7 +192,7 @@ function tournament(ctx: Context, population: { genome: Genome; scored: Scored }
 function randomStart(ctx: Context): Genome['starts'] {
   const first = ctx.rng.pick(ctx.startable)
   if (ctx.rng.next() < 0.5) return [{ holdId: first.id, hands: 2 }]
-  const partners = ctx.startable.filter((hold) => hold.id !== first.id && distance(hold.position, first.position) <= START_SPREAD_CM)
+  const partners = ctx.startable.filter((hold) => hold.id !== first.id && !onTakenSlot(ctx, hold, [first.id]) && distance(hold.position, first.position) <= START_SPREAD_CM)
   if (partners.length === 0) return [{ holdId: first.id, hands: 2 }]
   return [{ holdId: first.id, hands: 1 }, { holdId: ctx.rng.pick(partners).id, hands: 1 }]
 }
@@ -183,7 +209,7 @@ function grow(ctx: Context, genome: Genome, keep: number): Genome {
     addFootUnder(ctx, current, feet, used)
     const stance = { hand: current, feet: feetUnder(current, holdsOf(ctx, feet), ctx.reach.climber) }
     const options = ctx.holds.filter((hold) =>
-      !used.has(hold.id) && !feet.has(hold.id) &&
+      !used.has(hold.id) && !feet.has(hold.id) && !onTakenSlot(ctx, hold, [...used, ...feet]) &&
       hold.position[1] >= current.position[1] + MIN_PROGRESS_CM &&
       ctx.reach.canReach(stance, hold))
     if (options.length === 0) break
@@ -205,7 +231,7 @@ function topOutChance(ctx: Context, hold: GenHold): number {
 function addFootUnder(ctx: Context, hand: GenHold, feet: Set<string>, used: Set<string>): void {
   if (footCandidates(hand, holdsOf(ctx, feet), ctx.reach.climber).length >= 2) return
   if (ctx.rng.next() >= ADD_FOOT_CHANCE) return
-  const options = footCandidates(hand, ctx.holds.filter((hold) => !used.has(hold.id) && !feet.has(hold.id)), ctx.reach.climber)
+  const options = footCandidates(hand, ctx.holds.filter((hold) => !used.has(hold.id) && !feet.has(hold.id) && !onTakenSlot(ctx, hold, [...used, ...feet])), ctx.reach.climber)
   if (options.length) feet.add(ctx.rng.pick(options).id)
 }
 
@@ -221,6 +247,7 @@ function repair(ctx: Context, genome: Genome): Genome | null {
   const handIds = new Set([...genome.starts.map((start) => start.holdId), ...genome.hands])
   if (handIds.size !== genome.starts.length + genome.hands.length) return null
   const feet = genome.feet.filter((id) => !handIds.has(id))
+  if (slotClash(ctx, [...handIds, ...feet])) return null
   const moves = problemMoves(problemOf({ ...genome, feet }), { holds: ctx.holds }, ctx.reach.climber)
   const firstMiss = moves.findIndex((move) => !ctx.reach.canReach(move.stance, move.to))
   if (firstMiss !== -1 && firstMiss < genome.starts.length) return null
@@ -260,15 +287,16 @@ function evaluate(ctx: Context, genome: Genome, key: string): Scored {
   const topY = ctx.byId.get(genome.hands.at(-1)!)!.position[1]
   const shortTopMetres = Math.max(0, ctx.wallTopY - topY - ctx.reach.moveSpanCm / 2) / 100
 
-  const added = [...genome.starts.map((start) => start.holdId), ...genome.hands, ...genome.feet]
-    .filter((id) => ctx.byId.get(id)!.slotId !== undefined).length
+  const used = [...genome.starts.map((start) => start.holdId), ...genome.hands, ...genome.feet]
+  /* The share, not the count: a cost per hold would make every new hold a reason to stop early */
+  const newShare = used.filter((id) => ctx.byId.get(id)!.slotId !== undefined).length / used.length
 
   const fitness = -Math.abs(breakdown.grade - ctx.target) -
     unusedFeet * PENALTY.unusedHold -
     awkward * PENALTY.awkwardMove -
     unsafe * PENALTY.unsafeCrux -
     shortTopMetres * PENALTY.shortTopPerMetre -
-    added * PENALTY.newHold +
+    newShare * PENALTY.newHoldShare +
     STYLE_REWARD * styleFit(ctx, genome, handMoves)
 
   return { key, problem, breakdown, fitness }
@@ -289,7 +317,7 @@ function crossover(ctx: Context, mother: Genome, father: Genome): Genome {
 }
 
 function mutate(ctx: Context, genome: Genome): Genome {
-  switch (ctx.rng.int(4)) {
+  switch (ctx.rng.int(5)) {
     case 0:
       return grow(ctx, genome, ctx.rng.int(genome.hands.length))
     case 1: {
@@ -300,12 +328,33 @@ function mutate(ctx: Context, genome: Genome): Genome {
     case 2: {
       const hand = ctx.byId.get(ctx.rng.pick([...genome.starts.map((start) => start.holdId), ...genome.hands]))!
       const used = new Set([...genome.starts.map((start) => start.holdId), ...genome.hands, ...genome.feet])
-      const options = footCandidates(hand, ctx.holds.filter((hold) => !used.has(hold.id)), ctx.reach.climber)
+      const options = footCandidates(hand, ctx.holds.filter((hold) => !used.has(hold.id) && !onTakenSlot(ctx, hold, used)), ctx.reach.climber)
       return options.length ? { ...genome, feet: [...genome.feet, ctx.rng.pick(options).id] } : genome
     }
+    case 3:
+      return swapHand(ctx, genome)
     default:
       return grow(ctx, { starts: randomStart(ctx), hands: [], feet: [] }, 0)
   }
+}
+
+/**
+ * Swaps one hand hold for another close by. A random walk up a tall wall almost
+ * always passes one hard hold, and the grade is set by its crux; regrowing the
+ * whole tail rarely fixes that, a swap of the one hold does
+ */
+function swapHand(ctx: Context, genome: Genome): Genome {
+  if (genome.hands.length === 0) return genome
+  const index = ctx.rng.int(genome.hands.length)
+  const current = ctx.byId.get(genome.hands[index])!
+  const used = [...genome.starts.map((start) => start.holdId), ...genome.hands, ...genome.feet].filter((id) => id !== current.id)
+  const options = ctx.holds.filter((hold) =>
+    hold.id !== current.id && !used.includes(hold.id) && !onTakenSlot(ctx, hold, used) &&
+    distance(hold.position, current.position) <= SWAP_RADIUS_CM)
+  if (options.length === 0) return genome
+  const hands = [...genome.hands]
+  hands[index] = ctx.rng.pick(options).id
+  return { ...genome, hands }
 }
 
 /** The best problems that share at most half their holds with any better one */
