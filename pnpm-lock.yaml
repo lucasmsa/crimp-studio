@@ -14,6 +14,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@crimp-studio/route-gen':
+        specifier: workspace:*
+        version: link:../../packages/route-gen
       '@crimp-studio/wall-geometry':
         specifier: workspace:*
         version: link:../../packages/wall-geometry

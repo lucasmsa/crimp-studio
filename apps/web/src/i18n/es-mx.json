@@ -14,7 +14,8 @@
       "home": "Inicio de Crimp Studio",
       "studio": "Studio",
       "about": "Acerca",
-      "scan": "Scan"
+      "scan": "Scan",
+      "problems": "Problemas"
     }
   },
   "landing": {
@@ -382,5 +383,77 @@
     "pageTitle": "Página no encontrada",
     "title": "Fuera de ruta",
     "body": "Aquí no hay ningún problema armado. La página que buscas no existe."
+  },
+  "problems": {
+    "title": "Problemas",
+    "editWall": "Editar muro",
+    "set": {
+      "label": "Armar un problema",
+      "grade": "Grado",
+      "easier": "Grado más fácil",
+      "harder": "Grado más difícil",
+      "action": "Armar problema",
+      "setting": "Armando…"
+    },
+    "card": {
+      "empty": "Elige un grado y presiona Armar problema. Se ilumina en el muro con el inicio y el top marcados con cinta.",
+      "keep": "Guardar",
+      "kept": "Guardado",
+      "another": "Otro",
+      "how": "Cómo se calcula el grado"
+    },
+    "crux": {
+      "sentence": "El crux es {{move}}: {{reasons}}.",
+      "onWall": "Está marcado en el muro.",
+      "and": "y",
+      "move": {
+        "first": "el primer movimiento",
+        "last": "el último movimiento",
+        "nth": "el movimiento {{n}}"
+      },
+      "reasons": {
+        "reach": "un alcance largo",
+        "feet": "malos pies",
+        "angle": "un panel desplomado"
+      },
+      "hold": {
+        "jug": "una presa buena",
+        "crimp": "una regleta pequeña",
+        "sloper": "un romo",
+        "pinch": "una pinza",
+        "pocket": "un agujero",
+        "volume": "un volumen"
+      }
+    },
+    "refused": {
+      "title": "Este muro todavía no puede armar un {{grade}}.",
+      "nearest": "Puede armar:",
+      "none": "Agrega presas al alcance del suelo y vuelve a intentarlo."
+    },
+    "mine": {
+      "open": "Tus problemas",
+      "empty": "Los problemas que guardes aparecen aquí.",
+      "show": "Mostrar {{name}} en el muro",
+      "remove": "Quitar {{name}}"
+    },
+    "how": {
+      "title": "Cómo se calcula el grado",
+      "model": "Modelo",
+      "intro": "Cada movimiento se califica por qué tan lejos alcanzas, qué tan difícil es la siguiente presa, qué tan inclinado está el panel y cuánto ayudan los pies. Los movimientos más difíciles cuentan más. Es un modelo hecho a partir de estudios publicados, así que toma el grado como la primera estimación de un armador.",
+      "split": "Qué hace difícil a {{name}}",
+      "weights": "Pesos",
+      "weightsHint": "Cuánto puede sumar cada parte a un grado. Cambia uno y el grado se actualiza.",
+      "reset": "Volver a los pesos iniciales",
+      "factors": {
+        "reach": "Alcance",
+        "hold": "Presas",
+        "angle": "Ángulo",
+        "feet": "Pies"
+      }
+    },
+    "wall": {
+      "label": "Problema {{name}} en el muro",
+      "empty": "Tu muro"
+    }
   }
 }

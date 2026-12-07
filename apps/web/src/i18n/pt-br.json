@@ -14,7 +14,8 @@
       "home": "Início do Crimp Studio",
       "studio": "Studio",
       "about": "Sobre",
-      "scan": "Scan"
+      "scan": "Scan",
+      "problems": "Problemas"
     }
   },
   "landing": {
@@ -382,5 +383,77 @@
     "pageTitle": "Página não encontrada",
     "title": "Fora da via",
     "body": "Não tem nenhum problema montado aqui. A página que você pediu não existe."
+  },
+  "problems": {
+    "title": "Problemas",
+    "editWall": "Editar parede",
+    "set": {
+      "label": "Montar um problema",
+      "grade": "Grau",
+      "easier": "Grau mais fácil",
+      "harder": "Grau mais difícil",
+      "action": "Montar problema",
+      "setting": "Montando…"
+    },
+    "card": {
+      "empty": "Escolha um grau e toque em Montar problema. Ele acende na parede com o início e o topo marcados com fita.",
+      "keep": "Guardar",
+      "kept": "Guardado",
+      "another": "Outro",
+      "how": "Como o grau é calculado"
+    },
+    "crux": {
+      "sentence": "O crux é {{move}}: {{reasons}}.",
+      "onWall": "Ele está marcado na parede.",
+      "and": "e",
+      "move": {
+        "first": "o primeiro movimento",
+        "last": "o último movimento",
+        "nth": "o movimento {{n}}"
+      },
+      "reasons": {
+        "reach": "uma alcançada longa",
+        "feet": "pés ruins",
+        "angle": "um painel negativo"
+      },
+      "hold": {
+        "jug": "uma agarra boa",
+        "crimp": "uma régua pequena",
+        "sloper": "um abaulado",
+        "pinch": "uma pinça",
+        "pocket": "um buraco",
+        "volume": "um volume"
+      }
+    },
+    "refused": {
+      "title": "Esta parede ainda não monta um {{grade}}.",
+      "nearest": "Ela consegue montar:",
+      "none": "Coloque agarras ao alcance do chão e tente de novo."
+    },
+    "mine": {
+      "open": "Seus problemas",
+      "empty": "Os problemas que você guardar aparecem aqui.",
+      "show": "Mostrar {{name}} na parede",
+      "remove": "Remover {{name}}"
+    },
+    "how": {
+      "title": "Como o grau é calculado",
+      "model": "Modelo",
+      "intro": "Cada movimento é pontuado pela distância da alcançada, pela dificuldade da próxima agarra, pela inclinação do painel e por quanto os pés ajudam. Os movimentos mais difíceis pesam mais. É um modelo feito a partir de estudos publicados, então trate o grau como o primeiro palpite de um montador.",
+      "split": "O que deixa {{name}} difícil",
+      "weights": "Pesos",
+      "weightsHint": "Quanto cada parte pode somar ao grau. Mude um e o grau se atualiza.",
+      "reset": "Voltar aos pesos iniciais",
+      "factors": {
+        "reach": "Alcance",
+        "hold": "Agarras",
+        "angle": "Ângulo",
+        "feet": "Pés"
+      }
+    },
+    "wall": {
+      "label": "Problema {{name}} na parede",
+      "empty": "Sua parede"
+    }
   }
 }

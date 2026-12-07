@@ -14,7 +14,8 @@
       "home": "Crimp Studio home",
       "studio": "Studio",
       "about": "About",
-      "scan": "Scan"
+      "scan": "Scan",
+      "problems": "Problems"
     }
   },
   "landing": {
@@ -382,5 +383,77 @@
     "pageTitle": "Page not found",
     "title": "Off route",
     "body": "There is no problem set here. The page you asked for does not exist."
+  },
+  "problems": {
+    "title": "Problems",
+    "editWall": "Edit wall",
+    "set": {
+      "label": "Set a problem",
+      "grade": "Grade",
+      "easier": "Easier grade",
+      "harder": "Harder grade",
+      "action": "Set a problem",
+      "setting": "Setting…"
+    },
+    "card": {
+      "empty": "Pick a grade and press Set a problem. It lights up on the wall with its start and top taped.",
+      "keep": "Keep it",
+      "kept": "Kept",
+      "another": "Try another",
+      "how": "How the grade works"
+    },
+    "crux": {
+      "sentence": "The crux is {{move}}: {{reasons}}.",
+      "onWall": "It is marked on the wall.",
+      "and": "and",
+      "move": {
+        "first": "the first move",
+        "last": "the last move",
+        "nth": "move {{n}}"
+      },
+      "reasons": {
+        "reach": "a long reach",
+        "feet": "poor feet",
+        "angle": "a steep panel"
+      },
+      "hold": {
+        "jug": "a jug",
+        "crimp": "a small crimp",
+        "sloper": "a sloper",
+        "pinch": "a pinch",
+        "pocket": "a pocket",
+        "volume": "a volume"
+      }
+    },
+    "refused": {
+      "title": "This wall can’t set a {{grade}} yet.",
+      "nearest": "It can set:",
+      "none": "Add holds within reach of the floor, then try again."
+    },
+    "mine": {
+      "open": "Your problems",
+      "empty": "Problems you keep show up here.",
+      "show": "Show {{name}} on the wall",
+      "remove": "Remove {{name}}"
+    },
+    "how": {
+      "title": "How the grade works",
+      "model": "Model",
+      "intro": "Each move is scored from how far you reach, how hard the next hold is, how steep the panel is, and how much your feet help. The hardest moves count most. It is a model built from published studies, so treat the grade as a setter’s first guess.",
+      "split": "What makes {{name}} hard",
+      "weights": "Weights",
+      "weightsHint": "How much each part can add to a grade. Change one and the grade updates.",
+      "reset": "Back to the starting weights",
+      "factors": {
+        "reach": "Reach",
+        "hold": "Holds",
+        "angle": "Angle",
+        "feet": "Feet"
+      }
+    },
+    "wall": {
+      "label": "{{name}} problem on the wall",
+      "empty": "Your wall"
+    }
   }
 }

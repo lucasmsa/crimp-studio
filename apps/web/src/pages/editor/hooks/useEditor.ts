@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { useHistory } from '@/stores/wallHistory'
 import { useWallStore } from '@/stores/wallStore'
 import type { LibraryMode } from '../components/WallLibrary/config/libraryMode'
-import { useWallPersistence } from './useWallPersistence'
+import { useWallPersistence } from '@/hooks/useWallPersistence'
 import { usePreloadModels } from './usePreloadModels'
 import { getMountPreloadPaths } from '../components/WallCanvas3D/utils/holdModels'
 
