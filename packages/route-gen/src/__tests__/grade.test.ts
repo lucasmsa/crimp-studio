@@ -77,3 +77,34 @@ describe('formatGrade', () => {
     expect(formatGrade(-0.4)).toBe('V0')
   })
 })
+
+describe('the floor under a low start (ADR-028)', () => {
+  const hold = (id: string, y: number) => ({ id, type: 'jug' as const, sizeCm: 10, position: [200, y, 0] as const, panelAngleDeg: 0 })
+  const wall: GenWall = { holds: [hold('s', 120), hold('a', 160), hold('b', 230), hold('t', 300)] }
+  const line: ProblemHold[] = [
+    { holdId: 's', role: 'start', hands: 2 },
+    { holdId: 'a', role: 'hand' },
+    { holdId: 'b', role: 'hand' },
+    { holdId: 't', role: 'top' },
+  ]
+
+  it('holds the climber up for the first move, so it costs nothing for feet', () => {
+    const [first] = gradeProblem(line, wall, CLIMBER).moves
+
+    expect(first.contributions.feet).toBeCloseTo(0)
+  })
+
+  it('stops counting once the hands have left the start', () => {
+    const [, second] = gradeProblem(line, wall, CLIMBER).moves
+
+    expect(second.contributions.feet).toBeCloseTo(DEFAULT_WEIGHTS.feet)
+  })
+
+  it('does not reach a start too high to stand under', () => {
+    const high: GenWall = { holds: [hold('s', 230), hold('a', 270), hold('b', 330), hold('t', 400)] }
+
+    const [first] = gradeProblem(line, high, CLIMBER).moves
+
+    expect(first.contributions.feet).toBeCloseTo(DEFAULT_WEIGHTS.feet)
+  })
+})

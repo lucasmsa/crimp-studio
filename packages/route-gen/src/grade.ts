@@ -1,6 +1,7 @@
 import { CRUX_TEMPERATURE, DEFAULT_WEIGHTS, FONT_BY_V, REFERENCE_SIZE_CM, SIZE_SCALE, TYPE_DIFFICULTY } from './config/grading'
 import { clamp, distance } from './geometry'
-import { problemMoves } from './moves'
+import { problemMoves, type Move } from './moves'
+import { BODY, FLOOR_Y } from './config/body'
 import { geometricReach } from './reach'
 import type { Climber, GenHold, GenWall, GradeBreakdown, GradeFactor, GradeWeights, MoveBreakdown, ProblemHold } from './types'
 
@@ -43,15 +44,16 @@ export function gradeProblem(
   const weights = { ...DEFAULT_WEIGHTS, ...overrides }
   const reach = geometricReach(climber)
 
-  const scored = problemMoves(holds, wall, climber).flatMap((move) => {
-    if (!move.from) return []
+  const handMoves = problemMoves(holds, wall, climber).filter((move) => move.from)
+  const scored = handMoves.map((move, i) => {
+    const from = move.from!
     const contributions: Record<GradeFactor, number> = {
-      reach: weights.reach * (distance(move.from.position, move.to.position) / reach.moveSpanCm) ** REACH_EXPONENT,
+      reach: weights.reach * (distance(from.position, move.to.position) / reach.moveSpanCm) ** REACH_EXPONENT,
       hold: weights.hold * holdDifficulty(move.to),
       angle: weights.angle * steepness(move.to),
-      feet: weights.feet * (1 - footSupport(move.stance.feet)),
+      feet: weights.feet * (1 - footSupport(i === 0 ? withFloor(move, climber) : move.stance.feet)),
     }
-    return [{ fromHoldId: move.from.id, toHoldId: move.to.id, contributions, score: sumOf(contributions) }]
+    return { fromHoldId: from.id, toHoldId: move.to.id, contributions, score: sumOf(contributions) }
   })
 
   const top = Math.max(0, ...scored.map((move) => move.score))
@@ -69,6 +71,19 @@ export function gradeProblem(
   ) as Record<GradeFactor, number>
 
   return { grade: sumOf(factors), factors, moves, weights, climber }
+}
+
+/**
+ * The first move off a start low enough to stand under keeps the feet on the
+ * floor (ADR-028): the floor counts as two good feet, behind any foot holds the
+ * problem gives that stance. It is only the grade's view; reach still asks for
+ * the problem's own holds.
+ */
+function withFloor(move: Move, climber: Climber): GenHold[] {
+  const [x, y] = move.from!.position
+  if (y - FLOOR_Y > climber.heightCm * BODY.footBelowHandPerHeight) return move.stance.feet
+  const floor = (side: number): GenHold => ({ id: `floor${side}`, type: 'jug', sizeCm: 10, position: [x + side * 20, FLOOR_Y, 0], panelAngleDeg: 0 })
+  return [...move.stance.feet, floor(-1), floor(1)].slice(0, 2)
 }
 
 function sumOf(values: Record<GradeFactor, number>): number {
