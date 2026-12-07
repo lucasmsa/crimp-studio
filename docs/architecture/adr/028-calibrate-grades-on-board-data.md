@@ -69,8 +69,8 @@ varies the angle).
 
 ## Consequences
 
-- Reach, angle and crux weighting rest on many graded problems instead of guesses; the
-  hold and feet factors are still models, labelled as such.
-- The licence risk of fitting on scraped data is accepted for numbers derived locally;
-  if either owner objects, the fitted numbers are reverted to the modelled ones.
+- Every weight is still a modelled value; only the hold weight's direction is backed by
+  data (MoonBoard), and the grade stays labelled as a model on the page.
+- No numbers fitted on scraped data were adopted, so the licence risk did not land in
+  the repository; the fitting script and converter are committed, the data is not.
 - Your own ratings on your wall remain the final check (PRD success criteria).
