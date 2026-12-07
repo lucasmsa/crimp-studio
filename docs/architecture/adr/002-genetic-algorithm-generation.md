@@ -1,7 +1,8 @@
 # ADR-002: Genetic Algorithm for Route Generation
 
 ## Status
-Accepted
+Accepted. Amended by ADR-026 (2026-12-07): the fitness weights below are replaced by
+sourced grade factors and two quality rules.
 
 ## Context
 

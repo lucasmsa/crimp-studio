@@ -1,0 +1,92 @@
+# PRD: Problem generator
+
+## Thesis
+
+Set boulder problems on the wall you already have, the way a board setter picks from a
+fixed set of holds, and give each one a grade you can take apart.
+
+## Problem
+
+A problem in the editor today is the holds painted one colour (`selectHoldsLike` in
+`wallStore.ts`). A hold can belong to one problem only, start and top cannot be marked,
+and nothing says how hard a problem is. Setting problems by hand on a wall with dozens of
+holds is the slow part of using it.
+
+## Model
+
+- **Problem record** (save format version 7): name, colour, seed, grade, and its holds
+  with roles: `start` (with how many hands start there, 1 or 2), `hand`, `foot`, `top`.
+  A hold can sit in any number of problems. Hold paint never changes; showing a problem
+  lights its holds in its colour and dims the rest.
+- **Climber**: one body, height and ape index, editable (default 175cm, ape index +0).
+  Reach is a geometric check behind one interface, so a motion model can replace it later
+  (NVIDIA models are evaluated in the Scan beta step).
+- **Grade**: one internal number, shown as V-scale (default) or Font.
+
+## Flow
+
+1. Open the Problems page: the wall, read-only, with your saved problems.
+2. Pick a target grade and press Generate.
+3. Three candidates come back; each lights on the wall with its tape marks and grade
+   breakdown. The same seed gives the same three.
+4. Save the ones you like. A wall that cannot make the grade offers the nearest grades it
+   could set and says what blocked the asked one (for example, no hold within reach above
+   2.1m).
+
+## Grade and fitness
+
+The grade scores the ordered hand sequence, move by move. Each factor's share is shown,
+the weights are adjustable, and the breakdown is labelled as a model.
+
+| Factor | Source | What the source measured |
+|---|---|---|
+| Move distance relative to the climber's reach | [Duh & Chang 2021](https://arxiv.org/abs/2102.01788) | Move-based grading on 25,096 MoonBoard problems: 84.7% within one grade; three experts 87.5% |
+| Per-hold difficulty from type and size | [Amca et al. 2012](https://pubmed.ncbi.nlm.nih.gov/22339482/) | Maximal finger force by hold depth and grip, 10 advanced climbers |
+| Panel angle: steeper is harder, feet count for less | [Bonelli et al. 2025](https://colombo.faculty.polimi.it/papers/Climbers%20muscle%20excitation%20and%20force%20distribution%20at%20different%20wall%20angles%20and%20body%20positions%20[Bonelli25b].pdf), [Baláš et al. 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC3921997) | Load shifts from feet to hands with steepness; ability vs angle at exhaustion r = 0.89 |
+| Reach scales with height and ape index | [Elite boulderers 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12198683/) | Ape index 1.06 international vs 1.03 national, 34 elite boulderers |
+| Order matters | [O'Mara & Mahmud 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11881084/) | Review of 22 papers: sequence-aware models predicted grade best |
+
+Quality rules in the fitness function:
+
+- No unused holds and no awkward (crossed, tangled) hand sequences ([Duh & Chang 2021](https://arxiv.org/abs/2102.01788), expert rubric).
+- Safe falls: no hard move high over a steep drop or a swing into another panel (IFSC
+  setting guidelines; only the search summary was read).
+- Not enforced, by choice: even move difficulty (a single crux is fine) and limits on
+  crimp runs (crimp-only problems are good problems).
+
+Weights start from the sources above; grades given to climbed problems retune them later.
+
+## Scope
+
+### In
+- `packages/route-gen`: pure TypeScript, seeded genetic algorithm (ADR-002), run in a web
+  worker.
+- Problem record, save format version 7 with migration (older saves load with no problems).
+- Problems page, generate, browse three, save, show, delete.
+- Grade breakdown with adjustable weights; V-scale and Font toggle.
+- Start tape (1 or 2 strips per start hold) and a top mark; their look is chosen from
+  rendered options when built.
+
+### Out
+- Adding holds on free T-nuts (picking from existing holds only).
+- Style preferences, rating feedback loop, photo-to-wall angles (follow-ups).
+- Animated beta (Scan).
+
+## Success criteria
+
+- Every move of every generated problem is within the climber's reach, checked by tests.
+- Same wall, grade and seed give the same three problems.
+- Rated on the real wall with the DeepRouteSet protocol: of 20 generated problems, at
+  least 19 reasonable and 16 high quality (95% and 80%, what DeepRouteSet's generator got
+  from an expert in [Duh & Chang 2021](https://arxiv.org/abs/2102.01788)).
+
+## Risks
+
+- Hold difficulty by type and size is a model; the shipped GLB holds have no measured
+  edge depth, so size stands in for it.
+- No published grade study covers adjustable-angle boards, so the angle weight starts as
+  an estimate.
+
+## Open questions
+
+- Whether the MoonBoard set can be used to calibrate weights (licence not checked).
