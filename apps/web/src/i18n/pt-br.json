@@ -454,6 +454,10 @@
     "wall": {
       "label": "Problema {{name}} na parede",
       "empty": "Sua parede"
+    },
+    "tape": {
+      "top": "TOP",
+      "crux": "CRUX"
     }
   }
 }

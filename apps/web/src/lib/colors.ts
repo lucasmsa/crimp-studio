@@ -46,6 +46,15 @@ export const colors = {
     volume: '#7D7F7D', // grey
   },
 
+  /* A problem shown on the wall: its holds take the problem's colour, every
+     other hold this grey, which read as stepped back in the rendered layouts
+     (2026-12-07). Tape is off-white masking tape with an ink outline */
+  problem: {
+    dimmedHold: '#5B6268',
+    tape: '#F3EEE2',
+    ink: '#183F57',
+  },
+
   /* Fills for the hold card's family and finish glyphs. Each starts from its
      swatch (grey, blue, beech) and moves only in lightness until the glyph's
      outline clears 3:1 against it in every colour the outline takes: ink and

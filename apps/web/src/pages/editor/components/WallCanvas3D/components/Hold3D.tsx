@@ -24,6 +24,8 @@ interface Hold3DProps {
   onAimEnd?: () => void
   /** For a volume: the holds bolted to it, drawn inside its springs (ADR-018) */
   riders?: React.ReactNode
+  /** Drawn in this colour instead of its paint (see HoldMesh) */
+  color?: string
 }
 
 /**

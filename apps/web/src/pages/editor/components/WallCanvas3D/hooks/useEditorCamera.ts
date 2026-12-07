@@ -47,7 +47,7 @@ export function useEditorCamera(): THREE.Vector3 {
  * The refit only runs while the wall is actually changing shape. Chasing every
  * frame would fight the user's own orbit and zoom.
  */
-function useProfileFraming(): THREE.Vector3 {
+export function useProfileFraming(): THREE.Vector3 {
   const { camera, get, gl, invalidate } = useThree()
   const reduced = usePrefersReducedMotion()
   const faces = useWallStore((state) => state.wall.faces)

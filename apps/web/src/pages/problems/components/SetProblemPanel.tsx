@@ -1,0 +1,38 @@
+import { useTranslation } from 'react-i18next'
+import { Minus, Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+
+interface SetProblemPanelProps {
+  targetLabel: string
+  canEasier: boolean
+  canHarder: boolean
+  isSetting: boolean
+  onStep: (delta: number) => void
+  onSet: () => void
+}
+
+export function SetProblemPanel({ targetLabel, canEasier, canHarder, isSetting, onStep, onSet }: SetProblemPanelProps) {
+  const { t } = useTranslation()
+
+  return (
+    <section className="flex flex-col gap-3 border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_0_var(--color-foreground)]" aria-labelledby="set-problem-label" data-testid="set-problem">
+      <h2 id="set-problem-label" className="text-xs font-bold uppercase tracking-[0.14em] text-muted-foreground">{t('problems.set.label')}</h2>
+      <div className="flex flex-wrap items-stretch gap-3">
+        <div className="flex items-stretch border-2 border-foreground" role="group" aria-label={t('problems.set.grade')}>
+          <button type="button" className="grid w-10 cursor-pointer place-items-center hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => onStep(-1)} disabled={!canEasier} aria-label={t('problems.set.easier')} data-testid="grade-easier">
+            <Minus size={18} aria-hidden />
+          </button>
+          <output className="grid min-w-20 place-items-center border-x-2 border-foreground px-3 font-poster text-3xl" aria-live="polite" data-testid="grade-target">
+            {targetLabel}
+          </output>
+          <button type="button" className="grid w-10 cursor-pointer place-items-center hover:bg-accent/20 disabled:cursor-not-allowed disabled:opacity-40" onClick={() => onStep(1)} disabled={!canHarder} aria-label={t('problems.set.harder')} data-testid="grade-harder">
+            <Plus size={18} aria-hidden />
+          </button>
+        </div>
+        <Button size="lg" className="h-auto min-h-10 min-w-40 flex-1" onClick={onSet} disabled={isSetting} data-testid="set-problem-button">
+          {isSetting ? t('problems.set.setting') : t('problems.set.action')}
+        </Button>
+      </div>
+    </section>
+  )
+}

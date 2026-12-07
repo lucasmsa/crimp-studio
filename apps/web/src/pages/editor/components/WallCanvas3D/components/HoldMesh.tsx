@@ -58,6 +58,8 @@ export interface HoldMeshProps {
   onAimEnd?: () => void
   /** For a volume: the holds bolted to it, in its model frame */
   riders?: React.ReactNode
+  /** Drawn in this colour instead of its paint, which stays as it is (a problem lit on the wall) */
+  color?: string
 }
 
 /**
@@ -80,12 +82,13 @@ export function HoldMesh({
   onAim,
   onAimEnd,
   riders,
+  color,
 }: HoldMeshProps) {
   const { isHovered, onPointerEnter, onPointerMove, onPointerLeave } = useHoldHover(hold.id, isDraggingAny, { onAim, onAimEnd })
   const room = useSceneRoom()
   const removeHold = useWallStore((s) => s.removeHold)
 
-  const baseColor = hold.color ?? colors.holds[hold.type]
+  const baseColor = color ?? hold.color ?? colors.holds[hold.type]
   /* Holds ride their panel's focus: a lit hold on a dimmed panel pulled the
      eye straight back to the panel you had just stepped away from */
   const holdColor = useMemo(

@@ -9,6 +9,7 @@ const pageLoaders = {
   '/about': () => import('@/pages/about').then((m) => ({ default: m.AboutPage })),
   '/editor': () => import('@/pages/editor').then((m) => ({ default: m.EditorPage })),
   '/scan': () => import('@/pages/scan').then((m) => ({ default: m.ScanPage })),
+  '/problems': () => import('@/pages/problems').then((m) => ({ default: m.ProblemsPage })),
 }
 
 /**
@@ -24,6 +25,7 @@ const LandingPage = lazy(pageLoaders['/'])
 const AboutPage = lazy(pageLoaders['/about'])
 const EditorPage = lazy(pageLoaders['/editor'])
 const ScanPage = lazy(pageLoaders['/scan'])
+const ProblemsPage = lazy(pageLoaders['/problems'])
 
 interface AppRoute {
   path: string
@@ -43,6 +45,7 @@ export const appRoutes: AppRoute[] = [
   { path: '/about', element: <AboutPage />, titleKey: 'about.title' },
   { path: '/editor', element: <EditorPage />, titleKey: 'editor.title' },
   { path: '/scan', element: <ScanPage />, titleKey: 'scan.title' },
+  { path: '/problems', element: <ProblemsPage />, titleKey: 'problems.title' },
   ...devRoutes,
   { path: '*', element: <NotFoundPage />, titleKey: 'notFound.pageTitle' },
 ]
