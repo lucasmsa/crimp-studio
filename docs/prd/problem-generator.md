@@ -61,6 +61,14 @@ Quality rules in the fitness function:
 
 Weights start from the sources above; grades given to climbed problems retune them later.
 
+## Beta solver (ADR-029, not built yet)
+
+The grade, crux and styles come from a solved beta instead of the factor table above.
+Problems run 4 to 8 hand holds (max 12), styles are Random, Crimps, Slopers, Dynamic,
+Power and Technical, and a press may take up to 30 s with progress and Cancel. An
+animated climber showing the beta step by step is the following slice. Rules and the
+ship gate are in ADR-029.
+
 ## Scope
 
 ### In
@@ -83,7 +91,7 @@ Weights start from the sources above; grades given to climbed problems retune th
 ### Out
 - Rating feedback loop, photo-to-wall angles (follow-ups).
 - Climber height and ape index controls, the settings control for V or Font (follow-ups).
-- Animated beta (Scan).
+- Animated beta, until the slice after the solver (ADR-029).
 
 ## Success criteria
 

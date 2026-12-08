@@ -1,0 +1,79 @@
+# ADR-029: Grade problems from a solved beta
+
+## Status
+Accepted 2026-12-08. Not built yet. Replaces the factor grade of ADR-026 and amends the
+style rules of ADR-027.
+
+## Context
+
+`packages/route-gen` orders hand holds by height, guesses the feet under each move and
+scores every jump alone. With no beta (the way a body gets up the problem) it names the
+wrong crux. The factor model also showed no skill on MoonBoard (ADR-028).
+
+## Decision
+
+### Solver
+- A* search over stances (which hold, or the floor, each limb is on), after Naderi,
+  Rajamäki and Hämäläinen, SIGGRAPH 2017. Pure TypeScript in the existing worker.
+- A jointed skeleton with joint limits decides whether a stance is possible. Proportions
+  and joint ranges come from Winter, *Biomechanics and Motor Control of Human Movement*,
+  cited in config and scaled by height and ape index.
+- Feet may use foot holds and any hand hold the hands have left.
+- The grade comes from the step costs of the cheapest beta. The crux is its hardest step.
+
+### What the setter keeps
+- A hand hold the cheapest beta skips is dropped and the problem is graded again.
+- The grade must match the target. No rule on how difficulty spreads across moves.
+- 4 to 8 hand holds, never more than 12 (IFSC rules 2025 v2.0, rule 1.10, which sets 12
+  per boulder and an average of 4 to 8 per round). Fewer when the wall cannot fit 4.
+
+### Styles
+A style is the intended way to climb, checked on the solved beta. Thresholds are modelled
+values in config.
+
+| Style | The beta must |
+|---|---|
+| Random | no rule |
+| Crimps, Slopers | use that type for more than half the hand holds |
+| Dynamic | have at least one move that cannot be reached without jumping |
+| Power | have its crux as a big pull on an overhang |
+| Technical | sit on vertical or slab with its crux a balance step on small feet |
+
+A style the wall's angles cannot hold is disabled with the reason. Coordination and
+electric styles are left out: they depend on linked momentum, which a search between
+still stances does not model.
+
+### Search budget
+A problem may take up to 30 s, with a progress line and Cancel. The budget is a fixed
+amount of search sized to that, not a clock, so the same wall, grade and seed still give
+the same result. When it runs out, the closest passing line is shown and says its grade
+is off target. When no line passes the style rule, the page says so and offers Random.
+
+### Page
+The card keeps one crux sentence. The step-by-step beta appears with the climber model,
+the next slice after the solver. Kept problems keep their saved grade; betas are not
+saved.
+
+### Gate
+The solver replaces today's grade when:
+- it solves hand-built walls with an obvious beta (ladder, traverse, match, big move
+  with a high foot);
+- its hand order agrees with the BetaMove sequences in MoonBoardRNN. BetaMove is itself
+  an algorithm, so this checks agreement, not truth. The pass mark is set after the first
+  measurement.
+
+MoonBoard grade error is measured against guessing V5 (1.08 grades, ADR-028) but does
+not block: if the solver does not beat it, it ships with the grade labelled an estimate.
+
+## Rejected
+- NVIDIA MaskedMimic or reinforcement learning: needs GPU servers and has no climbing
+  task.
+- Stick-figure reach checks: chosen against in favour of the full joint model.
+- Rejecting a problem with a skipped hold: throws away a usable line.
+
+## Consequences
+- The grade can be checked step by step against a real beta.
+- `moves.ts` and the per-factor weights in `grade.ts` go away, with the factor sliders in
+  How the grade works.
+- Setting a problem gets much slower than today and needs a loading state.
+- The climber model reuses the solver's skeleton and poses.
