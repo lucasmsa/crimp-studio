@@ -1,7 +1,7 @@
 # ADR-029: Grade problems from a solved beta
 
 ## Status
-Accepted 2026-12-08. Not built yet. Replaces the factor grade of ADR-026 and amends the
+Accepted 2026-12-08. The solver is built (`packages/route-gen/src/beta/`); the page does not use it yet. Replaces the factor grade of ADR-026 and amends the
 style rules of ADR-027.
 
 ## Context
@@ -15,10 +15,11 @@ wrong crux. The factor model also showed no skill on MoonBoard (ADR-028).
 ### Solver
 - A* search over stances (which hold, or the floor, each limb is on), after Naderi,
   Rajamäki and Hämäläinen, SIGGRAPH 2017. Pure TypeScript in the existing worker.
-- A jointed skeleton with joint limits decides whether a stance is possible. Proportions
-  and joint ranges come from Winter, *Biomechanics and Motor Control of Human Movement*,
-  cited in config and scaled by height and ape index.
-- Feet may use foot holds and any hand hold the hands have left.
+- A jointed skeleton with joint limits decides whether a stance is possible. Segment
+  lengths are Drillis and Contini as reproduced in Winter, *Biomechanics and Motor Control
+  of Human Movement* (not checked against the book), scaled by height and ape index.
+  Joint ranges are modelled values.
+- Feet may use foot holds, and any hand hold once both hands are above it.
 - The grade comes from the step costs of the cheapest beta. The crux is its hardest step.
 
 ### What the setter keeps
