@@ -26,7 +26,8 @@ wrong crux. The factor model also showed no skill on MoonBoard (ADR-028).
 - A hand hold the cheapest beta skips is dropped and the problem is graded again.
 - The grade must match the target. No rule on how difficulty spreads across moves.
 - 4 to 8 hand holds, never more than 12 (IFSC rules 2025 v2.0, rule 1.10, which sets 12
-  per boulder and an average of 4 to 8 per round). Fewer when the wall cannot fit 4.
+  per boulder and an average of 4 to 8 per round). A line thinned below 4 by dropped
+  holds is kept and says so.
 
 ### Styles
 A style is the intended way to climb, checked on the solved beta. Thresholds are modelled
@@ -44,10 +45,18 @@ A style the wall's angles cannot hold is disabled with the reason. Coordination 
 electric styles are left out: they depend on linked momentum, which a search between
 still stances does not model.
 
+### Search
+The genetic search keeps scoring with the factor grade as a cheap proxy (for Power and
+Technical its style reward is the share of hand holds on overhanging or on vertical and
+slab panels). The best lines by proxy form a shortlist, and only those go to the solver,
+which costs about 0.4 s a problem. The grade shown always comes from the beta. The
+factor grade and `moves.ts` go away once the proxy is replaced.
+
 ### Search budget
-A problem may take up to 30 s, with a progress line and Cancel. The budget is a fixed
-amount of search sized to that, not a clock, so the same wall, grade and seed still give
-the same result. When it runs out, the closest passing line is shown and says its grade
+A problem may take up to 30 s, with a progress line and Cancel. The budget is one pool
+of solver expansions sized to that, not a clock, spent on the shortlist in proxy order and
+ended early once 3 different problems pass grade and style, so the same wall, grade and
+seed still give the same result. When it runs out, the closest passing line is shown and says its grade
 is off target. When no line passes the style rule, the page says so and offers Random.
 
 ### Page
@@ -70,11 +79,16 @@ The solver replaces today's grade when:
 MoonBoard grade error is measured against guessing V5 (1.08 grades, ADR-028) but does
 not block: if the solver does not beat it, it ships with the grade labelled an estimate.
 
+## Delivery
+Three PRs, each off main: shortlist-then-solve in route-gen; the style checks on the beta
+with disabled-style reasons; the worker progress line, Cancel, off-target label and page.
+
 ## Rejected
 - NVIDIA MaskedMimic or reinforcement learning: needs GPU servers and has no climbing
   task.
 - Stick-figure reach checks: chosen against in favour of the full joint model.
 - Rejecting a problem with a skipped hold: throws away a usable line.
+- Solving inside the genetic search: about 4,200 solves at 0.4 s is 28 minutes.
 
 ## Consequences
 - The grade can be checked step by step against a real beta.
