@@ -60,8 +60,12 @@ The solver replaces today's grade when:
 - it solves hand-built walls with an obvious beta (ladder, traverse, match, big move
   with a high foot);
 - its hand order agrees with the BetaMove sequences in MoonBoardRNN. BetaMove is itself
-  an algorithm, so this checks agreement, not truth. The pass mark is set after the first
-  measurement.
+  an algorithm, so this checks agreement, not truth. Each problem scores the share of the
+  solver's holds that sit in BetaMove's order (start pair as a set); the mean must be at
+  least 0.90. First measurement, 354 benchmark problems (`tools/calibrate/agreeBetaMove.ts`,
+  2026-12-09): mean 0.925, median 1.0, tenth percentile 0.75. The solver skips about 31%
+  of BetaMove's holds (coverage 0.69), since reaching past a hold is cheaper; that is
+  reported, not gated, because a skipped hold is already dropped and regraded.
 
 MoonBoard grade error is measured against guessing V5 (1.08 grades, ADR-028) but does
 not block: if the solver does not beat it, it ships with the grade labelled an estimate.
