@@ -21,7 +21,8 @@ def main(source: str, target: str) -> None:
     with open(source, "rb") as handle:
         problems = PlainDataOnly(handle).load()
     # Setter names and cities are personal data the fit does not need; only these fields are kept
-    kept = {key: {field: problem[field] for field in KEPT} for key, problem in problems.items()}
+    # BetaMove hand sequences are plain lists and pass through whole
+    kept = {key: {field: problem[field] for field in KEPT} if isinstance(problem, dict) else problem for key, problem in problems.items()}
     with open(target, "w") as handle:
         json.dump(kept, handle)
     print(f"{len(problems)} problems -> {target}")
