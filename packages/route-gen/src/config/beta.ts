@@ -10,6 +10,10 @@ export const BETA = {
   hangingShoulderRisePerHeight: 0,
   footLoad: .42, footHardnessLoss: .5, overhangFootLoss: .7,
   loadWeight: 3, gripBase: 1, extensionWeight: 2, extensionPower: 6,
-  barnDoorWeight: 2, jumpDifficulty: 4,
+  barnDoorWeight: 2,
+  // A jump pays this in place of the reach cost, so a jug-to-jug dyno lands about V3.
+  jumpDifficulty: 1,
+  // Search cost only: a climber jumps when they cannot reach, not to skip a rung.
+  jumpAvoidance: 5,
   baseCost: .15, costPower: 2,
 } as const

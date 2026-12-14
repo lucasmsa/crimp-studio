@@ -17,11 +17,12 @@ export function stepDifficulty(stance: Contacts, pose: Pose, limb: Limb, dynamic
   supportX.push(...(['LH', 'RH'] as const).filter(hand => hand !== limb).map(hand => stance[hand].position[0]))
   const x = pose.centreOfMass[0]
   const outside = Math.max(0, Math.min(...supportX) - x, x - Math.max(...supportX)) / climber.heightCm
-  return BETA.loadWeight * load * (BETA.gripBase + grip) + BETA.extensionWeight * Math.min(1, pose.extension) ** BETA.extensionPower +
-    BETA.barnDoorWeight * outside + (dynamic ? BETA.jumpDifficulty : 0)
+  return BETA.loadWeight * load * (BETA.gripBase + grip) + 
+    BETA.barnDoorWeight * outside + (dynamic ? BETA.jumpDifficulty : BETA.extensionWeight * pose.extension ** BETA.extensionPower)
 }
 
-export const stepCost = (difficulty: number) => BETA.baseCost + difficulty ** BETA.costPower
+export const stepCost = (difficulty: number, dynamic = false) =>
+  BETA.baseCost + (difficulty + (dynamic ? BETA.jumpAvoidance : 0)) ** BETA.costPower
 
 export function betaGrade(steps: BetaStep[]): number {
   const scores = steps.filter(step => step.limb.endsWith('H')).map(step => step.difficulty)

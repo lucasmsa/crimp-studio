@@ -67,7 +67,7 @@ export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climbe
       if (!pose) continue
       const difficulty = stepDifficulty(stance, pose, limb, dynamic, climber)
       const step = { limb, to, difficulty, dynamic, stance }
-      enqueue(stance, node.cost + stepCost(difficulty), node, step)
+      enqueue(stance, node.cost + stepCost(difficulty, dynamic), node, step)
     }
   }
   return fail('unreachable', expansions)
