@@ -1,3 +1,5 @@
+import type { BetaStep } from './beta/types'
+
 export type HoldType = 'jug' | 'crimp' | 'sloper' | 'pinch' | 'pocket' | 'volume'
 
 /** [x, y, z] in cm, world space: y up, floor at y = 0 */
@@ -99,3 +101,17 @@ export interface Candidate {
 export type GenerateResult =
   | { ok: true; candidates: Candidate[] }
   | { ok: false; nearest: number[]; reason: string }
+
+export interface SolvedCandidate {
+  holds: ProblemHold[]
+  newHolds: GenHold[]
+  grade: number
+  steps: BetaStep[]
+  cruxIndex: number
+  short?: true
+  offTarget?: true
+}
+
+export type GenerateSolvedResult =
+  | { ok: true; candidates: SolvedCandidate[]; expansions: number }
+  | { ok: false; reason: string; expansions: number }

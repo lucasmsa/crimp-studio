@@ -64,3 +64,20 @@ When behavior changes, update this doc in the same change.
   green, blue, purple, pink); after all seven, colours repeat and names get a number.
 - Your problems, in the page header, lists kept problems with their grade. Picking one
   shows it on the wall and closes the list; the bin removes it.
+
+## Library beta generation (ADR-029, first slice)
+
+`generateSolved(request, { poolExpansions? })` shares the seeded genetic search with
+`generate()`. It solves the archive in proxy order, preferring 4 to 8 distinct hand
+holds and falling back to lines with at most 12 only when that shortlist is empty.
+All solves, including failures and re-solves after removing skipped hand holds, spend
+one expansion pool. Skipped foot holds stay. Only fully re-solved lines are returned.
+
+The result reports total expansions. Candidates contain the beta grade, steps, crux
+index, retained holds and retained new holds, with no factor breakdown. Lines thinned
+below four hand holds carry `short: true`. Search stops at three passing lines within
+one grade of the target, using the existing diversity rule after pruning. Fewer passing
+lines are returned when the search ends; with none passing, the closest fully solved
+line carries `offTarget: true`. If no line solves, the result contains a reason.
+
+The page still uses `generate()`. Beta style checks, progress and Cancel are later slices.

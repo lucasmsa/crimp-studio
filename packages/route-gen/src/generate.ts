@@ -1,3 +1,5 @@
+import { solveBeta } from './beta/solve'
+import { BETA } from './config/beta'
 import { PENALTY, SAFE_FALL, SEARCH } from './config/search'
 import { distance } from './geometry'
 import { formatGrade, gradeProblem } from './grade'
@@ -6,7 +8,7 @@ import { geometricReach, type ReachModel } from './reach'
 import { createRng, type Rng } from './rng'
 import { NEW_HOLD_SIZES_CM, STYLE_MIX, STYLE_REWARD } from './config/style'
 import type { Move } from './moves'
-import type { Candidate, GenerateRequest, GenerateResult, GenHold, GenSlot, GradeBreakdown, GradeWeights, HoldType, ProblemHold, Style } from './types'
+import type { Candidate, GenerateRequest, GenerateResult, GenerateSolvedResult, SolvedCandidate, GenHold, GenSlot, GradeBreakdown, GradeWeights, HoldType, ProblemHold, Style } from './types'
 
 /** Modelled: two start holds a split start takes sit at most this far apart */
 const START_SPREAD_CM = 70
@@ -48,7 +50,64 @@ interface Context {
  * search (ADR-002) for three different problems within a grade of the target,
  * or the nearest grades the wall allows and why.
  */
-export function generate({ wall, climber, targetGrade, seed, weights = {}, slots = [], style = 'random' }: GenerateRequest): GenerateResult {
+export function generate(request: GenerateRequest): GenerateResult {
+  const prepared = prepareSearch(request)
+  if (prepared.reason !== undefined) return { ok: false, nearest: [], reason: prepared.reason }
+  const { ctx, ranked } = prepared
+  const { targetGrade } = request
+  const within = ranked.filter((scored) => Math.abs(scored.breakdown.grade - targetGrade) <= 1)
+  if (within.length === 0) {
+    const nearest = [...new Set(diverse(ranked).map((scored) => Math.round(scored.breakdown.grade)))].sort((a, b) => a - b)
+    return { ok: false, nearest, reason: outOfRange(ranked, targetGrade) }
+  }
+
+  return { ok: true, candidates: diverse(within).map((scored) => toCandidate(ctx, scored)) }
+}
+
+export function generateSolved(request: GenerateRequest, options: { poolExpansions?: number } = {}): GenerateSolvedResult {
+  const pool = options.poolExpansions ?? BETA.poolExpansions
+  if (!Number.isSafeInteger(pool) || pool < 0) return { ok: false, expansions: 0, reason: 'The expansion pool must be a non-negative safe integer.' }
+  const prepared = prepareSearch(request)
+  if (prepared.reason !== undefined) return { ok: false, expansions: 0, reason: prepared.reason }
+  const { ctx, ranked } = prepared
+  const preferred = ranked.filter(line => handCount(line.problem) >= 4 && handCount(line.problem) <= 8)
+  const shortlist = preferred.length ? preferred : ranked.filter(line => handCount(line.problem) <= 12)
+  let expansions = 0
+  let passing: { problem: ProblemHold[]; candidate: SolvedCandidate }[] = []
+  let closest: SolvedCandidate | undefined
+
+  for (const line of shortlist) {
+    let problem = line.problem
+    while (expansions < pool) {
+      const beta = solveBeta(problem, { holds: ctx.holds }, request.climber, { maxExpansions: Math.min(BETA.maxExpansions, pool - expansions) })
+      expansions += beta.expansions
+      if (!beta.ok) break
+      const skipped = new Set(beta.skippedHoldIds)
+      const kept = problem.filter(hold => hold.role === 'foot' || !skipped.has(hold.holdId))
+      if (kept.length !== problem.length) {
+        problem = kept
+        continue
+      }
+      const candidate: SolvedCandidate = {
+        ...candidateHolds(ctx, problem), grade: beta.grade, steps: beta.steps, cruxIndex: beta.cruxIndex,
+        ...(handCount(problem) < 4 ? { short: true } : {}),
+      }
+      if (!closest || Math.abs(candidate.grade - request.targetGrade) < Math.abs(closest.grade - request.targetGrade)) closest = candidate
+      if (Math.abs(candidate.grade - request.targetGrade) <= 1) passing = diverse([...passing, { problem, candidate }])
+      break
+    }
+    if (passing.length === SEARCH.candidates || expansions >= pool) break
+  }
+  if (passing.length) return { ok: true, candidates: passing.map(line => line.candidate), expansions }
+  if (closest) return { ok: true, candidates: [{ ...closest, offTarget: true }], expansions }
+  return { ok: false, expansions, reason: 'No shortlisted line could be fully solved within the expansion pool.' }
+}
+
+function handCount(problem: ProblemHold[]): number {
+  return new Set(problem.filter(hold => hold.role !== 'foot').map(hold => hold.holdId)).size
+}
+
+function prepareSearch({ wall, climber, targetGrade, seed, weights = {}, slots = [], style = 'random' }: GenerateRequest): { ctx: Context; ranked: Scored[]; reason?: never } | { reason: string } {
   const reach = geometricReach(climber)
   const rng = createRng(seed)
   /* Drawn before the search and from the same seed: a request without slots
@@ -56,7 +115,7 @@ export function generate({ wall, climber, targetGrade, seed, weights = {}, slots
   const holds = [...wall.holds, ...slots.flatMap((slot) => newHoldsOn(slot, style, rng))]
   const startable = holds.filter((hold) => reach.canReach({ hand: null, feet: [] }, hold))
   const refusal = refuseUpFront(holds, startable, reach)
-  if (refusal) return { ok: false, nearest: [], reason: refusal }
+  if (refusal) return { reason: refusal }
 
   const ctx: Context = {
     holds,
@@ -73,16 +132,10 @@ export function generate({ wall, climber, targetGrade, seed, weights = {}, slots
   const archive = search(ctx)
   const ranked = [...archive.values()].sort(byFitness)
   if (ranked.length === 0) {
-    return { ok: false, nearest: [], reason: 'No line on this wall gets past its start: no hold sits within a move of the holds reachable from the floor.' }
+    return { reason: 'No line on this wall gets past its start: no hold sits within a move of the holds reachable from the floor.' }
   }
 
-  const within = ranked.filter((scored) => Math.abs(scored.breakdown.grade - targetGrade) <= 1)
-  if (within.length === 0) {
-    const nearest = [...new Set(diverse(ranked).map((scored) => Math.round(scored.breakdown.grade)))].sort((a, b) => a - b)
-    return { ok: false, nearest, reason: outOfRange(ranked, targetGrade) }
-  }
-
-  return { ok: true, candidates: diverse(within).map((scored) => toCandidate(ctx, scored)) }
+  return { ctx, ranked }
 }
 
 /**
@@ -359,8 +412,8 @@ function swapHand(ctx: Context, genome: Genome): Genome {
 }
 
 /** The best problems that share at most half their holds with any better one */
-function diverse(ranked: Scored[]): Scored[] {
-  const picked: Scored[] = []
+function diverse<T extends { problem: ProblemHold[] }>(ranked: T[]): T[] {
+  const picked: T[] = []
   for (const scored of ranked) {
     const ids = new Set(scored.problem.map((hold) => hold.holdId))
     if (picked.every((other) => jaccardDistance(ids, new Set(other.problem.map((hold) => hold.holdId))) >= SEARCH.minDistance)) {
@@ -394,9 +447,13 @@ function styleFit(ctx: Context, genome: Genome, handMoves: Move[]): number {
 }
 
 function toCandidate(ctx: Context, scored: Scored): Candidate {
-  const newHolds = scored.problem.flatMap((hold) => {
+  return { ...candidateHolds(ctx, scored.problem), grade: scored.breakdown.grade, breakdown: scored.breakdown }
+}
+
+function candidateHolds(ctx: Context, problem: ProblemHold[]): Pick<Candidate, 'holds' | 'newHolds'> {
+  const newHolds = problem.flatMap((hold) => {
     const held = ctx.byId.get(hold.holdId)!
     return held.slotId === undefined ? [] : [held]
   })
-  return { holds: scored.problem, newHolds, grade: scored.breakdown.grade, breakdown: scored.breakdown }
+  return { holds: problem, newHolds }
 }

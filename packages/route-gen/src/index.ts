@@ -1,4 +1,4 @@
-export { generate } from './generate'
+export { generate, generateSolved } from './generate'
 export { formatGrade, gradeProblem, holdDifficulty, type GradeScale } from './grade'
 export { geometricReach, type ReachModel, type Stance } from './reach'
 export { problemMoves, type Move } from './moves'

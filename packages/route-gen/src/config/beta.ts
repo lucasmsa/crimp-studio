@@ -1,5 +1,7 @@
 /** Modelled solver settings and difficulty coefficients; these are not calibrated grades. */
 export const BETA = {
+  // Measured 0.469 ms/expansion on a 72-hold vertical grid: 64,000 expansions take about 30 s.
+  poolExpansions: 64000,
   maxExpansions: 12000,
   pelvisSide: [-.2, 0, .2], pelvisStep: .08, bodyDepth: [.08, .16], torsoLeanDeg: [-20, 0, 20],
   clearanceCm: 2, planeCosMin: .05, comTorsoShare: .45,
