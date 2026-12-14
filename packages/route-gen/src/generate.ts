@@ -1,3 +1,4 @@
+import { disabledStyles, meetsStyle } from './styleCheck'
 import { solveBeta } from './beta/solve'
 import { BETA } from './config/beta'
 import { PENALTY, SAFE_FALL, SEARCH } from './config/search'
@@ -6,9 +7,9 @@ import { formatGrade, gradeProblem } from './grade'
 import { footCandidates, feetUnder, problemMoves } from './moves'
 import { geometricReach, type ReachModel } from './reach'
 import { createRng, type Rng } from './rng'
-import { NEW_HOLD_SIZES_CM, STYLE_MIX, STYLE_REWARD } from './config/style'
+import { NEW_HOLD_SIZES_CM, STYLE_MIX, STYLE_REWARD, STYLE_CHECK } from './config/style'
 import type { Move } from './moves'
-import type { Candidate, GenerateRequest, GenerateResult, GenerateSolvedResult, SolvedCandidate, GenHold, GenSlot, GradeBreakdown, GradeWeights, HoldType, ProblemHold, Style } from './types'
+import type { Candidate, GenerateSolvedFailureCode, GenerateRequest, GenerateResult, GenerateSolvedResult, SolvedCandidate, GenHold, GenSlot, GradeBreakdown, GradeWeights, HoldType, ProblemHold, Style } from './types'
 
 /** Modelled: two start holds a split start takes sit at most this far apart */
 const START_SPREAD_CM = 70
@@ -66,15 +67,19 @@ export function generate(request: GenerateRequest): GenerateResult {
 
 export function generateSolved(request: GenerateRequest, options: { poolExpansions?: number } = {}): GenerateSolvedResult {
   const pool = options.poolExpansions ?? BETA.poolExpansions
-  if (!Number.isSafeInteger(pool) || pool < 0) return { ok: false, expansions: 0, reason: 'The expansion pool must be a non-negative safe integer.' }
+  if (!Number.isSafeInteger(pool) || pool < 0) return { ok: false, code: 'invalid-pool', expansions: 0, reason: 'The expansion pool must be a non-negative safe integer.' }
+  const disabled = disabledStyles(request.wall, request.slots)[request.style ?? 'random']
+  if (disabled) return { ok: false, code: disabled, expansions: 0, reason: disabled === 'no-overhang'
+    ? 'Power needs an overhanging hold or slot.' : 'Technical needs a vertical or slab hold or slot.' }
   const prepared = prepareSearch(request)
-  if (prepared.reason !== undefined) return { ok: false, expansions: 0, reason: prepared.reason }
+  if (prepared.reason !== undefined) return { ok: false, code: prepared.code, expansions: 0, reason: prepared.reason }
   const { ctx, ranked } = prepared
   const preferred = ranked.filter(line => handCount(line.problem) >= 4 && handCount(line.problem) <= 8)
   const shortlist = preferred.length ? preferred : ranked.filter(line => handCount(line.problem) <= 12)
   let expansions = 0
   let passing: { problem: ProblemHold[]; candidate: SolvedCandidate }[] = []
   let closest: SolvedCandidate | undefined
+  let solved = false
 
   for (const line of shortlist) {
     let problem = line.problem
@@ -88,6 +93,8 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
         problem = kept
         continue
       }
+      solved = true
+      if (!meetsStyle(ctx.style, problem, { holds: ctx.holds }, beta, request.climber)) break
       const candidate: SolvedCandidate = {
         ...candidateHolds(ctx, problem), grade: beta.grade, steps: beta.steps, cruxIndex: beta.cruxIndex,
         ...(handCount(problem) < 4 ? { short: true } : {}),
@@ -100,14 +107,15 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
   }
   if (passing.length) return { ok: true, candidates: passing.map(line => line.candidate), expansions }
   if (closest) return { ok: true, candidates: [{ ...closest, offTarget: true }], expansions }
-  return { ok: false, expansions, reason: 'No shortlisted line could be fully solved within the expansion pool.' }
+  if (solved) return { ok: false, code: 'no-style', expansions, reason: 'Solved lines did not meet the requested style. Try Random.' }
+  return { ok: false, code: 'no-solution', expansions, reason: 'No shortlisted line could be fully solved within the expansion pool.' }
 }
 
 function handCount(problem: ProblemHold[]): number {
   return new Set(problem.filter(hold => hold.role !== 'foot').map(hold => hold.holdId)).size
 }
 
-function prepareSearch({ wall, climber, targetGrade, seed, weights = {}, slots = [], style = 'random' }: GenerateRequest): { ctx: Context; ranked: Scored[]; reason?: never } | { reason: string } {
+function prepareSearch({ wall, climber, targetGrade, seed, weights = {}, slots = [], style = 'random' }: GenerateRequest): { ctx: Context; ranked: Scored[]; reason?: never } | { reason: string; code: GenerateSolvedFailureCode } {
   const reach = geometricReach(climber)
   const rng = createRng(seed)
   /* Drawn before the search and from the same seed: a request without slots
@@ -115,7 +123,7 @@ function prepareSearch({ wall, climber, targetGrade, seed, weights = {}, slots =
   const holds = [...wall.holds, ...slots.flatMap((slot) => newHoldsOn(slot, style, rng))]
   const startable = holds.filter((hold) => reach.canReach({ hand: null, feet: [] }, hold))
   const refusal = refuseUpFront(holds, startable, reach)
-  if (refusal) return { reason: refusal }
+  if (refusal) return refusal
 
   const ctx: Context = {
     holds,
@@ -132,7 +140,7 @@ function prepareSearch({ wall, climber, targetGrade, seed, weights = {}, slots =
   const archive = search(ctx)
   const ranked = [...archive.values()].sort(byFitness)
   if (ranked.length === 0) {
-    return { reason: 'No line on this wall gets past its start: no hold sits within a move of the holds reachable from the floor.' }
+    return { code: 'no-line', reason: 'No line on this wall gets past its start: no hold sits within a move of the holds reachable from the floor.' }
   }
 
   return { ctx, ranked }
@@ -171,13 +179,13 @@ function slotClash(ctx: Context, ids: string[]): boolean {
   return new Set(slots).size !== slots.length
 }
 
-function refuseUpFront(holds: GenHold[], startable: GenHold[], reach: ReachModel): string | null {
+function refuseUpFront(holds: GenHold[], startable: GenHold[], reach: ReachModel): { reason: string; code: GenerateSolvedFailureCode } | null {
   if (holds.length < SEARCH.minHandHolds) {
-    return `The wall has ${holds.length} hold${holds.length === 1 ? '' : 's'}; a problem needs at least ${SEARCH.minHandHolds}: a start, a move and a top.`
+    return { code: 'too-few-holds', reason: `The wall has ${holds.length} hold${holds.length === 1 ? '' : 's'}; a problem needs at least ${SEARCH.minHandHolds}: a start, a move and a top.` }
   }
   if (startable.length === 0) {
     const lowest = Math.min(...holds.map((hold) => hold.position[1]))
-    return `No hold is low enough to start from the floor: the lowest sits at ${metres(lowest)} m, and starts for a ${reach.climber.heightCm} cm climber sit at most ${metres(reach.startReachCm)} m up.`
+    return { code: 'no-start', reason: `No hold is low enough to start from the floor: the lowest sits at ${metres(lowest)} m, and starts for a ${reach.climber.heightCm} cm climber sit at most ${metres(reach.startReachCm)} m up.` }
   }
   return null
 }
@@ -438,6 +446,10 @@ function styleFit(ctx: Context, genome: Genome, handMoves: Move[]): number {
       return share('crimp')
     case 'slopers':
       return share('sloper')
+    case 'power':
+      return hands.filter(hold => hold.panelAngleDeg > STYLE_CHECK.verticalAngleDeg).length / hands.length
+    case 'technical':
+      return hands.filter(hold => hold.panelAngleDeg <= STYLE_CHECK.verticalAngleDeg).length / hands.length
     case 'dynamic':
       return handMoves.reduce((sum, move) => sum + Math.min(1, distance(move.from!.position, move.to.position) / ctx.reach.moveSpanCm), 0) /
         Math.max(1, handMoves.length)

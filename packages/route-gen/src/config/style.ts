@@ -11,6 +11,8 @@ export const STYLE_MIX: Record<Style, Partial<Record<HoldType, number>>> = {
   slopers: { sloper: 6, jug: 1, pinch: 1, pocket: 1, crimp: 1 },
   /* Big moves want holds you can catch */
   dynamic: { jug: 4, pinch: 2, sloper: 1, crimp: 1, pocket: 1 },
+  power: { jug: 4, pinch: 3, sloper: 1, crimp: 1, pocket: 1 },
+  technical: { crimp: 3, sloper: 3, pinch: 1, pocket: 1, jug: 1 },
 }
 
 /** Modelled: grades of fitness a problem fully in its style earns, against the grade gap */
@@ -24,3 +26,14 @@ export const STYLE_REWARD = 1
  * nuts two apart (30.5 cm)
  */
 export const NEW_HOLD_SIZES_CM = [0, 2, 4].map((step) => 10 * 3 ** (step / 12))
+
+export const STYLE_CHECK = {
+  /** Modelled: strict majority of distinct hand holds establishes a type style. */
+  typeShare: 0.5,
+  /** Modelled: positive panel angles count as overhang; zero is vertical. */
+  verticalAngleDeg: 0,
+  /** Modelled: a big pull travels at least half the climber's arm span. */
+  bigPullSpan: 0.5,
+  /** Modelled: small supporting feet are holds no larger than 10 cm. */
+  smallFootCm: 10,
+} as const

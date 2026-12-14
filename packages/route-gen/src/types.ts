@@ -26,7 +26,7 @@ export interface GenSlot {
 }
 
 /** What kind of problem to lean toward: which types new holds are, and what the search rewards */
-export type Style = 'random' | 'crimps' | 'slopers' | 'dynamic'
+export type Style = 'random' | 'crimps' | 'slopers' | 'dynamic' | 'power' | 'technical'
 
 export interface GenWall {
   holds: GenHold[]
@@ -112,6 +112,9 @@ export interface SolvedCandidate {
   offTarget?: true
 }
 
+export type DisabledStyleCode = 'no-overhang' | 'no-vertical-or-slab'
+export type GenerateSolvedFailureCode = DisabledStyleCode | 'invalid-pool' | 'too-few-holds' | 'no-start' | 'no-line' | 'no-solution' | 'no-style'
+
 export type GenerateSolvedResult =
   | { ok: true; candidates: SolvedCandidate[]; expansions: number }
-  | { ok: false; reason: string; expansions: number }
+  | { ok: false; code: GenerateSolvedFailureCode; reason: string; expansions: number }

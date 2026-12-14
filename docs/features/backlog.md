@@ -362,7 +362,7 @@ during a drag, under 50KB, a `reduceMotion` input.
 ### Problem generation
 
 - [x] Procedural problem builder on the wall you already have (2026-12-07, ADR-026): a seeded genetic search in `packages/route-gen`, run in a web worker from the Problems page (`docs/features/problems.md`). It picks existing holds, so hold collisions cannot arise.
-- [ ] Beta solver (ADR-029): stance search and library shortlist-then-solve are implemented; beta style checks and page integration with progress and Cancel remain
+- [ ] Beta solver (ADR-029): stance search, library shortlist-then-solve, beta style checks and disabled-style reason codes are implemented; page integration with progress and Cancel remains
 - [ ] Climber model acting out the beta on the Problems page, with the step list (after the solver; figure drafted in code, then retouched by hand)
 - [ ] Loader animation for the 30 s setting wait: drafted first, final drawn by hand
 - [ ] Proposing a wall with its own sections for a problem (the builder's second mode)

@@ -125,9 +125,9 @@ describe('generateSolved', () => {
 
   it('refuses invalid pools and impossible walls without spending expansions', () => {
     for (const poolExpansions of [-1, 1.5, Infinity, NaN]) {
-      expect(generateSolved(request, { poolExpansions })).toMatchObject({ ok: false, expansions: 0 })
+      expect(generateSolved(request, { poolExpansions })).toMatchObject({ ok: false, code: 'invalid-pool', expansions: 0 })
     }
-    expect(generateSolved({ ...request, wall: { holds: [] } })).toMatchObject({ ok: false, expansions: 0, reason: expect.stringContaining('needs at least') })
+    expect(generateSolved({ ...request, wall: { holds: [] } })).toMatchObject({ ok: false, code: 'too-few-holds', expansions: 0, reason: expect.stringContaining('needs at least') })
   })
 
   it('does not return a beta whose pruned problem could not be re-solved', () => {
@@ -143,6 +143,41 @@ describe('generateSolved', () => {
 
   it('returns a reason if no line solves', () => {
     const result = generateSolved(request, { poolExpansions: 1 })
-    expect(result).toMatchObject({ ok: false, expansions: 1, reason: expect.any(String) })
+    expect(result).toMatchObject({ ok: false, code: 'no-solution', expansions: 1, reason: expect.any(String) })
   })
+})
+
+it('returns no-style when solved lines fail style even off target', () => {
+  const result = generateSolved({ ...request, style: 'crimps', targetGrade: 12 }, { poolExpansions: 200 })
+  expect(result).toMatchObject({ ok: false, code: 'no-style', expansions: expect.any(Number) })
+})
+
+it('refuses unavailable styles before solving', () => {
+  expect(generateSolved({ ...request, style: 'power' })).toMatchObject({ ok: false, code: 'no-overhang', expansions: 0 })
+})
+
+it('is deterministic for technical with the real solver', () => {
+  const input = { ...request, style: 'technical' as const }
+  const first = generateSolved(input, { poolExpansions: 200 })
+  expect(first).toMatchObject({ ok: false, code: 'no-style' })
+  expect(generateSolved(input, { poolExpansions: 200 })).toEqual(first)
+})
+
+it('assigns codes to unreachable starts and disconnected lines', () => {
+  const high = { holds: wall.holds.map(hold => ({ ...hold, position: [hold.position[0], 1000, 0] as const })) }
+  expect(generateSolved({ ...request, wall: high })).toMatchObject({ ok: false, code: 'no-start', expansions: 0 })
+  const flat = { holds: wall.holds.map(hold => ({ ...hold, position: [hold.position[0], 100, 0] as const })) }
+  expect(generateSolved({ ...request, wall: flat })).toMatchObject({ ok: false, code: 'no-line', expansions: 0 })
+})
+
+it('only returns matching lines for both in-range picks and off-target fallback', () => {
+  const mixed = { holds: wall.holds.map(hold => ({ ...hold, type: hold.position[0] === 300 ? 'jug' as const : 'crimp' as const })) }
+  for (const targetGrade of [3, 12]) {
+    const result = generateSolved({ ...request, wall: mixed, style: 'crimps', targetGrade }, { poolExpansions: 400 })
+    for (const candidate of candidates(result)) {
+      const hands = candidate.holds.filter(hold => hold.role !== 'foot')
+      expect(hands.filter(hold => mixed.holds.find(h => h.id === hold.holdId)!.type === 'crimp').length / hands.length).toBeGreaterThan(0.5)
+    }
+    if (targetGrade === 12) expect(candidates(result)[0].offTarget).toBe(true)
+  }
 })

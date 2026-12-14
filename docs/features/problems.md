@@ -65,7 +65,7 @@ When behavior changes, update this doc in the same change.
 - Your problems, in the page header, lists kept problems with their grade. Picking one
   shows it on the wall and closes the list; the bin removes it.
 
-## Library beta generation (ADR-029, first slice)
+## Library beta generation (ADR-029, library slices)
 
 `generateSolved(request, { poolExpansions? })` shares the seeded genetic search with
 `generate()`. It solves the archive in proxy order, preferring 4 to 8 distinct hand
@@ -75,9 +75,28 @@ one expansion pool. Skipped foot holds stay. Only fully re-solved lines are retu
 
 The result reports total expansions. Candidates contain the beta grade, steps, crux
 index, retained holds and retained new holds, with no factor breakdown. Lines thinned
-below four hand holds carry `short: true`. Search stops at three passing lines within
+below four hand holds carry `short: true`. Search stops at three style-matching lines within
 one grade of the target, using the existing diversity rule after pruning. Fewer passing
 lines are returned when the search ends; with none passing, the closest fully solved
-line carries `offTarget: true`. If no line solves, the result contains a reason.
+style-matching line carries `offTarget: true`. Early stopping, diversity and the closest-line
+fallback only consider lines that meet the style. Every failure includes an English
+`reason` and a translation `code`: `invalid-pool`, `too-few-holds`, `no-start`,
+`no-line`, `no-solution`, `no-style`, `no-overhang` or `no-vertical-or-slab`.
+`no-style` means fully solved, pruned lines exist but none meets the style.
 
-The page still uses `generate()`. Beta style checks, progress and Cancel are later slices.
+`meetsStyle(style, problem, wall, beta, climber)` checks the pruned problem:
+Random always passes; Crimps and Slopers need a strict majority of distinct hand holds,
+including starts and top; Dynamic needs a dynamic beta step. Power needs a hand crux
+with an overhanging hand contact in its resulting stance and travel of at least half
+the climber's span, measured from the preceding stance or sorted start hands.
+Technical needs all hand holds on vertical or slab and a non-dynamic crux supported
+by holds at most 10 cm: exclude the moving foot, reject floor support, and require
+at least one foot on a hold. These are modelled thresholds in `config/style.ts`.
+
+`disabledStyles(wall, slots?)` returns a partial Style-to-reason-code map. Power needs
+an overhanging hold or slot (`no-overhang`); Technical needs a vertical or slab one
+(`no-vertical-or-slab`). `generateSolved` refuses these with zero expansions.
+The genetic proxy rewards the share of hand holds on the corresponding panel angles
+for Power and Technical; the four existing styles retain their `generate()` behavior.
+
+The page still uses `generate()`. Progress, Cancel and page integration remain a later slice.
