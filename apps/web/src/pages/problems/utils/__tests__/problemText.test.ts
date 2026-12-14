@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import i18n from '@/i18n'
-import type { MoveBreakdown } from '@crimp-studio/route-gen'
 import { PROBLEM_SWATCHES } from '../../config/problemsConfig'
 import type { Crux } from '../crux'
 import { cruxSentence } from '../cruxSentence'
 import { nextProblemSwatch } from '../problemSwatch'
 
-const move: MoveBreakdown = { fromHoldId: 'a', toHoldId: 'b', weight: 1, contributions: { reach: 2, hold: 2, angle: 0, feet: 0 } }
-const crux = (place: Crux['place'], reasons: Crux['reasons']): Crux => ({ move, place, reasons })
+const crux = (place: Crux['place'], reasons: Crux['reasons']): Crux => ({ fromHoldId: 'a', toHoldId: 'b', place, reasons })
 
 describe('cruxSentence', () => {
   const en = i18n.getFixedT('en-US')

@@ -29,8 +29,8 @@ export function useProblemMarks(shown: ShownProblem | null): { strips: TapeStrip
       return []
     })
 
-    const from = shown.crux && placed(shown.crux.move.fromHoldId)
-    const to = shown.crux && placed(shown.crux.move.toHoldId)
+    const from = shown.crux && placed(shown.crux.fromHoldId)
+    const to = shown.crux && placed(shown.crux.toHoldId)
     return { strips, crux: from && to ? cruxArrow(from.frame, to.frame) : null }
   }, [shown, faces, holds])
 }

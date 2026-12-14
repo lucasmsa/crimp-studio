@@ -1,18 +1,21 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import type { ProblemCardState } from '../config/problemCardConfig'
+import type { RunFailure } from '../hooks/useProblemRun'
 import type { ShownProblem } from '../hooks/useShownProblem'
 
 interface ProblemCardProps {
   state: ProblemCardState
   shown: ShownProblem | null
   targetLabel: string
-  nearest: { grade: number; label: string }[]
+  failure: RunFailure | null
+  progress: number
   keepRefused: boolean
   onKeep: () => void
   onTryAnother: () => void
   onHow: () => void
-  onSetAt: (grade: number) => void
+  onCancel: () => void
+  onRandom: () => void
 }
 
 const CARD = 'flex flex-col gap-4 border-2 border-foreground bg-card p-4 shadow-[4px_4px_0_0_var(--color-foreground)]'
@@ -31,9 +34,18 @@ function EmptyBody() {
   return <p className="text-base text-muted-foreground">{t('problems.card.empty')}</p>
 }
 
-function SettingBody() {
+function SettingBody({ progress, onCancel }: ProblemCardProps) {
   const { t } = useTranslation()
-  return <p className="font-poster text-2xl uppercase">{t('problems.set.setting')}</p>
+  const percent = Math.round(progress * 100)
+  return (
+    <>
+      <p className="font-poster text-2xl uppercase">{t('problems.set.setting')}</p>
+      <span className="h-3 border-2 border-foreground" role="progressbar" aria-label={t('problems.set.setting')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+        <span className="block h-full bg-primary" style={{ width: `${percent}%` }} />
+      </span>
+      <Button variant="outline" className="w-fit" onClick={onCancel} data-testid="cancel-run">{t('problems.set.cancel')}</Button>
+    </>
+  )
 }
 
 function ShownBody({ shown, keepRefused, onKeep, onTryAnother, onHow }: ProblemCardProps) {
@@ -48,6 +60,10 @@ function ShownBody({ shown, keepRefused, onKeep, onTryAnother, onHow }: ProblemC
         <h2 className="min-w-0 truncate font-heading text-2xl font-semibold" data-testid="problem-name">{shown.name}</h2>
         <span className="ml-auto font-poster text-5xl leading-none" data-testid="problem-grade">{shown.gradeLabel}</span>
       </header>
+      {shown.offTargetAsked && (
+        <p className="font-semibold" data-testid="problem-off-target">{t('problems.card.offTarget', { asked: shown.offTargetAsked, grade: shown.gradeLabel })}</p>
+      )}
+      {shown.isShort && <p className="text-sm text-muted-foreground" data-testid="problem-short">{t('problems.card.short')}</p>}
       {shown.cruxText && (
         <p className="text-lg leading-snug" data-testid="problem-crux">
           {shown.cruxText} {t('problems.crux.onWall')}
@@ -72,20 +88,14 @@ function ShownBody({ shown, keepRefused, onKeep, onTryAnother, onHow }: ProblemC
   )
 }
 
-function RefusedBody({ targetLabel, nearest, onSetAt }: ProblemCardProps) {
+function RefusedBody({ targetLabel, failure, onRandom }: ProblemCardProps) {
   const { t } = useTranslation()
   return (
     <>
       <p className="text-lg font-semibold">{t('problems.refused.title', { grade: targetLabel })}</p>
-      {nearest.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground">{t('problems.refused.nearest')}</span>
-          {nearest.map(({ grade, label }) => (
-            <Button key={grade} size="sm" variant="outline" onClick={() => onSetAt(grade)} data-testid={`nearest-${grade}`}>{label}</Button>
-          ))}
-        </div>
-      ) : (
-        <p className="text-muted-foreground">{t('problems.refused.none')}</p>
+      <p className="text-muted-foreground" data-testid="refused-reason">{t(`problems.refused.codes.${failure}`)}</p>
+      {failure === 'no-style' && (
+        <Button variant="outline" className="w-fit" onClick={onRandom} data-testid="try-random">{t('problems.refused.tryRandom')}</Button>
       )}
     </>
   )

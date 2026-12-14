@@ -1,7 +1,7 @@
 # ADR-029: Grade problems from a solved beta
 
 ## Status
-Accepted 2026-12-08. The solver is built (`packages/route-gen/src/beta/`); the page does not use it yet. Replaces the factor grade of ADR-026 and amends the
+Accepted 2026-12-08. The solver (`packages/route-gen/src/beta/`) and the page use it; `generate()`, `moves.ts` and the factor grade remain as the search's proxy. Replaces the factor grade of ADR-026 and amends the
 style rules of ADR-027.
 
 ## Context

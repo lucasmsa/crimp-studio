@@ -1,8 +1,8 @@
 # Problems
 
 Current behavior of the Problems page (`apps/web/src/pages/problems/`, route `/problems`).
-Spec: `docs/prd/problem-generator.md`; decisions: ADR-026 (and its 2026-12-07 amendment)
-and ADR-027.
+Spec: `docs/prd/problem-generator.md`; decisions: ADR-026 (and its 2026-12-07 amendment),
+ADR-027 and ADR-029.
 When behavior changes, update this doc in the same change.
 
 ## Page
@@ -16,7 +16,7 @@ When behavior changes, update this doc in the same change.
 ## Setting a problem
 
 - Pick a grade with the minus and plus buttons (V0 to V10, V4 to start) and a style
-  (Random, Crimps, Slopers, Dynamic), then press Set a problem. The generator
+  (Random, Crimps, Slopers, Dynamic, Power, Technical), then press Set a problem. The generator
   (`packages/route-gen`) runs in a web worker. It uses the wall's holds and may add new
   ones on free T-nuts: every second nut across each panel where a hold fits, clear of
   edges and other holds. Each free nut offers two types drawn from the style's mix, each
@@ -25,14 +25,17 @@ When behavior changes, update this doc in the same change.
 - A style draws mostly its own type for new holds (Crimps, Slopers) or catchable holds
   (Dynamic) and rewards problems that use them: the share of crimps or slopers among the
   hand holds, or for Dynamic how far the moves reach.
-- The card says Setting only when a run takes longer than 300 ms, so a quick answer does
-  not flash.
+- Power and Technical are struck through, with the reason under the picker, on a wall whose
+  angles cannot hold them; a selected style that becomes unavailable falls back to Random.
+- A run longer than 300 ms shows Setting, a progress bar (share of the solver's budget) and
+  Cancel. Cancel ends the worker and leaves the card as it was. A run takes 10 to 30 s.
 - One problem shows at a time. The generator returns up to three; the page shows the one
   closest to the asked grade first, and Try another walks the rest before running again
   with the next seed. A new press of Set a problem starts from a fresh random seed.
-- A wall that cannot set the grade says so and offers the grades it can set as buttons.
-  With no grade in reach, it asks for holds within reach of the floor. With free nuts
-  this is rare: an empty wall sets problems from new holds alone.
+- When no line lands within one grade, the closest is shown and the card says what was
+  asked and what it got.
+- When nothing can be shown the card says why. If lines exist but none is in the style, a
+  button switches to Random and sets again.
 - Grades show in V. The climber is 175 cm with an even ape index; neither has a control
   yet.
 
@@ -45,13 +48,12 @@ When behavior changes, update this doc in the same change.
   the top hold gets a strip lettered TOP. Tape is drawn about twice real size so it reads
   with the whole wall in view.
 - The card shows the problem's name (its colour), its grade, and one sentence naming the
-  crux: the move that counts most toward the grade and what makes it hard (a long reach,
-  the hold's type, poor feet, a steep panel). The same move is drawn on the wall as a
-  dashed arrow with a strip lettered CRUX.
-- How the grade works opens a sheet: what the grade is built from, a bar per factor
-  showing its part of this problem's grade, and the four weights as sliders (0 to 10).
-  Moving a weight regrades the shown problem at once; Back to the starting weights resets
-  them. Weights last for the visit and are not saved.
+  crux: the hardest hand move of the solved beta and what makes it hard (a jump, the
+  hold's type, a steep panel, poor feet, else a long reach). The same move is drawn on the
+  wall as a dashed arrow with a strip lettered CRUX.
+- A problem thinned below four hand holds says it is short.
+- How the grade works opens a sheet: the grade comes from a simulated way up, the crux is
+  its hardest hand move, and it is an uncalibrated estimate for a 175 cm climber.
 
 ## Keeping problems
 
@@ -62,10 +64,12 @@ When behavior changes, update this doc in the same change.
   says so. The button then reads Kept.
 - A new problem takes the first colour no kept problem wears (red, orange, yellow,
   green, blue, purple, pink); after all seven, colours repeat and names get a number.
+- A kept problem shows its saved grade. Betas are not saved, so its crux shows only during
+  the visit that kept it.
 - Your problems, in the page header, lists kept problems with their grade. Picking one
   shows it on the wall and closes the list; the bin removes it.
 
-## Library beta generation (ADR-029, library slices)
+## Beta generation (ADR-029)
 
 `generateSolved(request, { poolExpansions? })` shares the seeded genetic search with
 `generate()`. It solves the archive in proxy order, preferring 4 to 8 distinct hand
@@ -103,4 +107,5 @@ A jump grades as load plus a modelled 1, in place of the reach cost, so a jug-to
 is about V3. The search still charges it 5 more, so the beta jumps only when the climber
 cannot reach. On a 48-hold mixed vertical wall Dynamic lines start around V4.
 
-The page still uses `generate()`. Progress, Cancel and page integration remain a later slice.
+`onProgress` reports the share of the pool spent after each solve. The page's pool is
+36,000 expansions: 0.4 to 0.8 ms each in headless Chrome.

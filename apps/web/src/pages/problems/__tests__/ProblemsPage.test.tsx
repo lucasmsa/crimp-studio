@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { faceMount } from '@crimp-studio/wall-geometry'
-import { generate, type HoldType } from '@crimp-studio/route-gen'
+import { generateSolved, type HoldType } from '@crimp-studio/route-gen'
 import i18n from '@/i18n'
 import { createDefaultWall, useWallStore, type Hold } from '@/stores/wallStore'
 import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 import { ProblemsPage } from '..'
-import { generateInWorker } from '../utils/generateInWorker'
+import { cancelGeneration, generateInWorker } from '../utils/generateInWorker'
 
 /* WebGL and Worker are browser services jsdom lacks; the wall reports what it was asked to show */
 vi.mock('../components/ProblemWall3D', () => ({
@@ -16,7 +16,8 @@ vi.mock('../components/ProblemWall3D', () => ({
   ),
 }))
 vi.mock('../utils/generateInWorker', () => ({
-  generateInWorker: vi.fn((request) => Promise.resolve(generate(request))),
+  generateInWorker: vi.fn((request) => Promise.resolve(generateSolved(request, { poolExpansions: 3000 }))),
+  cancelGeneration: vi.fn(),
 }))
 
 const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
@@ -117,20 +118,16 @@ describe('ProblemsPage', () => {
     expect(screen.getByTestId('problem-new-holds')).toHaveTextContent(/^\d+ new holds, see-through until you keep it\.$/)
   })
 
-  it('opens how the grade works, with the weights to move and a way back', async () => {
+  it('opens how the grade works: the hardest move, and that it is an estimate', async () => {
     renderPage()
     await setOne()
 
     fireEvent.click(screen.getByTestId('open-how'))
+
     const sheet = screen.getByTestId('grade-how')
-    expect(within(sheet).getByText(i18n.t('problems.how.model'))).toBeInTheDocument()
-    expect(within(sheet).getByTestId('reset-weights')).toBeDisabled()
-
-    fireEvent.change(within(sheet).getByTestId('weight-reach'), { target: { value: '0' } })
-
-    expect(within(sheet).getByTestId('reset-weights')).toBeEnabled()
-    fireEvent.click(within(sheet).getByTestId('reset-weights'))
-    expect(within(sheet).getByTestId('weight-reach')).toHaveValue('6')
+    expect(sheet).toHaveTextContent(i18n.t('problems.how.crux'))
+    expect(sheet).toHaveTextContent(i18n.t('problems.how.limits'))
+    expect(within(sheet).queryByRole('slider')).not.toBeInTheDocument()
   })
 
   it('does not flash Setting when the answer comes back quickly', async () => {
@@ -148,15 +145,68 @@ describe('ProblemsPage', () => {
     expect(screen.getByTestId('set-problem-button')).toHaveTextContent(i18n.t('problems.set.action'))
   })
 
-  it('offers the grades the wall can set when it cannot set the one asked', async () => {
-    vi.mocked(generateInWorker).mockResolvedValueOnce({ ok: false, nearest: [9], reason: 'No problem near V10' })
+  it('says why the wall cannot set the problem', async () => {
+    vi.mocked(generateInWorker).mockResolvedValueOnce({ ok: false, code: 'no-start', reason: '', expansions: 0 })
     renderPage()
-    for (let i = 0; i < 6; i++) fireEvent.click(screen.getByTestId('grade-harder'))
 
     fireEvent.click(screen.getByTestId('set-problem-button'))
 
     await waitFor(() => expect(screen.getByTestId('problem-card')).toHaveAttribute('data-state', 'refused'))
-    expect(screen.getByTestId('problem-card')).toHaveTextContent(i18n.t('problems.refused.title', { grade: 'V10' }))
-    expect(screen.getByTestId('nearest-9')).toHaveTextContent('V9')
+    expect(screen.getByTestId('refused-reason')).toHaveTextContent(i18n.t('problems.refused.codes.no-start'))
+  })
+
+  it('switches to Random and sets again when no line is in the style', async () => {
+    vi.mocked(generateInWorker).mockResolvedValueOnce({ ok: false, code: 'no-style', reason: '', expansions: 0 })
+    renderPage()
+    fireEvent.click(screen.getByTestId('style-slopers'))
+    fireEvent.click(screen.getByTestId('set-problem-button'))
+    await screen.findByTestId('try-random')
+
+    fireEvent.click(screen.getByTestId('try-random'))
+
+    await waitFor(() => expect(screen.getByTestId('problem-card')).toHaveAttribute('data-state', 'shown'))
+    expect(vi.mocked(generateInWorker).mock.lastCall![0].style).toBe('random')
+  })
+
+  it('shows progress on a slow run, and Cancel leaves the problem that was there', async () => {
+    renderPage()
+    await setOne()
+    vi.mocked(generateInWorker).mockImplementationOnce((_request, onProgress) => {
+      onProgress(0.4)
+      return new Promise(() => {})
+    })
+
+    fireEvent.click(screen.getByTestId('set-problem-button'))
+    const bar = await screen.findByRole('progressbar')
+    expect(bar).toHaveAttribute('aria-valuenow', '40')
+    fireEvent.click(screen.getByTestId('cancel-run'))
+
+    expect(cancelGeneration).toHaveBeenCalled()
+    expect(screen.getByTestId('problem-name')).toHaveTextContent('Red')
+    expect(screen.getByTestId('set-problem-button')).toBeEnabled()
+  })
+
+  it('says when the grade is off target and the problem is short', async () => {
+    vi.mocked(generateInWorker).mockImplementationOnce((request) => {
+      const result = generateSolved(request, { poolExpansions: 3000 })
+      if (!result.ok) return Promise.resolve(result)
+      const candidate = result.candidates[0]
+      const holds = candidate.holds.filter((hold) => hold.role === 'start' || hold.role === 'top')
+      return Promise.resolve({ ...result, candidates: [{ ...candidate, holds, grade: 8, offTarget: true }] })
+    })
+    renderPage()
+
+    await setOne()
+
+    expect(screen.getByTestId('problem-off-target')).toHaveTextContent(i18n.t('problems.card.offTarget', { asked: 'V4', grade: 'V8' }))
+    expect(screen.getByTestId('problem-short')).toBeInTheDocument()
+  })
+
+  it('turns off Power on a vertical wall and says why', async () => {
+    renderPage()
+
+    expect(screen.getByTestId('style-power')).toBeDisabled()
+    expect(screen.getByTestId('style-reason-power')).toHaveTextContent(i18n.t('problems.refused.codes.no-overhang'))
+    expect(screen.getByTestId('style-technical')).toBeEnabled()
   })
 })

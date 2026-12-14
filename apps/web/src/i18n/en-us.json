@@ -393,7 +393,8 @@
       "easier": "Easier grade",
       "harder": "Harder grade",
       "action": "Set a problem",
-      "setting": "Setting…"
+      "setting": "Setting…",
+      "cancel": "Cancel"
     },
     "card": {
       "empty": "Pick a grade and press Set a problem. It lights up on the wall with its start and top taped.",
@@ -403,7 +404,9 @@
       "how": "How the grade works",
       "keepRefused": "A new hold no longer fits there. Try another.",
       "newHolds_one": "1 new hold, see-through until you keep it.",
-      "newHolds_other": "{{count}} new holds, see-through until you keep it."
+      "newHolds_other": "{{count}} new holds, see-through until you keep it.",
+      "offTarget": "You asked for {{asked}}. The closest this wall gave is {{grade}}.",
+      "short": "Short problem: fewer than 4 hand holds."
     },
     "crux": {
       "sentence": "The crux is {{move}}: {{reasons}}.",
@@ -417,7 +420,8 @@
       "reasons": {
         "reach": "a long reach",
         "feet": "poor feet",
-        "angle": "a steep panel"
+        "angle": "a steep panel",
+        "jump": "a jump"
       },
       "hold": {
         "jug": "a jug",
@@ -430,8 +434,18 @@
     },
     "refused": {
       "title": "This wall can’t set a {{grade}} yet.",
-      "nearest": "It can set:",
-      "none": "Add holds within reach of the floor, then try again."
+      "tryRandom": "Try Random",
+      "codes": {
+        "invalid-pool": "The problem setter is misconfigured. Reload the page.",
+        "too-few-holds": "A problem needs at least 3 holds: a start, a move and a top.",
+        "no-start": "No hold is low enough to start from the floor.",
+        "no-line": "No hold sits within a move of the start holds.",
+        "no-solution": "The climber model found no way up any line. Try an easier grade or add holds.",
+        "no-overhang": "Power needs an overhanging panel.",
+        "no-vertical-or-slab": "Technical needs a vertical or slab panel.",
+        "no-style": "Lines were found, but none climbs in this style.",
+        "crashed": "The problem setter stopped unexpectedly. Try again."
+      }
     },
     "mine": {
       "open": "Your problems",
@@ -442,17 +456,9 @@
     "how": {
       "title": "How the grade works",
       "model": "Model",
-      "intro": "Each move is scored from how far you reach, how hard the next hold is, how steep the panel is, and how much your feet help. The hardest moves count most. It is a model built from published studies, so treat the grade as a setter’s first guess.",
-      "split": "What makes {{name}} hard",
-      "weights": "Weights",
-      "weightsHint": "How much each part can add to a grade. Change one and the grade updates.",
-      "reset": "Back to the starting weights",
-      "factors": {
-        "reach": "Reach",
-        "hold": "Holds",
-        "angle": "Angle",
-        "feet": "Feet"
-      }
+      "intro": "A simulated climber works out a way up the problem, one hand or foot at a time, and each hand move is scored by how hard it is on the body. The hardest moves count most.",
+      "crux": "The crux is the hardest hand move on that way up.",
+      "limits": "It is an estimate for a 175 cm climber and has not been calibrated against real climbs. Your own way up may differ, so treat the grade as a setter’s first guess."
     },
     "wall": {
       "label": "{{name}} problem on the wall",
@@ -467,7 +473,9 @@
       "random": "Random",
       "crimps": "Crimps",
       "slopers": "Slopers",
-      "dynamic": "Dynamic"
+      "dynamic": "Dynamic",
+      "power": "Power",
+      "technical": "Technical"
     }
   }
 }

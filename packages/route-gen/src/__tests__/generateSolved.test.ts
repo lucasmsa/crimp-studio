@@ -26,6 +26,16 @@ describe('generateSolved', () => {
     expect(request).toEqual(before)
   })
 
+  it('reports the share of the pool spent after each solve, without changing the result', () => {
+    const spent: number[] = []
+    const result = generateSolved(request, { poolExpansions: 200, onProgress: (share) => spent.push(share) })
+
+    expect(result).toEqual(generateSolved(request, { poolExpansions: 200 }))
+    expect(spent.length).toBeGreaterThan(0)
+    expect(spent).toEqual([...spent].sort((a, b) => a - b))
+    expect(spent.at(-1)).toBe(result.expansions / 200)
+  })
+
   it('drops skipped hand holds and solves again before returning the beta grade', () => {
     const solve = vi.spyOn(solver, 'solveBeta')
     const result = generateSolved(request, { poolExpansions: 200 })

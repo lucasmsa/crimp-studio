@@ -393,7 +393,8 @@
       "easier": "Grado más fácil",
       "harder": "Grado más difícil",
       "action": "Armar problema",
-      "setting": "Armando…"
+      "setting": "Armando…",
+      "cancel": "Cancelar"
     },
     "card": {
       "empty": "Elige un grado y presiona Armar problema. Se ilumina en el muro con el inicio y el top marcados con cinta.",
@@ -403,7 +404,9 @@
       "how": "Cómo se calcula el grado",
       "keepRefused": "Una presa nueva ya no cabe ahí. Prueba otro.",
       "newHolds_one": "1 presa nueva, transparente hasta que lo guardes.",
-      "newHolds_other": "{{count}} presas nuevas, transparentes hasta que lo guardes."
+      "newHolds_other": "{{count}} presas nuevas, transparentes hasta que lo guardes.",
+      "offTarget": "Pediste {{asked}}. Lo más cercano que dio este muro es {{grade}}.",
+      "short": "Problema corto: menos de 4 presas de mano."
     },
     "crux": {
       "sentence": "El crux es {{move}}: {{reasons}}.",
@@ -417,7 +420,8 @@
       "reasons": {
         "reach": "un alcance largo",
         "feet": "malos pies",
-        "angle": "un panel desplomado"
+        "angle": "un panel desplomado",
+        "jump": "un salto"
       },
       "hold": {
         "jug": "una presa buena",
@@ -430,8 +434,18 @@
     },
     "refused": {
       "title": "Este muro todavía no puede armar un {{grade}}.",
-      "nearest": "Puede armar:",
-      "none": "Agrega presas al alcance del suelo y vuelve a intentarlo."
+      "tryRandom": "Probar Aleatorio",
+      "codes": {
+        "invalid-pool": "El armador está mal configurado. Recarga la página.",
+        "too-few-holds": "Un problema necesita al menos 3 presas: inicio, un movimiento y top.",
+        "no-start": "Ninguna presa está lo bastante baja para empezar desde el suelo.",
+        "no-line": "Ninguna presa está a un movimiento de las presas de inicio.",
+        "no-solution": "El escalador simulado no encontró cómo subir ninguna línea. Prueba un grado más fácil o agrega presas.",
+        "no-overhang": "Potencia necesita un panel desplomado.",
+        "no-vertical-or-slab": "Técnico necesita un panel vertical o en placa.",
+        "no-style": "Hay líneas, pero ninguna se escala en este estilo.",
+        "crashed": "El armador se detuvo de forma inesperada. Intenta de nuevo."
+      }
     },
     "mine": {
       "open": "Tus problemas",
@@ -442,17 +456,9 @@
     "how": {
       "title": "Cómo se calcula el grado",
       "model": "Modelo",
-      "intro": "Cada movimiento se califica por qué tan lejos alcanzas, qué tan difícil es la siguiente presa, qué tan inclinado está el panel y cuánto ayudan los pies. Los movimientos más difíciles cuentan más. Es un modelo hecho a partir de estudios publicados, así que toma el grado como la primera estimación de un armador.",
-      "split": "Qué hace difícil a {{name}}",
-      "weights": "Pesos",
-      "weightsHint": "Cuánto puede sumar cada parte a un grado. Cambia uno y el grado se actualiza.",
-      "reset": "Volver a los pesos iniciales",
-      "factors": {
-        "reach": "Alcance",
-        "hold": "Presas",
-        "angle": "Ángulo",
-        "feet": "Pies"
-      }
+      "intro": "Un escalador simulado encuentra cómo subir el problema, una mano o un pie a la vez, y cada movimiento de mano se califica por cuánto exige al cuerpo. Los movimientos más difíciles cuentan más.",
+      "crux": "El crux es el movimiento de mano más difícil de esa subida.",
+      "limits": "Es una estimación para un escalador de 175 cm y no se ha calibrado con escaladas reales. Tu forma de subir puede ser otra, así que toma el grado como la primera estimación de un armador."
     },
     "wall": {
       "label": "Problema {{name}} en el muro",
@@ -467,7 +473,9 @@
       "random": "Aleatorio",
       "crimps": "Regletas",
       "slopers": "Romos",
-      "dynamic": "Dinámico"
+      "dynamic": "Dinámico",
+      "power": "Potencia",
+      "technical": "Técnico"
     }
   }
 }

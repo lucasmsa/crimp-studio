@@ -55,6 +55,7 @@ export function ProblemsPage() {
             isBusy={problems.busy}
             isSetting={problems.status === 'setting'}
             style={problems.style}
+            disabledStyles={problems.disabledStyles}
             onStyle={problems.setStyle}
             onStep={problems.stepTarget}
             onSet={problems.setProblem}
@@ -63,12 +64,14 @@ export function ProblemsPage() {
             state={problemCardState(problems.status, problems.shown)}
             shown={problems.shown}
             targetLabel={problems.targetLabel}
-            nearest={problems.nearest}
+            failure={problems.failure}
+            progress={problems.progress}
             keepRefused={problems.keepRefused}
             onKeep={problems.keep}
             onTryAnother={problems.tryAnother}
             onHow={dialogs.openHow}
-            onSetAt={problems.setAt}
+            onCancel={problems.cancel}
+            onRandom={problems.setRandom}
           />
         </aside>
       </main>
@@ -82,12 +85,7 @@ export function ProblemsPage() {
       />
       <GradeHowDialog
         open={dialogs.howOpen}
-        shown={problems.shown}
-        weights={problems.weights}
-        weightsChanged={problems.weightsChanged}
         onClose={dialogs.close}
-        onWeight={problems.setWeight}
-        onReset={problems.resetWeights}
       />
     </div>
   )

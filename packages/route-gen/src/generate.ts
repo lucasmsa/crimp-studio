@@ -65,7 +65,7 @@ export function generate(request: GenerateRequest): GenerateResult {
   return { ok: true, candidates: diverse(within).map((scored) => toCandidate(ctx, scored)) }
 }
 
-export function generateSolved(request: GenerateRequest, options: { poolExpansions?: number } = {}): GenerateSolvedResult {
+export function generateSolved(request: GenerateRequest, options: { poolExpansions?: number; onProgress?: (spent: number) => void } = {}): GenerateSolvedResult {
   const pool = options.poolExpansions ?? BETA.poolExpansions
   if (!Number.isSafeInteger(pool) || pool < 0) return { ok: false, code: 'invalid-pool', expansions: 0, reason: 'The expansion pool must be a non-negative safe integer.' }
   const disabled = disabledStyles(request.wall, request.slots)[request.style ?? 'random']
@@ -86,6 +86,7 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
     while (expansions < pool) {
       const beta = solveBeta(problem, { holds: ctx.holds }, request.climber, { maxExpansions: Math.min(BETA.maxExpansions, pool - expansions) })
       expansions += beta.expansions
+      options.onProgress?.(expansions / pool)
       if (!beta.ok) break
       const skipped = new Set(beta.skippedHoldIds)
       const kept = problem.filter(hold => hold.role === 'foot' || !skipped.has(hold.holdId))

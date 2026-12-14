@@ -1,18 +1,15 @@
-import { generate, type GenerateRequest, type GenerateResult } from '@crimp-studio/route-gen'
+import { generateSolved, type GenerateRequest, type GenerateSolvedResult } from '@crimp-studio/route-gen'
 
 export interface GenerateMessage {
   id: number
   request: GenerateRequest
 }
 
-export interface GenerateReply {
-  id: number
-  result: GenerateResult
-}
+export type GenerateReply = { id: number } & ({ progress: number } | { result: GenerateSolvedResult })
 
-/* The search runs hundreds of generations; off the main thread the wall keeps drawing */
+/* The search and solver run for seconds; off the main thread the wall keeps drawing */
 self.onmessage = (event: MessageEvent<GenerateMessage>) => {
   const { id, request } = event.data
-  const reply: GenerateReply = { id, result: generate(request) }
-  self.postMessage(reply)
+  const post = (reply: GenerateReply) => self.postMessage(reply)
+  post({ id, result: generateSolved(request, { onProgress: (progress) => post({ id, progress }) }) })
 }

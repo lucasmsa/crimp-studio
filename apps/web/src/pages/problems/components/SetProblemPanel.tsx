@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Minus, Plus } from 'lucide-react'
-import type { Style } from '@crimp-studio/route-gen'
+import type { DisabledStyleCode, Style } from '@crimp-studio/route-gen'
 import { Button } from '@/components/ui/button'
 import { STYLES } from '../config/problemsConfig'
 
@@ -11,12 +11,13 @@ interface SetProblemPanelProps {
   isBusy: boolean
   isSetting: boolean
   style: Style
+  disabledStyles: Partial<Record<Style, DisabledStyleCode>>
   onStyle: (style: Style) => void
   onStep: (delta: number) => void
   onSet: () => void
 }
 
-export function SetProblemPanel({ targetLabel, canEasier, canHarder, isBusy, isSetting, style, onStyle, onStep, onSet }: SetProblemPanelProps) {
+export function SetProblemPanel({ targetLabel, canEasier, canHarder, isBusy, isSetting, style, disabledStyles, onStyle, onStep, onSet }: SetProblemPanelProps) {
   const { t } = useTranslation()
 
   return (
@@ -38,14 +39,15 @@ export function SetProblemPanel({ targetLabel, canEasier, canHarder, isBusy, isS
           {isSetting ? t('problems.set.setting') : t('problems.set.action')}
         </Button>
       </div>
-      <div className="flex border-2 border-foreground" role="radiogroup" aria-label={t('problems.style.label')} data-testid="style-picker">
+      <div className="grid grid-cols-3 gap-0.5 border-2 border-foreground bg-foreground" role="radiogroup" aria-label={t('problems.style.label')} data-testid="style-picker">
         {STYLES.map((option) => (
           <button
             key={option}
             type="button"
             role="radio"
             aria-checked={style === option}
-            className="flex-1 cursor-pointer px-2 py-1.5 text-xs font-bold uppercase tracking-wide hover:bg-accent/20 aria-checked:bg-foreground aria-checked:text-background [&+&]:border-l-2 [&+&]:border-foreground"
+            disabled={option in disabledStyles}
+            className="cursor-pointer bg-card px-2 py-1.5 text-xs font-bold uppercase tracking-wide hover:bg-muted disabled:cursor-not-allowed disabled:text-muted-foreground disabled:line-through aria-checked:bg-foreground aria-checked:text-background"
             onClick={() => onStyle(option)}
             data-testid={`style-${option}`}
           >
@@ -53,6 +55,9 @@ export function SetProblemPanel({ targetLabel, canEasier, canHarder, isBusy, isS
           </button>
         ))}
       </div>
+      {STYLES.filter((option) => disabledStyles[option]).map((option) => (
+        <p key={option} className="text-sm text-muted-foreground" data-testid={`style-reason-${option}`}>{t(`problems.refused.codes.${disabledStyles[option]}`)}</p>
+      ))}
     </section>
   )
 }

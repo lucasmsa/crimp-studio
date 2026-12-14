@@ -393,7 +393,8 @@
       "easier": "Grau mais fácil",
       "harder": "Grau mais difícil",
       "action": "Montar problema",
-      "setting": "Montando…"
+      "setting": "Montando…",
+      "cancel": "Cancelar"
     },
     "card": {
       "empty": "Escolha um grau e toque em Montar problema. Ele acende na parede com o início e o topo marcados com fita.",
@@ -403,7 +404,9 @@
       "how": "Como o grau é calculado",
       "keepRefused": "Uma agarra nova não cabe mais ali. Tente outro.",
       "newHolds_one": "1 agarra nova, transparente até você guardar.",
-      "newHolds_other": "{{count}} agarras novas, transparentes até você guardar."
+      "newHolds_other": "{{count}} agarras novas, transparentes até você guardar.",
+      "offTarget": "Você pediu {{asked}}. O mais perto que esta parede deu foi {{grade}}.",
+      "short": "Problema curto: menos de 4 agarras de mão."
     },
     "crux": {
       "sentence": "O crux é {{move}}: {{reasons}}.",
@@ -417,7 +420,8 @@
       "reasons": {
         "reach": "uma alcançada longa",
         "feet": "pés ruins",
-        "angle": "um painel negativo"
+        "angle": "um painel negativo",
+        "jump": "um bote"
       },
       "hold": {
         "jug": "uma agarra boa",
@@ -430,8 +434,18 @@
     },
     "refused": {
       "title": "Esta parede ainda não monta um {{grade}}.",
-      "nearest": "Ela consegue montar:",
-      "none": "Coloque agarras ao alcance do chão e tente de novo."
+      "tryRandom": "Tentar Aleatório",
+      "codes": {
+        "invalid-pool": "O montador está mal configurado. Recarregue a página.",
+        "too-few-holds": "Um problema precisa de pelo menos 3 agarras: início, um movimento e topo.",
+        "no-start": "Nenhuma agarra está baixa o bastante para começar do chão.",
+        "no-line": "Nenhuma agarra está a um movimento das agarras de início.",
+        "no-solution": "O escalador simulado não achou como subir nenhuma linha. Tente um grau mais fácil ou coloque mais agarras.",
+        "no-overhang": "Força precisa de um painel negativo.",
+        "no-vertical-or-slab": "Técnico precisa de um painel vertical ou positivo.",
+        "no-style": "Há linhas, mas nenhuma é escalada neste estilo.",
+        "crashed": "O montador parou inesperadamente. Tente de novo."
+      }
     },
     "mine": {
       "open": "Seus problemas",
@@ -442,17 +456,9 @@
     "how": {
       "title": "Como o grau é calculado",
       "model": "Modelo",
-      "intro": "Cada movimento é pontuado pela distância da alcançada, pela dificuldade da próxima agarra, pela inclinação do painel e por quanto os pés ajudam. Os movimentos mais difíceis pesam mais. É um modelo feito a partir de estudos publicados, então trate o grau como o primeiro palpite de um montador.",
-      "split": "O que deixa {{name}} difícil",
-      "weights": "Pesos",
-      "weightsHint": "Quanto cada parte pode somar ao grau. Mude um e o grau se atualiza.",
-      "reset": "Voltar aos pesos iniciais",
-      "factors": {
-        "reach": "Alcance",
-        "hold": "Agarras",
-        "angle": "Ângulo",
-        "feet": "Pés"
-      }
+      "intro": "Um escalador simulado descobre como subir o problema, uma mão ou um pé por vez, e cada movimento de mão é pontuado pelo quanto exige do corpo. Os movimentos mais difíceis pesam mais.",
+      "crux": "O crux é o movimento de mão mais difícil dessa subida.",
+      "limits": "É uma estimativa para um escalador de 175 cm e não foi calibrada com escaladas reais. Seu jeito de subir pode ser outro, então trate o grau como o primeiro palpite de um montador."
     },
     "wall": {
       "label": "Problema {{name}} na parede",
@@ -467,7 +473,9 @@
       "random": "Aleatório",
       "crimps": "Réguas",
       "slopers": "Abaulados",
-      "dynamic": "Dinâmico"
+      "dynamic": "Dinâmico",
+      "power": "Força",
+      "technical": "Técnico"
     }
   }
 }

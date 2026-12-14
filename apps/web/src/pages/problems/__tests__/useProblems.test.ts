@@ -1,7 +1,7 @@
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
+import { act, cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { faceMount } from '@crimp-studio/wall-geometry'
-import { generate, type HoldType } from '@crimp-studio/route-gen'
+import { generateSolved, type HoldType } from '@crimp-studio/route-gen'
 import { createDefaultWall, useWallStore, type Hold } from '@/stores/wallStore'
 import { TNUT_PITCH_CM } from '@/pages/editor/components/WallCanvas3D/utils/seamSnap'
 import '@/i18n'
@@ -11,7 +11,8 @@ import { generateInWorker } from '../utils/generateInWorker'
 
 /* jsdom has no Worker; the generator itself runs as it would inside one */
 vi.mock('../utils/generateInWorker', () => ({
-  generateInWorker: vi.fn((request) => Promise.resolve(generate(request))),
+  generateInWorker: vi.fn((request) => Promise.resolve(generateSolved(request, { poolExpansions: 3000 }))),
+  cancelGeneration: vi.fn(),
 }))
 
 const nut = (k: number) => (k + 0.5) * TNUT_PITCH_CM
@@ -51,7 +52,7 @@ describe('useProblems', () => {
     expect(shown.holds.some((hold) => hold.role === 'start')).toBe(true)
     expect(shown.holds.some((hold) => hold.role === 'top')).toBe(true)
     expect(shown.cruxText).toMatch(/^The crux is /)
-    expect(Math.abs(shown.breakdown.grade - result.current.target)).toBeLessThanOrEqual(1)
+    expect(shown.offTargetAsked !== null || Math.abs(shown.grade - result.current.target) <= 1).toBe(true)
   })
 
   it('keeps the shown problem as a record and shows it as kept', async () => {
@@ -91,26 +92,26 @@ describe('useProblems', () => {
     expect(result.current.shown!.holds.map((hold) => hold.holdId).join()).not.toBe(first)
   })
 
-  it('moves the shown grade when a weight changes', async () => {
+  it('keeps the saved grade and the crux of a problem just kept', async () => {
     const { result } = renderHook(useProblems)
     await act(() => result.current.setProblem())
-    const before = result.current.shown!.breakdown.grade
+    const { grade, crux } = result.current.shown!
 
-    act(() => result.current.setWeight('reach', 0))
+    act(() => result.current.keep())
 
-    expect(result.current.shown!.breakdown.grade).toBeLessThan(before)
-    expect(result.current.weightsChanged).toBe(true)
+    expect(useWallStore.getState().wall.problems[0].grade).toBe(grade)
+    expect(result.current.shown).toMatchObject({ grade, crux })
   })
 
-  it('says the wall cannot set the grade, and which grades it can, when the generator refuses', async () => {
-    vi.mocked(generateInWorker).mockResolvedValueOnce({ ok: false, nearest: [2, 3], reason: 'No problem near V4' })
+  it('reports a worker crash as a refusal instead of leaving the run out', async () => {
+    vi.mocked(generateInWorker).mockRejectedValueOnce(new Error('boom'))
     const { result } = renderHook(useProblems)
 
     await act(() => result.current.setProblem())
 
-    await waitFor(() => expect(result.current.status).toBe('refused'))
-    expect(result.current.shown).toBeNull()
-    expect(result.current.nearest.map((grade) => grade.label)).toEqual(['V2', 'V3'])
+    expect(result.current.status).toBe('refused')
+    expect(result.current.failure).toBe('crashed')
+    expect(result.current.busy).toBe(false)
   })
 
   it('sets a problem on an empty wall from new holds and bolts them on when kept', async () => {
@@ -123,8 +124,10 @@ describe('useProblems', () => {
     expect(ghosts.length).toBeGreaterThanOrEqual(3)
     expect(ghosts.every((ghost) => ghost.color === PROBLEM_SWATCHES[0].hex)).toBe(true)
 
+    const { crux } = result.current.shown!
     act(() => result.current.keep())
 
+    expect(result.current.shown?.crux).toEqual(crux)
     const wall = useWallStore.getState().wall
     expect(wall.holds).toHaveLength(ghosts.length)
     expect(wall.holds.every((hold) => hold.color === PROBLEM_SWATCHES[0].hex)).toBe(true)

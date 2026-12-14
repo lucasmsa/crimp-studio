@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatGrade, gradeProblem, type Candidate, type GenWall, type GradeBreakdown, type GradeWeights, type ProblemHold } from '@crimp-studio/route-gen'
+import { formatGrade, type GenWall, type ProblemHold } from '@crimp-studio/route-gen'
 import type { Hold, Problem } from '@/stores/wallStore'
-import { DEFAULT_CLIMBER, GRADE_SCALE } from '../config/problemsConfig'
+import { GRADE_SCALE, SHORT_BELOW_HANDS } from '../config/problemsConfig'
 import { cruxOf, type Crux } from '../utils/crux'
 import { cruxSentence } from '../utils/cruxSentence'
 import type { FreeSlot } from '../utils/freeSlots'
 import { ghostHolds } from '../utils/ghostHolds'
+import type { Solved } from './useProblemRun'
 
 export interface ShownProblem {
   /** A kept problem has its record's id; a fresh one has none until you keep it */
@@ -16,48 +17,52 @@ export interface ShownProblem {
   holds: ProblemHold[]
   /** Holds a fresh problem would add on free T-nuts, drawn as ghosts until kept (ADR-027) */
   ghosts: Hold[]
+  grade: number
   gradeLabel: string
-  breakdown: GradeBreakdown
+  /** Set when the grade misses the one asked by more than one */
+  offTargetAsked: string | null
+  isShort: boolean
   crux: Crux | null
   cruxText: string | null
 }
 
 interface ShownProblemInput {
   genWall: GenWall
-  weights: GradeWeights
   slots: ReadonlyMap<string, FreeSlot>
   /** A kept problem being shown, which wins over the fresh one */
   kept: Problem | null
-  fresh: Candidate | null
+  /** The kept problem's beta, if it was kept during this visit: betas are not saved (ADR-029) */
+  keptSolved: Solved | null
+  fresh: Solved | null
   freshLook: { name: string; color: string }
 }
 
-/**
- * What the card and the wall show. Its grade is worked out again from the holds
- * with the weights as they are now, so moving a weight moves the grade you see,
- * kept or not; a fresh problem's new holds count as if they were bolted on.
- */
-export function useShownProblem({ genWall, weights, slots, kept, fresh, freshLook }: ShownProblemInput): ShownProblem | null {
+/** What the card and the wall show. A kept problem keeps its saved grade (ADR-029). */
+export function useShownProblem({ genWall, slots, kept, keptSolved, fresh, freshLook }: ShownProblemInput): ShownProblem | null {
   const { t } = useTranslation()
 
   return useMemo(() => {
-    const source = kept
-      ? { id: kept.id, name: kept.name, color: kept.color, holds: kept.holds, newHolds: [] }
-      : fresh && { id: null, ...freshLook, holds: fresh.holds, newHolds: fresh.newHolds }
-    if (!source) return null
+    if (!kept && !fresh) return null
+    const solved = kept ? keptSolved : fresh
+    const holds = kept ? kept.holds : fresh!.candidate.holds
+    const newHolds = kept ? [] : fresh!.candidate.newHolds
+    const look = kept ? { id: kept.id, name: kept.name, color: kept.color } : { id: null, ...freshLook }
+    const grade = kept ? kept.grade : fresh!.candidate.grade
 
-    const { newHolds, ...shown } = source
-    const wall = { holds: [...genWall.holds, ...newHolds] }
-    const breakdown = gradeProblem(shown.holds, wall, DEFAULT_CLIMBER, weights)
-    const crux = cruxOf(breakdown)
-    const toHold = crux && wall.holds.find((hold) => hold.id === crux.move.toHoldId)
+    const byId = new Map([...genWall.holds, ...(solved?.candidate.newHolds ?? [])].map((hold) => [hold.id, hold]))
+    /* A kept beta still names new holds by their ghost ids, which the wall keeps (keepProblem) */
+    const crux = solved && holds.every((hold) => byId.has(hold.holdId)) ? cruxOf(holds, byId, solved.candidate.steps) : null
+    const toHold = crux && byId.get(crux.toHoldId)
     return {
-      ...shown,
-      ghosts: ghostHolds(newHolds, slots, shown.color),
-      gradeLabel: formatGrade(breakdown.grade, GRADE_SCALE),
-      breakdown,
+      ...look,
+      holds,
+      ghosts: ghostHolds(newHolds, slots, look.color),
+      grade,
+      gradeLabel: formatGrade(grade, GRADE_SCALE),
+      offTargetAsked: solved?.candidate.offTarget ? formatGrade(solved.asked, GRADE_SCALE) : null,
+      isShort: holds.filter((hold) => hold.role !== 'foot').length < SHORT_BELOW_HANDS,
       crux,
       cruxText: crux && toHold ? cruxSentence(t, crux, toHold.type) : null,
     }
-  }, [kept, fresh, freshLook, genWall, weights, slots, t])
+  }, [kept, keptSolved, fresh, freshLook, genWall, slots, t])
 }
