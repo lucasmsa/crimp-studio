@@ -17,7 +17,7 @@ export function stepDifficulty(stance: Contacts, pose: Pose, limb: Limb, dynamic
   supportX.push(...(['LH', 'RH'] as const).filter(hand => hand !== limb).map(hand => stance[hand].position[0]))
   const x = pose.centreOfMass[0]
   const outside = Math.max(0, Math.min(...supportX) - x, x - Math.max(...supportX)) / climber.heightCm
-  return BETA.loadWeight * load * (BETA.gripBase + grip) + BETA.extensionWeight * pose.extension ** BETA.extensionPower +
+  return BETA.loadWeight * load * (BETA.gripBase + grip) + BETA.extensionWeight * Math.min(1, pose.extension) ** BETA.extensionPower +
     BETA.barnDoorWeight * outside + (dynamic ? BETA.jumpDifficulty : 0)
 }
 

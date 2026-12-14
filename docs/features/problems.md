@@ -99,4 +99,7 @@ an overhanging hold or slot (`no-overhang`); Technical needs a vertical or slab 
 The genetic proxy rewards the share of hand holds on the corresponding panel angles
 for Power and Technical; the four existing styles retain their `generate()` behavior.
 
+Dynamic lines start high: the jump cost is a modelled 4 grades on top of load, and on a
+48-hold mixed vertical wall the lowest Dynamic line found was V6.4 (V7 gave three).
+
 The page still uses `generate()`. Progress, Cancel and page integration remain a later slice.
