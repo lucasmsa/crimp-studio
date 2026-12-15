@@ -81,7 +81,15 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
   let closest: SolvedCandidate | undefined
   let solved = false
 
-  for (const line of shortlist) {
+  const remaining = [...shortlist]
+  const tried: Set<string>[] = []
+  const gaps: number[] = []
+
+  while (remaining.length && expansions < pool) {
+    const line = takeNext(remaining, request.targetGrade, median(gaps))
+    const ids = new Set(line.problem.map(hold => hold.holdId))
+    if (tried.some(other => jaccardDistance(ids, other) < SEARCH.minDistance)) continue
+    tried.push(ids)
     let problem = line.problem
     while (expansions < pool) {
       const beta = solveBeta(problem, { holds: ctx.holds }, request.climber, { maxExpansions: Math.min(BETA.maxExpansions, pool - expansions) })
@@ -95,6 +103,7 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
         continue
       }
       solved = true
+      gaps.push(beta.grade - line.breakdown.grade)
       if (!meetsStyle(ctx.style, problem, { holds: ctx.holds }, beta, request.climber)) break
       const candidate: SolvedCandidate = {
         ...candidateHolds(ctx, problem), grade: beta.grade, steps: beta.steps, cruxIndex: beta.cruxIndex,
@@ -110,6 +119,24 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
   if (closest) return { ok: true, candidates: [{ ...closest, offTarget: true }], expansions }
   if (solved) return { ok: false, code: 'no-style', expansions, reason: 'Solved lines did not meet the requested style. Try Random.' }
   return { ok: false, code: 'no-solution', expansions, reason: 'No shortlisted line could be fully solved within the expansion pool.' }
+}
+
+/**
+ * The next line to solve: the best by fitness once its proxy grade is moved by the
+ * gap the solved lines showed between beta and proxy. With no gap yet this is the
+ * proxy order, so a repeat run with the same seed solves the same lines.
+ */
+function takeNext(remaining: Scored[], target: number, gap: number): Scored {
+  const corrected = (line: Scored) => line.fitness + Math.abs(line.breakdown.grade - target) - Math.abs(line.breakdown.grade + gap - target)
+  const best = remaining.reduce((pick, line, i) => (corrected(line) > corrected(remaining[pick]) ? i : pick), 0)
+  return remaining.splice(best, 1)[0]
+}
+
+function median(values: number[]): number {
+  if (values.length === 0) return 0
+  const sorted = [...values].sort((a, b) => a - b)
+  const mid = sorted.length >> 1
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
 }
 
 function handCount(problem: ProblemHold[]): number {

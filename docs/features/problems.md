@@ -77,6 +77,11 @@ holds and falling back to lines with at most 12 only when that shortlist is empt
 All solves, including failures and re-solves after removing skipped hand holds, spend
 one expansion pool. Skipped foot holds stay. Only fully re-solved lines are returned.
 
+The next line solved is the one with the best proxy fitness after moving its proxy grade by
+the median gap (beta minus proxy) the solved lines showed so far, which is zero at first,
+so a first run follows the proxy order. A line sharing more than half its holds with one
+already solved is skipped, so the search can end with pool left. Same seed, same lines.
+
 The result reports total expansions. Candidates contain the beta grade, steps, crux
 index, retained holds and retained new holds, with no factor breakdown. Lines thinned
 below four hand holds carry `short: true`. Search stops at three style-matching lines within

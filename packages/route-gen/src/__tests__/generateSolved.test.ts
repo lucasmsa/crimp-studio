@@ -3,7 +3,7 @@ import { generateSolved } from '../generate'
 import * as solver from '../beta/solve'
 import { BETA } from '../config/beta'
 import type { GenerateSolvedResult, GenWall } from '../types'
-import { CLIMBER } from './fixtures'
+import { CLIMBER, gridWall, slotGrid } from './fixtures'
 
 const wall: GenWall = { holds: [0, 300, 600].flatMap(x => [110, 130, 150, 175].map(y => ({
   id: `${x}:${y}`, position: [x, y, 0] as const, type: 'jug' as const, sizeCm: 20, panelAngleDeg: 0,
@@ -36,6 +36,18 @@ describe('generateSolved', () => {
     expect(spent.at(-1)).toBe(result.expansions / 200)
   })
 
+  it('reaches the asked grade on a wall of new holds, though the beta grades below the search proxy', () => {
+    const newHoldWall = { wall: { holds: gridWall().holds.slice(0, 2) }, slots: slotGrid(), climber: CLIMBER }
+
+    for (const seed of [1, 2]) {
+      const result = generateSolved({ ...newHoldWall, targetGrade: 5, seed }, { poolExpansions: 6000 })
+
+      const best = candidates(result)[0]
+      expect(best.offTarget).toBeUndefined()
+      expect(Math.abs(best.grade - 5)).toBeLessThanOrEqual(1)
+    }
+  }, 60000)
+
   it('drops skipped hand holds and solves again before returning the beta grade', () => {
     const solve = vi.spyOn(solver, 'solveBeta')
     const result = generateSolved(request, { poolExpansions: 200 })
@@ -56,18 +68,18 @@ describe('generateSolved', () => {
 
   it('returns the closest solved line off target when the pool is exhausted, including failed solve costs', () => {
     const solve = vi.spyOn(solver, 'solveBeta')
-    const result = generateSolved({ ...request, targetGrade: 12 }, { poolExpansions: 80 })
+    const result = generateSolved({ ...request, targetGrade: 12 }, { poolExpansions: 60 })
 
     expect(candidates(result)).toHaveLength(1)
     expect(candidates(result)[0].offTarget).toBe(true)
-    expect(result.expansions).toBe(80)
+    expect(result.expansions).toBeLessThanOrEqual(60)
     expect(solve.mock.results.some(({ value }) => !value.ok)).toBe(true)
-    let left = 80
+    let left = 60
     for (const [i, call] of solve.mock.calls.entries()) {
       expect(call[3]?.maxExpansions).toBe(Math.min(BETA.maxExpansions, left))
       left -= solve.mock.results[i].value.expansions
     }
-    expect(left).toBe(0)
+    expect(left).toBe(60 - result.expansions)
     const finalGrades = solve.mock.results.flatMap(({ value }, i) => {
       if (!value.ok || solve.mock.calls[i][0].some(hold => hold.role !== 'foot' && value.skippedHoldIds.includes(hold.holdId))) return []
       return [Math.abs(value.grade - 12)]
