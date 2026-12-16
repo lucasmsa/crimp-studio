@@ -6,10 +6,12 @@ import { fitPose } from './skeleton'
 import { LIMBS, type BetaResult, type BetaStep, type Contacts, type FootContact, type Pose } from './types'
 
 interface Node { stance: Contacts; key: string; cost: number; priority: number; sequence: number; parent?: Node; step?: BetaStep }
+/** Fitted poses by stance. Solves may share one only on the same wall and climber. */
+export type PoseCache = Map<string, Pose | null>
 const keyOf = (stance: Contacts) => JSON.stringify(LIMBS.map(limb => typeof stance[limb] === 'string' ? [stance[limb]] : [0, (stance[limb] as GenHold).id]))
 
 /** A* over one-limb contact changes. The budget counts expanded stances, never elapsed time. */
-export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climber, options: { maxExpansions?: number } = {}): BetaResult {
+export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climber, options: { maxExpansions?: number; poses?: PoseCache } = {}): BetaResult {
   const budget = options.maxExpansions ?? BETA.maxExpansions
   const fail = (reason: 'budget' | 'unreachable', expansions = 0): BetaResult => ({ ok: false, reason, expansions })
   if (!Number.isInteger(budget) || budget < 0) return fail('budget')
@@ -26,7 +28,7 @@ export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climbe
   // A foot takes a hand hold only once both hands are above it.
   const blocked = ({ LH, RH, LF, RF }: Contacts) => [LF, RF].some(foot => typeof foot !== 'string' && handIds.has(foot.id) &&
     foot.position[1] >= Math.min(LH.position[1], RH.position[1]))
-  const cache = new Map<string, Pose | null>()
+  const cache: PoseCache = options.poses ?? new Map()
   const poseOf = (stance: Contacts, extra = 0, limb: typeof LIMBS[number] = 'LH') => {
     const key = keyOf(stance) + (extra ? limb : '')
     if (!cache.has(key)) cache.set(key, fitPose(stance, climber, extra, limb))

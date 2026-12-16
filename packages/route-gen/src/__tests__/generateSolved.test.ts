@@ -105,6 +105,19 @@ describe('generateSolved', () => {
     }
   })
 
+  it('shares one pose cache across the solves of a run, and none between runs', () => {
+    const solve = vi.spyOn(solver, 'solveBeta')
+    generateSolved(request, { poolExpansions: 200 })
+    const first = new Set(solve.mock.calls.map(call => call[3]?.poses))
+    solve.mockClear()
+
+    generateSolved(request, { poolExpansions: 200 })
+
+    expect(first.size).toBe(1)
+    expect([...first][0]).toBeDefined()
+    expect(first.has(solve.mock.calls[0][3]?.poses)).toBe(false)
+  })
+
   it('keeps skipped feet and reports only new holds remaining after pruning', () => {
     const withFeet = { holds: [...wall.holds, ...[0, 300, 600].map(x => ({
       ...wall.holds[0], id: `foot:${x}`, position: [x, 30, 0] as const,

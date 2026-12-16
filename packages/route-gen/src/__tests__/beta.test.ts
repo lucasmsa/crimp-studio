@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { solveBeta } from '../beta/solve'
 import { createRng } from '../rng'
 import { MinHeap } from '../beta/heap'
@@ -6,7 +6,7 @@ import { stepCost, stepDifficulty } from '../beta/difficulty'
 import { BETA } from '../config/beta'
 import { SEGMENTS } from '../config/skeleton'
 import { distance } from '../geometry'
-import { fitPose } from '../beta/skeleton'
+import * as skeleton from '../beta/skeleton'
 import { CRUX_TEMPERATURE } from '../config/grading'
 import type { GenHold, GenWall, ProblemHold } from '../types'
 import { CLIMBER } from './fixtures'
@@ -40,6 +40,17 @@ function solved(result: ReturnType<typeof solveBeta>) {
   return result
 }
 describe('beta solver', { timeout: 30_000 }, () => {
+  it('fits no pose twice when two solves share a pose cache', () => {
+    const fit = vi.spyOn(skeleton, 'fitPose')
+    const poses = new Map()
+    const first = solveBeta(ladder.problem, ladder.wall, CLIMBER, { poses })
+    expect(fit).toHaveBeenCalled()
+    fit.mockClear()
+
+    expect(solveBeta(ladder.problem, ladder.wall, CLIMBER, { poses })).toEqual(first)
+    expect(fit).not.toHaveBeenCalled()
+    fit.mockRestore()
+  })
   it('alternates upward on a ladder and ends matched on top', () => {
     const result = solved(run('ladder', ladder))
     const hands = result.steps.filter(step => step.limb.endsWith('H'))
@@ -108,14 +119,14 @@ describe('beta solver', { timeout: 30_000 }, () => {
 describe('jointed pose fitting', () => {
   it('fits bent limbs and keeps the body on the positive z side', () => {
     const hold = match.wall.holds[0]
-    const pose = fitPose({ LH: hold, RH: hold, LF: 'floor', RF: 'floor' }, CLIMBER)
+    const pose = skeleton.fitPose({ LH: hold, RH: hold, LF: 'floor', RF: 'floor' }, CLIMBER)
     expect(pose).not.toBeNull()
     expect(pose!.pelvis[2]).toBeGreaterThan(0)
     expect(pose!.shoulders.LH[2]).toBeGreaterThan(0)
     expect(pose!.centreOfMass.every(Number.isFinite)).toBe(true)
   })
   it('rejects hands beyond two arms and shoulder span', () => {
-    expect(fitPose({ LH: unreachable.wall.holds[0], RH: unreachable.wall.holds[1], LF: 'hanging', RF: 'hanging' }, CLIMBER)).toBeNull()
+    expect(skeleton.fitPose({ LH: unreachable.wall.holds[0], RH: unreachable.wall.holds[1], LF: 'hanging', RF: 'hanging' }, CLIMBER)).toBeNull()
   })
 })
 
@@ -141,13 +152,13 @@ describe('search mechanics', () => {
     const jumps = result.steps.filter(step => step.dynamic)
     expect(jumps.length).toBeGreaterThan(0)
     for (const step of jumps) {
-      expect(fitPose(step.stance, CLIMBER)).toBeNull()
-      expect(fitPose(step.stance, CLIMBER, CLIMBER.heightCm * BETA.jumpReachPerHeight, step.limb)).not.toBeNull()
+      expect(skeleton.fitPose(step.stance, CLIMBER)).toBeNull()
+      expect(skeleton.fitPose(step.stance, CLIMBER, CLIMBER.heightCm * BETA.jumpReachPerHeight, step.limb)).not.toBeNull()
     }
   })
   it('fits a genuinely bent knee rather than requiring straight limbs', () => {
     const hold = match.wall.holds[0]
-    const pose = fitPose({ LH: hold, RH: hold, LF: 'floor', RF: 'floor' }, CLIMBER)!
+    const pose = skeleton.fitPose({ LH: hold, RH: hold, LF: 'floor', RF: 'floor' }, CLIMBER)!
     const ankle = [pose.hips.LF[0], CLIMBER.heightCm * SEGMENTS.footHeight, pose.hips.LF[2]] as const
     expect(distance(pose.hips.LF, ankle)).toBeLessThan(CLIMBER.heightCm * (SEGMENTS.thigh + SEGMENTS.shank))
   })
@@ -162,19 +173,19 @@ it('keeps torso joints outside a tilted panel and rejects non-finite geometry', 
   const angle = Math.PI / 6
   const hold: GenHold = { ...match.wall.holds[0], panelAngleDeg: 30, position: [0, 110 * Math.cos(angle), 110 * Math.sin(angle)] }
   const contacts = { LH: hold, RH: hold, LF: 'floor' as const, RF: 'floor' as const }
-  const pose = fitPose(contacts, CLIMBER)!
+  const pose = skeleton.fitPose(contacts, CLIMBER)!
   expect(pose).not.toBeNull()
   for (const root of [pose.pelvis, ...Object.values(pose.shoulders), ...Object.values(pose.hips)]) {
     expect((root[2] - hold.position[2]) * Math.cos(angle) - (root[1] - hold.position[1]) * Math.sin(angle)).toBeGreaterThanOrEqual(BETA.clearanceCm)
   }
-  expect(fitPose({ ...contacts, LH: { ...hold, position: [0, Infinity, 0] } }, CLIMBER)).toBeNull()
+  expect(skeleton.fitPose({ ...contacts, LH: { ...hold, position: [0, Infinity, 0] } }, CLIMBER)).toBeNull()
 })
 
 
 it('keeps the stationary hand as support when matching with hanging feet', () => {
   const hold = match.wall.holds[1]
   const stance = { LH: hold, RH: hold, LF: 'hanging' as const, RF: 'hanging' as const }
-  const pose = fitPose(stance, CLIMBER)!
+  const pose = skeleton.fitPose(stance, CLIMBER)!
   expect(pose).not.toBeNull()
   expect(Number.isFinite(stepDifficulty(stance, pose, 'LH', false, CLIMBER))).toBe(true)
 })

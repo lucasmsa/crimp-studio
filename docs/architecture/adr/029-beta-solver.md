@@ -128,3 +128,7 @@ Step 1, done 2026-12-16: all nine runs land within one grade. Before and after, 
 The search keeps the quality rules that need no grade: unused feet, short top, share of new
 holds, and a safe-fall check on the geometric estimate. The crossed-hand and downward-move
 penalty went with `moves.ts`; the beta prices balance.
+
+Step 2, done 2026-12-16: candidates, grades and expansion counts are identical on all nine
+runs. V7 seeds 1 to 3 go from 4.3, 11.7 and 3.6 s to 3.5, 7.8 and 2.8 s; peak memory of the
+slowest run goes from 149 to 181 MB. That run is still over 5 s, so step 3 applies.

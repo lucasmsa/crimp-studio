@@ -1,6 +1,6 @@
 import { disabledStyles, meetsStyle } from './styleCheck'
 import { cruxMean, moveEstimate } from './beta/difficulty'
-import { solveBeta } from './beta/solve'
+import { solveBeta, type PoseCache } from './beta/solve'
 import { BETA } from './config/beta'
 import { PENALTY, SAFE_FALL, SEARCH } from './config/search'
 import { distance } from './geometry'
@@ -62,6 +62,7 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
   const remaining = [...shortlist]
   const tried: Set<string>[] = []
   const gaps: number[] = []
+  const poses: PoseCache = new Map()
 
   while (remaining.length && expansions < pool) {
     const line = takeNext(remaining, request.targetGrade, median(gaps))
@@ -70,7 +71,7 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
     tried.push(ids)
     let problem = line.problem
     while (expansions < pool) {
-      const beta = solveBeta(problem, { holds: ctx.holds }, request.climber, { maxExpansions: Math.min(BETA.maxExpansions, pool - expansions) })
+      const beta = solveBeta(problem, { holds: ctx.holds }, request.climber, { maxExpansions: Math.min(BETA.maxExpansions, pool - expansions), poses })
       expansions += beta.expansions
       options.onProgress?.(expansions / pool)
       if (!beta.ok) break
