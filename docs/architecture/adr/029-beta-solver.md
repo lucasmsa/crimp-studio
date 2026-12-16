@@ -96,3 +96,23 @@ with disabled-style reasons; the worker progress line, Cancel, off-target label 
   How the grade works.
 - Setting a problem gets much slower than today and needs a loading state.
 - The climber model reuses the solver's skeleton and poses.
+
+## Amendment 2026-12-16: faster solver, no proxy
+
+On a wall of new holds, V3, V5 and V7 at seeds 1 to 3 take 1.6 to 13 s (Node bundle of
+`generateSolved`). Pose fitting is about 55% of CPU time and the proxy search about 10%.
+The target is under 5 s for a typical run.
+
+- The genetic search checks only that a body can get up a line, plus style and diversity.
+  The beta is the only grade source. Lines are solved in an order set by a cheap geometric
+  difficulty corrected by the gap seen on earlier solves; it orders and never shows.
+- `moves.ts`, the factor weights and the factor sliders are deleted. How the grade works
+  shows the beta's settings read-only, so a kept problem stays reproducible.
+
+Order of work, measuring after each step:
+
+1. Delete the proxy. The nine runs still land within one grade.
+2. Share one pose cache across the solves of a run. Same candidates, grades and expansion
+   counts as before the step.
+3. Only if V7 runs are still over 5 s: coarsen the pelvis search, then strengthen the A*
+   heuristic. BetaMove agreement stays at least 0.90 and the hand-built walls still solve.
