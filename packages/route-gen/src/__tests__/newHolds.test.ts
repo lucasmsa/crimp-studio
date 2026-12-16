@@ -1,25 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { generate } from '../generate'
-import { geometricReach } from '../reach'
-import { problemMoves } from '../moves'
+import { searchLines } from '../generate'
+import { geometricReach, problemMoves } from '../reach'
 import { distance } from '../geometry'
-import type { Candidate, GenerateRequest, GenHold, Style } from '../types'
-import { CLIMBER, gridWall, slotGrid } from './fixtures'
+import type { GenerateRequest, GenHold, ProblemHold, Style } from '../types'
+import { CLIMBER, gridWall, slotGrid, threeLines } from './fixtures'
 
 const empty = { holds: [] as GenHold[] }
 const SEEDS = [1, 2, 3, 4, 5, 6]
 
-function candidatesOf(result: ReturnType<typeof generate>): Candidate[] {
-  if (!result.ok) throw new Error(`expected candidates, got: ${result.reason}`)
-  return result.candidates
-}
-
 const request = (style: Style, seed: number, extra: Partial<GenerateRequest> = {}): GenerateRequest =>
   ({ wall: empty, climber: CLIMBER, targetGrade: 4, seed, slots: slotGrid(), style, ...extra })
 
+/** The three lines of a request, each with the holds it adds */
+function candidatesOf(req: GenerateRequest): { holds: ProblemHold[]; newHolds: GenHold[] }[] {
+  const nuts = new Map((req.slots ?? []).map((slot) => [slot.id, slot]))
+  return threeLines(req).map((line) => ({
+    holds: line.problem,
+    newHolds: line.problem.filter((hold) => hold.holdId.startsWith('new:')).map((hold) => {
+      const [, slotId, type, sizeCm] = hold.holdId.split(':')
+      const { position, panelAngleDeg } = nuts.get(slotId)!
+      return { id: hold.holdId, slotId, type: type as GenHold['type'], sizeCm: Number(sizeCm), position, panelAngleDeg }
+    }),
+  }))
+}
+
+const movesOf = (problem: ProblemHold[], holds: GenHold[]) => problemMoves(problem, new Map(holds.map((hold) => [hold.id, hold])), CLIMBER)
+
 /** Hand holds of every candidate over a few seeds, with the holds they use */
 function handHoldsAcross(style: Style): GenHold[] {
-  return SEEDS.flatMap((seed) => candidatesOf(generate(request(style, seed))).flatMap((candidate) => {
+  return SEEDS.flatMap((seed) => candidatesOf(request(style, seed)).flatMap((candidate) => {
     const byId = new Map(candidate.newHolds.map((hold) => [hold.id, hold]))
     return candidate.holds.filter((hold) => hold.role !== 'foot').map((hold) => byId.get(hold.holdId)!)
   }))
@@ -30,7 +39,7 @@ const shareOf = (holds: GenHold[], type: GenHold['type']) => holds.filter((hold)
 /* Each run searches a whole board of free nuts; a few take longer than vitest's 5 s default */
 describe('generate with free T-nuts', { timeout: 30_000 }, () => {
   it('sets problems on an empty wall from new holds, each on its own slot', () => {
-    const [candidate] = candidatesOf(generate(request('random', 1)))
+    const [candidate] = candidatesOf(request('random', 1))
 
     const ids = candidate.holds.map((hold) => hold.holdId)
     expect(candidate.newHolds.map((hold) => hold.id).sort()).toEqual([...new Set(ids)].sort())
@@ -39,7 +48,7 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
   })
 
   it('offers new holds in three of the editor’s resize steps, so an easier grade can still use small types', () => {
-    const sizes = new Set(SEEDS.flatMap((seed) => candidatesOf(generate(request('crimps', seed))).flatMap((candidate) => candidate.newHolds.map((hold) => hold.sizeCm))))
+    const sizes = new Set(SEEDS.flatMap((seed) => candidatesOf(request('crimps', seed)).flatMap((candidate) => candidate.newHolds.map((hold) => hold.sizeCm))))
 
     /* The editor's sizes are 10 x 3^(step/12) (ADR-019); these are steps 0, 2 and 4 */
     expect([...sizes].sort((a, b) => a - b)).toEqual([0, 2, 4].map((step) => 10 * 3 ** (step / 12)))
@@ -48,14 +57,14 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
   it('keeps every move of a problem on new holds within reach', () => {
     const reach = geometricReach(CLIMBER)
 
-    for (const candidate of candidatesOf(generate(request('random', 2)))) {
-      const moves = problemMoves(candidate.holds, { holds: candidate.newHolds }, CLIMBER)
+    for (const candidate of candidatesOf(request('random', 2))) {
+      const moves = movesOf(candidate.holds, candidate.newHolds)
       expect(moves.every((move) => reach.canReach(move.stance, move.to))).toBe(true)
     }
   })
 
   it('climbs most of an empty wall instead of topping out near the start', () => {
-    const tops = SEEDS.flatMap((seed) => candidatesOf(generate(request('random', seed))).map((candidate) => {
+    const tops = SEEDS.flatMap((seed) => candidatesOf(request('random', seed)).map((candidate) => {
       const top = candidate.holds.find((hold) => hold.role === 'top')!
       return candidate.newHolds.find((hold) => hold.id === top.holdId)!.position[1]
     }))
@@ -65,7 +74,7 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
   })
 
   it('gives the same problems and the same new holds for the same request', () => {
-    expect(generate(request('crimps', 3))).toEqual(generate(request('crimps', 3)))
+    expect(searchLines(request('crimps', 3))).toEqual(searchLines(request('crimps', 3)))
   })
 
   it('leans a crimp problem toward crimps and a sloper problem toward slopers', () => {
@@ -78,10 +87,10 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
 
   it('reaches further between holds on a dynamic problem', () => {
     const meanMove = (style: Style) => {
-      const lengths = SEEDS.flatMap((seed) => candidatesOf(generate(request(style, seed))).flatMap((candidate) =>
-        problemMoves(candidate.holds, { holds: candidate.newHolds }, CLIMBER)
-          .filter((move) => move.from)
-          .map((move) => distance(move.from!.position, move.to.position))))
+      const lengths = SEEDS.flatMap((seed) => candidatesOf(request(style, seed)).flatMap((candidate) =>
+        movesOf(candidate.holds, candidate.newHolds)
+          .filter((move) => move.stance.hand)
+          .map((move) => distance(move.stance.hand!.position, move.to.position))))
       return lengths.reduce((sum, length) => sum + length, 0) / lengths.length
     }
 
@@ -95,7 +104,7 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
     let total = 0
 
     for (const seed of SEEDS) {
-      for (const candidate of candidatesOf(generate({ wall: { holds: own }, climber: CLIMBER, targetGrade: 2, seed, slots: free, style: 'random' }))) {
+      for (const candidate of candidatesOf({ wall: { holds: own }, climber: CLIMBER, targetGrade: 2, seed, slots: free, style: 'random' })) {
         added += candidate.newHolds.length
         total += new Set(candidate.holds.map((hold) => hold.holdId)).size
       }
@@ -109,7 +118,7 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
     const wall = gridWall()
     const byId = new Map(wall.holds.map((hold) => [hold.id, hold]))
     const crimpShare = (style: Style) => {
-      const hands = SEEDS.flatMap((seed) => candidatesOf(generate({ wall, climber: CLIMBER, targetGrade: 5, seed, style }))
+      const hands = SEEDS.flatMap((seed) => candidatesOf({ wall, climber: CLIMBER, targetGrade: 5, seed, style })
         .flatMap((candidate) => candidate.holds.filter((hold) => hold.role !== 'foot').map((hold) => byId.get(hold.holdId)!)))
       return shareOf(hands, 'crimp')
     }
@@ -122,9 +131,9 @@ describe('generate with free T-nuts', { timeout: 30_000 }, () => {
     const own = slotGrid().map((slot): GenHold => ({ id: slot.id, type: 'crimp', sizeCm: 10, position: slot.position, panelAngleDeg: 0 }))
     const base = { wall: { holds: own }, climber: CLIMBER, targetGrade: 7, seed: 9 }
 
-    const result = generate(base)
+    const lines = searchLines(base)
 
-    expect(result).toEqual(generate({ ...base, slots: [], style: 'random' }))
-    expect(candidatesOf(result).every((candidate) => candidate.newHolds.length === 0)).toBe(true)
+    expect(lines).toEqual(searchLines({ ...base, slots: [], style: 'random' }))
+    expect(candidatesOf(base).every((candidate) => candidate.newHolds.length === 0)).toBe(true)
   })
 })

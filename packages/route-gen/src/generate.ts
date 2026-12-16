@@ -1,15 +1,13 @@
 import { disabledStyles, meetsStyle } from './styleCheck'
+import { cruxMean, moveEstimate } from './beta/difficulty'
 import { solveBeta } from './beta/solve'
 import { BETA } from './config/beta'
 import { PENALTY, SAFE_FALL, SEARCH } from './config/search'
 import { distance } from './geometry'
-import { formatGrade, gradeProblem } from './grade'
-import { footCandidates, feetUnder, problemMoves } from './moves'
-import { geometricReach, type ReachModel } from './reach'
+import { feetUnder, footCandidates, geometricReach, problemMoves, type Move, type ReachModel } from './reach'
 import { createRng, type Rng } from './rng'
 import { NEW_HOLD_SIZES_CM, STYLE_MIX, STYLE_REWARD, STYLE_CHECK } from './config/style'
-import type { Move } from './moves'
-import type { Candidate, GenerateSolvedFailureCode, GenerateRequest, GenerateResult, GenerateSolvedResult, SolvedCandidate, GenHold, GenSlot, GradeBreakdown, GradeWeights, HoldType, ProblemHold, Style } from './types'
+import type { GenerateSolvedFailureCode, GenerateRequest, GenerateSolvedResult, SolvedCandidate, GenHold, GenSlot, HoldType, ProblemHold, Style } from './types'
 
 /** Modelled: two start holds a split start takes sit at most this far apart */
 const START_SPREAD_CM = 70
@@ -27,10 +25,11 @@ interface Genome {
   feet: string[]
 }
 
-interface Scored {
+export interface Line {
   key: string
   problem: ProblemHold[]
-  breakdown: GradeBreakdown
+  /** A geometric guess at the grade, to order the solves (ADR-029) */
+  estimate: number
   fitness: number
 }
 
@@ -40,29 +39,8 @@ interface Context {
   reach: ReachModel
   rng: Rng
   style: Style
-  target: number
-  weights: Partial<GradeWeights>
   startable: GenHold[]
   wallTopY: number
-}
-
-/**
- * Sets problems on the holds a wall already has (ADR-026): a seeded genetic
- * search (ADR-002) for three different problems within a grade of the target,
- * or the nearest grades the wall allows and why.
- */
-export function generate(request: GenerateRequest): GenerateResult {
-  const prepared = prepareSearch(request)
-  if (prepared.reason !== undefined) return { ok: false, nearest: [], reason: prepared.reason }
-  const { ctx, ranked } = prepared
-  const { targetGrade } = request
-  const within = ranked.filter((scored) => Math.abs(scored.breakdown.grade - targetGrade) <= 1)
-  if (within.length === 0) {
-    const nearest = [...new Set(diverse(ranked).map((scored) => Math.round(scored.breakdown.grade)))].sort((a, b) => a - b)
-    return { ok: false, nearest, reason: outOfRange(ranked, targetGrade) }
-  }
-
-  return { ok: true, candidates: diverse(within).map((scored) => toCandidate(ctx, scored)) }
 }
 
 export function generateSolved(request: GenerateRequest, options: { poolExpansions?: number; onProgress?: (spent: number) => void } = {}): GenerateSolvedResult {
@@ -103,7 +81,7 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
         continue
       }
       solved = true
-      gaps.push(beta.grade - line.breakdown.grade)
+      gaps.push(beta.grade - line.estimate)
       if (!meetsStyle(ctx.style, problem, { holds: ctx.holds }, beta, request.climber)) break
       const candidate: SolvedCandidate = {
         ...candidateHolds(ctx, problem), grade: beta.grade, steps: beta.steps, cruxIndex: beta.cruxIndex,
@@ -121,15 +99,23 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
   return { ok: false, code: 'no-solution', expansions, reason: 'No shortlisted line could be fully solved within the expansion pool.' }
 }
 
+/** A line's worth as the next solve: its quality, less how far its corrected estimate sits from the target */
+const solveScore = (line: Line, target: number, gap: number) => line.fitness - Math.abs(line.estimate + gap - target)
+
 /**
- * The next line to solve: the best by fitness once its proxy grade is moved by the
- * gap the solved lines showed between beta and proxy. With no gap yet this is the
- * proxy order, so a repeat run with the same seed solves the same lines.
+ * The next line to solve, its estimate moved by the gap the solved lines showed
+ * between beta and estimate, so a repeat run with the same seed solves the same lines.
  */
-function takeNext(remaining: Scored[], target: number, gap: number): Scored {
-  const corrected = (line: Scored) => line.fitness + Math.abs(line.breakdown.grade - target) - Math.abs(line.breakdown.grade + gap - target)
-  const best = remaining.reduce((pick, line, i) => (corrected(line) > corrected(remaining[pick]) ? i : pick), 0)
+function takeNext(remaining: Line[], target: number, gap: number): Line {
+  const best = remaining.reduce((pick, line, i) => (solveScore(line, target, gap) > solveScore(remaining[pick], target, gap) ? i : pick), 0)
   return remaining.splice(best, 1)[0]
+}
+
+/** Every line the search found, in the order they would be solved before any solve has run */
+export function searchLines(request: GenerateRequest): Line[] {
+  const prepared = prepareSearch(request)
+  if (prepared.reason !== undefined) return []
+  return prepared.ranked.sort((a, b) => solveScore(b, request.targetGrade, 0) - solveScore(a, request.targetGrade, 0) || a.key.localeCompare(b.key))
 }
 
 function median(values: number[]): number {
@@ -143,7 +129,7 @@ function handCount(problem: ProblemHold[]): number {
   return new Set(problem.filter(hold => hold.role !== 'foot').map(hold => hold.holdId)).size
 }
 
-function prepareSearch({ wall, climber, targetGrade, seed, weights = {}, slots = [], style = 'random' }: GenerateRequest): { ctx: Context; ranked: Scored[]; reason?: never } | { reason: string; code: GenerateSolvedFailureCode } {
+function prepareSearch({ wall, climber, seed, slots = [], style = 'random' }: GenerateRequest): { ctx: Context; ranked: Line[]; reason?: never } | { reason: string; code: GenerateSolvedFailureCode } {
   const reach = geometricReach(climber)
   const rng = createRng(seed)
   /* Drawn before the search and from the same seed: a request without slots
@@ -159,8 +145,6 @@ function prepareSearch({ wall, climber, targetGrade, seed, weights = {}, slots =
     reach,
     rng,
     style,
-    target: targetGrade,
-    weights,
     startable,
     wallTopY: Math.max(...holds.map((hold) => hold.position[1])),
   }
@@ -218,20 +202,11 @@ function refuseUpFront(holds: GenHold[], startable: GenHold[], reach: ReachModel
   return null
 }
 
-function outOfRange(ranked: Scored[], target: number): string {
-  const grades = ranked.map((scored) => scored.breakdown.grade)
-  const asked = formatGrade(target)
-  if (target > Math.max(...grades)) {
-    return `No problem near ${asked} on this wall: the hardest line the search found is about ${formatGrade(Math.max(...grades))}. Smaller holds, longer moves or a steeper panel would raise it.`
-  }
-  return `No problem near ${asked} on this wall: every line it found is at least about ${formatGrade(Math.min(...grades))}. Bigger holds or shorter moves would bring it down.`
-}
-
 const metres = (cm: number) => (cm / 100).toFixed(1)
 
-function search(ctx: Context): Map<string, Scored> {
-  const archive = new Map<string, Scored>()
-  const consider = (genome: Genome): Scored | null => {
+function search(ctx: Context): Map<string, Line> {
+  const archive = new Map<string, Line>()
+  const consider = (genome: Genome): Line | null => {
     const repaired = repair(ctx, genome)
     if (!repaired) return null
     const key = keyOf(repaired)
@@ -242,7 +217,7 @@ function search(ctx: Context): Map<string, Scored> {
     return scored
   }
 
-  let population: { genome: Genome; scored: Scored }[] = []
+  let population: { genome: Genome; scored: Line }[] = []
   for (let attempt = 0; population.length < SEARCH.population && attempt < SEARCH.population * 5; attempt++) {
     const genome = grow(ctx, { starts: randomStart(ctx), hands: [], feet: [] }, 0)
     const scored = consider(genome)
@@ -266,11 +241,11 @@ function search(ctx: Context): Map<string, Scored> {
   return archive
 }
 
-function byFitness(a: Scored, b: Scored): number {
+function byFitness(a: Line, b: Line): number {
   return b.fitness - a.fitness || a.key.localeCompare(b.key)
 }
 
-function tournament(ctx: Context, population: { genome: Genome; scored: Scored }[]) {
+function tournament(ctx: Context, population: { genome: Genome; scored: Line }[]) {
   let best = ctx.rng.pick(population)
   for (let i = 1; i < SEARCH.tournament; i++) {
     const rival = ctx.rng.pick(population)
@@ -338,7 +313,7 @@ function repair(ctx: Context, genome: Genome): Genome | null {
   if (handIds.size !== genome.starts.length + genome.hands.length) return null
   const feet = genome.feet.filter((id) => !handIds.has(id))
   if (slotClash(ctx, [...handIds, ...feet])) return null
-  const moves = problemMoves(problemOf({ ...genome, feet }), { holds: ctx.holds }, ctx.reach.climber)
+  const moves = problemMoves(problemOf({ ...genome, feet }), ctx.byId, ctx.reach.climber)
   const firstMiss = moves.findIndex((move) => !ctx.reach.canReach(move.stance, move.to))
   if (firstMiss !== -1 && firstMiss < genome.starts.length) return null
   const hands = firstMiss === -1 ? genome.hands : genome.hands.slice(0, firstMiss - genome.starts.length)
@@ -359,21 +334,18 @@ function keyOf(genome: Genome): string {
   return `${starts}|${genome.hands.join(',')}|${[...genome.feet].sort().join(',')}`
 }
 
-/** Closeness to the target grade, less the quality penalties (PRD: quality rules) */
-function evaluate(ctx: Context, genome: Genome, key: string): Scored {
+/** The quality rules and the style lean (PRD). The grade is left to the beta. */
+function evaluate(ctx: Context, genome: Genome, key: string): Line {
   const problem = problemOf(genome)
-  const wall = { holds: ctx.holds }
-  const breakdown = gradeProblem(problem, wall, ctx.reach.climber, ctx.weights)
-  const moves = problemMoves(problem, wall, ctx.reach.climber)
-  const handMoves = moves.filter((move) => move.from)
+  const moves = problemMoves(problem, ctx.byId, ctx.reach.climber)
+  const handMoves = moves.filter((move) => move.stance.hand)
 
   const standing = new Set(moves.flatMap((move) => move.stance.feet.map((foot) => foot.id)))
   const unusedFeet = genome.feet.filter((id) => !standing.has(id)).length
-  const awkward = handMoves.filter((move) => move.crossed || move.down).length
-  const unsafe = handMoves.filter((move, i) => {
-    const score = Object.values(breakdown.moves[i].contributions).reduce((sum, value) => sum + value, 0)
-    return move.from!.position[1] > SAFE_FALL.heightCm && move.to.panelAngleDeg >= SAFE_FALL.steepDeg && score > breakdown.grade
-  }).length
+  const scores = handMoves.map((move) => moveEstimate(move.stance.hand!, move.to, ctx.reach.moveSpanCm))
+  const estimate = cruxMean(scores)
+  const unsafe = handMoves.filter((move, i) =>
+    move.stance.hand!.position[1] > SAFE_FALL.heightCm && move.to.panelAngleDeg >= SAFE_FALL.steepDeg && scores[i] > estimate).length
   const topY = ctx.byId.get(genome.hands.at(-1)!)!.position[1]
   const shortTopMetres = Math.max(0, ctx.wallTopY - topY - ctx.reach.moveSpanCm / 2) / 100
 
@@ -381,15 +353,13 @@ function evaluate(ctx: Context, genome: Genome, key: string): Scored {
   /* The share, not the count: a cost per hold would make every new hold a reason to stop early */
   const newShare = used.filter((id) => ctx.byId.get(id)!.slotId !== undefined).length / used.length
 
-  const fitness = -Math.abs(breakdown.grade - ctx.target) -
-    unusedFeet * PENALTY.unusedHold -
-    awkward * PENALTY.awkwardMove -
+  const fitness = -unusedFeet * PENALTY.unusedHold -
     unsafe * PENALTY.unsafeCrux -
     shortTopMetres * PENALTY.shortTopPerMetre -
     newShare * PENALTY.newHoldShare +
     STYLE_REWARD * styleFit(ctx, genome, handMoves)
 
-  return { key, problem, breakdown, fitness }
+  return { key, problem, estimate, fitness }
 }
 
 function clone(genome: Genome): Genome {
@@ -479,18 +449,14 @@ function styleFit(ctx: Context, genome: Genome, handMoves: Move[]): number {
     case 'technical':
       return hands.filter(hold => hold.panelAngleDeg <= STYLE_CHECK.verticalAngleDeg).length / hands.length
     case 'dynamic':
-      return handMoves.reduce((sum, move) => sum + Math.min(1, distance(move.from!.position, move.to.position) / ctx.reach.moveSpanCm), 0) /
+      return handMoves.reduce((sum, move) => sum + Math.min(1, distance(move.stance.hand!.position, move.to.position) / ctx.reach.moveSpanCm), 0) /
         Math.max(1, handMoves.length)
     default:
       return 0
   }
 }
 
-function toCandidate(ctx: Context, scored: Scored): Candidate {
-  return { ...candidateHolds(ctx, scored.problem), grade: scored.breakdown.grade, breakdown: scored.breakdown }
-}
-
-function candidateHolds(ctx: Context, problem: ProblemHold[]): Pick<Candidate, 'holds' | 'newHolds'> {
+function candidateHolds(ctx: Context, problem: ProblemHold[]): Pick<SolvedCandidate, 'holds' | 'newHolds'> {
   const newHolds = problem.flatMap((hold) => {
     const held = ctx.byId.get(hold.holdId)!
     return held.slotId === undefined ? [] : [held]

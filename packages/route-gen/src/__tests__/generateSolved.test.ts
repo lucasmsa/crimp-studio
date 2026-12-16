@@ -36,7 +36,7 @@ describe('generateSolved', () => {
     expect(spent.at(-1)).toBe(result.expansions / 200)
   })
 
-  it('reaches the asked grade on a wall of new holds, though the beta grades below the search proxy', () => {
+  it('reaches the asked grade on a wall of new holds, where the estimate sits below the beta', () => {
     const newHoldWall = { wall: { holds: gridWall().holds.slice(0, 2) }, slots: slotGrid(), climber: CLIMBER }
 
     for (const seed of [1, 2]) {

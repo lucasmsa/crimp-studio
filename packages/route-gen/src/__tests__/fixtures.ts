@@ -1,4 +1,5 @@
-import type { Climber, GenHold, GenSlot, GenWall, HoldType } from '../types'
+import { searchLines, type Line } from '../generate'
+import type { Climber, GenerateRequest, GenHold, GenSlot, GenWall, HoldType } from '../types'
 
 export const CLIMBER: Climber = { heightCm: 175, apeIndexCm: 0 }
 
@@ -49,4 +50,18 @@ export function slotGrid({ angleDeg = 0, skip = (_x: number, _y: number) => fals
     }
   }
   return slots
+}
+
+/** The first three lines in solve order that share at most half their holds */
+export function threeLines(request: GenerateRequest): Line[] {
+  const picked: Line[] = []
+  for (const line of searchLines(request)) {
+    const ids = new Set(line.problem.map(hold => hold.holdId))
+    if (picked.every(other => {
+      const theirs = new Set(other.problem.map(hold => hold.holdId))
+      return 1 - [...ids].filter(id => theirs.has(id)).length / new Set([...ids, ...theirs]).size >= 0.5
+    })) picked.push(line)
+    if (picked.length === 3) break
+  }
+  return picked
 }

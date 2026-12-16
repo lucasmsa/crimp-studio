@@ -458,7 +458,17 @@
       "model": "Model",
       "intro": "A simulated climber works out a way up the problem, one hand or foot at a time, and each hand move is scored by how hard it is on the body. The hardest moves count most.",
       "crux": "The crux is the hardest hand move on that way up.",
-      "limits": "It is an estimate for a 175 cm climber and has not been calibrated against real climbs. Your own way up may differ, so treat the grade as a setter’s first guess."
+      "limits": "It is an estimate for a 175 cm climber and has not been calibrated against real climbs. Your own way up may differ, so treat the grade as a setter’s first guess.",
+      "settings": "Fixed settings",
+      "setting": {
+        "footShare": "Weight each good foot takes off your arms",
+        "roofLoss": "Of that, lost on a flat roof",
+        "footHoldLoss": "Of that, lost on the worst foot hold",
+        "load": "How much load and grip count",
+        "stretch": "How much a full stretch counts",
+        "balance": "How much being off balance counts",
+        "jump": "Difficulty added by a jump"
+      }
     },
     "wall": {
       "label": "{{name}} problem on the wall",

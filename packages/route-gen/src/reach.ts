@@ -1,6 +1,6 @@
 import { BODY, FLOOR_Y } from './config/body'
 import { distance } from './geometry'
-import type { Climber, GenHold } from './types'
+import type { Climber, GenHold, ProblemHold } from './types'
 
 /** Where the climber is before a move: the hand that stays, and the feet in use */
 export interface Stance {
@@ -48,4 +48,47 @@ export function geometricReach(climber: Climber): ReachModel {
       return feet.length === 0 || withinStandingReach(feet, hold)
     },
   }
+}
+
+/** A hand hold in climbing order: where the other hand stays and the feet in use */
+export interface Move {
+  to: GenHold
+  stance: Stance
+}
+
+const byHeight = (a: GenHold, b: GenHold) => a.position[1] - b.position[1] || a.position[0] - b.position[0]
+
+/** A problem's moves: each start from the floor, then each hand hold and the top from the one before */
+export function problemMoves(problem: ProblemHold[], byId: Map<string, GenHold>, climber: Climber): Move[] {
+  const pick = (role: ProblemHold['role']) => problem.filter((hold) => hold.role === role).map((hold) => byId.get(hold.holdId)!)
+  const starts = pick('start').sort(byHeight)
+  const feet = pick('foot')
+  let from = starts.at(-1)!
+
+  return [
+    ...starts.map((to): Move => ({ to, stance: { hand: null, feet: [] } })),
+    ...[...pick('hand'), ...pick('top')].map((to): Move => {
+      const move = { to, stance: { hand: from, feet: feetUnder(from, feet, climber) } }
+      from = to
+      return move
+    }),
+  ]
+}
+
+/** The problem's two highest foot holds a climber could stand on under this hand (modelled) */
+export function feetUnder(hand: GenHold, feet: GenHold[], climber: Climber): GenHold[] {
+  return footCandidates(hand, feet, climber)
+    .sort((a, b) => b.position[1] - a.position[1] || a.id.localeCompare(b.id))
+    .slice(0, 2)
+}
+
+/** Holds low enough and close enough under a hand to stand on (modelled, see BODY) */
+export function footCandidates(hand: GenHold, holds: GenHold[], climber: Climber): GenHold[] {
+  const [x, y] = hand.position
+  return holds.filter((foot) => {
+    const below = y - foot.position[1]
+    return below >= BODY.footMinBelowHandCm &&
+      below <= climber.heightCm * BODY.footBelowHandPerHeight &&
+      Math.abs(foot.position[0] - x) <= climber.heightCm * BODY.footSidewaysPerHeight
+  })
 }

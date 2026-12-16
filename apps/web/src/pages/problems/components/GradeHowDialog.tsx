@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { GRADE_SETTINGS } from '../config/gradeSettings'
 
 interface GradeHowDialogProps {
   open: boolean
@@ -20,6 +21,15 @@ export function GradeHowDialog({ open, onClose }: GradeHowDialogProps) {
         <DialogDescription className="text-base text-foreground">{t('problems.how.intro')}</DialogDescription>
         <p>{t('problems.how.crux')}</p>
         <p>{t('problems.how.limits')}</p>
+        <h3 className="font-poster text-sm uppercase tracking-wider">{t('problems.how.settings')}</h3>
+        <dl data-testid="grade-settings" className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+          {GRADE_SETTINGS.map(({ key, value }) => (
+            <div key={key} className="contents">
+              <dt>{t(`problems.how.setting.${key}`)}</dt>
+              <dd className="text-right tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </DialogContent>
     </Dialog>
   )

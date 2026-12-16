@@ -18,9 +18,7 @@ export const SEARCH = {
 export const PENALTY = {
   /** A foot hold listed in the problem that no stance uses */
   unusedHold: 1.5,
-  /** A crossed hand or a move that goes down */
-  awkwardMove: 1,
-  /** A move harder than the problem's grade, from high on a steep panel (safe falls) */
+  /** A move harder than the problem's estimate, from high on a steep panel (safe falls) */
   unsafeCrux: 2,
   /** Per metre the top falls short of the highest hold the climber could reach */
   shortTopPerMetre: 1,
@@ -30,9 +28,3 @@ export const PENALTY = {
 
 /** Modelled: a fall from above this hand height on a steep panel needs care (IFSC setting guidelines) */
 export const SAFE_FALL = { heightCm: 250, steepDeg: 30 } as const
-
-/** Modelled: a hand crossing more than this far past the other hand counts as crossed */
-export const CROSS_TOLERANCE_CM = 15
-
-/** Modelled: a hand move that drops more than this is awkward */
-export const DOWN_TOLERANCE_CM = 10

@@ -128,6 +128,7 @@ describe('ProblemsPage', () => {
     expect(sheet).toHaveTextContent(i18n.t('problems.how.crux'))
     expect(sheet).toHaveTextContent(i18n.t('problems.how.limits'))
     expect(within(sheet).queryByRole('slider')).not.toBeInTheDocument()
+    expect(within(sheet).getByTestId('grade-settings')).toHaveTextContent(`${i18n.t('problems.how.setting.footShare')}42%`)
   })
 
   it('does not flash Setting when the answer comes back quickly', async () => {

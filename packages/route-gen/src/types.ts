@@ -38,24 +38,12 @@ export interface Climber {
   apeIndexCm: number
 }
 
-export interface GradeWeights {
-  /** V grades added by a move that uses the climber's whole span */
-  reach: number
-  /** V grades added by the hardest hold (a small crimp) over a big jug */
-  hold: number
-  /** V grades added by a 90 degree roof over a vertical panel */
-  angle: number
-  /** V grades added when the feet give no support at all */
-  feet: number
-}
-
 export interface GenerateRequest {
   wall: GenWall
   climber: Climber
   /** Internal grade: the V-scale value as a float, V0 = 0 */
   targetGrade: number
   seed: number
-  weights?: Partial<GradeWeights>
   /** Free T-nuts the generator may add holds on; none means it uses the wall's holds only */
   slots?: GenSlot[]
   style?: Style
@@ -69,38 +57,6 @@ export interface ProblemHold {
   /** Start holds only: how many hands start there */
   hands?: 1 | 2
 }
-
-export type GradeFactor = keyof GradeWeights
-
-export interface MoveBreakdown {
-  fromHoldId: string
-  toHoldId: string
-  /** V grades this move scores, per factor */
-  contributions: Record<GradeFactor, number>
-  /** How much this move counts toward the grade; the weights of all moves sum to 1 */
-  weight: number
-}
-
-export interface GradeBreakdown {
-  grade: number
-  /** Each factor's share of the grade; the four sum to `grade` */
-  factors: Record<GradeFactor, number>
-  moves: MoveBreakdown[]
-  weights: GradeWeights
-  climber: Climber
-}
-
-export interface Candidate {
-  holds: ProblemHold[]
-  /** Holds the problem adds on free T-nuts; the problem's holds refer to them by id */
-  newHolds: GenHold[]
-  grade: number
-  breakdown: GradeBreakdown
-}
-
-export type GenerateResult =
-  | { ok: true; candidates: Candidate[] }
-  | { ok: false; nearest: number[]; reason: string }
 
 export interface SolvedCandidate {
   holds: ProblemHold[]

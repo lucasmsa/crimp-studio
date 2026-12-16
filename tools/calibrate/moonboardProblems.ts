@@ -1,4 +1,4 @@
-/** MoonBoard 2016 problems as route-gen reads them (ADR-028, ADR-029). Data: see fitMoonboard.ts. */
+/** MoonBoard 2016 problems as route-gen reads them (ADR-028, ADR-029). Data: see moonboard_to_json.py. */
 import fs from 'node:fs'
 import path from 'node:path'
 import { FONT_BY_V, type GenHold, type ProblemHold } from '../../packages/route-gen/src/index'

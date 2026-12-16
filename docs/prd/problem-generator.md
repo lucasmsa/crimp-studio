@@ -31,8 +31,8 @@ holds is the slow part of using it.
    problem.
 3. One problem comes back, the one closest to the asked grade, lit on the wall with its
    tape marks. The card says in one sentence where it is hard, and the crux move is drawn
-   on the wall with tape lettered CRUX. The full breakdown and the weights sit behind
-   "How the grade works".
+   on the wall with tape lettered CRUX. The model and its settings sit behind "How the grade
+   works".
 4. Keep it, or press Try another for the next one at the same grade. Kept problems live
    behind a Your problems button; picking one lights it again. A wall that cannot make the grade offers the nearest grades it
    could set and says what blocked the asked one (for example, no hold within reach above
@@ -78,8 +78,8 @@ ship gate are in ADR-029.
 - Problems page (layout picked 2026-12-07 from rendered options: wall left, one panel
   right, plain words, no decimals on the main view), set one problem per press, keep,
   show, delete.
-- Crux sentence and crux mark on the wall; grade breakdown with adjustable weights behind
-  "How the grade works". V-scale shown; the settings control for V or Font is a
+- Crux sentence and crux mark on the wall; the solver's fixed settings behind "How the grade
+  works" (ADR-029). V-scale shown; the settings control for V or Font is a
   follow-up.
 - Start tape (1 or 2 strips per start hold) and a top mark. Look chosen 2026-12-07 from
   rendered options: off-white masking tape (#F3EEE2) with an ink outline and torn ends,

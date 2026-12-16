@@ -64,7 +64,7 @@ varies the angle).
   (40 cm) overlapped a neighbour two nuts away.
 - Tension Board 2 was not fetched; the angle weight stays modelled. Your ratings on your
   wall are the next calibration.
-- The fit is reproducible: `tools/calibrate/run.sh fitMoonboard` after converting the
+- The fit is reproducible: `tools/calibrate/run.sh fitMoonboard` (removed with the factor grade, ADR-029; in git history) after converting the
   MoonBoardRNN scrape with `moonboard_to_json.py`.
 
 ## Consequences

@@ -458,7 +458,17 @@
       "model": "Modelo",
       "intro": "Um escalador simulado descobre como subir o problema, uma mão ou um pé por vez, e cada movimento de mão é pontuado pelo quanto exige do corpo. Os movimentos mais difíceis pesam mais.",
       "crux": "O crux é o movimento de mão mais difícil dessa subida.",
-      "limits": "É uma estimativa para um escalador de 175 cm e não foi calibrada com escaladas reais. Seu jeito de subir pode ser outro, então trate o grau como o primeiro palpite de um montador."
+      "limits": "É uma estimativa para um escalador de 175 cm e não foi calibrada com escaladas reais. Seu jeito de subir pode ser outro, então trate o grau como o primeiro palpite de um montador.",
+      "settings": "Ajustes fixos",
+      "setting": {
+        "footShare": "Peso que cada pé bom tira dos braços",
+        "roofLoss": "Quanto disso se perde num teto",
+        "footHoldLoss": "Quanto disso se perde na pior agarra de pé",
+        "load": "Quanto contam carga e pegada",
+        "stretch": "Quanto conta esticar ao máximo",
+        "balance": "Quanto conta perder o equilíbrio",
+        "jump": "Dificuldade somada por um bote"
+      }
     },
     "wall": {
       "label": "Problema {{name}} na parede",

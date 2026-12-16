@@ -1,7 +1,7 @@
 # ADR-029: Grade problems from a solved beta
 
 ## Status
-Accepted 2026-12-08. The solver (`packages/route-gen/src/beta/`) and the page use it; `generate()`, `moves.ts` and the factor grade remain as the search's proxy. Replaces the factor grade of ADR-026 and amends the
+Accepted 2026-12-08. The solver (`packages/route-gen/src/beta/`) and the page use it. Replaces the factor grade of ADR-026 and amends the
 style rules of ADR-027.
 
 ## Context
@@ -116,3 +116,15 @@ Order of work, measuring after each step:
    counts as before the step.
 3. Only if V7 runs are still over 5 s: coarsen the pelvis search, then strengthen the A*
    heuristic. BetaMove agreement stays at least 0.90 and the hand-built walls still solve.
+
+Step 1, done 2026-12-16: all nine runs land within one grade. Before and after, in seconds:
+
+| Seed | V3 | V5 | V7 |
+|---|---|---|---|
+| 1 | 2.1, 1.5 | 2.1, 1.4 | 3.3, 4.1 |
+| 2 | 3.8, 2.1 | 2.8, 1.9 | 5.3, 11.2 |
+| 3 | 3.2, 3.2 | 3.3, 2.1 | 4.8, 3.5 |
+
+The search keeps the quality rules that need no grade: unused feet, short top, share of new
+holds, and a safe-fall check on the geometric estimate. The crossed-hand and downward-move
+penalty went with `moves.ts`; the beta prices balance.
