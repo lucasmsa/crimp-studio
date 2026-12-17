@@ -43,7 +43,7 @@ function readScores(file: string): Map<string, number> {
 const left = readScores(path.join(DATA, 'moonboardrnn/raw_data/HoldFeature2016LeftHand.csv'))
 const right = readScores(path.join(DATA, 'moonboardrnn/raw_data/HoldFeature2016RightHand.csv'))
 
-function holdAt([x, y]: [number, number], id: string): GenHold {
+export function holdAt([x, y]: [number, number], id: string): GenHold {
   const along = rowAlongBoardCm(y)
   const angle = (ANGLE_DEG * Math.PI) / 180
   const score = ((left.get(`${x},${y}`) ?? 0) + (right.get(`${x},${y}`) ?? 0)) / 2
@@ -79,3 +79,14 @@ export function toSample(key: string, problem: Scraped): Sample | null {
 }
 
 export const loadScraped = (): Record<string, Scraped> => JSON.parse(fs.readFileSync(path.join(DATA, 'moonboard2016.json'), 'utf8'))
+
+/** Every hole of the 11 by 18 grid as a hold, for generating on the board itself */
+export function boardHolds(): GenHold[] {
+  return Array.from({ length: 18 }, (_, y) => Array.from({ length: 11 }, (_, x) => holdAt([x, y], `c${x}_${y}`))).flat()
+}
+
+/** The grid cell a board hold sits on */
+export function cellOfBoardHold(id: string): [number, number] {
+  const [x, y] = id.slice(1).split('_').map(Number)
+  return [x, y]
+}
