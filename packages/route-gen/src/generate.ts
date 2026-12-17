@@ -81,6 +81,8 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
         problem = kept
         continue
       }
+      /* Feet the beta never stepped on go only now: dropping them mid-prune could take away a foot the next solve wants */
+      problem = problem.filter(hold => hold.role !== 'foot' || !skipped.has(hold.holdId))
       solved = true
       gaps.push(beta.grade - line.estimate)
       if (!meetsStyle(ctx.style, problem, { holds: ctx.holds }, beta, request.climber)) break

@@ -26,6 +26,17 @@ describe('generateSolved', () => {
     expect(request).toEqual(before)
   })
 
+  it('lists no foot hold the beta never steps on', () => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) {
+      for (const candidate of candidates(generateSolved({ wall: gridWall({ cols: 6, rows: 6, spacingCm: 30, firstRowCm: 20 }), climber: CLIMBER, targetGrade: 3, seed }, { poolExpansions: 600 }))) {
+        const stepped = new Set(candidate.steps.flatMap(step => typeof step.to === 'string' ? [] : [step.to.id, ...[step.stance.LF, step.stance.RF].filter(f => typeof f !== 'string').map(f => f.id)]))
+        const unused = candidate.holds.filter(hold => hold.role === 'foot' && !stepped.has(hold.holdId))
+
+        expect(unused).toEqual([])
+      }
+    }
+  })
+
   it('reports the share of the pool spent after each solve, without changing the result', () => {
     const spent: number[] = []
     const result = generateSolved(request, { poolExpansions: 200, onProgress: (share) => spent.push(share) })
@@ -118,7 +129,7 @@ describe('generateSolved', () => {
     expect(first.has(solve.mock.calls[0][3]?.poses)).toBe(false)
   })
 
-  it('keeps skipped feet and reports only new holds remaining after pruning', () => {
+  it('keeps skipped feet while pruning hands, drops them from the final line, and reports only new holds remaining', () => {
     const withFeet = { holds: [...wall.holds, ...[0, 300, 600].map(x => ({
       ...wall.holds[0], id: `foot:${x}`, position: [x, 30, 0] as const,
     }))].map(hold => ({ ...hold, slotId: `slot:${hold.id}` })) }
