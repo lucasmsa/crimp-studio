@@ -26,6 +26,8 @@ export const PENALTY = {
   longMovePerMetre: 6,
   /** Per metre the highest start hold sits outside the START_BAND_CM around START_HEIGHT_RATIO of the climber's height (ADR-030) */
   offStartPerMetre: 6,
+  /** A start split over two holds; about 1 in 10 set MoonBoard problems has one (ADR-030) */
+  splitStart: 1,
   /** At a problem made only of new holds; less the more of your own holds it uses, so those win a tie (ADR-027) */
   newHoldShare: 0.5,
 } as const

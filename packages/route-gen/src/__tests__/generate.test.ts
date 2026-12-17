@@ -42,6 +42,13 @@ describe('searchLines', () => {
     expect(Math.abs(mean - middle)).toBeLessThan(20)
   })
 
+  it('starts most lines on one hold with both hands, as set problems do', () => {
+    const lines = SEEDS.flatMap((seed) => searchLines({ ...request, seed }).slice(0, 20))
+    const single = lines.filter((line) => line.problem.filter((hold) => hold.role === 'start').length === 1).length
+
+    expect(single / lines.length).toBeGreaterThan(0.8)
+  })
+
   it('keeps every move of every line within the climber\'s reach', () => {
     const reach = geometricReach(CLIMBER)
 
@@ -59,7 +66,7 @@ describe('searchLines', () => {
       expect(starts.reduce((sum, hold) => sum + (hold.hands ?? 0), 0)).toBe(2)
       expect(line.problem.filter((hold) => hold.role === 'top')).toHaveLength(1)
     }
-    expect(lines.some((line) => line.problem.filter((hold) => hold.role === 'start').length === 2)).toBe(true)
+    expect(SEEDS.flatMap((seed) => searchLines({ ...request, seed })).some((line) => line.problem.filter((hold) => hold.role === 'start').length === 2)).toBe(true)
   })
 
   it('has no line on an empty, two-hold or out-of-reach wall', () => {

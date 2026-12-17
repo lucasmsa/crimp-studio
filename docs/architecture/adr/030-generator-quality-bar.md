@@ -77,7 +77,8 @@ Same check (PER_GRADE=60, 300 generated V4 to V8 against 1,500 real, hand count 
 | 3 | longest hand move past 125 cm costs 6 per metre | 0.979 | 0.918 |
 | 4 | ties in fitness break on a hash of the line, not alphabetically: on the board, `c0_` to `c4_` sorted first and pulled column mean to 3.9 against 5.3 real | 0.986 | 0.885 |
 | 5 | start hold outside 0.55 of the climber's height, plus or minus 20 cm, costs 6 per metre (starts ran from row 0 to 8; real ones sit on rows 3 to 4) | 0.950 | 0.862 |
+| 6 | one start hold with both hands in 9 of 10 fresh lines (was 1 in 2), and a split start costs 1 grade (real problems have 1.10 start holds on average, generated had 1.46) | 0.926 | 0.879 |
 
 Gates after the change: the solver is untouched; `beta.test.ts` passes, BetaMove order agreement is 0.927 (needs 0.90, ADR-029), 72 route-gen tests pass. Generated grades within one of the target: 99.4% (was 100%); mean generation time 1.1 s (was 0.7 s).
 
-Still separating, shape only: reversals (1.06 against 1.76 real), shortest move (59 against 69 cm), mean move (93 against 91 cm), starts per problem (1.46 against 1.10). AUC is above the 0.8 line that ADR-030 set for starting a learned proposer, so that is the next grill.
+Step 6 moved the generated hand-count mix to mostly 4 hands (215 of 300), so the matched real sample changed and the shape-only figure moves by about 0.02 between runs. Still separating, shape only: reversals (0.93 against 1.50 real), share of holds in the left half (0.45 against 0.34), mean move (104 against 97 cm), column spread (2.0 against 1.6). The 59 against 69 cm gap in shortest move came from the split start pair, not from hand moves, which measure 94 cm at the shortest on a 20 cm board. AUC is above the 0.8 line that ADR-030 set for starting a learned proposer, so that is the next grill.

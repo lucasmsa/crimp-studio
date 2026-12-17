@@ -15,6 +15,8 @@ const START_SPREAD_CM = 70
 const MIN_PROGRESS_CM = 15
 /** Modelled: the chance a walk adds a foot under a hand that has fewer than two */
 const ADD_FOOT_CHANCE = 0.85
+/** Modelled: the share of lines that start on one hold with both hands; about 9 in 10 set MoonBoard problems do (ADR-030) */
+const SINGLE_START_CHANCE = 0.9
 /** A hand hold can be swapped for another this close, the other hold on its own nut included */
 const SWAP_RADIUS_CM = 35
 
@@ -266,7 +268,7 @@ function tournament(ctx: Context, population: { genome: Genome; scored: Line }[]
 
 function randomStart(ctx: Context): Genome['starts'] {
   const first = ctx.rng.pick(ctx.startable)
-  if (ctx.rng.next() < 0.5) return [{ holdId: first.id, hands: 2 }]
+  if (ctx.rng.next() < SINGLE_START_CHANCE) return [{ holdId: first.id, hands: 2 }]
   const partners = ctx.startable.filter((hold) => hold.id !== first.id && !onTakenSlot(ctx, hold, [first.id]) && distance(hold.position, first.position) <= START_SPREAD_CM)
   if (partners.length === 0) return [{ holdId: first.id, hands: 2 }]
   return [{ holdId: first.id, hands: 1 }, { holdId: ctx.rng.pick(partners).id, hands: 1 }]
@@ -374,6 +376,7 @@ function evaluate(ctx: Context, genome: Genome, key: string): Line {
     shortTopMetres * PENALTY.shortTopPerMetre -
     overreachMetres * PENALTY.longMovePerMetre -
     offStartMetres * PENALTY.offStartPerMetre -
+    (genome.starts.length > 1 ? PENALTY.splitStart : 0) -
     newShare * PENALTY.newHoldShare +
     STYLE_REWARD * styleFit(ctx, genome, handMoves)
 
