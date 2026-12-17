@@ -64,3 +64,20 @@ type or size.
 
 Target: the AUC falls toward 0.5 as the generator is tuned, alongside the PRD's setter
 rating when a setter is available.
+
+## Tuning 2026-12-17: four fixes, AUC measured after each
+
+Same check (PER_GRADE=60, 300 generated V4 to V8 against 1,500 real, hand count matched). Each row is cumulative.
+
+| Step | Change | AUC, all features | AUC, shape only |
+|---|---|---|---|
+| 0 | baseline | 0.997 | 0.968 |
+| 1 | foot holds the beta never steps on are dropped from the returned line (no effect on AUC: the check sees hand cells only) | 0.997 | 0.968 |
+| 2 | short-top penalty counts from the wall's highest hold, 4 per metre (was 1 per metre past half a move) | 0.990 | 0.966 |
+| 3 | longest hand move past 125 cm costs 6 per metre | 0.979 | 0.918 |
+| 4 | ties in fitness break on a hash of the line, not alphabetically: on the board, `c0_` to `c4_` sorted first and pulled column mean to 3.9 against 5.3 real | 0.986 | 0.885 |
+| 5 | start hold outside 0.55 of the climber's height, plus or minus 20 cm, costs 6 per metre (starts ran from row 0 to 8; real ones sit on rows 3 to 4) | 0.950 | 0.862 |
+
+Gates after the change: the solver is untouched; `beta.test.ts` passes, BetaMove order agreement is 0.927 (needs 0.90, ADR-029), 72 route-gen tests pass. Generated grades within one of the target: 99.4% (was 100%); mean generation time 1.1 s (was 0.7 s).
+
+Still separating, shape only: reversals (1.06 against 1.76 real), shortest move (59 against 69 cm), mean move (93 against 91 cm), starts per problem (1.46 against 1.10). AUC is above the 0.8 line that ADR-030 set for starting a learned proposer, so that is the next grill.

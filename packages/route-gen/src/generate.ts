@@ -2,7 +2,7 @@ import { disabledStyles, meetsStyle } from './styleCheck'
 import { cruxMean, moveEstimate } from './beta/difficulty'
 import { solveBeta, type PoseCache } from './beta/solve'
 import { BETA } from './config/beta'
-import { PENALTY, SAFE_FALL, SEARCH } from './config/search'
+import { LONGEST_MOVE_CM, PENALTY, SAFE_FALL, SEARCH, START_BAND_CM, START_HEIGHT_RATIO } from './config/search'
 import { distance } from './geometry'
 import { feetUnder, footCandidates, geometricReach, problemMoves, type Move, type ReachModel } from './reach'
 import { createRng, type Rng } from './rng'
@@ -118,7 +118,7 @@ function takeNext(remaining: Line[], target: number, gap: number): Line {
 export function searchLines(request: GenerateRequest): Line[] {
   const prepared = prepareSearch(request)
   if (prepared.reason !== undefined) return []
-  return prepared.ranked.sort((a, b) => solveScore(b, request.targetGrade, 0) - solveScore(a, request.targetGrade, 0) || a.key.localeCompare(b.key))
+  return prepared.ranked.sort((a, b) => solveScore(b, request.targetGrade, 0) - solveScore(a, request.targetGrade, 0) || tieOrder(a.key) - tieOrder(b.key))
 }
 
 function median(values: number[]): number {
@@ -245,7 +245,14 @@ function search(ctx: Context): Map<string, Line> {
 }
 
 function byFitness(a: Line, b: Line): number {
-  return b.fitness - a.fitness || a.key.localeCompare(b.key)
+  return b.fitness - a.fitness || tieOrder(a.key) - tieOrder(b.key)
+}
+
+/** Orders lines of equal fitness by a hash of their key: alphabetical order follows hold naming, which leans every tie toward one side of the wall */
+function tieOrder(key: string): number {
+  let hash = 2166136261
+  for (let i = 0; i < key.length; i++) hash = Math.imul(hash ^ key.charCodeAt(i), 16777619)
+  return hash >>> 0
 }
 
 function tournament(ctx: Context, population: { genome: Genome; scored: Line }[]) {
@@ -350,7 +357,13 @@ function evaluate(ctx: Context, genome: Genome, key: string): Line {
   const unsafe = handMoves.filter((move, i) =>
     move.stance.hand!.position[1] > SAFE_FALL.heightCm && move.to.panelAngleDeg >= SAFE_FALL.steepDeg && scores[i] > estimate).length
   const topY = ctx.byId.get(genome.hands.at(-1)!)!.position[1]
-  const shortTopMetres = Math.max(0, ctx.wallTopY - topY - ctx.reach.moveSpanCm / 2) / 100
+  const shortTopMetres = Math.max(0, ctx.wallTopY - topY) / 100
+
+  const longestMove = Math.max(0, ...handMoves.map((move) => distance(move.stance.hand!.position, move.to.position)))
+  const overreachMetres = Math.max(0, longestMove - LONGEST_MOVE_CM) / 100
+
+  const startY = Math.max(...genome.starts.map((start) => ctx.byId.get(start.holdId)!.position[1]))
+  const offStartMetres = Math.max(0, Math.abs(startY - START_HEIGHT_RATIO * ctx.reach.climber.heightCm) - START_BAND_CM) / 100
 
   const used = [...genome.starts.map((start) => start.holdId), ...genome.hands, ...genome.feet]
   /* The share, not the count: a cost per hold would make every new hold a reason to stop early */
@@ -359,6 +372,8 @@ function evaluate(ctx: Context, genome: Genome, key: string): Line {
   const fitness = -unusedFeet * PENALTY.unusedHold -
     unsafe * PENALTY.unsafeCrux -
     shortTopMetres * PENALTY.shortTopPerMetre -
+    overreachMetres * PENALTY.longMovePerMetre -
+    offStartMetres * PENALTY.offStartPerMetre -
     newShare * PENALTY.newHoldShare +
     STYLE_REWARD * styleFit(ctx, genome, handMoves)
 

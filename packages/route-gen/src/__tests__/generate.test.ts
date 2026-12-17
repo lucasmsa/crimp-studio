@@ -20,6 +20,28 @@ describe('searchLines', () => {
     expect(threeLines({ ...request, seed: 8 })).not.toEqual(threeLines(request))
   })
 
+  it('orders lines that tie on score by something other than their hold names, which would lean every tie to one side of the wall', () => {
+    const lines = searchLines(request)
+    const groups = new Map<string, string[]>()
+    for (const line of lines) groups.set(`${line.fitness}|${line.estimate}`, [...(groups.get(`${line.fitness}|${line.estimate}`) ?? []), line.key])
+    const ties = [...groups.values()].filter((keys) => keys.length >= 4)
+
+    expect(ties.length).toBeGreaterThan(0)
+    expect(ties.some((keys) => keys.join() !== [...keys].sort((x, y) => x.localeCompare(y)).join())).toBe(true)
+  })
+
+  it('ranks lines that start at about half the climber height first, as set problems do', () => {
+    const board = { holds: Array.from({ length: 10 }, (_, y) => Array.from({ length: 11 }, (_, x) => ({
+      id: `c${x}_${y}`, position: [x * 20, 40 + y * 20, 0] as const, type: 'jug' as const, sizeCm: 20, panelAngleDeg: 0,
+    }))).flat() }
+    const startHeights = SEEDS.flatMap((seed) => searchLines({ wall: board, climber: CLIMBER, targetGrade: 3, seed })
+      .slice(0, 20).flatMap((line) => line.problem.filter((hold) => hold.role === 'start').map((hold) => 40 + 20 * Number(hold.holdId.split('_')[1]))))
+
+    const middle = 0.55 * CLIMBER.heightCm
+    const mean = startHeights.reduce((sum, height) => sum + height, 0) / startHeights.length
+    expect(Math.abs(mean - middle)).toBeLessThan(20)
+  })
+
   it('keeps every move of every line within the climber\'s reach', () => {
     const reach = geometricReach(CLIMBER)
 

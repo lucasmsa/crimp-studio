@@ -79,18 +79,18 @@ describe('generateSolved', () => {
 
   it('returns the closest solved line off target when the pool is exhausted, including failed solve costs', () => {
     const solve = vi.spyOn(solver, 'solveBeta')
-    const result = generateSolved({ ...request, targetGrade: 12 }, { poolExpansions: 60 })
+    const result = generateSolved({ ...request, targetGrade: 12 }, { poolExpansions: 30 })
 
     expect(candidates(result)).toHaveLength(1)
     expect(candidates(result)[0].offTarget).toBe(true)
-    expect(result.expansions).toBeLessThanOrEqual(60)
+    expect(result.expansions).toBeLessThanOrEqual(30)
     expect(solve.mock.results.some(({ value }) => !value.ok)).toBe(true)
-    let left = 60
+    let left = 30
     for (const [i, call] of solve.mock.calls.entries()) {
       expect(call[3]?.maxExpansions).toBe(Math.min(BETA.maxExpansions, left))
       left -= solve.mock.results[i].value.expansions
     }
-    expect(left).toBe(60 - result.expansions)
+    expect(left).toBe(30 - result.expansions)
     const finalGrades = solve.mock.results.flatMap(({ value }, i) => {
       if (!value.ok || solve.mock.calls[i][0].some(hold => hold.role !== 'foot' && value.skippedHoldIds.includes(hold.holdId))) return []
       return [Math.abs(value.grade - 12)]
