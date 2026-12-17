@@ -132,3 +132,24 @@ penalty went with `moves.ts`; the beta prices balance.
 Step 2, done 2026-12-16: candidates, grades and expansion counts are identical on all nine
 runs. V7 seeds 1 to 3 go from 4.3, 11.7 and 3.6 s to 3.5, 7.8 and 2.8 s; peak memory of the
 slowest run goes from 149 to 181 MB. That run is still over 5 s, so step 3 applies.
+
+Step 3, done 2026-12-17. Coarsened the pelvis search: one body depth, 0.10 of height from the wall,
+in place of 0.08 and 0.16 (`bodyDepth` in `packages/route-gen/src/config/beta.ts`), and `fitPose`
+stops a candidate once its extension cannot beat the best so far (same poses as before).
+Seconds, before and after (one run in Node on the same machine):
+
+| Seed | V3 | V5 | V7 |
+|---|---|---|---|
+| 1 | 1.3, 1.3 | 1.3, 1.4 | 3.6, 2.3 |
+| 2 | 1.8, 1.4 | 1.5, 1.2 | 8.3, 4.4 |
+| 3 | 2.6, 1.2 | 1.8, 1.0 | 3.1, 1.6 |
+
+All nine runs land within one grade of the target (V7 seed 3 lands at 6.0 on its worst
+candidate). BetaMove agreement 0.923 on 704 problems (0.923 before). Hand-built walls and the
+69 route-gen tests pass. Candidates and expansion counts change, since poses change.
+
+Tried and left out: other depths (0.08 breaks the ladder wall's alternating hands, 0.12 and 0.16
+lose the jug dyno wall or drift V7 down by about one grade); fewer torso leans (V7 seed 2 still
+5.4 s); a stronger A* heuristic, the cheapest hands-only route to the top with best-case feet
+(admissible, but 20,904 to 20,798 expansions on V7 seed 2, because one real move costs several
+units and the bound is under one).

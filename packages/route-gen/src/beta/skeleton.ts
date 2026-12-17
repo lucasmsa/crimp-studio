@@ -62,6 +62,7 @@ export function fitPose(contacts: Contacts, climber: Climber, extraReach = 0, mo
         const axis: Vec3 = [0, sign * dy / torso, sign * dz / torso]
         if (b <= 0 || !limbFits(root, end, a, b, hand ? JOINTS.elbow : JOINTS.knee, hand ? JOINTS.shoulderDirection : JOINTS.hipDirection, axis, extra)) { valid = false; break }
         extension = Math.max(extension, distance(root, end) / (a + b))
+        if (best && extension >= best.extension) { valid = false; break }
       }
       if (valid && (!best || extension < best.extension)) best = { pelvis, shoulders, hips, extension,
         centreOfMass: [pelvis[0], y + dy * BETA.comTorsoShare, z + dz * BETA.comTorsoShare] }
