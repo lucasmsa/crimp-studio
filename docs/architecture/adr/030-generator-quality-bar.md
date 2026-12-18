@@ -81,4 +81,25 @@ Same check (PER_GRADE=60, 300 generated V4 to V8 against 1,500 real, hand count 
 
 Gates after the change: the solver is untouched; `beta.test.ts` passes, BetaMove order agreement is 0.927 (needs 0.90, ADR-029), 72 route-gen tests pass. Generated grades within one of the target: 99.4% (was 100%); mean generation time 1.1 s (was 0.7 s).
 
-Step 6 moved the generated hand-count mix to mostly 4 hands (215 of 300), so the matched real sample changed and the shape-only figure moves by about 0.02 between runs. Still separating, shape only: reversals (0.93 against 1.50 real), share of holds in the left half (0.45 against 0.34), mean move (104 against 97 cm), column spread (2.0 against 1.6). The 59 against 69 cm gap in shortest move came from the split start pair, not from hand moves, which measure 94 cm at the shortest on a 20 cm board. AUC is above the 0.8 line that ADR-030 set for starting a learned proposer, so that is the next grill.
+Step 6 moved the generated hand-count mix to mostly 4 hands (215 of 300), so the matched real sample changed and the shape-only figure moves by about 0.02 between runs. Still separating, shape only, generated against real: direction changes (0.93 against 1.50), share of holds in the left half (0.45 against 0.34), mean move (104 against 97 cm), column spread (2.0 against 1.6). The 59 against 69 cm gap in shortest move came from the split start pair, not from hand moves, which measure 94 cm at the shortest on a 20 cm board. AUC is above the 0.8 line that ADR-030 set for starting a learned proposer, so that is the next grill.
+
+## Flow round 2026-12-18: zigzag and sideways spread, tried and not merged
+
+Human-set problems turn back sideways more often than generated ones, inside a narrower
+band of columns. Tried: 0.5 grades per direction change short of 2, and 4 grades per metre
+of sideways standard deviation past 44 cm. Scores are the mean over five draws of the
+matched real sample (`tools/calibrate/classify.py`).
+
+| | Step 6 (main) | With the two costs | Real |
+|---|---|---|---|
+| AUC, all features | 0.925 | 0.912 | 0.5 is the target |
+| AUC, shape only | 0.877 | 0.847 | 0.5 is the target |
+| Direction changes | 0.93 | 1.51 | 1.54 |
+| Column spread | 1.97 | 1.62 | 1.61 |
+| Off the asked grade, new-hold wall, 30 runs (V4 to V6) | 2 | 10 | |
+
+- **Not merged.** Both features match the real ones, the AUC barely moves, and the search
+  misses V5 and V6 far more often. Each cost does this on its own. The code is on branch
+  `tune/flow-costs`.
+- **Rules alone do not reach 0.8.** Matching a named feature leaves the classifier others:
+  longest and mean move stay furthest apart (127 against 117 cm, 102 against 96 cm).
