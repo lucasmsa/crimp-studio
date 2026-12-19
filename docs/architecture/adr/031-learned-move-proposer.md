@@ -20,6 +20,8 @@ human-set data at hand is MoonBoard 2016: one 40 degree board, V3 to V8.
   hold list.
 - **Angle.** Full weight at 40 degrees or steeper, linear fade below (half at 20), none on
   vertical and slab. Grades outside V3 to V8 are clamped for the network only.
+- **Shipping gate.** Build and measure now. No weights learned from MoonBoard go into the public
+  app until its terms have been read.
 - **Done.** Held-out shape-only AUC under 0.80, grades within one of target at 99% or more, mean
   generation under 1.5 s. After three variants without that, the best ships only if it gains
   0.05, else it is dropped.
