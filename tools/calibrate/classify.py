@@ -7,7 +7,6 @@ Run: PER_GRADE=60 tools/calibrate/run.sh generatedVsReal
 import collections
 import json
 import math
-import random
 import sys
 
 import numpy as np
@@ -48,27 +47,27 @@ data = json.load(open(sys.argv[1]))
 data['real'] = [p for p in data['real'] if p['heldOut']]  # the judge never sees training problems (ADR-031)
 real_grades = {p['grade'] for p in data['real']}
 generated = [p for p in data['gen'] if p['grade'] in real_grades]
-pool = collections.defaultdict(list)
-for problem in data['real']:
-    if problem['grade'] in {p['grade'] for p in generated}:
-        pool[hand_count(problem)].append(problem)
+# Real problems are weighted to the generated mix of hand counts, or fewer hands reads as longer moves
+wanted = collections.Counter(hand_count(p) for p in generated)
+real = [p for p in data['real'] if p['grade'] in {p['grade'] for p in generated} and hand_count(p) in wanted]
+have = collections.Counter(hand_count(p) for p in real)
+assert set(wanted) == set(have), 'no real problem with %s hands' % sorted(set(wanted) - set(have))
 
-folds = StratifiedKFold(5, shuffle=True, random_state=0)
+X = np.array([features(p) for p in real + generated])
+y = np.array([0] * len(real) + [1] * len(generated))
+w = np.array([wanted[hand_count(p)] / have[hand_count(p)] for p in real] + [1] * len(generated))
 scores = collections.defaultdict(list)
-for seed in range(1, 6):
-    random.seed(seed)
-    real = []
-    for hands, count in collections.Counter(hand_count(p) for p in generated).items():
-        real += random.sample(pool[hands], min(len(pool[hands]), count * 4))
-    X = np.array([features(p) for p in real + generated])
-    y = np.array([0] * len(real) + [1] * len(generated))
+for seed in range(5):
+    folds = StratifiedKFold(5, shuffle=True, random_state=seed)
     for label, dropped in [('all', set()), ('shape', BOARD_CONVENTION)]:
         keep = [i for i, name in enumerate(NAMES) if name not in dropped]
-        predicted = cross_val_predict(GradientBoostingClassifier(random_state=0), X[:, keep], y, cv=folds, method='predict_proba')[:, 1]
-        scores[label].append(roc_auc_score(y, predicted))
+        predicted = cross_val_predict(GradientBoostingClassifier(random_state=0), X[:, keep], y, cv=folds,
+                                      method='predict_proba', params={'sample_weight': w})[:, 1]
+        scores[label].append(roc_auc_score(y, predicted, sample_weight=w))
 
 print('AUC all %.3f, shape %.3f' % (np.mean(scores['all']), np.mean(scores['shape'])))
-model = GradientBoostingClassifier(random_state=0).fit(X, y)
-importance = permutation_importance(model, X, y, n_repeats=10, random_state=0, scoring='roc_auc').importances_mean
+model = GradientBoostingClassifier(random_state=0).fit(X, y, sample_weight=w)
+importance = permutation_importance(model, X, y, n_repeats=10, random_state=0, scoring='roc_auc', sample_weight=w).importances_mean
 for i in np.argsort(-importance)[:6]:
-    print('  %-18s real %.2f  generated %.2f' % (NAMES[i], X[y == 0][:, i].mean(), X[y == 1][:, i].mean()))
+    means = [np.average(X[y == side, i], weights=w[y == side]) for side in (0, 1)]
+    print('  %-18s real %.2f  generated %.2f' % (NAMES[i], *means))
