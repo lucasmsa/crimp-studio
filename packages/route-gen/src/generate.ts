@@ -2,7 +2,8 @@ import { disabledStyles, meetsStyle } from './styleCheck'
 import { cruxMean, moveEstimate } from './beta/difficulty'
 import { solveBeta, type PoseCache } from './beta/solve'
 import { BETA } from './config/beta'
-import { LONGEST_MOVE_CM, PENALTY, SAFE_FALL, SEARCH, START_BAND_CM, START_HEIGHT_RATIO } from './config/search'
+import { createMoveScorer } from './moveScore'
+import { LONGEST_MOVE_CM, PENALTY, SAFE_FALL, LEARNED, SEARCH, START_BAND_CM, START_HEIGHT_RATIO } from './config/search'
 import { distance } from './geometry'
 import { feetUnder, footCandidates, geometricReach, problemMoves, type Move, type ReachModel } from './reach'
 import { createRng, type Rng } from './rng'
@@ -43,6 +44,8 @@ interface Context {
   style: Style
   startable: GenHold[]
   wallTopY: number
+  scoreMove?: ReturnType<typeof createMoveScorer>
+  fitnessWeight: number
 }
 
 export function generateSolved(request: GenerateRequest, options: { poolExpansions?: number; onProgress?: (spent: number) => void } = {}): GenerateSolvedResult {
@@ -134,7 +137,7 @@ function handCount(problem: ProblemHold[]): number {
   return new Set(problem.filter(hold => hold.role !== 'foot').map(hold => hold.holdId)).size
 }
 
-function prepareSearch({ wall, climber, seed, slots = [], style = 'random' }: GenerateRequest): { ctx: Context; ranked: Line[]; reason?: never } | { reason: string; code: GenerateSolvedFailureCode } {
+function prepareSearch({ wall, climber, seed, slots = [], style = 'random', moveModel, targetGrade }: GenerateRequest): { ctx: Context; ranked: Line[]; reason?: never } | { reason: string; code: GenerateSolvedFailureCode } {
   const reach = geometricReach(climber)
   const rng = createRng(seed)
   /* Drawn before the search and from the same seed: a request without slots
@@ -152,6 +155,8 @@ function prepareSearch({ wall, climber, seed, slots = [], style = 'random' }: Ge
     style,
     startable,
     wallTopY: Math.max(...holds.map((hold) => hold.position[1])),
+    scoreMove: moveModel && createMoveScorer(moveModel, targetGrade),
+    fitnessWeight: moveModel?.fitnessWeight ?? LEARNED.fitnessWeight,
   }
 
   const archive = search(ctx)
@@ -291,12 +296,33 @@ function grow(ctx: Context, genome: Genome, keep: number): Genome {
       ctx.reach.canReach(stance, hold))
     if (options.length === 0) break
 
-    current = ctx.rng.pick(options)
+    current = pickNext(ctx, handOrder(ctx, genome.starts, hands), options)
     hands.push(current.id)
     used.add(current.id)
     if (ctx.rng.next() < topOutChance(ctx, current)) break
   }
   return { starts: genome.starts, hands, feet: [...feet] }
+}
+
+/** The line's hand holds, lowest start first: what the move scorer reads as history */
+function handOrder(ctx: Context, starts: Genome['starts'], hands: string[]): GenHold[] {
+  const startHolds = holdsOf(ctx, starts.map((start) => start.holdId)).sort((a, b) => a.position[1] - b.position[1] || a.position[0] - b.position[0])
+  return [...startHolds, ...holdsOf(ctx, hands)]
+}
+
+function pickNext(ctx: Context, history: GenHold[], options: GenHold[]): GenHold {
+  if (!ctx.scoreMove) return ctx.rng.pick(options)
+  const weights = options.map((hold) => ctx.scoreMove!(history, hold).weight)
+  let draw = ctx.rng.next() * weights.reduce((sum, weight) => sum + weight, 0)
+  return options[weights.findIndex((weight) => (draw -= weight) < 0)] ?? options[options.length - 1]
+}
+
+/** The mean over the line's hand moves of how likely people are to set each */
+function learnedFit(ctx: Context, genome: Genome): number {
+  if (!ctx.scoreMove) return 0
+  const line = handOrder(ctx, genome.starts, genome.hands)
+  const fits = genome.hands.map((_, i) => ctx.scoreMove!(line.slice(0, genome.starts.length + i), line[genome.starts.length + i]).fit)
+  return fits.reduce((sum, fit) => sum + fit, 0) / Math.max(1, fits.length)
 }
 
 /** More likely to top out the nearer the wall's top the walk gets */
@@ -378,7 +404,8 @@ function evaluate(ctx: Context, genome: Genome, key: string): Line {
     offStartMetres * PENALTY.offStartPerMetre -
     (genome.starts.length > 1 ? PENALTY.splitStart : 0) -
     newShare * PENALTY.newHoldShare +
-    STYLE_REWARD * styleFit(ctx, genome, handMoves)
+    STYLE_REWARD * styleFit(ctx, genome, handMoves) +
+    ctx.fitnessWeight * learnedFit(ctx, genome)
 
   return { key, problem, estimate, fitness }
 }

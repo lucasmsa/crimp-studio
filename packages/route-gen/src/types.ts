@@ -38,7 +38,18 @@ export interface Climber {
   apeIndexCm: number
 }
 
+/** Weights of the learned move scorer (ADR-031). None ship with the app */
+export interface MoveModel {
+  layers: { weights: number[][]; bias: number[] }[]
+  /** Override LEARNED, to compare settings */
+  pickPower?: number
+  fitnessWeight?: number
+}
+
 export interface GenerateRequest {
+  /** Leans the search toward hand moves people set; without it the search is unchanged */
+  moveModel?: MoveModel
+
   wall: GenWall
   climber: Climber
   /** Internal grade: the V-scale value as a float, V0 = 0 */

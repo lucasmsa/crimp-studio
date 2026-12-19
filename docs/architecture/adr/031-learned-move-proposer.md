@@ -42,3 +42,22 @@ human-set data at hand is MoonBoard 2016: one 40 degree board, V4 to V14, 94% of
   on 2026-12-19. The problems were scraped by a third party, and the Apache 2.0 licence of the
   repository that holds them is not a data licence from MoonBoard.
 - Colab free-tier limits are unchecked. The same script runs on the Mac.
+
+## Results 2026-12-19
+
+`classify.py` sampled four real problems per generated one by hand count and ran out of 3 and 4
+hand ones, so it now weights real problems to the generated mix. Shape-only AUC, 360 problems:
+
+| | `main` | pick 1, fit 2 | pick 1, fit 8 | pick 2, fit 8 |
+|---|---|---|---|---|
+| Held-out fifth | 0.807 | 0.727 | 0.745 | 0.776 |
+| All real problems | 0.880 | 0.796 | 0.809 | 0.829 |
+| Grade within one | 99.4% | 98.3% | 98.6% | 98.1% |
+
+- The held-out judge reads about 0.07 low: it has only 67 real problems with 4 hands, the most
+  common generated count. Under it `main` nearly passes the 0.80 bar with no model.
+- Pick 1, fit 2 is the best: it gains 0.08, over the 0.05 floor, but misses the grade bar (99%).
+- Mean generation rose from 1.0 s to 2.7 s (36 problems, run alone), over the 1.5 s bar. A profile
+  puts about 4% in the scorer and most of the rest in the beta solver.
+- Decoy holds are drawn from the whole board. Drawn only within reach, every longer move was a
+  real one and the network scored a 200 cm move far above an 80 cm one; `trainMoves.py` checks this.

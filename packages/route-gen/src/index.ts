@@ -1,4 +1,5 @@
 export { generateSolved } from './generate'
+export { createMoveScorer, moveFeatures, moveLogit } from './moveScore'
 export { formatGrade, holdDifficulty, type GradeScale } from './grade'
 export { geometricReach, type ReachModel, type Stance } from './reach'
 export { FONT_BY_V } from './config/grading'
