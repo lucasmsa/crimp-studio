@@ -1,7 +1,8 @@
 # ADR-030: Generator quality bar and the deep-learning gate
 
 ## Status
-Proposed 2026-12-17. Builds on ADR-029; the climber model waits on this.
+Proposed 2026-12-17. Builds on ADR-029; the climber model waits on this. ADR-031 changes the
+training data and the test.
 
 ## Context
 
