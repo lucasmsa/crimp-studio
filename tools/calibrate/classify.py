@@ -45,6 +45,7 @@ def features(problem):
 
 
 data = json.load(open(sys.argv[1]))
+data['real'] = [p for p in data['real'] if p['heldOut']]  # the judge never sees training problems (ADR-031)
 real_grades = {p['grade'] for p in data['real']}
 generated = [p for p in data['gen'] if p['grade'] in real_grades]
 pool = collections.defaultdict(list)

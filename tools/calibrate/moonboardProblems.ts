@@ -1,4 +1,5 @@
 /** MoonBoard 2016 problems as route-gen reads them (ADR-028, ADR-029). Data: see moonboard_to_json.py. */
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { FONT_BY_V, type GenHold, type ProblemHold } from '../../packages/route-gen/src/index'
@@ -13,6 +14,9 @@ const ANGLE_DEG = 40
 const KICKBOARD_CM = 37
 const COLUMN_CM = 20
 const rowAlongBoardCm = (row: number) => row * 20 + (row >= 6 ? 2 : 0) + (row >= 12 ? 2 : 0)
+
+/** A grid cell as cm across and up the board face */
+export const boardCm = ([x, y]: [number, number]): [number, number] => [x * COLUMN_CM, rowAlongBoardCm(y)]
 
 /* The expert's 0 to 9 hold score onto holdDifficulty's scale, where a jug is 0 and the
    hardest small crimp 0.8 x 1.6 = 1.28. A modelled mapping, not a measurement */
@@ -76,6 +80,13 @@ export function toSample(key: string, problem: Scraped): Sample | null {
     ...feet.map((foot): ProblemHold => ({ holdId: foot.id, role: 'foot' })),
   ]
   return { key, cells: all, grade, holds, wall: { holds: [...hands, ...feet] } }
+}
+
+/** The fifth of real problems the learned scorer never trains on (ADR-031). Hashes the hold
+    set, so the same line saved twice lands on one side */
+export function isHeldOut(problem: Pick<Scraped, 'start' | 'mid' | 'end'>): boolean {
+  const cells = [...problem.start, ...problem.mid, ...problem.end].map(([x, y]) => `${x},${y}`).sort().join(' ')
+  return createHash('sha1').update(cells).digest().readUInt32BE(0) % 5 === 0
 }
 
 export const loadScraped = (): Record<string, Scraped> => JSON.parse(fs.readFileSync(path.join(DATA, 'moonboard2016.json'), 'utf8'))

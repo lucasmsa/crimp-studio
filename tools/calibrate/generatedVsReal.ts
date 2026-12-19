@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { generateSolved } from '../../packages/route-gen/src/index'
-import { CLIMBER, DATA, boardHolds, cellOfBoardHold, loadScraped, toSample } from './moonboardProblems'
+import { CLIMBER, DATA, boardHolds, cellOfBoardHold, isHeldOut, loadScraped, toSample } from './moonboardProblems'
 
 const PER_GRADE = Number(process.env.PER_GRADE ?? 40)
 const GRADES = [3, 4, 5, 6, 7, 8]
@@ -15,7 +15,7 @@ const wall = { holds: boardHolds() }
 const real = Object.entries(loadScraped()).flatMap(([key, problem]) => {
   const sample = toSample(key, problem)
   if (!sample || !GRADES.includes(sample.grade)) return []
-  return [{ grade: sample.grade, start: problem.start, mid: problem.mid, end: problem.end }]
+  return [{ grade: sample.grade, start: problem.start, mid: problem.mid, end: problem.end, heldOut: isHeldOut(problem) }]
 })
 
 const gen: { grade: number; seed: number; got: number; start: number[][]; mid: number[][]; end: number[][]; secs: number }[] = []

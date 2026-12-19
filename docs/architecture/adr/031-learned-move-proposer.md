@@ -8,18 +8,20 @@ Proposed 2026-12-19. Changes ADR-030: allows training on MoonBoard hand moves, a
 Six hand-tuned fitness terms moved the AUC from 0.997 to 0.926, and shape-only from 0.968 to
 0.879 (ADR-030). Problems generated on the user's wall carry the generator's own habits, and the
 solver labels climbability and grade, not whether a person would set the line. The only
-human-set data at hand is MoonBoard 2016: one 40 degree board, V3 to V8.
+human-set data at hand is MoonBoard 2016: one 40 degree board, V4 to V14, 94% of it V4 to V8.
 
 ## Decision
 - **Data.** Hand moves only, as offsets in cm from the previous moves. No hold type or board
-  position. Real problems are split 80/20 by problem; the AUC judge sees only the 20.
+  position. Real problems are split 80/20 by a hash of their hold set (`isHeldOut` in
+  `tools/calibrate/moonboardProblems.ts`); the AUC judge sees only the 20. `exportMoves.ts` writes
+  the 80.
 - **Model.** A small network scores each reachable hold from the last two hand moves, the height
   and the grade. It weights the next-hold pick, and the line's mean score joins the fitness.
 - **Training.** One script, run on free Colab. No paid compute.
 - **What ships.** A JSON weights file under 50 KB, run in plain TypeScript. No problem, name or
   hold list.
-- **Angle.** Full weight at 40 degrees or steeper, linear fade below (half at 20), none on
-  vertical and slab. Grades outside V3 to V8 are clamped for the network only.
+- **Angle.** Full weight at 40 degrees or steeper, linear fade below (half at 20), none on vertical
+  and slab. Grades outside V4 to V8 are clamped for the network only.
 - **Shipping gate.** Build and measure now. No weights learned from MoonBoard go into the public
   app until its terms have been read.
 - **Done.** Held-out shape-only AUC under 0.80, grades within one of target at 99% or more, mean
