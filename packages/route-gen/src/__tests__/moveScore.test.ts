@@ -18,9 +18,7 @@ describe('move scorer', () => {
   it('favours the move the model likes, and not at all on a vertical panel', () => {
     const score = createMoveScorer(rightward, 6)
     const from = [hold('a', 0, 100)]
-    expect(score(from, hold('r', 100, 130)).weight).toBeGreaterThan(score(from, hold('l', -100, 130)).weight)
-    const flat = score(from, hold('v', 100, 130, 0))
-    expect(flat.weight).toBe(1)
-    expect(flat.fit).toBeCloseTo(0)
+    expect(score(from, hold('r', 100, 130))).toBeGreaterThan(score(from, hold('l', -100, 130)))
+    expect(score(from, hold('v', 100, 130, 0))).toBe(1)
   })
 })

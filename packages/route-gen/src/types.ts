@@ -41,9 +41,6 @@ export interface Climber {
 /** Weights of the learned move scorer (ADR-031). None ship with the app */
 export interface MoveModel {
   layers: { weights: number[][]; bias: number[] }[]
-  /** Override LEARNED, to compare settings */
-  pickPower?: number
-  fitnessWeight?: number
 }
 
 export interface GenerateRequest {

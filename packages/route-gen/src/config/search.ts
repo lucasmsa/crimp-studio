@@ -41,6 +41,3 @@ export const START_BAND_CM = 20
 
 /** Modelled: a fall from above this hand height on a steep panel needs care (IFSC setting guidelines) */
 export const SAFE_FALL = { heightCm: 250, steepDeg: 30 } as const
-
-/** Modelled: how hard the move scorer pulls the walk's next hold, and what a line's mean fit is worth (ADR-031) */
-export const LEARNED = { pickPower: 1, fitnessWeight: 2 } as const

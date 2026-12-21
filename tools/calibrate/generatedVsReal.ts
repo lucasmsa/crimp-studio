@@ -9,15 +9,14 @@ import { generateSolved, moveLogit, moveFeatures, type GenHold, type MoveModel }
 import { CLIMBER, DATA, boardCm, boardHolds, cellOfBoardHold, isHeldOut, loadScraped, toSample } from './moonboardProblems'
 
 const PER_GRADE = Number(process.env.PER_GRADE ?? 40)
+const SEED0 = Number(process.env.SEED0 ?? 0)
 const GRADES = [3, 4, 5, 6, 7, 8]
 const wall = { holds: boardHolds() }
 
-/* MODEL=moveModel.json runs the learned scorer; PICK and FIT override LEARNED, RESULT names the output */
+/* MODEL=moveModel.json runs the learned scorer, SEED0 skips that many seeds, RESULT names the output */
 const moveModel: (MoveModel & { checks: { history: [number, number][]; to: [number, number]; grade: number; logit: number }[] }) | undefined =
   process.env.MODEL ? JSON.parse(fs.readFileSync(path.join(DATA, process.env.MODEL), 'utf8')) : undefined
 if (moveModel) {
-  if (process.env.PICK) moveModel.pickPower = Number(process.env.PICK)
-  if (process.env.FIT) moveModel.fitnessWeight = Number(process.env.FIT)
   const cm = new Map(wall.holds.map((hold) => [boardCm(cellOfBoardHold(hold.id)).join(), hold]))
   const at = (spot: [number, number]): GenHold => cm.get(spot.join())!
   for (const check of moveModel.checks) {
@@ -34,7 +33,7 @@ const real = Object.entries(loadScraped()).flatMap(([key, problem]) => {
 
 const gen: { grade: number; seed: number; got: number; start: number[][]; mid: number[][]; end: number[][]; secs: number }[] = []
 for (const grade of GRADES) {
-  for (let seed = 1; seed <= PER_GRADE; seed++) {
+  for (let seed = SEED0 + 1; seed <= SEED0 + PER_GRADE; seed++) {
     const began = performance.now()
     const result = generateSolved({ wall, climber: CLIMBER, targetGrade: grade, seed, moveModel })
     const secs = (performance.now() - began) / 1000

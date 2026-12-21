@@ -16,7 +16,8 @@ human-set data at hand is MoonBoard 2016: one 40 degree board, V4 to V14, 94% of
   `tools/calibrate/moonboardProblems.ts`); the AUC judge sees only the 20. `exportMoves.ts` writes
   the 80.
 - **Model.** A small network scores each reachable hold from the last two hand moves, the height
-  and the grade. It weights the next-hold pick, and the line's mean score joins the fitness.
+  and the grade. It weights the next-hold pick and nothing else (see
+  Results 2026-12-21).
 - **Training.** One script, run on free Colab. No paid compute.
 - **What ships.** A JSON weights file under 50 KB, run in plain TypeScript. No problem, name or
   hold list.
@@ -61,3 +62,26 @@ hand ones, so it now weights real problems to the generated mix. Shape-only AUC,
   puts about 4% in the scorer and most of the rest in the beta solver.
 - Decoy holds are drawn from the whole board. Drawn only within reach, every longer move was a
   real one and the network scored a 200 cm move far above an 80 cm one; `trainMoves.py` checks this.
+
+## Results 2026-12-21: the scorer guides the walk only
+
+Scoring whole lines in the fitness ("fit" above) pulled the search toward similar, easier lines.
+At V8 the solver used 31,000 of its 36,000 expansions and came back with 2.1 candidates of 3, and
+every grade miss was at V8. The scorer now weights the next-hold pick alone. 360 new problems each
+(seeds 1001 to 1060, V3 to V8), a setting picked on seeds 1 to 20:
+
+| | `main` | walk only | bar |
+|---|---|---|---|
+| Shape-only AUC, held-out fifth | 0.824 | 0.731 | under 0.80 |
+| Shape-only AUC, all real problems | 0.874 | 0.738 | |
+| Grade within one | 99.4% | 99.7% | 99% |
+| Mean generation, 120 problems run alone | 1.02 s | 1.47 s | 1.5 s |
+
+- **All three bars are met; time only just.** Writing the network as plain loops took the search
+  from 0.58 to 0.20 s.
+- **Tried and left out.** Pulling the search toward the asked grade, a stronger pick, a capped fit
+  and ranking the solves by fit: none beat walk only by more than the noise of 120 problems. On
+  360, the pull gave 0.702 held-out but 0.803 on all real problems.
+- **No effect on a vertical wall.** The saved real wall stands at 0 degrees, and 16 of 16 lines
+  came out identical with and without the scorer. The gain is measured at 40 degrees only.
+- The shipping gate stands: MoonBoard's terms are still unread.
