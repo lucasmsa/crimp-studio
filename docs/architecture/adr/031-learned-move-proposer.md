@@ -39,9 +39,15 @@ human-set data at hand is MoonBoard 2016: one 40 degree board, V4 to V14, 94% of
 
 ## Consequences
 - The angle fade is a guess: no data checks it, and the AUC speaks only for 40 degrees.
-- MoonBoard's terms are **unread**: moonboard.com and moonclimbing.com refused automated access
-  on 2026-12-19. The problems were scraped by a third party, and the Apache 2.0 licence of the
-  repository that holds them is not a data licence from MoonBoard.
+- **No permission found, so the weights stay out (checked 2026-12-22).** The app's App Store listing
+  names Apple's standard licence
+  (https://www.apple.com/legal/internet-services/itunes/dev/stdeula/). It covers "any content,
+  materials, or services accessible from" the app, bars copying or derivative works of the app "or
+  any part thereof", and says nothing about scraping, training or who owns user problems.
+- Our data came from the MoonBoard website, not the app (MoonBoardRNN README). The website's own
+  terms are still unread: moonboard.com and moonclimbing.com refuse automated access. The README
+  cites permission from the scraper's author, not from MoonBoard, and the Apache 2.0 licence of the
+  repository is not a data licence. Shipping needs MoonBoard's written permission.
 - Colab free-tier limits are unchecked. The same script runs on the Mac.
 
 ## Results 2026-12-19
@@ -84,4 +90,4 @@ every grade miss was at V8. The scorer now weights the next-hold pick alone. 360
   360, the pull gave 0.702 held-out but 0.803 on all real problems.
 - **No effect on a vertical wall.** The saved real wall stands at 0 degrees, and 16 of 16 lines
   came out identical with and without the scorer. The gain is measured at 40 degrees only.
-- The shipping gate stands: MoonBoard's terms are still unread.
+- The shipping gate stands: no permission from MoonBoard (see Consequences).
