@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatGrade, type GenWall, type ProblemHold } from '@crimp-studio/route-gen'
+import { formatGrade, type BetaStep, type GenHold, type GenWall, type ProblemHold } from '@crimp-studio/route-gen'
 import type { Hold, Problem } from '@/stores/wallStore'
 import { GRADE_SCALE, SHORT_BELOW_HANDS } from '../config/problemsConfig'
 import { cruxOf, type Crux } from '../utils/crux'
@@ -24,6 +24,7 @@ export interface ShownProblem {
   isShort: boolean
   crux: Crux | null
   cruxText: string | null
+  beta: { steps: BetaStep[]; holds: ReadonlyMap<string, GenHold> } | null
 }
 
 interface ShownProblemInput {
@@ -62,6 +63,7 @@ export function useShownProblem({ genWall, slots, kept, keptSolved, fresh, fresh
       offTargetAsked: solved?.candidate.offTarget ? formatGrade(solved.asked, GRADE_SCALE) : null,
       isShort: holds.filter((hold) => hold.role !== 'foot').length < SHORT_BELOW_HANDS,
       crux,
+      beta: solved ? { steps: solved.candidate.steps, holds: byId } : null,
       cruxText: crux && toHold ? cruxSentence(t, crux, toHold.type) : null,
     }
   }, [kept, keptSolved, fresh, freshLook, genWall, slots, t])

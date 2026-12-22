@@ -10,6 +10,7 @@ import { useProblemWallPanels } from '../../hooks/useProblemWallPanels'
 import { useProblemMarks } from '../../hooks/useProblemMarks'
 import { CruxArrow3D } from './CruxArrow3D'
 import { TapeStrip3D } from './TapeStrip3D'
+import { ProtoClimber } from '../../proto/ProtoClimber'
 
 export function ProblemScene({ shown }: { shown: ShownProblem | null }) {
   const target = useProfileFraming()
@@ -24,7 +25,8 @@ export function ProblemScene({ shown }: { shown: ShownProblem | null }) {
       <group position={centering}>
         {panels.map((panel) => <WallFace3D key={panel.face.id} {...panel} />)}
         {strips.map((strip, i) => <TapeStrip3D key={i} strip={strip} />)}
-        {crux && <CruxArrow3D arrow={crux} />}
+        {crux && !shown?.beta && <CruxArrow3D arrow={crux} />}
+        {shown?.beta && <ProtoClimber steps={shown.beta.steps} holds={shown.beta.holds} problem={shown.holds} />}
       </group>
 
       {/* Look around, but the wall stays framed: no pan, the editor's angle and zoom limits */}
