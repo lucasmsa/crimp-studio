@@ -24,8 +24,13 @@ moves 28 to 52 cm a step on average and up to 93 cm. On the wall's own holds a f
   not poses, in a new save version. New holds get their bolted-on ids. If the wall under it has
   changed, or it has no beta, the page solves it again, saves the result and says so. If it no
   longer goes, the page says that and shows no figure.
-- **Who draws it.** Rendered options first, then one 3D file with a separate piece per body part, so
-  a piece can be reshaped by hand in Blender.
+- **Look (picked 2026-12-22).** A jointed mannequin: pale blue see-through body, dark balls at every
+  joint, ink outline. Left hand and foot blue, right ones pink, and solid, since see-through blue
+  turns muddy over an orange hold. Picked over a dressed character (its colours compete with the
+  holds), a flat tape figure (thin from the side) and a ghost (bends hard to read). Rendered in the
+  real scene on branch `feat/climber-figure`.
+- **Who draws it.** Drafted in code as one 3D file with a separate piece per body part, then
+  reshaped by hand in Blender.
 
 ## Technique rules
 
