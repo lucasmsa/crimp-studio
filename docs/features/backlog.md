@@ -365,7 +365,8 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [x] Beta solver (ADR-029): stance search, shortlist-then-solve, style checks, and page integration with progress, Cancel and the off-target label (`7523f7b`); perf step 3 done 2026-12-17 (`3db6d32`)
 - [ ] Generator quality bar before the climber (ADR-030): batch of 20 on the real wall, rated by hand, then tune the search or build a learned proposer
 - [ ] Learned move scorer (ADR-031): export real hand moves with the 80/20 split, train the network, run it in route-gen with the angle fade, measure held-out AUC. Built and measured 2026-12-21; the weights ship only with MoonBoard's written permission
-- [ ] Climber model acting out the beta on the Problems page, with the step list (after the solver; figure drafted in code, then retouched by hand)
+- [ ] Climber figure acting out the beta on the Problems page, with the step list (ADR-032): look picked from rendered options, then built, then retouched by hand
+- [ ] Smearing in the beta solver: feet push on bare plywood on vertical and slab (after the figure, ADR-032). Changes grades, so the BetaMove and grade checks run again
 - [ ] Loader animation for the 30 s setting wait: drafted first, final drawn by hand
 - [ ] Proposing a wall with its own sections for a problem (the builder's second mode)
 - [ ] Rate 20 generated problems on the real wall (DeepRouteSet protocol): at least 19 reasonable and 16 high quality (PRD success criteria)
