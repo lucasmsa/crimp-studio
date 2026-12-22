@@ -91,7 +91,7 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
       gaps.push(beta.grade - line.estimate)
       if (!meetsStyle(ctx.style, problem, { holds: ctx.holds }, beta, request.climber)) break
       const candidate: SolvedCandidate = {
-        ...candidateHolds(ctx, problem), grade: beta.grade, steps: beta.steps, cruxIndex: beta.cruxIndex,
+        ...candidateHolds(ctx, problem), grade: beta.grade, start: beta.start, steps: beta.steps, cruxIndex: beta.cruxIndex,
         ...(handCount(problem) < 4 ? { short: true } : {}),
       }
       if (!closest || Math.abs(candidate.grade - request.targetGrade) < Math.abs(closest.grade - request.targetGrade)) closest = candidate

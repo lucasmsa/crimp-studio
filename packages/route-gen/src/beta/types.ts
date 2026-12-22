@@ -12,6 +12,6 @@ export interface Pose {
 }
 export interface BetaStep { limb: Limb; to: GenHold | FootContact; difficulty: number; dynamic: boolean; stance: Contacts }
 export type BetaResult =
-  | { ok: true; steps: BetaStep[]; handOrder: string[]; skippedHoldIds: string[]; grade: number; cruxIndex: number; expansions: number }
+  | { ok: true; start: Contacts; steps: BetaStep[]; handOrder: string[]; skippedHoldIds: string[]; grade: number; cruxIndex: number; expansions: number }
   | { ok: false; reason: 'unreachable' | 'budget'; expansions: number }
 export const LIMBS: readonly Limb[] = ['LH', 'RH', 'LF', 'RF']

@@ -8,8 +8,14 @@ import { LIMBS, type Contacts, type Limb, type Pose } from './types'
 const radians = (degrees: number) => degrees * Math.PI / 180
 export const armLength = (climber: Climber) => climber.heightCm * (S.upperArm + S.forearm + S.hand) + climber.apeIndexCm * BODY.apeIndexPerArm
 
+/** Shoulders and hips of a trunk whose top sits dy up and dz out from the pelvis. */
+export function rootsAt(pelvis: Vec3, dy: number, dz: number, heightCm: number): Record<Limb, Vec3> {
+  const at = (width: number, sign: number, shoulder: boolean): Vec3 => [pelvis[0] + sign * heightCm * width / 2, pelvis[1] + (shoulder ? dy : 0), pelvis[2] + (shoulder ? dz : 0)]
+  return { LH: at(S.biacromialWidth, -1, true), RH: at(S.biacromialWidth, 1, true), LF: at(S.hipWidth, -1, false), RF: at(S.hipWidth, 1, false) }
+}
+
 /** A two-link chain accepts the whole interval between its flexion limits, not just a straight limb. */
-function limbFits(root: Vec3, end: Vec3, a: number, b: number, joint: typeof JOINTS.elbow | typeof JOINTS.knee, direction: number, axis: Vec3, extra: number): boolean {
+export function limbFits(root: Vec3, end: Vec3, a: number, b: number, joint: typeof JOINTS.elbow | typeof JOINTS.knee, direction: number, axis: Vec3, extra: number): boolean {
   const span = (flex: number) => Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(radians(flex)))
   const length = distance(root, end)
   return length >= span(joint.max) && length <= span(joint.min) + extra &&
@@ -42,10 +48,8 @@ export function fitPose(contacts: Contacts, climber: Climber, extraReach = 0, mo
         return hold.position[2] + (y - hold.position[1]) * Math.sin(a) / c + h * depth / c + Math.max(0, dy * Math.sin(a) / c - dz)
       }))
       const pelvis: Vec3 = [midX + h * side, y, z]
-      const at = (width: number, sign: number, shoulder: boolean): Vec3 => [pelvis[0] + sign * h * width / 2, y + (shoulder ? dy : 0), z + (shoulder ? dz : 0)]
-      const shoulders = { LH: at(S.biacromialWidth, -1, true), RH: at(S.biacromialWidth, 1, true) }
-      const hips = { LF: at(S.hipWidth, -1, false), RF: at(S.hipWidth, 1, false) }
-      const roots = { ...shoulders, ...hips }
+      const roots = rootsAt(pelvis, dy, dz, h)
+      const shoulders = { LH: roots.LH, RH: roots.RH }, hips = { LF: roots.LF, RF: roots.RF }
       if (holds.some(hold => Object.values(roots).some(root =>
         (root[2] - hold.position[2]) * Math.cos(radians(hold.panelAngleDeg)) -
         (root[1] - hold.position[1]) * Math.sin(radians(hold.panelAngleDeg)) < BETA.clearanceCm))) continue

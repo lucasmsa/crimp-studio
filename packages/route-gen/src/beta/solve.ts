@@ -83,5 +83,5 @@ function result(node: Node, problem: ProblemHold[], expansions: number): BetaRes
   const handOrder = [cursor.stance.LH.id, cursor.stance.RH.id, ...steps.filter(step => step.limb.endsWith('H')).map(step => (step.to as GenHold).id)]
   const used = new Set([...handOrder, ...[cursor.stance.LF, cursor.stance.RF, ...steps.map(step => step.to)].filter((to): to is GenHold => typeof to !== 'string').map(to => to.id)])
   const cruxIndex = steps.reduce((best, step, i) => best < 0 || step.difficulty > steps[best].difficulty ? i : best, -1)
-  return { ok: true, steps, handOrder, skippedHoldIds: problem.filter(hold => hold.role === 'foot' ? !used.has(hold.holdId) : !handOrder.includes(hold.holdId)).map(hold => hold.holdId), grade: betaGrade(steps), cruxIndex, expansions }
+  return { ok: true, start: cursor.stance, steps, handOrder, skippedHoldIds: problem.filter(hold => hold.role === 'foot' ? !used.has(hold.holdId) : !handOrder.includes(hold.holdId)).map(hold => hold.holdId), grade: betaGrade(steps), cruxIndex, expansions }
 }

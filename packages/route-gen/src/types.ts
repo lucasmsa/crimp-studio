@@ -1,4 +1,4 @@
-import type { BetaStep } from './beta/types'
+import type { BetaStep, Contacts } from './beta/types'
 
 export type HoldType = 'jug' | 'crimp' | 'sloper' | 'pinch' | 'pocket' | 'volume'
 
@@ -70,6 +70,8 @@ export interface SolvedCandidate {
   holds: ProblemHold[]
   newHolds: GenHold[]
   grade: number
+  /** Where hands and feet are before the first step */
+  start: Contacts
   steps: BetaStep[]
   cruxIndex: number
   short?: true

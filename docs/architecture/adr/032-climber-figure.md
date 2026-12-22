@@ -16,14 +16,19 @@ moves 28 to 52 cm a step on average and up to 93 cm. On the wall's own holds a f
 - **Poses.** The page fits the poses of a beta as one path that keeps the pelvis travel short, then
   moves between them. Elbows and knees come from two-link geometry. No physics, no trained model.
 - **Playback.** The figure waits on the start holds, climbs once on Play and stops at the top. About
-  2 s a hand move, slower on the crux. With reduced motion it steps from pose to pose.
+  2 s a hand move and 1.1 s a foot move, slower on the crux, and longer when a limb has far to go.
+  With reduced motion it steps from pose to pose.
+- **Jumps (added 2026-12-22).** The solver keeps the feet on through a jump, though the body often
+  cannot reach the catch with them on. Then the feet cut loose, and the lower hand too if the holds
+  are too far apart. Stretching the limbs was rejected.
+- **Crux arrow (added 2026-12-22).** Shown while the figure waits, hidden while it climbs.
 - **View.** The body is see-through, and the next hold is highlighted.
 - **Step list.** One row per hand move with its foot moves folded in, naming a flag, feet off or a
   jump. A row moves the figure there.
 - **Saving.** A kept problem stores its steps (limb, hold, difficulty, jump) and starting contacts,
   not poses, in a new save version. New holds get their bolted-on ids. If the wall under it has
-  changed, or it has no beta, the page solves it again, saves the result and says so. If it no
-  longer goes, the page says that and shows no figure.
+  changed, or it has no beta, the page solves it again, saves the result and says so. If the grade
+  changed, the saved one is updated and the card says what it was. If it no longer goes, the page says that and shows no figure.
 - **Look (picked 2026-12-22).** A jointed mannequin: pale blue see-through body, dark balls at every
   joint, ink outline. Left hand and foot blue, right ones pink, and solid, since see-through blue
   turns muddy over an orange hold. Picked over a dressed character (its colours compete with the
@@ -53,6 +58,11 @@ further from the wall (https://shura.shu.ac.uk/13062/).
 - On every frame, planted hands and feet stay on their holds, no limb is longer than its bones, and
   the body stays out of the wall.
 - Clips of three problems are watched by a climber, who names the moves that look wrong.
+
+Measured 2026-12-22 on the saved real wall, 32 climbs (V2 to V5, own holds and new), 48,876 frames
+at 60 fps: no joint behind a panel and none faster than 6.7 cm a frame. The hips move 31 cm a step
+on average and up to 104 cm: pricing travel higher got 20 cm but left the arms bent and the hips
+beside the holds. Not checked: the body against volumes and other holds, and against itself.
 
 ## Rejected
 - **NVIDIA Kimodo.** Takes hand and foot targets, but is not aware of objects around the figure,

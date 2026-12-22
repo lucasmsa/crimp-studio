@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest'
+import { solveBeta } from '../beta/solve'
+import { LIMBS, type BetaStep, type Contacts } from '../beta/types'
+import { MOTION } from '../config/motion'
+import { generateSolved } from '../generate'
+import { distance, dot, sub } from '../geometry'
+import { ankleHeight, gripPoint, isHold, linksOf, planeOf } from '../motion/body'
+import { frameAt, type Frame } from '../motion/frameAt'
+import { planMotion, type Beta } from '../motion/planMotion'
+import type { GenHold, GenWall, Vec3 } from '../types'
+import { CLIMBER, gridWall } from './fixtures'
+
+const FPS = 60
+/** A joint going faster than this in one frame reads as a pop: 8 cm at 60 fps is 4.8 m/s */
+const POP_CM = 8
+
+const hold = (id: string, x: number, y: number): GenHold => ({ id, position: [x, y, 0], type: 'jug', sizeCm: 10, panelAngleDeg: 0 })
+const step = (limb: BetaStep['limb'], to: BetaStep['to'], before: Contacts, dynamic = false): BetaStep =>
+  ({ limb, to, difficulty: 1, dynamic, stance: { ...before, [limb]: to } as Contacts })
+
+function solvedOn(wall: GenWall, targetGrade: number, seed: number): Beta {
+  const result = generateSolved({ wall, climber: CLIMBER, targetGrade, seed })
+  if (!result.ok) throw new Error(result.reason)
+  return result.candidates[0]
+}
+
+function framesOf(beta: Beta): Frame[] {
+  const motion = planMotion(beta, CLIMBER)
+  return Array.from({ length: Math.ceil(motion.seconds * FPS) + 1 }, (_, i) => frameAt(motion, i / FPS))
+}
+
+const joints = (frame: Frame): Vec3[] => LIMBS.flatMap(limb => [frame.limbs[limb].root, frame.limbs[limb].joint, frame.limbs[limb].end])
+
+const jointName = (j: number) => `${LIMBS[Math.floor(j / 3)]} ${['root', 'joint', 'end'][j % 3]}`
+
+/** Everything wrong with any frame of a climb, worst first per kind; empty when it holds up */
+function faults(beta: Beta): string[] {
+  const frames = framesOf(beta), stances = [beta.start, ...beta.steps.map(s => s.stance)]
+  const holds = stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isHold)
+  const worst = new Map<string, { by: number; at: string }>()
+  const note = (kind: string, by: number, limit: number, at: string) => { if (by > limit && by > (worst.get(kind)?.by ?? 0)) worst.set(kind, { by, at }) }
+  frames.forEach((frame, i) => {
+    const at = `frame ${i}, step ${frame.step} (${beta.steps[frame.step].limb}${beta.steps[frame.step].dynamic ? ', a jump' : ''}), ${LIMBS.map(limb => `${limb} ${frame.limbs[limb].state} ${sub(frame.limbs[limb].end, frame.limbs[limb].root).map(Math.round)}`).join('; ')}`
+    for (const limb of LIMBS) {
+      const { root, joint, end, state } = frame.limbs[limb], { upper, lower } = linksOf(limb, CLIMBER)
+      note(`${limb} upper bone length`, Math.abs(distance(root, joint) - upper), .1, at)
+      note(`${limb} lower bone length`, Math.abs(distance(joint, end) - lower), .1, at)
+      if (state !== 'on') continue
+      const misses = [stances[frame.step][limb], stances[frame.step + 1][limb]].map(contact =>
+        isHold(contact) ? distance(gripPoint(limb, contact, CLIMBER), end) : contact === 'floor' ? Math.max(ankleHeight(CLIMBER) - end[1], end[1] - ankleHeight(CLIMBER) - MOTION.tiptoeCm) : Infinity)
+      note(`${limb} off its hold`, Math.min(...misses), .01, at)
+    }
+    /* A panel only bounds the body where its holds are, so each joint is checked against the nearest hold */
+    joints(frame).forEach((point, j) => {
+      const nearest = holds.reduce((a, b) => distance(a.position, point) <= distance(b.position, point) ? a : b)
+      const plane = planeOf(nearest)
+      note(`${jointName(j)} inside the wall`, -dot(sub(point, plane.point), plane.normal), 0, at)
+    })
+    if (i > 0) joints(frames[i - 1]).forEach((was, j) => note(`${jointName(j)} pops`, distance(was, joints(frame)[j]), POP_CM, at))
+  })
+  return [...worst].map(([kind, { by, at }]) => `${kind}: ${by.toFixed(1)} cm at ${at}`)
+}
+
+describe('climber motion', { timeout: 60_000 }, () => {
+  const kicked: GenWall = { holds: gridWall({ angleDeg: 0 }).holds.map(h => h.position[1] < 100 ? h
+    : { ...h, panelAngleDeg: 25, position: [h.position[0], 100 + (h.position[1] - 100) * Math.cos(25 * Math.PI / 180), (h.position[1] - 100) * Math.sin(25 * Math.PI / 180)] }) }
+  const leaning = (angleDeg: number): GenWall => ({ holds: gridWall({ angleDeg }).holds.map(h => {
+    const a = angleDeg * Math.PI / 180
+    return { ...h, position: [h.position[0], h.position[1] * Math.cos(a), h.position[1] * Math.sin(a)] }
+  }) })
+
+  it.each([
+    ['vertical', gridWall(), 3], ['a 30 degree overhang', leaning(30), 4], ['a slab', leaning(-12), 2], ['a kickboard under an overhang', kicked, 4],
+  ] as const)('keeps every frame whole on %s', (_, wall, grade) => {
+    for (const seed of [1, 2, 3, 4, 5, 6]) expect(faults(solvedOn(wall, grade, seed)), `seed ${seed}`).toEqual([])
+  })
+
+  const s1 = hold('s1', -20, 130), s2 = hold('s2', 20, 130)
+  const start: Contacts = { LH: s1, RH: s2, LF: hold('f1', -20, 45), RF: hold('f2', 20, 45) }
+
+  it('cuts the feet loose on a jump they cannot follow, and keeps every frame whole', () => {
+    const far = step('RH', hold('far', 30, 262), start, true)
+    const beta = { start, steps: [far, step('LH', far.to, far.stance)], cruxIndex: 0 }
+    const motion = planMotion(beta, CLIMBER), landed = frameAt(motion, motion.moves[1].startsAt)
+
+    expect(landed.limbs.RH.state).toBe('on')
+    expect([landed.limbs.LF.state, landed.limbs.RF.state]).toEqual(['free', 'free'])
+    expect(faults(beta)).toEqual([])
+  })
+
+  it('lets the lower hand go when the jump lands too far from it', () => {
+    const far = step('RH', hold('far', 60, 330), start, true)
+    const beta = { start, steps: [far, step('LH', far.to, far.stance)], cruxIndex: 0 }
+    const motion = planMotion(beta, CLIMBER), landed = frameAt(motion, motion.moves[1].startsAt)
+
+    expect([landed.limbs.RH.state, landed.limbs.LH.state]).toEqual(['on', 'free'])
+    expect(faults(beta)).toEqual([])
+  })
+
+  it('shifts the body before the hand leaves', () => {
+    const beta = { start, steps: [step('RH', hold('n', 45, 185), start)], cruxIndex: -1 }
+    const motion = planMotion(beta, CLIMBER)
+    const before = frameAt(motion, 0), leaving = frameAt(motion, motion.seconds * MOTION.lift)
+
+    expect(leaving.limbs.RH.state).toBe('on')
+    expect(distance(before.body.pelvis, leaving.body.pelvis)).toBeGreaterThan(2)
+  })
+
+  it('brings the hips under the hands instead of leaving them behind', () => {
+    const right = { ...start, LH: hold('r1', 100, 190), RH: hold('r2', 140, 190), LF: hold('g1', 100, 50), RF: hold('g2', 140, 50) }
+    const steps: BetaStep[] = []
+    let at = start
+    for (const limb of ['RH', 'RF', 'LH', 'LF'] as const) { steps.push(step(limb, right[limb], at)); at = steps.at(-1)!.stance }
+    const { limbs, body } = frameAt(planMotion({ start, steps, cruxIndex: -1 }, CLIMBER), Infinity)
+
+    expect(Math.abs(body.pelvis[0] - 120)).toBeLessThan(20)
+    expect(distance(limbs.LH.root, limbs.LH.end) / linksOf('LH', CLIMBER).max).toBeGreaterThan(.8)
+  })
+
+  it('slows down on the crux', () => {
+    const steps = [step('RH', hold('n', 45, 185), start)]
+    expect(planMotion({ start, steps, cruxIndex: 0 }, CLIMBER).seconds).toBeGreaterThan(planMotion({ start, steps, cruxIndex: -1 }, CLIMBER).seconds)
+  })
+
+  it('gets the starting contacts from the solver', () => {
+    const wall = { holds: [s1, s2, hold('t', 10, 190)] }
+    const result = solveBeta([{ holdId: 's1', role: 'start' }, { holdId: 's2', role: 'start' }, { holdId: 't', role: 'top' }], wall, CLIMBER)
+    expect(result.ok && result.start).toEqual({ LH: s1, RH: s2, LF: 'floor', RF: 'floor' })
+  })
+})
