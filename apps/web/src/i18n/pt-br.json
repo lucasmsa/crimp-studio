@@ -438,6 +438,56 @@
       "pause": "Pausar",
       "replay": "Repetir"
     },
+    "moves": {
+      "title": "Movimentos",
+      "left": "Esquerda",
+      "right": "Direita",
+      "match": "junta",
+      "top": "top",
+      "jump": "bote, {{target}}",
+      "label": {
+        "start": "Saída: {{word}}",
+        "LH": "Movimento {{n}}, mão esquerda: {{word}}",
+        "RH": "Movimento {{n}}, mão direita: {{word}}"
+      },
+      "hold": {
+        "jug": "agarra boa",
+        "crimp": "régua",
+        "sloper": "abaulado",
+        "pinch": "pinça",
+        "pocket": "buraco",
+        "volume": "volume"
+      },
+      "on": {
+        "jug": "na agarra boa",
+        "crimp": "na régua",
+        "sloper": "no abaulado",
+        "pinch": "na pinça",
+        "pocket": "no buraco",
+        "volume": "no volume"
+      },
+      "feet": {
+        "both": {
+          "hold": "Os dois pés {{on}}",
+          "start": "Os dois pés na agarra de saída",
+          "floor": "Pés no chão",
+          "off": "Os pés soltam",
+          "stillOff": "Pés ainda soltos"
+        },
+        "LF": {
+          "hold": "pé esquerdo {{on}}",
+          "start": "pé esquerdo na agarra de saída",
+          "floor": "pé esquerdo no chão",
+          "flag": "pé esquerdo em bandeira"
+        },
+        "RF": {
+          "hold": "pé direito {{on}}",
+          "start": "pé direito na agarra de saída",
+          "floor": "pé direito no chão",
+          "flag": "pé direito em bandeira"
+        }
+      }
+    },
     "refused": {
       "title": "Esta parede ainda não monta um {{grade}}.",
       "tryRandom": "Tentar Aleatório",

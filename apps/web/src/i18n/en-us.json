@@ -438,6 +438,56 @@
       "pause": "Pause",
       "replay": "Replay"
     },
+    "moves": {
+      "title": "Moves",
+      "left": "Left",
+      "right": "Right",
+      "match": "match",
+      "top": "top",
+      "jump": "jump, {{target}}",
+      "label": {
+        "start": "Start: {{word}}",
+        "LH": "Move {{n}}, left hand: {{word}}",
+        "RH": "Move {{n}}, right hand: {{word}}"
+      },
+      "hold": {
+        "jug": "jug",
+        "crimp": "crimp",
+        "sloper": "sloper",
+        "pinch": "pinch",
+        "pocket": "pocket",
+        "volume": "volume"
+      },
+      "on": {
+        "jug": "on the jug",
+        "crimp": "on the crimp",
+        "sloper": "on the sloper",
+        "pinch": "on the pinch",
+        "pocket": "on the pocket",
+        "volume": "on the volume"
+      },
+      "feet": {
+        "both": {
+          "hold": "Both feet {{on}}",
+          "start": "Both feet on the start hold",
+          "floor": "Feet on the floor",
+          "off": "Feet come off",
+          "stillOff": "Feet still off"
+        },
+        "LF": {
+          "hold": "left foot {{on}}",
+          "start": "left foot on the start hold",
+          "floor": "left foot on the floor",
+          "flag": "left foot flags"
+        },
+        "RF": {
+          "hold": "right foot {{on}}",
+          "start": "right foot on the start hold",
+          "floor": "right foot on the floor",
+          "flag": "right foot flags"
+        }
+      }
+    },
     "refused": {
       "title": "This wall can’t set a {{grade}} yet.",
       "tryRandom": "Try Random",

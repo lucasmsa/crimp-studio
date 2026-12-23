@@ -1,4 +1,5 @@
-import { planMotion, type Beta, type Climber, type Motion } from '@crimp-studio/route-gen'
+import type { Beta, Climber, Motion } from '@crimp-studio/route-gen'
+import { planClimb } from './planClimb'
 
 export interface MotionRequest {
   beta: Beta
@@ -8,5 +9,5 @@ export type MotionReply = Motion
 
 /* Planning takes long enough to drop frames, about 0.2 s */
 self.onmessage = ({ data }: MessageEvent<MotionRequest>) => {
-  self.postMessage(planMotion(data.beta, data.climber) satisfies MotionReply)
+  self.postMessage(planClimb(data.beta, data.climber) satisfies MotionReply)
 }

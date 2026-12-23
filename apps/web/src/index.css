@@ -109,6 +109,12 @@ body {
   --ring: #214F6B;
   --poster-shadow: #DDCEB4;
 
+  /* The climber figure's left and right (tools/climber/build.py), lightened so ink
+     lettering clears 4.5:1 on them. Same in both themes, like the figure */
+  --hand-left: #5DB4EA;
+  --hand-right: #F58CAB;
+  --hand-foreground: #171717;
+
   --sand: #E8D5B7;
   --sand-foreground: #171717;
   --sidebar: var(--card);
@@ -229,6 +235,9 @@ body {
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-hand-left: var(--hand-left);
+  --color-hand-right: var(--hand-right);
+  --color-hand-foreground: var(--hand-foreground);
   --color-sand: var(--sand);
   --color-sand-foreground: var(--sand-foreground);
   --color-chart-1: var(--chart-1);

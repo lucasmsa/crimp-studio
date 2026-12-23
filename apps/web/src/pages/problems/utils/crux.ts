@@ -1,5 +1,6 @@
 import { holdDifficulty, type BetaStep, type FootContact, type GenHold, type ProblemHold } from '@crimp-studio/route-gen'
 import { CRUX_REASONS } from '../config/problemsConfig'
+import { hardestHandStep, isHandStep, type HandStep } from './hardestHandStep'
 
 export type CruxPlace = { kind: 'first' } | { kind: 'last' } | { kind: 'nth'; n: number }
 export type CruxReason = 'jump' | 'hold' | 'angle' | 'feet' | 'reach'
@@ -12,23 +13,19 @@ export interface Crux {
   reasons: CruxReason[]
 }
 
-type HandStep = BetaStep & { limb: 'LH' | 'RH'; to: GenHold }
-const isHandStep = (step: BetaStep): step is HandStep => step.limb === 'LH' || step.limb === 'RH'
-
 /**
  * The crux is the hardest hand step of the beta, the same steps its grade is made
  * of. Null for a beta with no hand move.
  */
 export function cruxOf(problem: ProblemHold[], holds: ReadonlyMap<string, GenHold>, steps: BetaStep[]): Crux | null {
   const hands = steps.filter(isHandStep)
-  if (hands.length === 0) return null
+  const step = steps[hardestHandStep(steps)]
+  if (!step || !isHandStep(step)) return null
 
-  const index = hands.reduce((best, step, i) => (step.difficulty > hands[best].difficulty ? i : best), 0)
-  const step = hands[index]
   return {
     fromHoldId: heldBefore(problem, holds, steps, step),
     toHoldId: step.to.id,
-    place: placeOf(index, hands.length),
+    place: placeOf(hands.indexOf(step), hands.length),
     reasons: reasonsFor(step),
   }
 }

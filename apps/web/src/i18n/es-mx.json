@@ -438,6 +438,56 @@
       "pause": "Pausar",
       "replay": "Repetir"
     },
+    "moves": {
+      "title": "Movimientos",
+      "left": "Izquierda",
+      "right": "Derecha",
+      "match": "junta",
+      "top": "top",
+      "jump": "salto, {{target}}",
+      "label": {
+        "start": "Salida: {{word}}",
+        "LH": "Movimiento {{n}}, mano izquierda: {{word}}",
+        "RH": "Movimiento {{n}}, mano derecha: {{word}}"
+      },
+      "hold": {
+        "jug": "presa buena",
+        "crimp": "regleta",
+        "sloper": "romo",
+        "pinch": "pinza",
+        "pocket": "agujero",
+        "volume": "volumen"
+      },
+      "on": {
+        "jug": "en la presa buena",
+        "crimp": "en la regleta",
+        "sloper": "en el romo",
+        "pinch": "en la pinza",
+        "pocket": "en el agujero",
+        "volume": "en el volumen"
+      },
+      "feet": {
+        "both": {
+          "hold": "Los dos pies {{on}}",
+          "start": "Los dos pies en la presa de salida",
+          "floor": "Pies en el suelo",
+          "off": "Los pies se sueltan",
+          "stillOff": "Pies aún sueltos"
+        },
+        "LF": {
+          "hold": "pie izquierdo {{on}}",
+          "start": "pie izquierdo en la presa de salida",
+          "floor": "pie izquierdo en el suelo",
+          "flag": "pie izquierdo en bandera"
+        },
+        "RF": {
+          "hold": "pie derecho {{on}}",
+          "start": "pie derecho en la presa de salida",
+          "floor": "pie derecho en el suelo",
+          "flag": "pie derecho en bandera"
+        }
+      }
+    },
     "refused": {
       "title": "Este muro todavía no puede armar un {{grade}}.",
       "tryRandom": "Probar Aleatorio",

@@ -25,3 +25,10 @@ export const CLIMB_ACTIONS: Record<ClimbPhase, ClimbAction[]> = {
 
 /** The longest a single frame may move the climb on: the first frame after a still wall reports all the time it stood still */
 export const LONGEST_FRAME_S = 0.1
+
+/** Where a row of the ladder puts its word, its numbered dot and the CRUX tape, by the hand that moves */
+export const LADDER_SIDES = {
+  LH: { word: 'col-start-1 text-right', dot: 'bg-hand-left', tape: 'col-start-3' },
+  RH: { word: 'col-start-3 text-left', dot: 'bg-hand-right', tape: 'col-start-1' },
+  start: { word: 'col-span-3 text-center', dot: '', tape: '' },
+} as const

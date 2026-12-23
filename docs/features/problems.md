@@ -63,6 +63,12 @@ When behavior changes, update this doc in the same change.
 - Left hand and foot are blue, right ones pink, and both show through the body. A pink
   ring marks the hold the next hand goes to, and the head turns to it.
 - The crux arrow hides during the climb and comes back at the top.
+- The moves stand beside the wall as a ladder, read from the bottom up: left hand moves on the
+  left, right hand moves on the right, with the feet under them when they move, flag or come
+  off. On a phone the ladder sits under the wall and scrolls on its own.
+- Pressing a move plays that move and stops at its end; Play then goes on to the top. Pressing
+  the start puts the climber back on the start holds. The current move is highlighted.
+- The climb is slowest on the crux the card names, the hardest hand move (`hardestHandStep`).
 - With reduced motion the figure steps from pose to pose.
 - The climb is planned in its own worker (`useClimbMotion`), so the figure appears a moment
   after the problem. Showing another problem drops the plan and waits at the new start.

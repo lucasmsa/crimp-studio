@@ -39,9 +39,9 @@ export function ProblemsPage() {
       </div>
 
       <main className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-3 md:grid-cols-[minmax(0,1fr)_26rem] md:p-4" aria-label={t('problems.title')}>
-        {/* Absolute inside: the canvas needs a height a percentage can resolve against */}
+        {/* Absolute inside on a desktop: the canvas needs a height a percentage can resolve against. On a phone it has its own, with the moves below. */}
         <div className="relative min-h-[60svh] md:min-h-0">
-          <div className="absolute inset-0">
+          <div className="md:absolute md:inset-0">
             <Suspense fallback={null}>
               <ProblemWall3D shown={problems.shown} />
             </Suspense>
