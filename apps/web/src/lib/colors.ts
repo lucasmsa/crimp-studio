@@ -53,6 +53,8 @@ export const colors = {
     dimmedHold: '#5B6268',
     tape: '#F3EEE2',
     ink: '#183F57',
+    /* The ring round the hold the climber figure reaches for next */
+    nextHold: '#FFB6C1',
   },
 
   /* Fills for the hold card's family and finish glyphs. Each starts from its

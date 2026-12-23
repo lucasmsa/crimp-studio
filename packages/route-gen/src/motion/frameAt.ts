@@ -1,28 +1,54 @@
 import { MOTION } from '../config/motion'
 import { LIMBS, type Limb } from '../beta/types'
 import { add, distance, dot, mix, sub, unit } from '../geometry'
-import type { Climber, Vec3 } from '../types'
+import type { Climber, GenHold, Vec3 } from '../types'
 import { ankleHeight, bend, isHand, linksOf, rootsOf, settle, sideOf, type Body, type Plane } from './body'
+import { headAt } from './head'
+import { toesAt, type Foot } from './toes'
 import { endsOf, planesOf, plannedBody, type Motion, type Move, type RestLimb, type RestPose } from './move'
 
 export interface FigureLimb { root: Vec3; joint: Vec3; end: Vec3; state: 'on' | 'moving' | 'free' }
 type Reach = Omit<FigureLimb, 'joint'>
 /** Where every joint of the figure is at one moment, in the wall's cm */
-export interface Frame { body: Body; limbs: Record<Limb, FigureLimb>; step: number }
+interface Joints { body: Body; limbs: Record<Limb, FigureLimb> }
+export interface Frame extends Joints {
+  step: number
+  /** The middle of the head */
+  head: Vec3
+  /** Ankle to toes, as unit vectors */
+  toes: Record<Foot, Vec3>
+  /** The point the climber looks at */
+  gaze: Vec3
+  /** The hold the next hand goes to; null once the last one is caught */
+  next: GenHold | null
+}
 
 export const ease = (t: number) => t * t * (3 - 2 * t)
 export const height = ({ point, normal }: Plane, at: Vec3) => dot(sub(at, point), normal)
 const WALL_PASSES = 4
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
 
-export function frameAt({ moves, seconds, climber }: Motion, at: number): Frame {
+/** How far the moving limb is on its way from one spot to the other */
+export const limbShare = ({ lift, land }: Move, share: number) => clamp01((share - lift) / (land - lift))
+
+export function frameAt({ moves, handHolds, seconds, climber }: Motion, at: number): Frame {
   const time = Math.min(seconds, Math.max(0, at))
   const step = Math.max(0, moves.map(move => move.startsAt <= time).lastIndexOf(true))
-  const move = moves[step]
-  return { ...figureAt(move, clamp01((time - move.startsAt) / move.seconds), climber), step }
+  const move = moves[step], share = clamp01((time - move.startsAt) / move.seconds)
+  const hold = handHolds[step], following = handHolds[step + 1] ?? null
+  const caught = clamp01((share - move.land) / (1 - move.land))
+  const gaze = mix(hold.position, (following ?? hold).position, ease(caught)), joints = figureAt(move, share, climber)
+  return {
+    ...joints,
+    step,
+    head: headAt(move, share, joints.body, gaze, [hold, following ?? hold], climber),
+    toes: { LF: toesAt(move, 'LF', share, climber), RF: toesAt(move, 'RF', share, climber) },
+    gaze,
+    next: caught > 0 ? following : hold,
+  }
 }
 
-export function figureAt(move: Move, share: number, climber: Climber): Omit<Frame, 'step'> {
+export function figureAt(move: Move, share: number, climber: Climber): Joints {
   const body = bodyAt(move, share, climber), roots = rootsOf(body, climber)
   const limbs = Object.fromEntries(LIMBS.map((limb) => {
     const at = limbAt(move, limb, share, roots[limb], climber)

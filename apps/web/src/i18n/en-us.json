@@ -432,6 +432,12 @@
         "volume": "a volume"
       }
     },
+    "climb": {
+      "label": "Climber",
+      "play": "Play",
+      "pause": "Pause",
+      "replay": "Replay"
+    },
     "refused": {
       "title": "This wall can’t set a {{grade}} yet.",
       "tryRandom": "Try Random",

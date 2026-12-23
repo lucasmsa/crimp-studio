@@ -21,7 +21,7 @@ moves 28 to 52 cm a step on average and up to 93 cm. On the wall's own holds a f
 - **Jumps (added 2026-12-22).** The solver keeps the feet on through a jump, though the body often
   cannot reach the catch with them on. Then the feet cut loose, and the lower hand too if the holds
   are too far apart. Stretching the limbs was rejected.
-- **Crux arrow (added 2026-12-22).** Shown while the figure waits, hidden while it climbs.
+- **Crux arrow (added 2026-12-22).** Shown while the figure waits, hidden while it climbs, back at the top.
 - **View.** The body is see-through, and the next hold is highlighted.
 - **Step list.** One row per hand move with its foot moves folded in, naming a flag, feet off or a
   jump. A row moves the figure there.
@@ -62,7 +62,8 @@ further from the wall (https://shura.shu.ac.uk/13062/).
 Measured 2026-12-22 on the saved real wall, 32 climbs (V2 to V5, own holds and new), 48,876 frames
 at 60 fps: no joint behind a panel and none faster than 6.7 cm a frame. The hips move 31 cm a step
 on average and up to 104 cm: pricing travel higher got 20 cm but left the arms bent and the hips
-beside the holds. Not checked: the body against volumes and other holds, and against itself.
+beside the holds. The head is also kept 12 cm off the panels of the held and next holds (added with
+playback, checked on the test walls only). Not checked: the body against volumes and other holds, and against itself.
 
 ## Rejected
 - **NVIDIA Kimodo.** Takes hand and foot targets, but is not aware of objects around the figure,

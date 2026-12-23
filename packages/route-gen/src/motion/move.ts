@@ -1,6 +1,6 @@
 import { MOTION } from '../config/motion'
 import type { Limb } from '../beta/types'
-import type { Climber, Vec3 } from '../types'
+import type { Climber, GenHold, Vec3 } from '../types'
 import { add } from '../geometry'
 import { mixBody, type Body, type Ends, type Plane } from './body'
 
@@ -55,4 +55,10 @@ export function progress(lift: number, land: number, share: number): number {
 }
 
 /** One move per beta step, in order */
-export interface Motion { moves: Move[]; seconds: number; climber: Climber }
+export interface Motion {
+  moves: Move[]
+  /** For each move, the hold a hand goes to next: its own, or for a foot move the one after it */
+  handHolds: GenHold[]
+  seconds: number
+  climber: Climber
+}

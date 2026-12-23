@@ -2,7 +2,7 @@
 
 Current behavior of the Problems page (`apps/web/src/pages/problems/`, route `/problems`).
 Spec: `docs/prd/problem-generator.md`; decisions: ADR-026 (and its 2026-12-07 amendment),
-ADR-027 and ADR-029.
+ADR-027, ADR-029 and ADR-032.
 When behavior changes, update this doc in the same change.
 
 ## Page
@@ -54,6 +54,21 @@ When behavior changes, update this doc in the same change.
 - A problem thinned below four hand holds says it is short.
 - How the grade works opens a sheet: the grade comes from a simulated way up, the crux is
   its hardest hand move, and it is an uncalibrated estimate for a 175 cm climber.
+
+## The climber (ADR-032)
+
+- A see-through mannequin waits on the start holds. Play climbs the solved beta once and
+  stops at the top; Pause holds it there, with Play and Replay to go on or start over. The
+  buttons sit in the wall's bottom left corner.
+- Left hand and foot are blue, right ones pink, and both show through the body. A pink
+  ring marks the hold the next hand goes to, and the head turns to it.
+- The crux arrow hides during the climb and comes back at the top.
+- With reduced motion the figure steps from pose to pose.
+- The climb is planned in its own worker (`useClimbMotion`), so the figure appears a moment
+  after the problem. Showing another problem drops the plan and waits at the new start.
+- The figure is `public/models/climber.glb`, one object per body part, colours included. See
+  `tools/climber/README.md` to reshape it. `placeParts` puts each part on the motion's joints.
+- A kept problem from an earlier visit shows no figure, since betas are not saved yet.
 
 ## Keeping problems
 

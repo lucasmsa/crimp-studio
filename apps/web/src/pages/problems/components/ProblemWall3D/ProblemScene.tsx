@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { OrbitControls } from '@react-three/drei'
 import { EffectComposer, SMAA, Vignette } from '@react-three/postprocessing'
 import { WallFace3D } from '@/pages/editor/components/WallCanvas3D/components/WallFace3D'
@@ -10,13 +11,15 @@ import { useProblemWallPanels } from '../../hooks/useProblemWallPanels'
 import { useProblemMarks } from '../../hooks/useProblemMarks'
 import { CruxArrow3D } from './CruxArrow3D'
 import { TapeStrip3D } from './TapeStrip3D'
-import { ProtoClimber } from '../../proto/ProtoClimber'
+import type { Climb } from '../../hooks/useClimb'
+import { Climber3D } from './Climber3D'
 
-export function ProblemScene({ shown }: { shown: ShownProblem | null }) {
+export function ProblemScene({ shown, climb }: { shown: ShownProblem | null; climb: Climb | null }) {
   const target = useProfileFraming()
   useDemandFrames()
   const { panels, centering } = useProblemWallPanels(shown)
   const { strips, crux } = useProblemMarks(shown)
+  const isOnTheWay = climb?.phase === 'climbing' || climb?.phase === 'paused'
 
   return (
     <>
@@ -25,8 +28,9 @@ export function ProblemScene({ shown }: { shown: ShownProblem | null }) {
       <group position={centering}>
         {panels.map((panel) => <WallFace3D key={panel.face.id} {...panel} />)}
         {strips.map((strip, i) => <TapeStrip3D key={i} strip={strip} />)}
-        {crux && !shown?.beta && <CruxArrow3D arrow={crux} />}
-        {shown?.beta && <ProtoClimber steps={shown.beta.steps} holds={shown.beta.holds} problem={shown.holds} />}
+        {crux && !isOnTheWay && <CruxArrow3D arrow={crux} />}
+        {/* Its own boundary: the wall stays up while the figure loads */}
+        <Suspense fallback={null}>{climb && <Climber3D climb={climb} />}</Suspense>
       </group>
 
       {/* Look around, but the wall stays framed: no pan, the editor's angle and zoom limits */}

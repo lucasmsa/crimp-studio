@@ -1,7 +1,7 @@
 import { MOTION } from '../config/motion'
 import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
 import { add, distance, dot, sub } from '../geometry'
-import type { Climber, Vec3 } from '../types'
+import type { Climber, GenHold, Vec3 } from '../types'
 import { ankleHeight, gripPoint, isHand, isHold, planeOf, rootsOf, settle, sideOf, stretch, type Body, type Ends, type Plane } from './body'
 import { bendsFor } from './bends'
 import { figureAt } from './frameAt'
@@ -30,7 +30,18 @@ export function planMotion({ start, steps, cruxIndex }: Beta, climber: Climber):
     seconds += timed.seconds
     return timed
   })
-  return { moves, seconds, climber }
+  return { moves, handHolds: handHoldsFrom(steps), seconds, climber }
+}
+
+function handHoldsFrom(steps: BetaStep[]): GenHold[] {
+  const holds: GenHold[] = []
+  let next = steps[steps.length - 1].stance.LH
+  for (let i = steps.length - 1; i >= 0; i--) {
+    const { limb, to } = steps[i]
+    if (isHand(limb) && isHold(to)) next = to
+    holds.unshift(next)
+  }
+  return holds
 }
 
 /** Fixes where each limb is, then settles the body onto them. A foot on the floor stays on its spot while the leg reaches it. */

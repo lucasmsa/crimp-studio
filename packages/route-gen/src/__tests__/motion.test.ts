@@ -3,7 +3,7 @@ import { solveBeta } from '../beta/solve'
 import { LIMBS, type BetaStep, type Contacts } from '../beta/types'
 import { MOTION } from '../config/motion'
 import { generateSolved } from '../generate'
-import { distance, dot, sub } from '../geometry'
+import { add, distance, dot, sub } from '../geometry'
 import { ankleHeight, gripPoint, isHold, linksOf, planeOf } from '../motion/body'
 import { frameAt, type Frame } from '../motion/frameAt'
 import { planMotion, type Beta } from '../motion/planMotion'
@@ -56,6 +56,9 @@ function faults(beta: Beta): string[] {
       const plane = planeOf(nearest)
       note(`${jointName(j)} inside the wall`, -dot(sub(point, plane.point), plane.normal), 0, at)
     })
+    const nearest = holds.reduce((a, b) => distance(a.position, frame.head) <= distance(b.position, frame.head) ? a : b)
+    note('head into the wall', MOTION.headOutCm - dot(sub(frame.head, nearest.position), planeOf(nearest).normal), 1, at)
+    if (i > 0) note('head pops', distance(frames[i - 1].head, frame.head), POP_CM, at)
     if (i > 0) joints(frames[i - 1]).forEach((was, j) => note(`${jointName(j)} pops`, distance(was, joints(frame)[j]), POP_CM, at))
   })
   return [...worst].map(([kind, { by, at }]) => `${kind}: ${by.toFixed(1)} cm at ${at}`)
@@ -120,6 +123,41 @@ describe('climber motion', { timeout: 60_000 }, () => {
   it('slows down on the crux', () => {
     const steps = [step('RH', hold('n', 45, 185), start)]
     expect(planMotion({ start, steps, cruxIndex: 0 }, CLIMBER).seconds).toBeGreaterThan(planMotion({ start, steps, cruxIndex: -1 }, CLIMBER).seconds)
+  })
+
+  describe('what the figure shows beside its joints', () => {
+    const a = hold('a', 45, 185), b = hold('b', -5, 215), foot = hold('g', 30, 80)
+    const first = step('RH', a, start), second = step('RF', foot, first.stance), third = step('LH', b, second.stance)
+    const motion = planMotion({ start, steps: [first, second, third], cruxIndex: -1 }, CLIMBER)
+    const at = (move: number, share: number) => frameAt(motion, motion.moves[move].startsAt + motion.moves[move].seconds * share)
+
+    it('names the hold the next hand goes to, until the last one is caught', () => {
+      expect(at(0, 0).next?.id).toBe('a')
+      expect(at(0, MOTION.land + .01).next?.id).toBe('b')
+      expect(at(1, .5).next?.id).toBe('b')
+      expect(at(2, MOTION.land - .01).next?.id).toBe('b')
+      expect(at(2, 1).next).toBeNull()
+    })
+
+    it('looks at that hold, turns to the following one smoothly, and ends on the top', () => {
+      expect(at(0, .5).gaze).toEqual(a.position)
+      expect(at(1, .5).gaze).toEqual(b.position)
+      expect(at(2, 1).gaze).toEqual(b.position)
+      const turning = Array.from({ length: 101 }, (_, k) => at(0, k / 100).gaze)
+      for (let k = 1; k < turning.length; k++) expect(distance(turning[k - 1], turning[k])).toBeLessThan(5)
+    })
+
+    it('puts the toes of a standing foot on its hold', () => {
+      const { limbs, toes } = at(1, 1)
+      const reach = distance(limbs.RF.end, foot.position)
+      expect(distance(add(limbs.RF.end, toes.RF, reach), foot.position)).toBeLessThan(MOTION.sideCm + 1)
+    })
+
+    it('never flips a foot between two frames', () => {
+      const frames = framesOf(solvedOn(leaning(30), 4, 1))
+      for (let i = 1; i < frames.length; i++) for (const limb of ['LF', 'RF'] as const)
+        expect(dot(frames[i - 1].toes[limb], frames[i].toes[limb])).toBeGreaterThan(.95)
+    })
   })
 
   it('gets the starting contacts from the solver', () => {

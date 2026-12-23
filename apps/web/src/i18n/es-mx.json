@@ -432,6 +432,12 @@
         "volume": "un volumen"
       }
     },
+    "climb": {
+      "label": "Escalador",
+      "play": "Reproducir",
+      "pause": "Pausar",
+      "replay": "Repetir"
+    },
     "refused": {
       "title": "Este muro todavía no puede armar un {{grade}}.",
       "tryRandom": "Probar Aleatorio",

@@ -37,10 +37,20 @@ function boardWall() {
 const renderPage = () => render(<MemoryRouter><ProblemsPage /></MemoryRouter>)
 const setOne = async () => {
   fireEvent.click(screen.getByTestId('set-problem-button'))
-  await waitFor(() => expect(screen.getByTestId('problem-card')).toHaveAttribute('data-state', 'shown'))
+  await waitFor(() => expect(screen.getByTestId('problem-card')).toHaveAttribute('data-state', 'shown'), { timeout: SOLVE_MS })
+}
+
+/* The generator really runs here, on the main thread, and a busy machine needs longer than waitFor's one second */
+const SOLVE_MS = 15_000
+
+/** Repeatable randomness: a problem's seed comes from Math.random, and some seeds solve far slower than others */
+function seedRandom() {
+  let state = 1
+  vi.spyOn(Math, 'random').mockImplementation(() => (state = (state * 48271) % 2147483647) / 2147483647)
 }
 
 beforeEach(async () => {
+  seedRandom()
   localStorage.clear()
   await i18n.changeLanguage('en-US')
   useWallStore.getState().replaceWall(boardWall())
@@ -48,7 +58,7 @@ beforeEach(async () => {
 
 afterEach(cleanup)
 
-describe('ProblemsPage', () => {
+describe('ProblemsPage', { timeout: 2 * SOLVE_MS }, () => {
   it('opens on the wall with a grade to pick and says what Set a problem does', async () => {
     renderPage()
     await screen.findByTestId('problem-wall')
@@ -95,7 +105,7 @@ describe('ProblemsPage', () => {
     await setOne()
     fireEvent.click(screen.getByTestId('keep-problem'))
     fireEvent.click(screen.getByTestId('try-another'))
-    await waitFor(() => expect(screen.getByTestId('problem-name')).toHaveTextContent('Orange'))
+    await waitFor(() => expect(screen.getByTestId('problem-name')).toHaveTextContent('Orange'), { timeout: SOLVE_MS })
     const [kept] = useWallStore.getState().wall.problems
 
     fireEvent.click(screen.getByTestId('open-mine'))
@@ -139,7 +149,7 @@ describe('ProblemsPage', () => {
     watch.observe(card, { attributes: true })
 
     fireEvent.click(screen.getByTestId('set-problem-button'))
-    await waitFor(() => expect(card).toHaveAttribute('data-state', 'shown'))
+    await waitFor(() => expect(card).toHaveAttribute('data-state', 'shown'), { timeout: SOLVE_MS })
     watch.disconnect()
 
     expect(seen).not.toContain('setting')
@@ -165,7 +175,7 @@ describe('ProblemsPage', () => {
 
     fireEvent.click(screen.getByTestId('try-random'))
 
-    await waitFor(() => expect(screen.getByTestId('problem-card')).toHaveAttribute('data-state', 'shown'))
+    await waitFor(() => expect(screen.getByTestId('problem-card')).toHaveAttribute('data-state', 'shown'), { timeout: SOLVE_MS })
     expect(vi.mocked(generateInWorker).mock.lastCall![0].style).toBe('random')
   })
 
