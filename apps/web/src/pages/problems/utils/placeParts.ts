@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import type { Climber, Frame, Limb, Vec3 } from '@crimp-studio/route-gen'
+import { SEGMENTS, type Climber, type Frame, type Limb, type Vec3 } from '@crimp-studio/route-gen'
 import { CLIMBER_FIGURE } from '../config/climberConfig'
 
 const CM = 0.01
@@ -20,19 +20,18 @@ export function placeParts(frame: Frame, climber: Climber): Record<string, THREE
     return new THREE.Matrix4().makeBasis(x, y, z).scale(new THREE.Vector3().setScalar(scale)).setPosition(at.clone().multiplyScalar(CM))
   }
 
-  const lean = THREE.MathUtils.degToRad(frame.body.leanDeg)
-  const up = new THREE.Vector3(0, Math.cos(lean), Math.sin(lean))
-  const back = new THREE.Vector3(0, -Math.sin(lean), Math.cos(lean))
-  const trunk = place(vector(frame.body.pelvis), up, back)
-  const neck = vector(frame.limbs.LH.root).lerp(vector(frame.limbs.RH.root), 0.5)
+  const { pelvis, chest } = frame
+  const waist = vector(pelvis.at).addScaledVector(vector(pelvis.up), WAIST_UP_CM * scale)
+  const neck = waist.clone().addScaledVector(vector(chest.up), climber.heightCm * SEGMENTS.hipToShoulder - WAIST_UP_CM * scale)
   const head = vector(frame.head)
   const neckLine = head.clone().sub(neck)
-  const behindHead = back.clone().sub(vector(frame.gaze).sub(head).normalize().multiplyScalar(0.8))
+  const behindHead = vector(chest.back).sub(vector(frame.gaze).sub(head).normalize().multiplyScalar(0.8))
   const parts: Record<string, THREE.Matrix4> = {
-    pelvis: trunk,
-    waist: trunk.clone().multiply(new THREE.Matrix4().makeTranslation(0, WAIST_UP_M, 0)),
-    trunk,
-    neck: place(neck, neckLine, back),
+    pelvis: place(vector(pelvis.at), vector(pelvis.up), vector(pelvis.back)),
+    waist: place(waist, vector(chest.up), vector(chest.back)),
+    /* The chest is modelled from the hips up, and turns about the waist */
+    trunk: place(waist.clone().addScaledVector(vector(chest.up), -WAIST_UP_CM * scale), vector(chest.up), vector(chest.back)),
+    neck: place(neck, neckLine, vector(chest.back)),
     head: place(head, neckLine, behindHead),
   }
 
@@ -52,7 +51,7 @@ export function placeParts(frame: Frame, climber: Climber): Record<string, THREE
       continue
     }
     const toes = vector(frame.toes[limb])
-    const sole = new THREE.Vector3().crossVectors(new THREE.Vector3(1, 0, 0), toes)
+    const sole = b.clone().sub(c)
     const foot = place(c, toes, sole)
     Object.assign(parts, {
       [`hip_${side}`]: upper, [`thigh_${side}`]: upper, [`knee_${side}`]: lower,
@@ -62,4 +61,4 @@ export function placeParts(frame: Frame, climber: Climber): Record<string, THREE
   return parts
 }
 
-const WAIST_UP_M = 0.135
+const WAIST_UP_CM = 13.5

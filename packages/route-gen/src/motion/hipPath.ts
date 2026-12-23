@@ -3,14 +3,14 @@ import { MOTION } from '../config/motion'
 import { SEGMENTS as S } from '../config/skeleton'
 import { fitPose } from '../beta/skeleton'
 import { LIMBS, type Contacts, type Limb } from '../beta/types'
-import { distance } from '../geometry'
+import { distance, radians } from '../geometry'
 import type { Climber, Vec3 } from '../types'
 import { ankleHeight, gripPoint, isHand, isHold, linksOf, planeOf, reaches, rootsOf, type Body } from './body'
 
 export interface Rest { body: Body; released: Limb[] }
 interface Option { body: Body; cost: number }
 
-const radians = (degrees: number) => degrees * Math.PI / 180
+
 
 /**
  * The hips for a whole beta, one rest per stance. Every stance has many bodies

@@ -1,0 +1,88 @@
+import { MOTION } from '../config/motion'
+import type { BetaStep, Contacts, Limb } from '../beta/types'
+import { add, distance } from '../geometry'
+import type { Climber, Vec3 } from '../types'
+import { ankleHeight, heightOver, isHand, isHold, linksOf, rootsOf, sideOf, soleLength, spotOf, type Plane, type Spot } from './body'
+import type { Rest } from './hipPath'
+import { byLimb } from './posture'
+
+/** One limb on a spot, on its way to one, or free. A limb on its way from nothing has no `from`. */
+export type Phase = { startsAt: number; endsAt: number } & (
+  | { kind: 'on'; spot: Spot }
+  | { kind: 'moving'; from: Spot | null; to: Spot }
+  | { kind: 'free' })
+export type Track = Phase[]
+type Spots = Record<Limb, Spot | null>
+
+export interface StepTimes { startsAt: number; seconds: number; lift: number; land: number; release: number }
+
+/** Where every limb is at each rest. A foot on the floor keeps its spot while its leg reaches it, and steps under the hip when it does not. */
+export function spotsAt(stances: Contacts[], rests: Rest[], planes: Plane[], climber: Climber): Spots[] {
+  const all: Spots[] = []
+  stances.forEach((stance, i) => {
+    const { body, released } = rests[i], roots = rootsOf(body, climber), before = all[i - 1]
+    all.push(byLimb((limb) => {
+      const contact = stance[limb]
+      if (released.includes(limb) || contact === 'hanging') return null
+      if (isHold(contact)) return spotOf(limb, contact)
+      const was = before?.[limb]
+      return was?.onFloor && reachesFloor(was.point, roots[limb], climber) ? was : floorSpot(limb, roots[limb], planes, climber)
+    }))
+  })
+  return all
+}
+
+function floorSpot(foot: Limb, hip: Vec3, planes: Plane[], climber: Climber): Spot {
+  const length = soleLength(climber), [flat] = MOTION.floorHeel
+  const under: Vec3 = [hip[0] + sideOf(foot) * MOTION.sideCm, ankleHeight(climber) - length * Math.sin(flat), hip[2] - length * Math.cos(flat)]
+  /* A slab leans over the floor behind it: the toes stay in front */
+  return { point: add(under, [0, 0, 1], Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, onFloor: true }
+}
+
+/** On tiptoe at most */
+function reachesFloor(toes: Vec3, hip: Vec3, climber: Climber): boolean {
+  const length = soleLength(climber), raised = MOTION.floorHeel[1]
+  return distance(hip, add(toes, [0, Math.sin(raised), Math.cos(raised)], length)) <= linksOf('LF', climber).max * MOTION.reachMargin
+}
+
+/** When each step starts, and when its limb leaves and lands, on the solver's time grid */
+export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number): StepTimes[] {
+  const { sampleSeconds: grid, pace, cruxSlowdown } = MOTION
+  let at = 0
+  return steps.map((step, i) => {
+    const { limb, dynamic } = step, from = spots[i], to = spots[i + 1]
+    const usual = dynamic ? MOTION.times.jump : isHand(limb) ? MOTION.times.hand : MOTION.times.foot
+    const stretch = pace * (i === cruxIndex ? cruxSlowdown : 1), a = from[limb], b = to[limb]
+    const far = a && b ? distance(a.point, b.point) : MOTION.times.unknownCm
+    const snapped = (seconds: number) => Math.max(1, Math.round(seconds * stretch / grid)) * grid
+    const cutsLoose = Boolean(from.LF || from.RF) && !to.LF && !to.RF
+    const before = snapped(usual.before), flight = snapped(usual.flight + far * usual.flightPerCm)
+    const after = snapped(usual.after + (cutsLoose ? MOTION.times.swing : 0) + (i === steps.length - 1 ? MOTION.times.finish : 0))
+    const startsAt = at
+    at += before + flight + after
+    return { startsAt, seconds: before + flight + after, lift: startsAt + before, land: startsAt + before + flight, release: startsAt + before + Math.max(1, Math.round(flight * MOTION.releaseShare / grid)) * grid }
+  })
+}
+
+export function tracksOf(steps: BetaStep[], spots: Spots[], times: StepTimes[]): Record<Limb, Track> {
+  const seconds = times.length ? times[times.length - 1].startsAt + times[times.length - 1].seconds : 0
+  return byLimb((limb) => {
+    const first = spots[0][limb], track: Track = [first ? { kind: 'on', spot: first, startsAt: 0, endsAt: seconds } : { kind: 'free', startsAt: 0, endsAt: seconds }]
+    const next = (phase: Phase) => { track[track.length - 1].endsAt = phase.startsAt; track.push(phase) }
+    times.forEach(({ lift, land, release }, i) => {
+      const from = spots[i][limb], to = spots[i + 1][limb]
+      if (from === to || (from && to && from.point.every((value, axis) => value === to.point[axis]))) return
+      if (!to) return next({ kind: 'free', startsAt: steps[i].limb === limb ? lift : release, endsAt: seconds })
+      next({ kind: 'moving', from, to, startsAt: lift, endsAt: land })
+      next({ kind: 'on', spot: to, startsAt: land, endsAt: seconds })
+    })
+    return track
+  })
+}
+
+/** The phase a limb is in. At the moment it leaves or lands it is still, or already, on its spot. */
+export function phaseAt(track: Track, seconds: number): Phase {
+  const near = track.filter(phase => phase.startsAt <= seconds + 1e-6 && phase.endsAt >= seconds - 1e-6)
+  return near.find(phase => phase.kind === 'on') ?? near[near.length - 1] ?? track[track.length - 1]
+}
+

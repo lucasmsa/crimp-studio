@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { solveBeta } from '../beta/solve'
-import { LIMBS, type BetaStep, type Contacts } from '../beta/types'
+import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
 import { MOTION } from '../config/motion'
 import { generateSolved } from '../generate'
 import { add, distance, dot, sub } from '../geometry'
-import { ankleHeight, gripPoint, isHold, linksOf, planeOf } from '../motion/body'
+import { isHold, linksOf, planeOf, soleLength, spotOf } from '../motion/body'
 import { frameAt, type Frame } from '../motion/frameAt'
 import { planMotion, type Beta } from '../motion/planMotion'
 import type { GenHold, GenWall, Vec3 } from '../types'
@@ -31,6 +31,9 @@ function framesOf(beta: Beta): Frame[] {
 
 const joints = (frame: Frame): Vec3[] => LIMBS.flatMap(limb => [frame.limbs[limb].root, frame.limbs[limb].joint, frame.limbs[limb].end])
 
+/** Fingers, or toes */
+const tipOf = ({ limbs, toes }: Frame, limb: Limb): Vec3 => limb === 'LF' || limb === 'RF' ? add(limbs[limb].end, toes[limb], soleLength(CLIMBER)) : limbs[limb].end
+
 const jointName = (j: number) => `${LIMBS[Math.floor(j / 3)]} ${['root', 'joint', 'end'][j % 3]}`
 
 /** Everything wrong with any frame of a climb, worst first per kind; empty when it holds up */
@@ -47,7 +50,7 @@ function faults(beta: Beta): string[] {
       note(`${limb} lower bone length`, Math.abs(distance(joint, end) - lower), .1, at)
       if (state !== 'on') continue
       const misses = [stances[frame.step][limb], stances[frame.step + 1][limb]].map(contact =>
-        isHold(contact) ? distance(gripPoint(limb, contact, CLIMBER), end) : contact === 'floor' ? Math.max(ankleHeight(CLIMBER) - end[1], end[1] - ankleHeight(CLIMBER) - MOTION.tiptoeCm) : Infinity)
+        isHold(contact) ? distance(spotOf(limb, contact).point, tipOf(frame, limb)) : contact === 'floor' ? Math.abs(tipOf(frame, limb)[1]) : Infinity)
       note(`${limb} off its hold`, Math.min(...misses), .01, at)
     }
     /* A panel only bounds the body where its holds are, so each joint is checked against the nearest hold */
@@ -75,7 +78,7 @@ describe('climber motion', { timeout: 60_000 }, () => {
   it.each([
     ['vertical', gridWall(), 3], ['a 30 degree overhang', leaning(30), 4], ['a slab', leaning(-12), 2], ['a kickboard under an overhang', kicked, 4],
   ] as const)('keeps every frame whole on %s', (_, wall, grade) => {
-    for (const seed of [1, 2, 3, 4, 5, 6]) expect(faults(solvedOn(wall, grade, seed)), `seed ${seed}`).toEqual([])
+    expect([1, 2, 3, 4, 5, 6].flatMap(seed => faults(solvedOn(wall, grade, seed)).map(fault => `seed ${seed}: ${fault}`))).toEqual([])
   })
 
   const s1 = hold('s1', -20, 130), s2 = hold('s2', 20, 130)
@@ -100,13 +103,36 @@ describe('climber motion', { timeout: 60_000 }, () => {
     expect(faults(beta)).toEqual([])
   })
 
+  it('swings from the hands after the feet cut loose, the legs trailing and then passing the hips, and settles', () => {
+    const steep = (id: string, x: number, up: number): GenHold => ({ ...hold(id, x, 0), panelAngleDeg: 40, position: [x, 30 + up * Math.cos(40 * Math.PI / 180), up * Math.sin(40 * Math.PI / 180)] })
+    const low: Contacts = { LH: steep('a', -15, 150), RH: steep('b', 15, 150), LF: steep('c', -20, 30), RF: steep('d', 20, 30) }
+    const beta = { start: low, steps: [step('RH', steep('far', 15, 262), low, true)], cruxIndex: -1 }
+    const motion = planMotion(beta, CLIMBER), { land } = motion.moves[0]
+    const swing = Array.from({ length: Math.floor((motion.seconds - land) * FPS) }, (_, i) => frameAt(motion, land + i / FPS))
+    const hips = swing.map(({ pelvis }) => pelvis.at[2]), feet = swing.map(({ limbs }) => (limbs.LF.end[2] + limbs.RF.end[2]) / 2)
+    const furthest = (values: number[]) => values.indexOf(Math.max(...values)), ends = hips[hips.length - 1]
+
+    expect(Math.max(...hips) - ends).toBeGreaterThan(8)
+    expect(Math.min(...hips.slice(furthest(hips)))).toBeLessThan(ends)
+    expect(hips[0] - feet[0]).toBeGreaterThan(10)
+    expect(Math.max(...feet.map((foot, i) => foot - hips[i]))).toBeGreaterThan(10)
+  })
+
+  it('keeps the hips moving through foot moves instead of stopping at each', () => {
+    const motions = [1, 2, 3].map(seed => planMotion(solvedOn(gridWall(), 3, seed), CLIMBER))
+    const speeds = motions.flatMap(motion => motion.moves.slice(1).map(({ startsAt }) => distance(frameAt(motion, startsAt - .05).pelvis.at, frameAt(motion, startsAt + .05).pelvis.at) / .1))
+    const stopped = speeds.filter(speed => speed < 3).length
+
+    expect(stopped / speeds.length, speeds.map(Math.round).join(' ')).toBeLessThan(.2)
+  })
+
   it('shifts the body before the hand leaves', () => {
     const beta = { start, steps: [step('RH', hold('n', 45, 185), start)], cruxIndex: -1 }
     const motion = planMotion(beta, CLIMBER)
-    const before = frameAt(motion, 0), leaving = frameAt(motion, motion.seconds * MOTION.lift)
+    const before = frameAt(motion, 0), leaving = frameAt(motion, motion.moves[0].lift)
 
     expect(leaving.limbs.RH.state).toBe('on')
-    expect(distance(before.body.pelvis, leaving.body.pelvis)).toBeGreaterThan(2)
+    expect(distance(before.pelvis.at, leaving.pelvis.at)).toBeGreaterThan(2)
   })
 
   it('brings the hips under the hands instead of leaving them behind', () => {
@@ -114,9 +140,9 @@ describe('climber motion', { timeout: 60_000 }, () => {
     const steps: BetaStep[] = []
     let at = start
     for (const limb of ['RH', 'RF', 'LH', 'LF'] as const) { steps.push(step(limb, right[limb], at)); at = steps.at(-1)!.stance }
-    const { limbs, body } = frameAt(planMotion({ start, steps, cruxIndex: -1 }, CLIMBER), Infinity)
+    const { limbs, pelvis } = frameAt(planMotion({ start, steps, cruxIndex: -1 }, CLIMBER), Infinity)
 
-    expect(Math.abs(body.pelvis[0] - 120)).toBeLessThan(20)
+    expect(Math.abs(pelvis.at[0] - 120)).toBeLessThan(20)
     expect(distance(limbs.LH.root, limbs.LH.end) / linksOf('LH', CLIMBER).max).toBeGreaterThan(.8)
   })
 
@@ -133,9 +159,9 @@ describe('climber motion', { timeout: 60_000 }, () => {
 
     it('names the hold the next hand goes to, until the last one is caught', () => {
       expect(at(0, 0).next?.id).toBe('a')
-      expect(at(0, MOTION.land + .01).next?.id).toBe('b')
+      expect(frameAt(motion, motion.moves[0].land + .01).next?.id).toBe('b')
       expect(at(1, .5).next?.id).toBe('b')
-      expect(at(2, MOTION.land - .01).next?.id).toBe('b')
+      expect(frameAt(motion, motion.moves[2].land - .01).next?.id).toBe('b')
       expect(at(2, 1).next).toBeNull()
     })
 
@@ -148,9 +174,7 @@ describe('climber motion', { timeout: 60_000 }, () => {
     })
 
     it('puts the toes of a standing foot on its hold', () => {
-      const { limbs, toes } = at(1, 1)
-      const reach = distance(limbs.RF.end, foot.position)
-      expect(distance(add(limbs.RF.end, toes.RF, reach), foot.position)).toBeLessThan(MOTION.sideCm + 1)
+      expect(distance(tipOf(at(1, 1), 'RF'), foot.position)).toBeLessThan(MOTION.sideCm + MOTION.toeOutCm)
     })
 
     it('never flips a foot between two frames', () => {

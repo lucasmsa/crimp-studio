@@ -16,3 +16,7 @@ export function unit(a: Vec3): Vec3 {
   const length = Math.hypot(...a) || 1
   return [a[0] / length, a[1] / length, a[2] / length]
 }
+export const cross = (a: Vec3, b: Vec3): Vec3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+export const radians = (degrees: number) => degrees * Math.PI / 180
+/** Smooth start and stop between 0 and 1 */
+export const ease = (t: number) => { const s = clamp(t, 0, 1); return s * s * (3 - 2 * s) }
