@@ -29,6 +29,15 @@ Measured 2026-12-23 with `tools/climb-reference`: three climbs by real climbers 
 - **Reference.** The Way Up (CC BY 4.0, 22 climbs, each hold use labelled by limb and time), with the
   body read from the video by SAM 3D Body. The figure's numbers must fall in the range of the real
   climbs before anyone is asked to look at it.
+- **Swing.** When the feet come off, the body swings from the hands and settles, with the legs
+  trailing. ADR-032 only let the legs hang.
+- **Quality bar.** "Burden Bench", a 3D climber on Burden of Dreams (video:
+  https://www.linkedin.com/posts/jonathan-nass_like-many-of-my-ode-with-anthropic-teammates-activity-7541532886017933312-A8-j).
+  Seen in its frames: the chest turns toward the reaching hand, the holding arm hangs long, the hips
+  sag and turn on the overhang, the legs swing after a cut loose, and the fingers close on the hold.
+  It rebuilds one known climb from footage and laser scans
+  (https://www.ode.com/engineering/testing-claude-opus-5-6), so it shows how good the motion can look,
+  not how to find a beta. No code was linked.
 - **Then a climber watches it.** The numbers catch a wrong knee, not an odd-looking climb.
 
 ## Limits of the reference
