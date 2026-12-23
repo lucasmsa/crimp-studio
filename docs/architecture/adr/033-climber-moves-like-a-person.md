@@ -77,6 +77,15 @@ Checked on 32 problems on the saved real wall (V2 to V5, 30 jumps), 52,881 frame
 wall, no bone stretched. In 10 frames of two climbs a joint moves faster than 8 cm a frame: an arm
 passing its own shoulder, worst 24 cm. Planning takes about 0.8 s, 2 s at worst, in its worker.
 
+## The human beside it
+Built 2026-12-23 to pick from, not in the app: a man and a woman in a snap fleece, a hooded shell or a quilted vest.
+- **Body.** MakeHuman through its Blender add-on, because it is CC0 and has a bone for every finger joint.
+- **Same motion.** `humanBones.ts` lays each bone between the joints `frameAt` and `fingerBones` give. Elbows, wrists,
+  knees, ankles and finger joints land within 0.01 cm on four climbs. The drawn hips and shoulders sit further in than
+  the motion's, which are at the outside of the body.
+- **Limits.** Jackets stop at the hip: a long coat would cut through a raised thigh. The body is solid, so it hides
+  holds the see-through mannequin shows.
+
 ## Limits of the reference
 One vertical wall, two roped routes, climbers from first-timer to 15 years. It says nothing about
 overhangs, jumps or hard bouldering. The depth in each body is the model's estimate from one image.

@@ -367,7 +367,7 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [ ] Learned move scorer (ADR-031): export real hand moves with the 80/20 split, train the network, run it in route-gen with the angle fade, measure held-out AUC. Built and measured 2026-12-21; the weights ship only with MoonBoard's written permission
 - [ ] Climber figure acting out the beta on the Problems page, with the step list (ADR-032): look picked and pose path built 2026-12-22 (`packages/route-gen/src/motion`, on `feat/climber-figure`), mannequin and Play, Pause, Replay on the page (2026-12-22); step list as a ladder (2026-12-23); next the body and motion (ADR-033), then saved beta, clips of three problems and a hand retouch
 - [x] The climber moves like a person (ADR-033): hips that turn and tilt, hinged knees, the whole climb solved at once, fingers that grip by hold type, feet on their toes, a swing after a cut loose, numbers inside the range of the real climbs in `tools/climb-reference`. Built 2026-12-23, watched and approved the same day
-- [ ] A full human body beside the mannequin on the same climb, to pick from (ADR-033, next)
+- [ ] A full human body beside the mannequin on the same climb, to pick from (ADR-033): man and woman in three looks built 2026-12-23, at `/dev/human/index.html` on the dev server; next the pick, then the chosen one goes into the app and the rest is deleted
 - [ ] An arm passing its own shoulder in a jump whips for a frame or two (2 of 32 climbs, ADR-033)
 - [ ] Better feet in the beta solver (ADR-033, after the body): both feet share one hold in 9 of 19 steps of a V4
 - [ ] Smearing in the beta solver: feet push on bare plywood on vertical and slab (after the figure, ADR-032). Changes grades, so the BetaMove and grade checks run again

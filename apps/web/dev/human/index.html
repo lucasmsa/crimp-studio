@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pick the climber</title>
+<style>
+  /* One stage split into equal frames, controls under it, words last */
+  :root { color-scheme: dark; --water: #1B3C53; --steel: #234C6A; --slate: #456882; --chalk: #FAFAFA; --mist: #A8BCCB; --beige: #D2C1B6; --ink: #171717;
+    --display: 'Clash Display', 'Avenir Next', sans-serif; --body: 'Satoshi', 'Avenir Next', sans-serif; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { min-height: 100%; }
+  body { background: var(--water); color: var(--chalk); font: 400 17px/1.5 var(--body); padding: 24px clamp(16px, 3vw, 48px) 40px; }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 40px; margin-bottom: 18px; }
+  h1 { font: 600 34px/1.1 var(--display); }
+  header p { max-width: 62ch; color: var(--mist); }
+  #stage { position: relative; height: min(66vh, 760px); min-height: 420px; background: #E9E6DF; border-radius: 6px; overflow: hidden; cursor: grab; touch-action: none; }
+  #stage:active { cursor: grabbing; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .names { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .names > div { padding: 0 16px 10px 0; }
+  .names b { display: block; font: 600 22px/1.15 var(--display); }
+  .names span { font-size: 15px; color: var(--mist); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin-top: 16px; }
+  button, select { font: 500 17px var(--body); color: var(--chalk); background: var(--steel); border: 1px solid var(--slate); border-radius: 5px; padding: 9px 16px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--beige); }
+  button[aria-pressed="true"], #play { background: var(--beige); color: var(--ink); border-color: var(--beige); }
+  :focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
+  .pair { display: flex; gap: 6px; }
+  label { display: flex; align-items: center; gap: 10px; }
+  output { min-width: 4.2ch; font-variant-numeric: tabular-nums; }
+  input[type=range] { accent-color: var(--beige); cursor: pointer; }
+  .time { flex: 1 1 320px; } .time input { flex: 1; min-width: 120px; }
+  #problem { color: #FFD7D7; }
+  footer { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px 48px; margin-top: 28px; }
+  footer h2 { font: 600 20px/1.2 var(--display); margin-bottom: 4px; }
+  footer p { color: var(--mist); max-width: 62ch; }
+  @media (max-width: 760px) { .names { grid-template-columns: repeat(2, 1fr); } #stage { height: 70vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Pick the climber</h1>
+  <p>All four do the same climb at the same moment. Judge them from behind first: that is how the wall page shows them.</p>
+</header>
+<div class="names">
+    <div><b>Mannequin</b><span>what the app has today</span></div>
+    <div><b>A. Snap fleece</b><span>oat and pine, brown trousers</span></div>
+    <div><b>B. Hooded shell</b><span>sage and moss, slate trousers</span></div>
+    <div><b>C. Quilted vest</b><span>blue vest, bare arms, beanie</span></div>
+  </div>
+<div id="stage"><canvas id="view"></canvas></div>
+<div class="bar">
+  <button id="play">Pause</button>
+  <label class="time">Time <input id="time" type="range" min="0" max="1" step="0.001" value="0"><output id="clock">0.0 s</output></label>
+  <div class="pair" role="group" aria-label="Body"><button data-body="man" aria-pressed="true">Man</button><button data-body="woman" aria-pressed="false">Woman</button></div>
+</div>
+<div class="bar">
+  <label>Climb <select id="climb"><option value="cut">A jump that cuts the feet</option><option value="grid">A steady climb</option><option value="grips">One hand on every hold type</option></select></label>
+  <label>Wall leans <input id="angle" type="range" min="0" max="45" step="5" value="30"><output id="lean">30°</output></label>
+  <div class="pair" role="group" aria-label="Camera"><button data-turn="25">Behind</button><button data-turn="85">Side</button><button data-turn="165">Face</button></div>
+  <button id="save">Save this picture</button>
+  <span id="problem" role="status"></span>
+</div>
+<footer>
+  <div><h2>What stays the same</h2><p>The movement is the one you approved. Blue marks the left hand and foot and pink the right, as in the step list.</p></div>
+  <div><h2>What the human hides</h2><p>The mannequin is see-through, so holds show behind it. A dressed body covers them.</p></div>
+  <div><h2>To change one by hand</h2><p>Pause on a good moment, press Save this picture, draw over it in any app or on paper, and send it in the chat. I rebuild the clothes and hair to match.</p></div>
+</footer>
+<script type="module" src="./page.ts"></script>
+</body>
+</html>
