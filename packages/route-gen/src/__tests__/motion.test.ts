@@ -6,6 +6,7 @@ import { generateSolved } from '../generate'
 import { add, distance, dot, sub } from '../geometry'
 import { isHold, linksOf, planeOf, soleLength, spotOf } from '../motion/body'
 import { frameAt, type Frame } from '../motion/frameAt'
+import { fingertipsAt } from '../motion/hand'
 import { planMotion, type Beta } from '../motion/planMotion'
 import type { GenHold, GenWall, Vec3 } from '../types'
 import { CLIMBER, gridWall } from './fixtures'
@@ -31,8 +32,9 @@ function framesOf(beta: Beta): Frame[] {
 
 const joints = (frame: Frame): Vec3[] => LIMBS.flatMap(limb => [frame.limbs[limb].root, frame.limbs[limb].joint, frame.limbs[limb].end])
 
-/** Fingers, or toes */
-const tipOf = ({ limbs, toes }: Frame, limb: Limb): Vec3 => limb === 'LF' || limb === 'RF' ? add(limbs[limb].end, toes[limb], soleLength(CLIMBER)) : limbs[limb].end
+/** The toes, or the fingertips that carry a hold of this type */
+const tipOf = ({ limbs, toes, hands }: Frame, limb: Limb, type: GenHold['type'] | null = null): Vec3 =>
+  limb === 'LF' || limb === 'RF' ? add(limbs[limb].end, toes[limb], soleLength(CLIMBER)) : fingertipsAt(limb, hands[limb], type, limbs[limb].end, CLIMBER)
 
 const jointName = (j: number) => `${LIMBS[Math.floor(j / 3)]} ${['root', 'joint', 'end'][j % 3]}`
 
@@ -50,7 +52,7 @@ function faults(beta: Beta): string[] {
       note(`${limb} lower bone length`, Math.abs(distance(joint, end) - lower), .1, at)
       if (state !== 'on') continue
       const misses = [stances[frame.step][limb], stances[frame.step + 1][limb]].map(contact =>
-        isHold(contact) ? distance(spotOf(limb, contact).point, tipOf(frame, limb)) : contact === 'floor' ? Math.abs(tipOf(frame, limb)[1]) : Infinity)
+        isHold(contact) ? Math.min(...[false, true].map(shared => distance(spotOf(limb, contact, shared).point, tipOf(frame, limb, contact.type)))) : contact === 'floor' ? Math.abs(tipOf(frame, limb)[1]) : Infinity)
       note(`${limb} off its hold`, Math.min(...misses), .01, at)
     }
     /* A panel only bounds the body where its holds are, so each joint is checked against the nearest hold */
@@ -143,7 +145,13 @@ describe('climber motion', { timeout: 60_000 }, () => {
     const { limbs, pelvis } = frameAt(planMotion({ start, steps, cruxIndex: -1 }, CLIMBER), Infinity)
 
     expect(Math.abs(pelvis.at[0] - 120)).toBeLessThan(20)
-    expect(distance(limbs.LH.root, limbs.LH.end) / linksOf('LH', CLIMBER).max).toBeGreaterThan(.8)
+    expect(Math.max(...(['LH', 'RH'] as const).map(hand => distance(limbs[hand].root, limbs[hand].end) / linksOf(hand, CLIMBER).max))).toBeGreaterThan(.8)
+  })
+
+  it('plans a saved beta the same as a fresh one, though its holds are no longer the same objects', () => {
+    const next = step('RF', start.LF, start), beta = { start, steps: [next, step('RH', hold('n', 45, 185), next.stance)], cruxIndex: -1 }
+
+    expect(planMotion(JSON.parse(JSON.stringify(beta)) as Beta, CLIMBER)).toEqual(planMotion(beta, CLIMBER))
   })
 
   it('slows down on the crux', () => {

@@ -1,11 +1,12 @@
 import { MOTION } from '../config/motion'
 import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
-import { clamp, ease, mix, sub } from '../geometry'
+import { clamp, distance, ease, mix, sub } from '../geometry'
 import type { Climber, GenHold, Vec3 } from '../types'
-import { isHand, isHold, planeOf, type Plane } from './body'
+import { isHand, isHold, planeOf, type Plane, type Spot } from './body'
+import { clearingOf } from './clearJoints'
 import { freePath, type FreePath } from './freeLimbs'
-import { bodyAt, limbsAt } from './frameAt'
-import { hipPath } from './hipPath'
+import { bodyAt, limbsAt, postureAt, rawJoint } from './frameAt'
+import { hipPath, type Rest } from './hipPath'
 import { byLimb } from './posture'
 import { freshPosture, type Moment } from './residuals'
 import { pendulumRate, solvePostures } from './solvePostures'
@@ -32,14 +33,47 @@ export interface Motion {
   planes: Plane[]
   /** The paths of the limbs while they are free, in order */
   free: Record<Limb, FreePath[]>
+  /** How far each knee and elbow swivels to stay out of the wall, over time */
+  clearing: Record<Limb, number[]>
 }
 
-/** Turns a solved beta into one continuous climb */
-export function planMotion({ start, steps, cruxIndex }: Beta, climber: Climber): Motion {
-  const stances = [start, ...steps.map(step => step.stance)]
-  const rests = hipPath(stances, [null, ...steps.map(step => step.limb)], climber)
+/** Turns a solved beta into one continuous climb. A move that would need a joint to go too fast is given longer, and the climb planned again. */
+export function planMotion(beta: Beta, climber: Climber): Motion {
+  const route = routeOf(beta, climber), slower = beta.steps.map(() => 1)
+  let motion = planAt(route, slower, null)
+  for (let round = 0; round < MOTION.slowerRounds; round++) {
+    const over = motion.moves.map(move => topSpeed(motion, move) / MOTION.fastestCmPerSecond)
+    if (over.every(ratio => ratio <= 1)) break
+    over.forEach((ratio, i) => { if (ratio > 1) slower[i] *= Math.min(MOTION.slowerMost, ratio * 1.2) })
+    motion = planAt(route, slower, motion)
+  }
+  return motion
+}
+
+/** What does not change with the timing: the spots, a first guess at each rest, and the wall */
+interface Route { beta: Beta; rests: Rest[]; spots: Record<Limb, Spot | null>[]; planes: Plane[]; climber: Climber }
+
+function routeOf(beta: Beta, climber: Climber): Route {
+  const stances = [beta.start, ...beta.steps.map(step => step.stance)], rests = hipPath(stances, [null, ...beta.steps.map(step => step.limb)], climber)
   const planes = [...new Map(stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isHold).map(hold => [hold.id, planeOf(hold)])).values()]
-  const spots = spotsAt(stances, rests, planes, climber), times = timesOf(steps, spots, cruxIndex), tracks = tracksOf(steps, spots, times)
+  return { beta, rests, planes, climber, spots: spotsAt(stances, rests, planes, climber) }
+}
+
+/** The fastest any joint goes while a limb is off, in cm a second */
+function topSpeed(motion: Motion, { lift, land }: StepTimes): number {
+  const dt = 1 / 60
+  let top = 0, before = limbsAt(motion, lift)
+  for (let now = lift + dt; now <= land + dt; now += dt) {
+    const limbs = limbsAt(motion, now)
+    for (const limb of LIMBS) top = Math.max(top, distance(before[limb].joint, limbs[limb].joint) / dt, distance(before[limb].end, limbs[limb].end) / dt)
+    before = limbs
+  }
+  return top
+}
+
+/** `before` is the same climb at an earlier timing, to start the solver from */
+function planAt({ beta: { steps, cruxIndex }, rests, spots, planes, climber }: Route, slower: number[], before: Motion | null): Motion {
+  const times = timesOf(steps, spots, cruxIndex, slower), tracks = tracksOf(steps, spots, times)
   const last = times[times.length - 1], seconds = last.startsAt + last.seconds, dt = MOTION.sampleSeconds
 
   const stepAt = (now: number) => Math.max(0, times.map(time => time.startsAt <= now + 1e-6).lastIndexOf(true))
@@ -49,6 +83,7 @@ export function planMotion({ start, steps, cruxIndex }: Beta, climber: Climber):
     const sinkCm = steps[i].dynamic && now < lift ? MOTION.jumpSinkCm * Math.sin(Math.PI * (now - startsAt) / (lift - startsAt)) : 0
     const dangling = phases.LF.kind === 'free' && phases.RF.kind === 'free'
     moments.push({ phases, seconds: now, planes, sinkCm, dangling, swing: dangling && steps[i].dynamic && now >= times[i].land ? swingAfter(rests[i].body.pelvis, rests[i + 1].body.pelvis, times[i], now, climber) : null })
+    if (before) { guess.push(postureAt(before, before.moves[i].startsAt + (now - startsAt) / times[i].seconds * before.moves[i].seconds)); continue }
     const way = ease((now - startsAt) / times[i].seconds), a = rests[i].body, b = rests[i + 1].body
     guess.push(freshPosture(mix(a.pelvis, b.pelvis, way), a.leanDeg + (b.leanDeg - a.leanDeg) * way))
   }
@@ -58,10 +93,10 @@ export function planMotion({ start, steps, cruxIndex }: Beta, climber: Climber):
   const on = (i: number) => ({ limbs: byLimb(limb => ({ held: spots[i][limb] !== null })) })
   const motion: Motion = {
     moves: times.map((time, i) => ({ ...time, from: on(i), to: on(i + 1) })),
-    handHolds: handHoldsFrom(steps), seconds, climber, tracks, postures, planes, free: { LH: [], RH: [], LF: [], RF: [] },
+    handHolds: handHoldsFrom(steps), seconds, climber, tracks, postures, planes, free: { LH: [], RH: [], LF: [], RF: [] }, clearing: { LH: [], RH: [], LF: [], RF: [] },
   }
   for (const limb of LIMBS) motion.free[limb] = freePathsOf(limb, motion)
-  return motion
+  return { ...motion, clearing: byLimb(limb => clearingOf(limb, seconds, now => limbsAt(motion, now)[limb], planes)) }
 }
 
 /** How far the hips are thrown past hanging still. They fall through the bottom of the swing as fast as they started far from it, and it dies away. */
@@ -80,7 +115,7 @@ function freePathsOf(limb: Limb, motion: Motion): FreePath[] {
     const until = track[i + 1]?.endsAt ?? phase.endsAt, before = track[i - 1]
     const starts = before ? limbsAt(motion, phase.startsAt)[limb].end : null
     const other = limb === 'LF' ? 'RF' : 'LF'
-    return [freePath(limb, starts, phase.startsAt, until, now => bodyAt(motion, now).trunk, now => phaseAt(motion.tracks[other], now).kind === 'on', motion.planes, motion.climber)]
+    return [freePath(limb, starts, phase.startsAt, until, now => bodyAt(motion, now).trunk, (end, now) => rawJoint(motion, limb, end, now), now => phaseAt(motion.tracks[other], now).kind === 'on', motion.planes, motion.climber)]
   })
 }
 

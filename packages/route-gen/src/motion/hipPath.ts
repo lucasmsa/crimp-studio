@@ -5,7 +5,7 @@ import { fitPose } from '../beta/skeleton'
 import { LIMBS, type Contacts, type Limb } from '../beta/types'
 import { distance, radians } from '../geometry'
 import type { Climber, Vec3 } from '../types'
-import { ankleHeight, gripPoint, isHand, isHold, linksOf, planeOf, reaches, rootsOf, type Body } from './body'
+import { ankleHeight, gripPoint, isHand, isHold, linksToTips, planeOf, reaches, rootsOf, type Body } from './body'
 
 export interface Rest { body: Body; released: Limb[] }
 interface Option { body: Body; cost: number }
@@ -55,7 +55,7 @@ function optionsFor(stance: Contacts, moved: Limb | null, climber: Climber): { o
     const options = search(stance, released, climber)
     if (options.length) return { options, released }
   }
-  const caught = stance[moved === 'RH' ? 'RH' : 'LH'], arm = linksOf('LH', climber).max
+  const caught = stance[moved === 'RH' ? 'RH' : 'LH'], arm = linksToTips('LH', climber).max
   const pelvis: Vec3 = [caught.position[0], caught.position[1] - arm - climber.heightCm * S.hipToShoulder, caught.position[2] + climber.heightCm * MOTION.depthPerHeight[1]]
   return { options: [{ body: { pelvis, leanDeg: 0 }, cost: 0 }], released: [...feet, other] }
 }
@@ -98,7 +98,7 @@ function posture(body: Body, ends: (readonly [Limb, Vec3])[], onFloor: boolean, 
   const roots = rootsOf(body, climber), feet = ends.filter(([limb]) => !isHand(limb))
   let cost = body.leanDeg ** 2 * MOTION.leanCost * .2 + (climber.heightCm * (depth - MOTION.depthPerHeight[0])) ** 2 * MOTION.depthCost
   for (const [limb, end] of ends) {
-    const { upper, lower } = linksOf(limb, climber), extension = distance(roots[limb], end) / (upper + lower)
+    const { upper, lower } = linksToTips(limb, climber), extension = distance(roots[limb], end) / (upper + lower)
     cost += isHand(limb) ? MOTION.bentArmCost * Math.max(0, MOTION.straightArm - extension) ** 2 : MOTION.crouchedLegCost * Math.max(0, MOTION.openLeg - extension) ** 2
     if (!isHand(limb)) cost += MOTION.highFootCost * Math.max(0, end[1] - roots[limb][1] + MOTION.footBelowHipCm) ** 2
   }

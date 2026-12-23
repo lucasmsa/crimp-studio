@@ -1,33 +1,47 @@
 import { MOTION } from '../config/motion'
+import { RELAXED } from '../config/grips'
 import type { Limb } from '../beta/types'
 import { add, ease, mix, unit } from '../geometry'
 import type { Climber, Vec3 } from '../types'
-import { isHand, linksOf, sideOf, soleLength, wallOut, type Spot } from './body'
+import { linksOf, sideOf, soleLength, wallOut, type Spot } from './body'
+import { fingertipsAt, gripOn, gripOnTheWay, handOn, mixHand, wristFor, type Hand, type HandPose } from './hand'
 import { footOn } from './posture'
 
-/** Where a limb ends, its toes for a foot, and which way that foot points */
-export interface LimbEnd { end: Vec3; toes: Vec3 }
+/** Where a limb's bones end, at the wrist or the ankle, and how the hand or foot past it lies */
+export interface LimbEnd { end: Vec3; toes: Vec3; hand: HandPose | null }
 
-const DOWN: Vec3 = [0, -1, 0]
+export const isHandLimb = (limb: Limb): limb is Hand => limb === 'LH' || limb === 'RH'
+export const onlyEnd = (end: Vec3): LimbEnd => ({ end, toes: [0, -1, 0], hand: null })
 
 export function onSpot(limb: Limb, spot: Spot, root: Vec3, pole: Vec3, climber: Climber): LimbEnd {
-  if (limb === 'LH' || limb === 'RH') return { end: spot.point, toes: DOWN }
+  if (isHandLimb(limb)) {
+    const hand = handOn(spot.point, spot.angle, root, gripOn(spot.type))
+    return { end: wristFor(limb, hand, spot.type, spot.point, climber), toes: [0, -1, 0], hand }
+  }
   const { ankle, toes } = footOn(limb, spot, root, pole, climber)
-  return { end: ankle, toes }
+  return { end: ankle, toes, hand: null }
 }
 
 /** A free hand on its way to a hold: round its shoulder, since the straight line could pass through it */
-export function roundShoulder(hand: 'LH' | 'RH', shoulder: Vec3, from: Vec3, to: Vec3, way: number, climber: Climber): Vec3 {
+export function roundShoulder(hand: Hand, shoulder: Vec3, from: Vec3, to: Vec3, way: number, climber: Climber): Vec3 {
   const share = ease(way), [out, up, off] = MOTION.handRound, arm = linksOf(hand, climber).max
   const round = add(shoulder, [sideOf(hand) * out, up, off], arm)
   return mix(mix(from, round, share), mix(round, to, share), share)
 }
 
-/** Part of the way from one place to a spot: off the wall, across, and back in */
-export function onTheWay(limb: Limb, from: LimbEnd, fromOut: Vec3, to: LimbEnd, spot: Spot, way: number, climber: Climber): LimbEnd {
-  const share = ease(way), out = unit(mix(fromOut, wallOut(spot.angle), share)), bulge = MOTION.limbOutCm * Math.sin(Math.PI * way) ** 2
-  if (isHand(limb)) return { end: add(add(mix(from.end, to.end, share), out, bulge), [sideOf(limb), 0, 0], bulge * MOTION.handAside), toes: DOWN }
+/** Part of the way from one place to a spot: off the wall, across, and back in, fingers or toes leading */
+export function onTheWay(limb: Limb, from: LimbEnd, start: Spot | null, to: LimbEnd, spot: Spot, way: number, climber: Climber): LimbEnd {
+  const share = ease(way), out = unit(mix(wallOut((start ?? spot).angle), wallOut(spot.angle), share)), bulge = MOTION.limbOutCm * Math.sin(Math.PI * way) ** 2
+  if (isHandLimb(limb)) {
+    if (!to.hand) return to
+    const hand = mixHand(from.hand ?? to.hand, to.hand, share, gripOnTheWay(from.hand?.grip ?? RELAXED, to.hand.grip, way))
+    const left = start ? start.point : fingertipsAt(limb, from.hand ?? to.hand, null, from.end, climber)
+    const tips = add(add(mix(left, spot.point, share), out, bulge), [sideOf(limb), 0, 0], bulge * MOTION.handAside)
+    /* The loaded fingers can differ between the two holds, so the wrist blends from one to the other */
+    const wrist = mix(wristFor(limb, hand, start?.type ?? null, tips, climber), wristFor(limb, hand, spot.type, tips, climber), share)
+    return { end: wrist, toes: [0, -1, 0], hand }
+  }
   const length = soleLength(climber), toes = unit(mix(from.toes, to.toes, share))
   const tip = mix(add(from.end, from.toes, length), add(to.end, to.toes, length), share)
-  return { end: add(add(tip, out, bulge), toes, -length), toes }
+  return { end: add(add(tip, out, bulge), toes, -length), toes, hand: null }
 }

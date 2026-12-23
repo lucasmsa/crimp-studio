@@ -1,4 +1,4 @@
-"""Reads the climber's body from every climb into data/bodies/*.npz. Run again to resume. About 3 s a frame, 45 minutes in all."""
+"""Reads the climber's body from every climb into data/bodies/*.npz. Run again to resume. About 20 minutes in all."""
 import glob
 import os
 

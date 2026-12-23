@@ -1,6 +1,6 @@
 import { MOTION } from '../config/motion'
 import type { Limb } from '../beta/types'
-import { add, clamp, distance, mix, sub, unit } from '../geometry'
+import { add, clamp, distance, ease, mix, sub, unit } from '../geometry'
 import type { Climber, Vec3 } from '../types'
 import { ankleHeight, heightOver, isHand, linksOf, nearestPlane, sideOf, type Plane } from './body'
 import type { Trunk } from './posture'
@@ -14,7 +14,7 @@ const STEP = .02
  * A free limb trails the body like a weight on a spring: legs hanging under a
  * swinging body swing late and settle, a leg held out for balance follows tightly.
  */
-export function freePath(limb: Limb, starts: Vec3 | null, from: number, to: number, trunkAt: (seconds: number) => Trunk, otherFootOn: (seconds: number) => boolean, planes: Plane[], climber: Climber): FreePath {
+export function freePath(limb: Limb, starts: Vec3 | null, from: number, to: number, trunkAt: (seconds: number) => Trunk, jointAt: (end: Vec3, seconds: number) => Vec3, otherFootOn: (seconds: number) => boolean, planes: Plane[], climber: Climber): FreePath {
   const dt = STEP, ends: Vec3[] = []
   let at = starts ?? restOf(limb, trunkAt(from), otherFootOn(from), climber).end, speed: Vec3 = [0, 0, 0], before = trunkAt(from).roots[limb]
   if (starts) { const was = trunkAt(Math.max(0, from - dt)).roots[limb]; speed = add([0, 0, 0], sub(before, was), .5 / dt) }
@@ -25,7 +25,13 @@ export function freePath(limb: Limb, starts: Vec3 | null, from: number, to: numb
     const carried = add([0, 0, 0], sub(root, before), 1 / dt)
     const push = add(add([0, 0, 0], sub(end, at), rate ** 2), sub(speed, carried), -2 * damping * rate)
     speed = add(speed, push, dt)
-    const free = add(at, speed, dt), held = keptClear(limb, root, free, planes, climber)
+    const free = add(at, speed, dt), opened = isHand(limb) ? MOTION.freeHandOpen * ease((seconds + dt - from) / MOTION.freeHandOpensIn) : 0
+    let held = keptClear(limb, root, free, planes, climber, opened)
+    /* Its knee or elbow stays out of the wall too: the whole limb drifts off it */
+    for (let pass = 0; pass < 3; pass++) {
+      const joint = jointAt(held, seconds + dt), short = (isHand(limb) ? MOTION.freeElbowOutCm : MOTION.freeKneeOutCm) - heightOver(planes, joint)
+      if (short > 0) held = keptClear(limb, root, add(held, nearestPlane(planes, joint).normal, short), planes, climber, opened)
+    }
     if (distance(held, free) > 1e-9) speed = add([0, 0, 0], sub(held, at), 1 / dt)
     at = held
     before = root
@@ -40,14 +46,14 @@ function restOf(limb: Limb, { roots, pelvis }: Trunk, otherFootOn: boolean, clim
   return { end: add(add(roots[limb], line, h * up), [sideOf(limb) * h * out, 0, h * off]), rate: rate * quicker, damping }
 }
 
-/** Within the limb's length, off the floor and off the wall */
-export function keptClear(limb: Limb, root: Vec3, end: Vec3, planes: Plane[], climber: Climber): Vec3 {
+/** Within the limb's length, off the floor and off the wall, and no more folded than `opened`, a share of its length */
+export function keptClear(limb: Limb, root: Vec3, end: Vec3, planes: Plane[], climber: Climber, opened = 0): Vec3 {
   const { min, max } = linksOf(limb, climber)
   let at = end
   for (let pass = 0; pass < 4; pass++) {
     if (!isHand(limb)) at = [at[0], Math.max(at[1], ankleHeight(climber)), at[2]]
     at = add(at, nearestPlane(planes, at).normal, Math.max(0, MOTION.freeOutCm - heightOver(planes, at)))
-    at = add(root, unit(sub(at, root)), clamp(distance(root, at), min, max * MOTION.reachMargin))
+    at = add(root, unit(sub(at, root)), clamp(distance(root, at), Math.max(min, opened * max), max * MOTION.reachMargin))
   }
   return at
 }

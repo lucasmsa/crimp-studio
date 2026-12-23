@@ -55,7 +55,7 @@ When behavior changes, update this doc in the same change.
 - How the grade works opens a sheet: the grade comes from a simulated way up, the crux is
   its hardest hand move, and it is an uncalibrated estimate for a 175 cm climber.
 
-## The climber (ADR-032)
+## The climber (ADR-032, ADR-033)
 
 - A see-through mannequin waits on the start holds. Play climbs the solved beta once and
   stops at the top; Pause holds it there, with Play and Replay to go on or start over. The
@@ -72,6 +72,9 @@ When behavior changes, update this doc in the same change.
 - With reduced motion the figure steps from pose to pose.
 - The climb is planned in its own worker (`useClimbMotion`), so the figure appears a moment
   after the problem. Showing another problem drops the plan and waits at the new start.
+- The hips and chest turn, the hips keep moving through foot moves, and the legs swing when the
+  feet cut loose. The hands open on the way and close by hold type: crimp, jug, sloper, pinch or
+  pocket. `tools/climber/sheet.mjs` draws any climb as a contact sheet, on a wall at any angle.
 - The figure is `public/models/climber.glb`, one object per body part, colours included. See
   `tools/climber/README.md` to reshape it. `placeParts` puts each part on the motion's joints.
 - A kept problem from an earlier visit shows no figure, since betas are not saved yet.

@@ -27,6 +27,7 @@ export function solvePostures(moments: Moment[], guess: number[][], jumping: (k:
   const q = Float64Array.from(guess.flat()), next = new Float64Array(size)
   const at = (values: Float64Array, k: number) => values.subarray(k * DOFS, (k + 1) * DOFS)
   const misses = new Float64Array(MOST_RESIDUALS), nudged = new Float64Array(MOST_RESIDUALS), slopes = new Float64Array(MOST_RESIDUALS * DOFS)
+  const normal = new Float64Array(size * WIDTH), factor = new Float64Array(size * WIDTH), downhill = new Float64Array(size), change = new Float64Array(size)
 
   const linkMiss = (values: Float64Array, { dof, k, shares, plus }: Link) =>
     plus + (k > 0 ? shares[0] * values[(k - 1) * DOFS + dof] : 0) + shares[1] * values[k * DOFS + dof] + (k < count - 1 ? shares[2] * values[(k + 1) * DOFS + dof] : 0)
@@ -39,7 +40,8 @@ export function solvePostures(moments: Moment[], guess: number[][], jumping: (k:
 
   let cost = costOf(q), damping = 1e-2
   for (let round = 0; round < MOTION.solverRounds; round++) {
-    const normal = new Float64Array(size * WIDTH), downhill = new Float64Array(size)
+    normal.fill(0)
+    downhill.fill(0)
     for (let k = 0; k < count; k++) {
       const here = at(q, k), n = residualsAt(here, ready[k], climber, misses)
       for (let d = 0; d < DOFS; d++) {
@@ -71,7 +73,8 @@ export function solvePostures(moments: Moment[], guess: number[][], jumping: (k:
     }
     let better = false
     for (let attempt = 0; attempt < 8 && !better; attempt++) {
-      const factor = normal.slice(), change = downhill.slice()
+      factor.set(normal)
+      change.set(downhill)
       for (let i = 0; i < size; i++) factor[i * WIDTH + BAND] += damping * (normal[i * WIDTH + BAND] + 1e-3)
       if (bandedSolve(factor, change, BAND)) {
         for (let i = 0; i < size; i++) next[i] = q[i] + change[i]

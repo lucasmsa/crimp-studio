@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { SEGMENTS, type Climber, type Frame, type Limb, type Vec3 } from '@crimp-studio/route-gen'
+import { fingerBones, SEGMENTS, type Climber, type Frame, type Limb, type Vec3 } from '@crimp-studio/route-gen'
 import { CLIMBER_FIGURE } from '../config/climberConfig'
 
 const CM = 0.01
@@ -43,7 +43,9 @@ export function placeParts(frame: Frame, climber: Climber): Record<string, THREE
     const lower = place(b, c.clone().sub(b), bendsTo)
     const side = SIDES[limb]
     if (limb === 'LH' || limb === 'RH') {
-      const wrist = place(b.clone().lerp(c, CLIMBER_FIGURE.wristAlong), c.clone().sub(b), bendsTo)
+      const hand = frame.hands[limb]
+      const wrist = place(c, vector(hand.up), vector(hand.back))
+      for (const { part, at, along, back } of fingerBones(limb, hand, frame.limbs[limb].end, climber)) parts[`${part}_${side}`] = place(vector(at), vector(along), vector(back))
       Object.assign(parts, {
         [`shoulder_${side}`]: upper, [`upper_arm_${side}`]: upper, [`elbow_${side}`]: lower,
         [`forearm_${side}`]: lower, [`wrist_${side}`]: wrist, [`hand_${side}`]: wrist,
@@ -55,7 +57,7 @@ export function placeParts(frame: Frame, climber: Climber): Record<string, THREE
     const foot = place(c, toes, sole)
     Object.assign(parts, {
       [`hip_${side}`]: upper, [`thigh_${side}`]: upper, [`knee_${side}`]: lower,
-      [`shank_${side}`]: lower, [`ankle_${side}`]: foot, [`foot_${side}`]: foot,
+      [`shank_${side}`]: lower, [`ankle_${side}`]: foot, [`foot_${side}`]: foot, [`sole_${side}`]: foot,
     })
   }
   return parts

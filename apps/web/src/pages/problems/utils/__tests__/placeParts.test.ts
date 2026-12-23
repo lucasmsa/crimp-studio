@@ -27,7 +27,7 @@ describe('placeParts', () => {
   it('ends each bone on the next joint', () => {
     for (const [limb, side, upper, lower] of [['LH', 'L', 'upper_arm', 'forearm'], ['RF', 'R', 'thigh', 'shank']] as const) {
       const { joint, end } = frame.limbs[limb]
-      const [a, b] = limb === 'LH' ? [cm(SEGMENTS.upperArm), cm(SEGMENTS.forearm + SEGMENTS.hand)] : [cm(SEGMENTS.thigh), cm(SEGMENTS.shank)]
+      const [a, b] = limb === 'LH' ? [cm(SEGMENTS.upperArm), cm(SEGMENTS.forearm)] : [cm(SEGMENTS.thigh), cm(SEGMENTS.shank)]
       expect(pointOf(`${upper}_${side}`, 0, a, 0).distanceTo(new THREE.Vector3(...joint))).toBeLessThan(0.1)
       expect(pointOf(`${lower}_${side}`, 0, b, 0).distanceTo(new THREE.Vector3(...end))).toBeLessThan(0.1)
     }

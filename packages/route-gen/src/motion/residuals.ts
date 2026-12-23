@@ -2,7 +2,7 @@ import { MOTION } from '../config/motion'
 import { LIMBS, type Limb } from '../beta/types'
 import { add, clamp, distance, dot, ease, mix, sub, unit } from '../geometry'
 import type { Climber, Vec3 } from '../types'
-import { heightOver, isHand, linksOf, sideOf, wallOut, type Plane } from './body'
+import { heightOver, isHand, linksOf, sideOf, type Plane } from './body'
 import { onSpot, onTheWay, type LimbEnd } from './limbs'
 import { bend, DOF, poleOf, trunkOf, type Posture } from './posture'
 import { angleOf, postureFor, type Shape } from './shape'
@@ -16,13 +16,12 @@ const W = MOTION.weigh
 
 
 /** Where a hand is or is heading, before the body is known; null when it is free */
-function handAt(phase: Phase, limb: Limb, seconds: number, climber: Climber): Vec3 | null {
-  if (phase.kind === 'free') return null
-  if (phase.kind === 'on') return phase.spot.point
-  if (!phase.from) return phase.to.point
-  const from = { end: phase.from.point, toes: [0, -1, 0] as Vec3 }, to = { end: phase.to.point, toes: [0, -1, 0] as Vec3 }
-  return onTheWay(limb, from, wallOut(phase.from.angle), to, phase.to, wayOf(phase, seconds), climber).end
+function handAt(phase: Phase, seconds: number): Vec3 | null {
+  return phase.kind === 'free' ? null : towardIn(phase, seconds)
 }
+
+/** The shortest a limb folds to as it passes its shoulder or hip, part of the way to a hold */
+export const openLength = (max: number, way: number) => MOTION.openWhilePassing * max * Math.min(1, 1.7 * Math.sin(Math.PI * way))
 
 export const wayOf = (phase: Phase, seconds: number) => clamp((seconds - phase.startsAt) / (phase.endsAt - phase.startsAt), 0, 1)
 
@@ -37,12 +36,12 @@ export interface Prepared extends Moment { hands: Record<'LH' | 'RH', Vec3 | nul
 
 export function prepare(moment: Moment, climber: Climber): Prepared {
   const { phases, seconds } = moment
-  const hands = { LH: handAt(phases.LH, 'LH', seconds, climber), RH: handAt(phases.RH, 'RH', seconds, climber) }
+  const hands = { LH: handAt(phases.LH, seconds), RH: handAt(phases.RH, seconds) }
   const toes = (foot: 'LF' | 'RF'): Vec3 | null => {
     const phase = phases[foot]
     return phase.kind === 'free' ? null : towardIn(phase, seconds)
   }
-  const inUse = LIMBS.map(limb => phases[limb]).flatMap(phase => phase.kind === 'on' && !phase.spot.onFloor ? [phase.spot] : phase.kind === 'moving' ? [phase.to] : [])
+  const inUse = LIMBS.map(limb => phases[limb]).flatMap(phase => phase.kind === 'on' && phase.spot.type ? [phase.spot] : phase.kind === 'moving' ? [phase.to] : [])
   return { ...moment, hands, shape: postureFor(hands, { LF: toes('LF'), RF: toes('RF') }, angleOf(inUse), climber) }
 }
 
@@ -66,14 +65,14 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
     if (phase.kind === 'on') at = onSpot(limb, phase.spot, root, pole, climber)
     else {
       const to = onSpot(limb, phase.to, root, pole, climber), way = wayOf(phase, seconds)
-      at = phase.from ? onTheWay(limb, onSpot(limb, phase.from, root, pole, climber), wallOut(phase.from.angle), to, phase.to, way, climber) : to
+      at = phase.from ? onTheWay(limb, onSpot(limb, phase.from, root, pole, climber), phase.from, to, phase.to, way, climber) : to
       slack = phase.from ? 1 : Math.max(.05, way ** 3)
     }
     const { end } = at, length = distance(root, end), size = (phase.kind === 'on' ? W.reachCm : W.movingReachCm) / slack
     over(length, max * MOTION.reachMargin, size)
-    over(min * 1.05, length, size)
+    over(phase.kind === 'moving' ? Math.max(min * 1.05, openLength(max, wayOf(phase, seconds))) : min * 1.05, length, size)
     const stretched = length / (upper + lower)
-    if (isHand(limb)) put(phase.kind === 'on' ? Math.max(0, W.bentArmFrom - stretched) / W.straightArm : 0)
+    if (isHand(limb)) put(phase.kind === 'on' ? Math.max(0, W.bentArmFrom - stretched) / W.straightArm + Math.max(0, stretched - W.lockedArmFrom) / W.lockedArm : 0)
     else if (phase.kind === 'on') { shortest = Math.min(shortest || stretched, stretched); longest = Math.max(longest, stretched) }
     const joint = bend(root, end, upper, lower, poleOf(limb, q, trunk, end)), along = unit(sub(joint, root)), reach = unit(sub(end, root)), side = sideOf(limb)
     over((isHand(limb) ? MOTION.clear.elbow : MOTION.clear.knee) - heightOver(planes, joint), 0, W.wallCm / slack)

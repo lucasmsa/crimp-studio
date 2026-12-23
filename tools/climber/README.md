@@ -15,7 +15,10 @@ places each part by its name and origin, so:
   the page ignores object transforms.
 - A part's origin is its joint, and the next joint is straight along the part (glTF +Y), at the
   bone lengths in `build.py`. A shape can be fatter or thinner, but should still end there.
-- Colours and see-through come from the four materials: `body`, `joint`, `left`, `right`. A part
+- Colours and see-through come from the five materials: `body`, `joint`, `left`, `right`, `rubber`. A part
   that is fully solid shows through the see-through ones.
 
-To look at it on a wall, run `tools/perf/climb.mjs`.
+- Finger bones have the lengths in `packages/route-gen/src/config/grips.ts`. Change both or the tips miss the hold.
+
+To look at it on a wall, run `tools/perf/climb.mjs`, or `tools/climber/sheet.mjs` for a contact sheet at any
+angle, with `--climb=grips --focus=RH --far=0.95` for the hands.

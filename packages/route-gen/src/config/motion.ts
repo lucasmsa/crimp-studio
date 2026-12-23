@@ -12,8 +12,16 @@ export const MOTION = {
   travelCost: .2, offBalanceCost: 1.6, highFootCost: 1.5, footBelowHipCm: 25,
   leanCost: .25, bentArmCost: 4000, straightArm: .95, crouchedLegCost: 4000, openLeg: .6, overFootCost: .15, depthCost: .5,
 
-  /** Fingers and toes meet a hold this far off the wall, and to their own side of its middle */
-  handOutCm: 5, toeOutCm: 2.5, sideCm: 4,
+  /** Fingers and toes meet a hold this far off the wall, and beside its middle when two share it. On the floor a foot stands this far out from its hip. */
+  handOutCm: 4, toeOutCm: 2.5, sideCm: 4, besideCm: 4.6,
+  /** Fingers go over the top of a hold: this share of its size above the middle, up to a limit */
+  handOver: .2, handOverMostCm: 4,
+  /** How the coarse hip search counts a hand's length, since a closed hand reaches less than an open one */
+  handClosedShare: .7,
+  /** How a hand lies: least it points up the wall, how much it follows the pull across and into the wall */
+  handRisesAtLeast: .3, handAcross: .7, handIntoWall: .55,
+  /** Shares of the way at which a leaving hand is fully open, and at which it starts to close */
+  gripOpens: [.3, .72],
   /** Two-link limbs stop just short of locked straight; the solver aims a little shorter still */
   straightest: .995, reachMargin: .985,
 
@@ -28,25 +36,27 @@ export const MOTION = {
 
   /** Seconds before a limb leaves, off the wall, and after it lands */
   times: {
-    hand: { before: .4, flight: .45, flightPerCm: .0037, after: .35 },
+    hand: { before: .35, flight: .52, flightPerCm: .0037, after: .35 },
     foot: { before: .2, flight: .5, flightPerCm: .005, after: .2 },
     jump: { before: .7, flight: .4, flightPerCm: .0015, after: .5 },
     unknownCm: 110, swing: 1.4, finish: .5,
   },
+  /** A move is given longer until no joint goes faster than this, at most this much longer each time it is planned */
+  fastestCmPerSecond: 420, slowerRounds: 4, slowerMost: 1.6,
   pace: 1.15, cruxSlowdown: 1.35,
   /** Limbs the jump leaves behind come off this far into the flight */
   releaseShare: .6,
   sampleSeconds: .1,
   /** The solver stops after this many rounds, or once a round gains less than this share */
-  solverRounds: 40, solverStopsAt: 1e-4,
+  solverRounds: 40, solverStopsAt: 1e-3,
 
   /** What the solver weighs, each as the size of a miss that costs one: for the posture, about how much real climbers vary */
   weigh: {
     reachCm: .25, movingReachCm: 3, wallCm: .8,
-    straightArm: .12, bentArmFrom: .9, bentLeg: .1, bentLength: .72, standingLeg: .05, standingLength: .97,
+    straightArm: .12, bentArmFrom: .84, lockedArm: .04, lockedArmFrom: .94, bentLeg: .08, bentLength: .64, standingLeg: .035, standingLength: .97,
     offWallCm: 6, balanceCm: 14, hipHeightCm: 8, lean: 9 * deg, tilt: 4.5 * deg, turn: 11 * deg,
     bend: 9 * deg, side: 6 * deg, twist: 9 * deg, knee: 14 * deg, elbow: 15 * deg, limit: 2 * deg, direction: .04,
-    hipAcceleration: 70, turnAcceleration: 1.6, swivelAcceleration: 6, jumpAcceleration: 4, startSpeed: 4,
+    hipAcceleration: 60, turnAcceleration: 1.6, swivelAcceleration: 6, jumpAcceleration: 4, startSpeed: 4,
     swingAcceleration: 60, swingCm: 1.5,
   },
   /** Which way a knee and an elbow like to point, and how far they go */
@@ -60,25 +70,27 @@ export const MOTION = {
   /** How much of an overhang the trunk takes on, and how far the hips sag off one, as a share of height at a roof */
   leanWithWall: .75, sagWithWall: .12,
   /** Nearest the wall each part may come, in cm */
-  clear: { pelvis: 14, chest: 14, root: 11, knee: 7, elbow: 5 },
+  clear: { pelvis: 14, chest: 19, root: 12, knee: 7, elbow: 5 },
   /** A step on the way down to a jump, in cm */
   jumpSinkCm: 14,
 
   /** How far a limb comes off the wall on its way, and how much of that a hand also goes out to its side, to clear the chest */
   limbOutCm: 10, handAside: 1.2,
   /** The shortest a limb folds to as it passes its shoulder or hip, as a share of its length, and which way it goes round */
-  openWhilePassing: .5, handPasses: [.7, .5, 0], footPasses: [.3, -.7, .3],
+  openWhilePassing: .6, handPasses: [.7, .5, 0], footPasses: [.3, -.7, .3],
   /** A free hand goes round its shoulder to the next hold: out to its side and toward the wall, as shares of the arm */
   handRound: [.75, .1, -.45],
   /** The middle of the head over the shoulder line, tipped off the wall and toward the next hold, and never nearer a panel than headOutCm */
   headUp: .114, headBack: .2, headTurn: .25, headOutCm: 12,
 
   /** A free limb from its shoulder or hip: to its own side, up, off the wall */
-  flag: [.1, -.36, -.2], hang: [.03, -.47, .02], freeHand: [.1, -.3, .06],
+  flag: [.1, -.36, -.2], hang: [.03, -.47, .02], freeHand: [.08, -.16, -.17],
   /** How a free limb follows the body: swings a second in radians, and the share of critical damping */
-  follow: { flag: { rate: 7, damping: .9 }, hang: { rate: 4.1, damping: .18 }, freeHand: { rate: 6, damping: .5 } },
-  toesDropSeconds: .25, looseFoot: .7,
-  legsFollowTrunk: .5, freeOutCm: 9, freeKneeOutCm: 6, freeElbowOutCm: 2,
+  follow: { flag: { rate: 7, damping: .9 }, hang: { rate: 4.1, damping: .18 }, freeHand: { rate: 6, damping: .8 } },
+  letGoSeconds: .25, looseFoot: .7,
+  /** A hand let go close to its shoulder drifts out to this share of the arm, in this many seconds, rather than folding up */
+  freeHandOpen: .6, freeHandOpensIn: .35,
+  legsFollowTrunk: .5, freeOutCm: 9, freeKneeOutCm: 6, freeElbowOutCm: 2, clearingTurn: 9,
   /** One hanging leg swings this much quicker than the other, so they do not move as one */
   legsApart: .08,
   /** The body on its hands alone, as a pendulum: its share of critical damping, its length as a share of height, how near the wall it rests, and how much of the fall's speed the catch lets through */

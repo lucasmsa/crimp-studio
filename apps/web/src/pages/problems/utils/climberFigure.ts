@@ -14,7 +14,7 @@ export interface ClimberFigure {
 
 /** The mannequin, built from the parts of climber.glb. Colours and see-through come from the file, so a retouch there shows here. */
 export function buildClimberFigure(scene: THREE.Object3D): ClimberFigure {
-  const { order, outlineCm } = CLIMBER_FIGURE
+  const { order, outlineCm, fingerOutlineCm } = CLIMBER_FIGURE
   const root = new THREE.Group()
   const parts = new Map<string, THREE.Group>()
   const made: { dispose: () => void }[] = []
@@ -50,7 +50,7 @@ export function buildClimberFigure(scene: THREE.Object3D): ClimberFigure {
     const first = source.material.opacity < 1 ? order.seeThrough : order.solid
     layer(source.geometry, depthOnly, first).castShadow = true
     layer(source.geometry, tintOf(source.material), first + 1)
-    layer(keep(createOutlineGeometry(source.geometry, outlineCm / 100)), ink, first + 2)
+    layer(keep(createOutlineGeometry(source.geometry, (/^(finger|thumb)/.test(source.name) ? fingerOutlineCm : outlineCm) / 100)), ink, first + 2)
     parts.set(source.name, part)
     root.add(part)
   })

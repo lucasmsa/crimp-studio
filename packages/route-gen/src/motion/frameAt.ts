@@ -1,11 +1,14 @@
 import { MOTION } from '../config/motion'
 import { LIMBS, type Limb } from '../beta/types'
-import { add, clamp, distance, ease, mix, sub, unit } from '../geometry'
+import { clamp, distance, ease, mix, sub, unit } from '../geometry'
 import type { GenHold, Vec3 } from '../types'
-import { heightOver, isHand, linksOf, nearestPlane, sideOf, wallOut } from './body'
+import { linksOf } from './body'
+import { clearingAt, swivelled } from './clearJoints'
 import { freeEndAt, keptClear } from './freeLimbs'
 import { headAt } from './head'
-import { onSpot, onTheWay, roundShoulder, type LimbEnd } from './limbs'
+import { looseHand, looseToes, passing } from './looseLimbs'
+import { mixGrip, mixHand, type HandPose } from './hand'
+import { isHandLimb, onlyEnd, onSpot, onTheWay, roundShoulder, type LimbEnd } from './limbs'
 import type { Motion } from './planMotion'
 import { bend, byLimb, DOFS, poleOf, trunkOf, type Segment, type Trunk } from './posture'
 import { towardIn, wayOf } from './residuals'
@@ -22,6 +25,8 @@ export interface Frame {
   head: Vec3
   /** Ankle to toes, as unit vectors */
   toes: Record<'LF' | 'RF', Vec3>
+  /** How each hand lies and grips, from its wrist */
+  hands: Record<'LH' | 'RH', HandPose>
   /** The point the climber looks at */
   gaze: Vec3
   /** The hold the next hand goes to; null once the last one is caught */
@@ -39,13 +44,13 @@ export function frameAt(motion: Motion, at: number): Frame {
   const { trunk, limbs } = figureAt(motion, time)
   return {
     step, limbs, gaze, pelvis: trunk.pelvis, chest: trunk.chest,
-    head: headAt(motion, time, trunk, gaze), toes: { LF: limbs.LF.toes, RF: limbs.RF.toes },
+    head: headAt(motion, time, trunk, gaze, [hold, following ?? hold], ease(caught)), toes: { LF: limbs.LF.toes, RF: limbs.RF.toes }, hands: { LH: limbs.LH.hand!, RH: limbs.RH.hand! },
     next: caught > 0 ? following : hold,
   }
 }
 
 /** Between two samples the posture follows a curve through its neighbours, so nothing jerks at a sample */
-function postureAt({ postures }: Motion, seconds: number): number[] {
+export function postureAt({ postures }: Motion, seconds: number): number[] {
   const at = clamp(seconds / MOTION.sampleSeconds, 0, postures.length - 1), i = Math.min(Math.floor(at), Math.max(0, postures.length - 2)), t = at - i
   const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(k => postures[clamp(k, 0, postures.length - 1)])
   return Array.from({ length: DOFS }, (_, j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))
@@ -57,7 +62,7 @@ function handOf(motion: Motion, limb: 'LH' | 'RH', seconds: number): Vec3 | null
   if (phase.kind === 'on') return phase.spot.point
   if (phase.kind === 'free') return freeFor(motion, limb, seconds)
   const from = phase.from?.point ?? freeFor(motion, limb, seconds)
-  return from && onTheWay(limb, plain(from), wallOut(phase.from?.angle ?? phase.to.angle), plain(phase.to.point), phase.to, wayOf(phase, seconds), motion.climber).end
+  return from && mix(from, phase.to.point, ease(wayOf(phase, seconds)))
 }
 
 /** Roughly where a limb is, to tell which way it bends before it is placed */
@@ -67,8 +72,6 @@ function towardAt(motion: Motion, limb: Limb, seconds: number): Vec3 {
   const loose = freeFor(motion, limb, seconds) ?? [0, 0, 0]
   return phase.kind === 'moving' ? mix(loose, phase.to.point, ease(wayOf(phase, seconds))) : loose
 }
-
-const plain = (end: Vec3): LimbEnd => ({ end, toes: [0, -1, 0] })
 
 function freeFor(motion: Motion, limb: Limb, seconds: number): Vec3 | null {
   const begun = motion.free[limb].filter(({ startsAt }) => startsAt <= seconds + 1e-6)
@@ -99,76 +102,45 @@ export function bodyAt(motion: Motion, seconds: number): { q: number[]; trunk: T
   return { q, trunk }
 }
 
+/** The knee or elbow of a limb that ends here, before it is kept out of the wall */
+export function rawJoint(motion: Motion, limb: Limb, end: Vec3, seconds: number): Vec3 {
+  const { q, trunk } = bodyAt(motion, seconds), { upper, lower } = linksOf(limb, motion.climber)
+  return bend(trunk.roots[limb], end, upper, lower, poleOf(limb, q, trunk, end))
+}
+
 export const limbsAt = (motion: Motion, seconds: number) => figureAt(motion, seconds).limbs
 
-function figureAt(motion: Motion, seconds: number): { trunk: Trunk; limbs: Record<Limb, FigureLimb & { toes: Vec3 }> } {
+function figureAt(motion: Motion, seconds: number): { trunk: Trunk; limbs: Record<Limb, FigureLimb & Pick<LimbEnd, 'toes' | 'hand'>> } {
   const { climber, tracks, planes } = motion, { q, trunk } = bodyAt(motion, seconds)
   const limbs = byLimb((limb) => {
     const phase = phaseAt(tracks[limb], seconds), root = trunk.roots[limb], pole = poleOf(limb, q, trunk, towardAt(motion, limb, seconds)), { upper, lower } = linksOf(limb, climber)
-    const joined = ({ end, toes }: LimbEnd, state: FigureLimb['state']) => {
-      const bends = poleOf(limb, q, trunk, end), joint = bend(root, end, upper, lower, bends)
-      return { root, end, toes, state, joint: state === 'on' ? joint : bend(root, end, upper, lower, offTheWall(motion, limb, root, end, joint, bends)) }
+    const joined = ({ end, toes, hand }: LimbEnd, state: FigureLimb['state']) => {
+      const joint = bend(root, end, upper, lower, poleOf(limb, q, trunk, end))
+      return { root, end, toes, hand, state, joint: swivelled({ root, joint, end }, clearingAt(motion.clearing[limb], seconds)) }
     }
     if (phase.kind === 'on') return joined(onSpot(limb, phase.spot, root, pole, climber), 'on')
     const loose = (): LimbEnd => {
       const end = keptClear(limb, root, freeFor(motion, limb, seconds) ?? root, planes, climber)
-      return { end, toes: looseToes(root, bend(root, end, upper, lower, poleOf(limb, q, trunk, end)), end, pole) }
+      const joint = bend(root, end, upper, lower, poleOf(limb, q, trunk, end))
+      return isHandLimb(limb) ? { ...onlyEnd(end), hand: looseHand(joint, end, trunk) } : { end, toes: looseToes(root, joint, end, pole), hand: null }
     }
     if (phase.kind === 'free') return joined(blendedOff(motion, limb, seconds, loose(), root, pole), 'free')
-    if (!phase.from && (limb === 'LH' || limb === 'RH')) {
-      const way = wayOf(phase, seconds)
-      return joined(plain(passing(limb, root, roundShoulder(limb, root, loose().end, phase.to.point, way, climber), way, motion)), 'moving')
+    if (!phase.from && isHandLimb(limb)) {
+      const way = wayOf(phase, seconds), from = loose(), to = onSpot(limb, phase.to, root, pole, climber)
+      const { hand } = onTheWay(limb, from, null, to, phase.to, way, climber)
+      return joined({ ...to, hand, end: passing(limb, root, roundShoulder(limb, root, from.end, to.end, way, climber), way, motion) }, 'moving')
     }
     const from = phase.from ? onSpot(limb, phase.from, root, pole, climber) : loose()
-    const between = onTheWay(limb, from, wallOut(phase.from?.angle ?? phase.to.angle), onSpot(limb, phase.to, root, pole, climber), phase.to, wayOf(phase, seconds), climber)
+    const between = onTheWay(limb, from, phase.from, onSpot(limb, phase.to, root, pole, climber), phase.to, wayOf(phase, seconds), climber)
     return joined({ ...between, end: passing(limb, root, between.end, wayOf(phase, seconds), motion) }, 'moving')
   })
   return { trunk, limbs }
 }
 
-/** The toes come off their hold and drop over the first moments of being free */
+/** The toes come off their hold and drop, or the fingers open, over the first moments of being free */
 function blendedOff(motion: Motion, limb: Limb, seconds: number, loose: LimbEnd, root: Vec3, pole: Vec3): LimbEnd {
   const track = motion.tracks[limb], i = track.indexOf(phaseAt(track, seconds)), before = track[i - 1]
   if (before?.kind !== 'on') return loose
-  const gone = ease((seconds - track[i].startsAt) / MOTION.toesDropSeconds)
-  return { end: loose.end, toes: unit(mix(onSpot(limb, before.spot, root, pole, motion.climber).toes, loose.toes, gone)) }
-}
-
-/** A relaxed foot: on from the shin, half dropped, in the plane the knee bends in */
-function looseToes(root: Vec3, knee: Vec3, ankle: Vec3, pole: Vec3): Vec3 {
-  const shin = unit(sub(ankle, knee)), front = unit(add(pole, sub(knee, mix(root, ankle, .5)), .02))
-  return unit(add(shin, front, MOTION.looseFoot))
-}
-
-/** Clear of the body, then of the wall, within the limb's length */
-function passing(limb: Limb, root: Vec3, end: Vec3, way: number, motion: Motion): Vec3 {
-  const open = keptOpen(limb, root, end, way, motion), clear = nearestPlane(motion.planes, open).normal
-  return keptWithin(limb, root, add(open, clear, Math.max(0, MOTION.handOutCm - heightOver(motion.planes, open))), motion)
-}
-
-/** A limb passing its own shoulder or hip goes round it rather than folding flat and out again */
-function keptOpen(limb: Limb, root: Vec3, end: Vec3, way: number, { climber }: Motion): Vec3 {
-  const short = MOTION.openWhilePassing * linksOf(limb, climber).max * Math.min(1, 1.7 * Math.sin(Math.PI * way)) - distance(root, end)
-  if (short <= 0) return end
-  const [out, up, off] = isHand(limb) ? MOTION.handPasses : MOTION.footPasses
-  return add(root, unit(add(sub(end, root), [sideOf(limb) * out, up, off], short)), distance(root, end) + short)
-}
-
-/** The bend direction of a limb nothing holds, turned until its knee or elbow is out of the wall */
-function offTheWall({ planes, climber }: Motion, limb: Limb, root: Vec3, end: Vec3, joint: Vec3, pole: Vec3): Vec3 {
-  const { upper, lower } = linksOf(limb, climber)
-  let turned = pole, at = joint
-  for (let pass = 0; pass < 12; pass++) {
-    const inside = (isHand(limb) ? MOTION.freeElbowOutCm : MOTION.freeKneeOutCm) - heightOver(planes, at)
-    if (inside <= 0) return turned
-    const out = nearestPlane(planes, at).normal, bent = Math.max(4, distance(at, mix(root, end, .5)))
-    turned = unit(add(turned, out, inside / bent))
-    at = bend(root, end, upper, lower, turned)
-  }
-  return turned
-}
-
-function keptWithin(limb: Limb, root: Vec3, end: Vec3, { climber }: Motion): Vec3 {
-  const { min, max } = linksOf(limb, climber)
-  return add(root, unit(sub(end, root)), clamp(distance(root, end), min, max))
+  const gone = ease((seconds - track[i].startsAt) / MOTION.letGoSeconds), held = onSpot(limb, before.spot, root, pole, motion.climber)
+  return { end: loose.end, toes: unit(mix(held.toes, loose.toes, gone)), hand: held.hand && loose.hand && mixHand(held.hand, loose.hand, gone, mixGrip(held.hand.grip, loose.hand.grip, gone)) }
 }

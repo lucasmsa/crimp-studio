@@ -2,9 +2,8 @@ export const CLIMBER_FIGURE = {
   path: '/models/climber.glb',
   /** The parts are built at this height and scaled to the climber's */
   builtForCm: 175,
-  /** Where the wrist sits between the elbow and the fingers */
-  wristAlong: 0.64,
-  outlineCm: 1.1,
+  /** Fingers are thin, so their ink is too */
+  outlineCm: 1.1, fingerOutlineCm: 0.4,
   /** Drawn after the wall, its tape and any see-through new holds. Solid parts go first, so hands and feet show through the body. */
   order: { solid: 100, seeThrough: 110 },
 } as const

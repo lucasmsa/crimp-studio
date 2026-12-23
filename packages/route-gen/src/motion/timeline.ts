@@ -24,19 +24,31 @@ export function spotsAt(stances: Contacts[], rests: Rest[], planes: Plane[], cli
     all.push(byLimb((limb) => {
       const contact = stance[limb]
       if (released.includes(limb) || contact === 'hanging') return null
-      if (isHold(contact)) return spotOf(limb, contact)
+      if (isHold(contact)) return spotOf(limb, contact, sharesHold(stances, i, limb))
       const was = before?.[limb]
-      return was?.onFloor && reachesFloor(was.point, roots[limb], climber) ? was : floorSpot(limb, roots[limb], planes, climber)
+      return was && was.type === null && reachesFloor(was.point, roots[limb], climber) ? was : floorSpot(limb, roots[limb], planes, climber)
     }))
   })
   return all
+}
+
+const PARTNER: Record<Limb, Limb> = { LH: 'RH', RH: 'LH', LF: 'RF', RF: 'LF' }
+
+/** Whether the other hand or foot is on the same hold at any time in this limb's stay there. Known from the start, so it never has to shuffle over. */
+export function sharesHold(stances: Contacts[], i: number, limb: Limb): boolean {
+  const holdOf = (stance: Contacts, own: Limb) => { const contact = stance[own]; return isHold(contact) ? contact.id : contact }
+  const id = holdOf(stances[i], limb)
+  let first = i, last = i
+  while (first > 0 && holdOf(stances[first - 1], limb) === id) first--
+  while (last < stances.length - 1 && holdOf(stances[last + 1], limb) === id) last++
+  return stances.slice(first, last + 1).some(stance => holdOf(stance, PARTNER[limb]) === id)
 }
 
 function floorSpot(foot: Limb, hip: Vec3, planes: Plane[], climber: Climber): Spot {
   const length = soleLength(climber), [flat] = MOTION.floorHeel
   const under: Vec3 = [hip[0] + sideOf(foot) * MOTION.sideCm, ankleHeight(climber) - length * Math.sin(flat), hip[2] - length * Math.cos(flat)]
   /* A slab leans over the floor behind it: the toes stay in front */
-  return { point: add(under, [0, 0, 1], Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, onFloor: true }
+  return { point: add(under, [0, 0, 1], Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, type: null }
 }
 
 /** On tiptoe at most */
@@ -45,8 +57,8 @@ function reachesFloor(toes: Vec3, hip: Vec3, climber: Climber): boolean {
   return distance(hip, add(toes, [0, Math.sin(raised), Math.cos(raised)], length)) <= linksOf('LF', climber).max * MOTION.reachMargin
 }
 
-/** When each step starts, and when its limb leaves and lands, on the solver's time grid */
-export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number): StepTimes[] {
+/** When each step starts, and when its limb leaves and lands, on the solver's time grid. `slower` stretches a flight that would be too fast. */
+export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number, slower: number[]): StepTimes[] {
   const { sampleSeconds: grid, pace, cruxSlowdown } = MOTION
   let at = 0
   return steps.map((step, i) => {
@@ -56,7 +68,7 @@ export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number): S
     const far = a && b ? distance(a.point, b.point) : MOTION.times.unknownCm
     const snapped = (seconds: number) => Math.max(1, Math.round(seconds * stretch / grid)) * grid
     const cutsLoose = Boolean(from.LF || from.RF) && !to.LF && !to.RF
-    const before = snapped(usual.before), flight = snapped(usual.flight + far * usual.flightPerCm)
+    const before = snapped(usual.before), flight = snapped((usual.flight + far * usual.flightPerCm) * slower[i])
     const after = snapped(usual.after + (cutsLoose ? MOTION.times.swing : 0) + (i === steps.length - 1 ? MOTION.times.finish : 0))
     const startsAt = at
     at += before + flight + after

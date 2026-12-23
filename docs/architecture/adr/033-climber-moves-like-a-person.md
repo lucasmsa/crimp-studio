@@ -2,7 +2,8 @@
 
 ## Status
 Accepted 2026-12-23. Replaces the pose and timing model of ADR-032; its look (but for the hands and feet),
-playback and step list stay. Not built yet.
+playback and step list stay. Body, swing, hands and feet built 2026-12-23. Left: a climber watching it, and
+the full human beside it.
 
 ## Context
 The goal of the app is a photo in and a beta out that helps a climber who is stuck, so the figure has
@@ -18,6 +19,20 @@ Measured 2026-12-23 with `tools/climb-reference`: three climbs by real climbers 
 | Thigh off the straight-in direction, median | 76 deg | 39 to 44 deg |
 | Hips turned, median (90th percentile) | cannot turn | 17 to 19 deg (29 to 62) |
 | Hips tilted, median (90th percentile) | cannot tilt | 6 to 12 deg (14 to 17) |
+
+Measured again the same day on 880 frames of all 22 climbs, with the climber boxed from the hold labels and
+the camera's upward tilt taken out, which the table above did not do. The figure is six climbs on a grid of
+holds on a vertical wall; `likeAPerson.test.ts` keeps it inside the real range.
+
+| | Real climbers, all (lowest to highest climb) | New figure |
+|---|---|---|
+| Knee bends mostly sideways | 27% (8 to 36) | 9% |
+| Thigh off the straight-in direction, median | 27 deg (18 to 38) | 23 deg |
+| Hips turned, median, 90th percentile | 19 (10 to 28), 39 (27 to 54) deg | 10, 30 deg |
+| Hips tilted, median, 90th percentile | 5 (3 to 8), 14 (8 to 19) deg | 6, 16 deg |
+| Hips off the wall, share of height | .24 (.19 to .30) | .28 |
+| Longer arm, longer leg, shorter leg, share of full length | .92, .96, .75 | .94, .94, .79 |
+| A hand off the wall, median | .68 s, 62 cm | about .86 s for 62 cm |
 
 ## Decision
 - **Order.** The body first, then the beta, then holds from a photo. A turned hip changes what a
@@ -43,6 +58,24 @@ Measured 2026-12-23 with `tools/climb-reference`: three climbs by real climbers 
   (https://www.ode.com/engineering/testing-claude-opus-5-6), so it shows how good the motion can look,
   not how to find a beta. No code was linked.
 - **Then a climber watches it.** The numbers catch a wrong knee, not an odd-looking climb.
+
+## How it is built
+- One least-squares solve picks a posture every 0.1 s for the whole climb (`solvePostures.ts`): limbs in
+  reach, clear of the wall, little acceleration, and near the shape real climbers take over the same holds.
+- That shape is a straight-line fit from where the hands and feet are (`config/shape.ts`). On climbs it had
+  not seen it explains 49 to 67% of the tilt, side bend, balance and hip height, but only 20% of the turn and
+  7% of the twist.
+- On an overhang the lean and the sag are modelled, not measured.
+- A knee or elbow direction rides along with its limb from a usual reach. A fixed direction flipped the joint
+  whenever the limb pointed along it.
+- After a cut loose the hips swing as a damped pendulum from their distance to hanging still, and each free
+  limb follows the body as a weight on a spring.
+- A move is given more time until no joint passes 4.2 m/s.
+- The five grips are modelled by hand. The fingertips are put on the hold and the wrist follows.
+
+Checked on 32 problems on the saved real wall (V2 to V5, 30 jumps), 52,881 frames at 60 fps: no joint in the
+wall, no bone stretched. In 10 frames of two climbs a joint moves faster than 8 cm a frame: an arm
+passing its own shoulder, worst 24 cm. Planning takes about 0.8 s, 2 s at worst, in its worker.
 
 ## Limits of the reference
 One vertical wall, two roped routes, climbers from first-timer to 15 years. It says nothing about

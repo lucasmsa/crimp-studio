@@ -1,4 +1,4 @@
-"""Drafts the climber figure as one GLB, one object per body part (ADR-032).
+"""Drafts the climber figure as one GLB, one object per body part (ADR-032, ADR-033).
 
 /Applications/Blender.app/Contents/MacOS/Blender --background --python tools/climber/build.py
 
@@ -15,17 +15,22 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../apps/web/p
 CM = 0.01
 AROUND, RINGS = 28, 26
 
-UPPER_ARM, FOREARM, HAND = 32.55, 28.45, 16.0
+UPPER_ARM, FOREARM = 32.55, 25.55
 THIGH, SHANK, TRUNK = 42.9, 43.05, 50.4
 SHOULDER_X, HIP_X = 22.65, 16.7
 ANKLE_UP, ANKLE_OUT = 6.8, 14.0
 TOE = math.hypot(ANKLE_UP, ANKLE_OUT)
+# Finger bones, index first, then the thumb's: HAND in packages/route-gen/src/config/grips.ts, times 175
+FINGERS = [(4.29, 2.54, 2.19), (4.64, 2.89, 2.28), (4.29, 2.71, 2.28), (3.33, 2.01, 2.01)]
+FINGER_WIDTH = (0.88, 0.92, 0.88, 0.78)
+THUMB = (3.94, 3.15)
 
 COLOURS = {
     "body": ("#A9CFE2", 0.68),
     "joint": ("#214F6B", 0.85),
     "left": ("#2F9BE0", 1.0),
     "right": ("#F0708E", 1.0),
+    "rubber": ("#1B2A38", 1.0),
 }
 
 
@@ -96,12 +101,26 @@ def bone(length, start, end, belly=0.0, belly_at=0.35, back=0.0):
     return loft(stations + [(length, end, end, 0), (length + end * 0.75, end * 0.66, end * 0.66, 0), (length + end, 0, 0, 0)])
 
 
+def laid_flat(stations):
+    """Along the sole, heel to toe, then tilted so +Y runs from the ankle to the toes"""
+    return loft(stations, turn=math.atan2(ANKLE_UP, ANKLE_OUT))
+
+
 def shoe():
-    """Laid out along its sole, heel to toe, then tilted so +Y runs from the ankle to the toes"""
-    tilt = math.atan2(ANKLE_UP, ANKLE_OUT)
-    stations = [(-7.5, 0, 0, -3.4), (-7, 2.6, 2.8, -3.4), (-4.5, 4.0, 4.4, -2.6), (0, 4.4, 5.0, -2.0), (5, 4.5, 4.0, -3.0),
-                (10, 4.9, 2.9, -4.0), (14, 4.3, 2.3, -4.6), (17, 2.6, 1.7, -5.0), (18, 0, 0, -5.1)]
-    return loft(stations, turn=tilt)
+    """A climbing shoe: snug heel, high arch, and a toe box that turns down to a point"""
+    return laid_flat([(-6.4, 0, 0, -2.6), (-6.0, 2.2, 2.6, -2.6), (-4.2, 3.3, 4.3, -1.9), (-0.5, 3.5, 4.9, -0.9), (3.5, 3.6, 3.7, -1.9),
+                      (7.5, 4.2, 2.8, -3.1), (11, 4.3, 2.3, -4.2), (14, 3.4, 1.8, -5.3), (16.2, 1.9, 1.3, -6.1), (17, 0, 0, -6.4)])
+
+
+def sole():
+    """The rubber: a thin band under the shoe that wraps the heel and the toe"""
+    return laid_flat([(-7.0, 0, 0, -3.3), (-6.6, 2.0, 1.6, -3.3), (-4.4, 3.2, 1.6, -4.6), (-0.5, 3.1, 1.3, -4.6), (3.5, 3.3, 1.1, -4.7),
+                      (7.5, 4.3, 1.1, -5.2), (11, 4.5, 1.1, -5.9), (14, 3.7, 1.2, -6.5), (16.6, 2.2, 1.3, -6.9), (17.8, 0, 0, -7.0)])
+
+
+def palm():
+    """From the wrist to the knuckles, thickest at the heel of the hand; +Z is its back"""
+    return loft([(-1.4, 0, 0, 0), (-0.9, 1.7, 1.3, 0), (0.6, 2.7, 1.7, -0.1), (3, 3.7, 1.8, -0.3), (6, 4.2, 1.6, -0.1), (8.6, 4.1, 1.25, 0.1), (9.9, 3.2, 0.9, 0.1), (10.4, 0, 0, 0.1)])
 
 
 def direction(x, y, z):
@@ -126,7 +145,7 @@ def add(name, shape, colour, at, rotation=None):
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    body, joint, left, right = (material(name) for name in COLOURS)
+    body, joint, left, right, rubber = (material(name) for name in COLOURS)
     hips = ANKLE_UP + SHANK + THIGH
     neck = hips + TRUNK
 
@@ -148,15 +167,23 @@ def build():
         add(f"shoulder_{side}", ball(6.6), joint, shoulder)
         add(f"upper_arm_{side}", bone(UPPER_ARM, 5.0, 4.0, belly=0.9), body, shoulder, direction(*arm))
         add(f"elbow_{side}", ball(4.8), joint, elbow)
-        add(f"forearm_{side}", bone(FOREARM, 4.0, 2.9, belly=0.9, belly_at=0.25), body, elbow, direction(*arm))
-        add(f"wrist_{side}", ball(3.5), joint, wrist)
-        add(f"hand_{side}", loft([(0, 0, 0, 0), (1, 2.7, 2.4, 0), (5, 4.5, 3.0, 0), (9, 5.0, 3.1, 0), (13, 4.5, 2.8, 0), (16, 3.2, 2.2, 0), (HAND + 1.5, 0, 0, 0)]), tint, wrist, direction(*arm))
+        add(f"forearm_{side}", bone(FOREARM, 4.0, 2.5, belly=0.9, belly_at=0.25), body, elbow, direction(*arm))
+        add(f"wrist_{side}", ball(2.7), joint, wrist)
+        add(f"hand_{side}", palm(), tint, wrist, direction(*arm))
+        for f, bones in enumerate(FINGERS):
+            for k, length in enumerate(bones):
+                width = FINGER_WIDTH[f] * (1 - 0.07 * k)
+                add(f"finger{f}_{k}_{side}", bone(length, width, width * 0.94), tint, along(wrist, 9 + 5 * k), direction(*arm))
+        for k, length in enumerate(THUMB):
+            add(f"thumb_{k}_{side}", bone(length, 1.15 - 0.12 * k, 1.05 - 0.15 * k, belly=0.15 if k == 0 else 0), tint, along(wrist, 3 + 4 * k), direction(*arm))
         add(f"hip_{side}", ball(7.8), joint, hip)
         add(f"thigh_{side}", bone(THIGH, 7.0, 5.2, belly=1.4, belly_at=0.25), body, hip, down)
         add(f"knee_{side}", ball(6.1), joint, knee)
         add(f"shank_{side}", bone(SHANK, 5.0, 3.3, belly=1.5, belly_at=0.25, back=-0.6), body, knee, down)
         add(f"ankle_{side}", ball(4.1), joint, ankle)
-        add(f"foot_{side}", shoe(), tint, ankle, direction(0, -ANKLE_UP / TOE, -ANKLE_OUT / TOE))
+        ahead = direction(0, -ANKLE_UP / TOE, -ANKLE_OUT / TOE)
+        add(f"foot_{side}", shoe(), tint, ankle, ahead)
+        add(f"sole_{side}", sole(), rubber, ankle, ahead)
 
 
 build()

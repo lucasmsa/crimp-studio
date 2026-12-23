@@ -1,13 +1,15 @@
 /* Draws a climb as a contact sheet, on walls the app has no problem saved for. Loaded by tools/climber/sheet.mjs into the dev server's page. */
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { frameAt, generateSolved, planMotion, type Beta, type BetaStep, type Contacts, type GenHold } from '@crimp-studio/route-gen'
+import { frameAt, generateSolved, planMotion, type Beta, type BetaStep, type Contacts, type GenHold, type Limb } from '@crimp-studio/route-gen'
 import { buildClimberFigure } from '../src/pages/problems/utils/climberFigure'
 
 const CLIMBER = { heightCm: 175, apeIndexCm: 0 }
 const TYPES = ['jug', 'crimp', 'sloper', 'pinch', 'pocket'] as const
 
-export interface SheetRequest { climb: string; angle: number; grade: number; seed: number; from: number; to: number; count: number; columns: number; turn: number; still: number; tile: [number, number] }
+export interface SheetRequest { climb: string; angle: number; grade: number; seed: number; from: number; to: number; count: number; columns: number; turn: number; still: number; focus: string; far: number; tile: [number, number] }
+
+const isLimb = (name: string): name is Limb => ['LH', 'RH', 'LF', 'RF'].includes(name)
 
 const onWall = (angle: number) => (id: string, x: number, up: number, type: GenHold['type'] = 'crimp'): GenHold => {
   const a = angle * Math.PI / 180
@@ -44,8 +46,21 @@ function cutLooseBeta({ angle }: SheetRequest): Beta {
   return { start, steps, cruxIndex: 3 }
 }
 
+/** One hand on each type of hold in turn */
+function gripsBeta({ angle }: SheetRequest): Beta {
+  const at = onWall(angle), low = at('low', -20, 100, 'jug')
+  const start: Contacts = { LH: low, RH: at('jug', 12, 118, 'jug'), LF: at('c', -20, 20, 'jug'), RF: at('d', 20, 20, 'jug') }
+  let stance = start
+  const steps = (['crimp', 'sloper', 'pinch', 'pocket', 'volume'] as const).map((type, i): BetaStep => {
+    const to = at(type, 12 + (i % 2) * 14, 124 + i * 7, type)
+    stance = { ...stance, RH: to }
+    return { limb: 'RH', to, dynamic: false, difficulty: 1, stance }
+  })
+  return { start, steps, cruxIndex: -1 }
+}
+
 export async function drawSheet(request: SheetRequest): Promise<string> {
-  const beta = request.climb === 'cut' ? cutLooseBeta(request) : gridBeta(request)
+  const beta = { cut: cutLooseBeta, grips: gripsBeta, grid: gridBeta }[request.climb]!(request)
   const began = performance.now(), motion = planMotion(beta, CLIMBER), took = performance.now() - began
   const { scene: model } = await new GLTFLoader().loadAsync('/models/climber.glb')
   const figure = buildClimberFigure(model), scene = new THREE.Scene()
@@ -84,8 +99,8 @@ export async function drawSheet(request: SheetRequest): Promise<string> {
   for (let i = 0; i < count; i++) {
     const seconds = times[i], frame = frameAt(motion, seconds)
     figure.pose(frame, CLIMBER)
-    const [x, y, z] = frame.pelvis.at.map((value) => value / 100), aim = request.still ? middle.clone() : new THREE.Vector3(x, y + 0.15, z)
-    camera.position.copy(aim).add(new THREE.Vector3(Math.sin(turn) * 4.2, 0.3, Math.cos(turn) * 4.2))
+    const [x, y, z] = frame.pelvis.at.map((value) => value / 100), aim = isLimb(request.focus) ? new THREE.Vector3(...frame.limbs[request.focus].end).multiplyScalar(0.01) : request.still ? middle.clone() : new THREE.Vector3(x, y + 0.15, z)
+    camera.position.copy(aim).add(new THREE.Vector3(Math.sin(turn) * request.far, request.far * 0.07, Math.cos(turn) * request.far))
     camera.lookAt(aim)
     renderer.render(scene, camera)
     context.drawImage(renderer.domElement, (i % columns) * width, Math.floor(i / columns) * height)
