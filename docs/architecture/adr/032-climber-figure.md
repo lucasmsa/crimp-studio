@@ -3,6 +3,7 @@
 ## Status
 Accepted 2026-12-22. Builds on ADR-029. Goes ahead of the order in ADR-030, which held the figure
 until the generator met its quality bar: watching a line climbed is also a way to spot a bad one.
+ADR-033 replaces the poses and the timing.
 
 ## Context
 The solver returns which limb moves to which hold, and drops the body pose it fitted for each

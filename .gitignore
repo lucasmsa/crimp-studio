@@ -56,3 +56,7 @@ apps/web/public/fonts/fontshare/
 
 # Calibration datasets are downloaded, never committed (ADR-028)
 tools/calibrate/data/
+
+# Reference climbs are downloaded, never committed (ADR-033)
+tools/climb-reference/data/
+tools/climb-reference/.venv/
