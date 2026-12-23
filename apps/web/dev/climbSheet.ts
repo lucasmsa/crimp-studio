@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { frameAt, planMotion, type Limb } from '@crimp-studio/route-gen'
 import { buildClimberFigure } from '../src/pages/problems/utils/climberFigure'
 import { CLIMBER, CLIMBS, holdsOf, type ClimbName } from './climbs'
-import { buildHumanFigure, type Look } from './human/humanFigure'
+import { buildHumanFigure } from './human/humanFigure'
 
 export interface SheetRequest { climb: ClimbName; angle: number; grade: number; seed: number; from: number; to: number; count: number; columns: number; turn: number; still: number; focus: string; far: number; tile: [number, number]; who: string }
 
@@ -14,8 +14,7 @@ export async function drawSheet(request: SheetRequest): Promise<string> {
   const beta = CLIMBS[request.climb](request)
   const began = performance.now(), motion = planMotion(beta, CLIMBER), took = performance.now() - began
   const { scene: model } = await new GLTFLoader().loadAsync('/models/climber.glb')
-  const [body, look] = request.who.split('-')
-  const figure = body === 'mannequin' ? buildClimberFigure(model) : buildHumanFigure((await new GLTFLoader().loadAsync(`/dev/human/${body}.glb`)).scene, model, look as Look), scene = new THREE.Scene()
+  const figure = request.who === 'mannequin' ? buildClimberFigure(model) : buildHumanFigure((await new GLTFLoader().loadAsync(`/dev/human/${request.who}.glb`)).scene, model), scene = new THREE.Scene()
   scene.background = new THREE.Color('#e9e6df')
   scene.add(figure.root, new THREE.HemisphereLight('#ffffff', '#b8b0a4', 2))
   const sun = new THREE.DirectionalLight('#ffffff', 2)

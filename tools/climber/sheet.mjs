@@ -1,6 +1,6 @@
 /* A climb as a contact sheet, on a plain wall at any angle. Dev server first:
      pnpm --filter @crimp-studio/web exec vite --port 5194 --strictPort
-     node tools/climber/sheet.mjs --out=<file.jpg> [--climb=grid|cut|grips] [--angle=30] [--grade=4] [--seed=1] [--from=0] [--to=99] [--count=20] [--columns=5] [--turn=35] [--still=1] [--focus=RH --far=0.9] [--who=mannequin|man-a|woman-c]
+     node tools/climber/sheet.mjs --out=<file.jpg> [--climb=grid|cut|grips] [--angle=30] [--grade=4] [--seed=1] [--from=0] [--to=99] [--count=20] [--columns=5] [--turn=35] [--still=1] [--focus=RH --far=0.9] [--who=mannequin|man|woman]
    turn=0 looks straight at the wall, 90 looks along it from the climber's right. */
 import fs from 'node:fs'
 import { chromium } from '@playwright/test'

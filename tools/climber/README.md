@@ -25,7 +25,7 @@ angle, with `--climb=grips --focus=RH --far=0.95` for the hands.
 
 ## The human climbers
 
-`human.py` drafts a man and a woman, each in three looks, to pick from beside the mannequin (ADR-033):
+`human.py` drafts a man in a snap fleece and a woman in a hooded shell, to stand beside the mannequin (ADR-033):
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender --online-mode --background --python tools/climber/human.py
@@ -33,7 +33,7 @@ angle, with `--climb=grips --focus=RH --far=0.95` for the hands.
 
 It needs the MPFB add-on in Blender, and `--online-mode` or the add-on does not load. The body comes from
 MakeHuman, whose core assets are CC0 (https://static.makehumancommunity.org/mpfb/faq/use_in_closed_source.html).
-Clothes, hair and beanie are made by the script. The files go to `apps/web/dev/human`, outside the app's build.
+Clothes and hair are made by the script, and `SHAPES` in it holds the build and face of each. The files go to `apps/web/dev/human`, outside the app's build.
 
 Compare them at http://localhost:5194/dev/human/index.html with the dev server on port 5194, or draw one with
-`tools/climber/sheet.mjs --who=man-a` (`man` or `woman`, look `a`, `b` or `c`).
+`tools/climber/sheet.mjs --who=man` or `--who=woman`.

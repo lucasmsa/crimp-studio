@@ -1,4 +1,4 @@
-/* The mannequin and three human looks on one climb, side by side, to pick from (ADR-033). Open /dev/human/index.html on the dev server. */
+/* The mannequin and the two humans on one climb, side by side (ADR-033). Open /dev/human/index.html on the dev server. */
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
@@ -6,10 +6,8 @@ import { frameAt, planMotion, type Frame, type Motion } from '@crimp-studio/rout
 import { buildClimberFigure } from '../../src/pages/problems/utils/climberFigure'
 import '../../src/index.css'
 import { CLIMBER, CLIMBS, holdsOf, type ClimbName } from '../climbs'
-import { buildHumanFigure, type HumanFigure, type Look } from './humanFigure'
+import { buildHumanFigure } from './humanFigure'
 
-type Body = 'man' | 'woman'
-const LOOKS: Look[] = ['a', 'b', 'c']
 const REST_AT_TOP_S = 1.5
 const FAR = 4.7
 
@@ -33,12 +31,10 @@ const holdShape = new THREE.SphereGeometry(0.04, 20, 12), holdColour = new THREE
 
 const load = (path: string) => new GLTFLoader().loadAsync(path).then((file) => file.scene)
 const [model, man, woman] = await Promise.all([load('/models/climber.glb'), load('/dev/human/man.glb'), load('/dev/human/woman.glb')])
-const mannequin = buildClimberFigure(model)
-const humans: Record<Body, HumanFigure[]> = { man: LOOKS.map((look) => buildHumanFigure(man, model, look)), woman: LOOKS.map((look) => buildHumanFigure(woman, model, look)) }
-const everyone = [mannequin, ...humans.man, ...humans.woman]
+const everyone = [buildClimberFigure(model), buildHumanFigure(man, model), buildHumanFigure(woman, model)]
 everyone.forEach(({ root }) => scene.add(root))
 
-let body: Body = 'man', motion: Motion, at = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, drawn = -1
+let motion: Motion, at = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, drawn = -1
 
 function aimOf({ pelvis }: Frame) {
   const [x, y, z] = pelvis.at
@@ -81,11 +77,10 @@ function setPlaying(now: boolean) {
 }
 
 function draw() {
-  const width = stage.clientWidth, height = stage.clientHeight, columns = width > 712 ? 4 : 2, rows = 4 / columns, w = width / columns, h = height / rows
+  const width = stage.clientWidth, height = stage.clientHeight, w = width / everyone.length, h = height
   if (renderer.domElement.width !== Math.floor(width * renderer.getPixelRatio()) || renderer.domElement.height !== Math.floor(height * renderer.getPixelRatio())) renderer.setSize(width, height, false)
   camera.aspect = w / h
   camera.updateProjectionMatrix()
-  const shown = [mannequin, ...humans[body]]
   if (at !== drawn) {
     const frame = frameAt(motion, at), moved = aimOf(frame).sub(controls.target)
     controls.target.add(moved)
@@ -96,11 +91,10 @@ function draw() {
     clock.textContent = `${at.toFixed(1)} s`
   }
   controls.update()
-  shown.forEach((figure, i) => {
+  everyone.forEach((figure, i) => {
     everyone.forEach(({ root }) => { root.visible = root === figure.root })
-    const left = (i % columns) * w, bottom = height - (Math.floor(i / columns) + 1) * h
-    renderer.setViewport(left, bottom, w, h)
-    renderer.setScissor(left, bottom, w, h)
+    renderer.setViewport(i * w, 0, w, h)
+    renderer.setScissor(i * w, 0, w, h)
     renderer.render(scene, camera)
   })
 }
@@ -122,14 +116,10 @@ time.addEventListener('input', () => { setPlaying(false); at = Number(time.value
 climb.addEventListener('change', plan)
 angle.addEventListener('input', () => { lean.textContent = `${angle.value}°` })
 angle.addEventListener('change', plan)
-document.querySelectorAll<HTMLButtonElement>('[data-body]').forEach((button) => button.addEventListener('click', () => {
-  body = button.dataset.body as Body
-  document.querySelectorAll('[data-body]').forEach((other) => other.setAttribute('aria-pressed', String(other === button)))
-}))
 document.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach((button) => button.addEventListener('click', () => turnTo(Number(button.dataset.turn))))
 find('save').addEventListener('click', () => {
   draw()
-  Object.assign(document.createElement('a'), { href: renderer.domElement.toDataURL('image/png'), download: `climber-${body}-${at.toFixed(1)}s.png` }).click()
+  Object.assign(document.createElement('a'), { href: renderer.domElement.toDataURL('image/png'), download: `climbers-${at.toFixed(1)}s.png` }).click()
 })
 
 controls.enablePan = false

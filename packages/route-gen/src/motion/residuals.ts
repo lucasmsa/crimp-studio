@@ -2,6 +2,7 @@ import { MOTION } from '../config/motion'
 import { LIMBS, type Limb } from '../beta/types'
 import { add, clamp, distance, dot, ease, mix, sub, unit } from '../geometry'
 import type { Climber, Vec3 } from '../types'
+import { ankleEase } from './ankle'
 import { heightOver, isHand, linksOf, sideOf, type Plane } from './body'
 import { onSpot, onTheWay, type LimbEnd } from './limbs'
 import { bend, DOF, poleOf, trunkOf, type Posture } from './posture'
@@ -79,12 +80,13 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
     if (isHand(limb)) {
       over(dot(reach, chest.back), .3, W.direction)
       over(-side * dot(reach, chest.right), .75, W.direction)
-      put(0); put(0)
+      put(0); put(0); put(0)
     } else {
       over(dot(along, pelvis.up), .55, W.direction)
       over(dot(along, pelvis.back), .3, W.direction)
       over(-side * dot(along, pelvis.right), .35, W.direction)
       over(side * dot(along, pelvis.right), .85, W.direction)
+      over(Math.cos(MOTION.ankle.easy), ankleEase(at.toes, root, joint, end), W.ankle / slack)
     }
   }
 

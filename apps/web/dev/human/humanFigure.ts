@@ -6,10 +6,13 @@ import { colors } from '../../src/lib/colors'
 import { placeParts } from '../../src/pages/problems/utils/placeParts'
 import { humanBones, type RestBones } from './humanBones'
 
-export type Look = 'a' | 'b' | 'c'
 export interface HumanFigure { root: THREE.Group; pose: (frame: Frame, climber: Climber) => void }
 
 const INK_M = 0.007
+/** The face has its own ink, from a smoothed head: a line round every eyelid and nostril made it look odd */
+const INKLESS = /^(head|eye|iris|pupil|lash|brow)/
+/** Shading on a face stays gentle: at full strength it leaves blotches on the cheeks */
+const FACE_STEPS = [205, 228, 255]
 const SHOE = /^(foot|sole)_[LR]$/
 
 /** Clothes and skin wear the file's colours in the app's cel shading, with the same ink line as the mannequin */
@@ -31,28 +34,26 @@ export function restBonesOf(human: THREE.Object3D): RestBones {
   return rest
 }
 
-/** One look of a human: its clothes and skin on the file's bones, and the mannequin's own shoes */
-export function buildHumanFigure(human: THREE.Object3D, mannequin: THREE.Object3D, look: Look): HumanFigure {
+/** A human: its clothes and skin on the file's bones, and the mannequin's own shoes */
+export function buildHumanFigure(human: THREE.Object3D, mannequin: THREE.Object3D): HumanFigure {
   const root = new THREE.Group(), rest = restBonesOf(human), names = Object.keys(rest)
   const bones = names.map((name) => Object.assign(new THREE.Bone(), { name, matrixAutoUpdate: false }))
   const skeleton = new THREE.Skeleton(bones, names.map((name) => rest[name].matrix.clone().invert()))
   root.add(...bones)
-  const toon = (source: THREE.MeshStandardMaterial) => new THREE.MeshToonMaterial({ color: source.color, gradientMap: getToonGradientMap() })
+  const toon = (source: THREE.MeshStandardMaterial, steps?: readonly number[]) => new THREE.MeshToonMaterial({ color: source.color, gradientMap: getToonGradientMap(steps) })
   const ink = inkFor(INK_M), thinInk = inkFor(INK_M * 0.35)
 
   human.traverse((child) => {
     const source = child as THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
     if (!source.isSkinnedMesh) return
-    const piece = source.name
-    const [wearers] = piece.split('_')
-    if (wearers !== 'all' && !wearers.includes(look)) return
     /* The file orders its bones its own way */
     const order = source.skeleton.bones.map((bone) => names.indexOf(bone.name)), geometry = source.geometry.clone()
     const held = geometry.getAttribute('skinIndex'), moved = new Uint16Array(held.count * 4)
     for (let i = 0; i < held.count; i++) for (let k = 0; k < 4; k++) moved[i * 4 + k] = order[held.getComponent(i, k)]
     geometry.setAttribute('skinIndex', new THREE.BufferAttribute(moved, 4))
-    const fine = /hands|arms|eye|brow|iris/.test(piece)
-    for (const material of /iris|brow|eye/.test(piece) || source.material.name === 'lips' ? [toon(source.material)] : [toon(source.material), fine ? thinInk : ink]) {
+    const skin = toon(source.material, source.name.startsWith('head') ? FACE_STEPS : undefined)
+    const layers = source.name.startsWith('head_ink') ? [ink] : INKLESS.test(source.name) ? [skin] : [skin, source.name.startsWith('hands') ? thinInk : ink]
+    for (const material of layers) {
       const mesh = new THREE.SkinnedMesh(geometry, material)
       mesh.frustumCulled = false
       mesh.bind(skeleton, new THREE.Matrix4())

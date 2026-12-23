@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pick the climber</title>
+<title>The climbers</title>
 <style>
   /* One stage split into equal frames, controls under it, words last */
   :root { color-scheme: dark; --water: #1B3C53; --steel: #234C6A; --slate: #456882; --chalk: #FAFAFA; --mist: #A8BCCB; --beige: #D2C1B6; --ink: #171717;
@@ -17,7 +17,7 @@
   #stage { position: relative; height: min(66vh, 760px); min-height: 420px; background: #E9E6DF; border-radius: 6px; overflow: hidden; cursor: grab; touch-action: none; }
   #stage:active { cursor: grabbing; }
   canvas { display: block; width: 100%; height: 100%; }
-  .names { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .names { display: grid; grid-template-columns: repeat(3, 1fr); }
   .names > div { padding: 0 16px 10px 0; }
   .names b { display: block; font: 600 22px/1.15 var(--display); }
   .names span { font-size: 15px; color: var(--mist); }
@@ -35,25 +35,23 @@
   footer { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px 48px; margin-top: 28px; }
   footer h2 { font: 600 20px/1.2 var(--display); margin-bottom: 4px; }
   footer p { color: var(--mist); max-width: 62ch; }
-  @media (max-width: 760px) { .names { grid-template-columns: repeat(2, 1fr); } #stage { height: 70vh; } }
+  @media (max-width: 760px) { #stage { height: 60vh; } .names b { font-size: 18px; } .names span { font-size: 13px; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Pick the climber</h1>
-  <p>All four do the same climb at the same moment. Judge them from behind first: that is how the wall page shows them.</p>
+  <h1>The climbers</h1>
+  <p>All three do the same climb at the same moment. Judge them from behind first: that is how the wall page shows them.</p>
 </header>
 <div class="names">
     <div><b>Mannequin</b><span>what the app has today</span></div>
-    <div><b>A. Snap fleece</b><span>oat and pine, brown trousers</span></div>
-    <div><b>B. Hooded shell</b><span>sage and moss, slate trousers</span></div>
-    <div><b>C. Quilted vest</b><span>blue vest, bare arms, beanie</span></div>
+    <div><b>Man</b><span>snap fleece in oat and pine, brown trousers</span></div>
+    <div><b>Woman</b><span>fitted hooded shell in lichen and fir, slate tights</span></div>
   </div>
 <div id="stage"><canvas id="view"></canvas></div>
 <div class="bar">
   <button id="play">Pause</button>
   <label class="time">Time <input id="time" type="range" min="0" max="1" step="0.001" value="0"><output id="clock">0.0 s</output></label>
-  <div class="pair" role="group" aria-label="Body"><button data-body="man" aria-pressed="true">Man</button><button data-body="woman" aria-pressed="false">Woman</button></div>
 </div>
 <div class="bar">
   <label>Climb <select id="climb"><option value="cut">A jump that cuts the feet</option><option value="grid">A steady climb</option><option value="grips">One hand on every hold type</option></select></label>
@@ -63,7 +61,7 @@
   <span id="problem" role="status"></span>
 </div>
 <footer>
-  <div><h2>What stays the same</h2><p>The movement is the one you approved. Blue marks the left hand and foot and pink the right, as in the step list.</p></div>
+  <div><h2>What stays the same</h2><p>All three share one movement, now with gentler ankles than the version you approved. Blue marks the left hand and foot and pink the right, as in the step list.</p></div>
   <div><h2>What the human hides</h2><p>The mannequin is see-through, so holds show behind it. A dressed body covers them.</p></div>
   <div><h2>To change one by hand</h2><p>Pause on a good moment, press Save this picture, draw over it in any app or on paper, and send it in the chat. I rebuild the clothes and hair to match.</p></div>
 </footer>

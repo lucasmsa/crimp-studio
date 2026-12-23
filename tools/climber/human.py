@@ -1,4 +1,4 @@
-"""Drafts the human climbers as GLBs, one man and one woman, each with every look's clothes (ADR-033).
+"""Drafts the human climbers as GLBs: a man in a snap fleece and a woman in a hooded shell (ADR-033).
 
 /Applications/Blender.app/Contents/MacOS/Blender --online-mode --background --python tools/climber/human.py
 
@@ -19,24 +19,45 @@ from mathutils import Matrix, Vector
 
 addon_utils.enable("bl_ext.blender_org.mpfb", default_set=True)
 from bl_ext.blender_org.mpfb.services.humanservice import HumanService  # noqa: E402
+from bl_ext.blender_org.mpfb.services.locationservice import LocationService  # noqa: E402
+from bl_ext.blender_org.mpfb.services.targetservice import TargetService  # noqa: E402
+
+TARGETS = LocationService.get_mpfb_data("targets")
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../apps/web/dev/human")
 HEIGHT = 175.0
 WAIST_SHARE = 13.5 / 50.4
 SIDES = {"L": -1, "R": 1}
 
+# MakeHuman's own shape controls on top of the build. "l-" ones are done on both sides.
+SHAPES = {
+    "man": {
+        "torso/torso-vshape-incr": 0.75, "torso/torso-muscle-dorsi-incr": 0.8, "torso/torso-muscle-pectoral-incr": 0.35, "torso/measure-shoulder-dist-incr": 0.35,
+        "arms/l-upperarm-shoulder-muscle-incr": 0.5, "arms/l-upperarm-muscle-incr": 0.45, "arms/l-lowerarm-muscle-incr": 0.55, "neck/neck-scale-horiz-incr": 0.25,
+        "chin/chin-width-incr": 0.35, "chin/chin-bones-incr": 0.4, "chin/chin-prominent-incr": 0.25, "cheek/l-cheek-bones-incr": 0.35, "cheek/l-cheek-volume-decr": 0.3,
+        "nose/nose-scale-horiz-decr": 0.35, "nose/nose-nostrils-width-decr": 0.3, "eyes/l-eye-height2-incr": 0.6, "eyes/l-eye-scale-incr": 0.25, "eyes/l-eye-bag-decr": 0.6,
+        "mouth/mouth-angles-up": 0.35, "mouth/mouth-lowerlip-volume-decr": 0.3,
+    },
+    "woman": {
+        "buttocks/buttocks-volume-incr": 0.85, "torso/measure-waist-circ-decr": 0.4, "torso/measure-hips-circ-incr": 0.35, "legs/l-upperleg-muscle-incr": 0.35,
+        "torso/torso-muscle-dorsi-incr": 0.3, "arms/l-upperarm-shoulder-muscle-incr": 0.2, "stomach/stomach-tone-incr": 0.5,
+        "chin/chin-width-decr": 0.4, "chin/chin-triangle": 0.3, "cheek/l-cheek-bones-incr": 0.3, "cheek/l-cheek-volume-decr": 0.15, "nose/nose-scale-horiz-decr": 0.5, "nose/nose-scale-vert-decr": 0.25,
+        "nose/nose-nostrils-width-decr": 0.45, "nose/nose-point-up": 0.25, "nose/nose-volume-decr": 0.3, "eyes/l-eye-height2-incr": 0.8, "eyes/l-eye-scale-incr": 0.5, "eyes/l-eye-bag-decr": 0.7,
+        "mouth/mouth-angles-up": 0.45, "mouth/mouth-scale-horiz-decr": 0.15,
+    },
+}
+
 BODIES = {
-    "man": dict(gender=1.0, age=0.5, muscle=0.7, weight=0.42, proportions=0.9, height=0.55, cupsize=0.4, firmness=0.6),
-    "woman": dict(gender=0.0, age=0.48, muscle=0.62, weight=0.42, proportions=0.9, height=0.6, cupsize=0.35, firmness=0.7),
+    "man": dict(gender=1.0, age=0.45, muscle=0.85, weight=0.46, proportions=1.0, height=0.55, cupsize=0.4, firmness=0.6),
+    "woman": dict(gender=0.0, age=0.44, muscle=0.62, weight=0.46, proportions=1.0, height=0.6, cupsize=0.42, firmness=0.8),
 }
 RACE = dict(asian=0.25, caucasian=0.45, african=0.3)
 
 COLOURS = {
-    "skin": "#C98F6B", "lips": "#B06F58", "white": "#F4EFE6", "iris": "#3B2A20", "hair_man": "#3A2A20", "hair_woman": "#5A3A26",
-    "left": "#2F9BE0", "right": "#F0708E",
+    "skin": "#C98F6B", "lips": "#B5735B", "white": "#F7F3EC", "iris": "#4A3426", "pupil": "#17110D", "lash": "#2A1D17", "hair_man": "#3A2A20", "hair_woman": "#5A3A26",
+    "ink": "#183F57", "left": "#2F9BE0", "right": "#F0708E",
     "oat": "#E4D8C0", "pine": "#3E5A4C", "bark": "#6B5644",
-    "sage": "#7F9474", "moss": "#4E6350", "slate": "#465058",
-    "dusk": "#4C6B7D", "dusk_dark": "#3A5362", "cream": "#EEE6D6", "sand": "#B7A07E", "clay": "#9A5B43", "clay_dark": "#80483A",
+    "lichen": "#A7B08C", "fir": "#40584A", "clay": "#A8674C", "slate": "#465058",
 }
 
 
@@ -46,6 +67,9 @@ def make_body(name):
     for thing in list(bpy.data.objects):
         bpy.data.objects.remove(thing)
     human = HumanService.create_human(mask_helpers=False, feet_on_ground=True, macro_detail_dict={**BODIES[name], "race": RACE})
+    for shape, amount in SHAPES[name].items():
+        for each in ([shape, shape.replace("/l-", "/r-")] if "/l-" in shape else [shape]):
+            TargetService.load_target(human, os.path.join(TARGETS, f"{each}.target.gz"), weight=amount)
     HumanService.add_builtin_rig(human, "default")
     bpy.context.view_layer.update()
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
@@ -316,7 +340,6 @@ def dress(name):
         t = np.dot(p - elbow, lower) / np.dot(lower, lower)
         return 1 + t if t > 0 else min(1.0, np.dot(p - shoulder, upper) / np.dot(upper, upper))
 
-    off_arm = lambda c: np.linalg.norm(np.cross(np.array([abs(c[0]), c[1], c[2]]) - shoulder, unit(elbow - shoulder)))
     on_arm = lambda c: abs(c[0]) > shoulder[0] + 1 and (c[1] > hips[1] + 12 or abs(c[0]) > 32)
 
     def cut_arms(piece, t):
@@ -340,13 +363,17 @@ def dress(name):
     face = Piece(points, head_faces, weights)
     lip_centres = {tuple(np.round(points[list(f)].mean(0), 2)) for f in head_faces if all(i in lips for i in f)}
     face.colour(lambda c, f: "lips" if tuple(np.round(np.mean([v.co for v in f.verts], 0), 2)) in lip_centres else "skin")
-    pieces["all_head"] = face
+    pieces["head"] = face
+    # The ink line follows a smoothed head, so none is drawn inside the eyes, nose and mouth
+    mouth = np.mean([points[i] for i in lips], 0)
+    ink = Piece(points, [f for f in head_faces if np.linalg.norm(points[list(f)].mean(0) - mouth) > 4.2], weights)
+    ink.smooth(6)
+    pieces["head_ink"] = ink.colour(lambda c, f: "ink")
 
     def hands(p):
         cut_arms(p, 1.72)
-    pieces["ab_hands"] = skin(lambda c, f: abs(c[0]) > 30 and c[1] > 60 and along_arm(c) > 1.72, hands)
-    pieces["c_arms"] = skin(lambda c, f: abs(c[0]) > shoulder[0] + 1 and c[1] > neck[1] - 75 and along_arm(c) > 0.47 and (along_arm(c) > 1 or off_arm(c) < 7), lambda p: cut_arms(p, 0.47))
-    pieces["all_ankles"] = skin(lambda c, f: ankle[1] - 1.5 < c[1] < ankle[1] + 15,
+    pieces["hands"] = skin(lambda c, f: abs(c[0]) > 30 and c[1] > 60 and along_arm(c) > 1.72, hands)
+    pieces["ankles"] = skin(lambda c, f: ankle[1] - 1.5 < c[1] < ankle[1] + 15,
                                 lambda p: (p.cut((0, ankle[1] - 1.5, 0), (0, 1, 0)), p.cut((0, ankle[1] + 15, 0), (0, 1, 0))))
 
     def on_head(vertices, shape_faces):
@@ -354,11 +381,17 @@ def dress(name):
 
     skull = np.array([p for p, m in zip(points, member) if "body" in m])
     for s, sign in SIDES.items():
-        eye = np.mean([p for p, m in zip(points, member) if f"helper-{s.lower()}-eye" in m], 0)
-        ball = [(-1.35 * math.cos(math.pi * k / 10), 1.35 * math.sin(math.pi * k / 10)) for k in range(11)]
-        pieces[f"all_eye_{s}"] = on_head(*tube([eye + [0, y, 0] for y, _ in ball], [max(r, 0.02) for _, r in ball])).colour(lambda c, f: "white")
-        front = eye + [0, 0, -1.02]
-        pieces[f"all_iris_{s}"] = on_head(*tube([front + [0, 0, 0.1], front, front + [0, 0, -0.42]], [0.74, 0.74, 0.55])).colour(lambda c, f: "iris")
+        ball = np.array([p for p, m in zip(points, member) if f"helper-{s.lower()}-eye" in m])
+        eye, r = ball.mean(0), (ball.max(0) - ball.min(0)).max() / 2
+        around_eye = lambda reach, size, colour: on_head(*tube([eye + [0, 0, -r * math.sin(t) * size - reach] for t in np.linspace(math.acos(min(1, 0.999)), math.pi / 2, 7)],
+                                                              [max(0.02, r * math.cos(t) * size) for t in np.linspace(0, math.pi / 2, 7)], around=20)).colour(lambda c, f: colour)
+        pieces[f"eye_{s}"] = around_eye(0, 1.0, "white")
+        # Looking straight ahead: caps cut from slightly larger balls, so they lie on the eye
+        for part, wide, lift in (("iris", 0.5, 0.03), ("pupil", 0.24, 0.05)):
+            rings = [(wide * r * k, -(math.sqrt(1 - (wide * k) ** 2) * r + lift)) for k in (1.0, 0.75, 0.5, 0.25, 0.02)]
+            pieces[f"{part}_{s}"] = on_head(*tube([eye + [0, 0, z] for _, z in rings], [w for w, _ in rings], around=20)).colour(lambda c, f, part=part: part)
+        lashes = Piece(points, tagged(f"helper-{s.lower()}-eyelashes-1") + tagged(f"helper-{s.lower()}-eyelashes-2"), weights)
+        pieces[f"lash_{s}"] = lashes.colour(lambda c, f: "lash")
         brow = []
         for k in range(7):
             u = k / 6
@@ -366,7 +399,7 @@ def dress(name):
             near = skull[(abs(skull[:, 0] - x) < 0.8) & (abs(skull[:, 1] - y) < 0.8)]
             brow.append((x, y, near[:, 2].min() + 0.05 if len(near) else eye[2]))
         thick = 0.5 if man else 0.34
-        pieces[f"all_brow_{s}"] = on_head(*tube(brow, [(thick * w, thick * w) for w in (0.7, 1, 1, 0.95, 0.8, 0.6, 0.25)], around=8)).colour(lambda c, f: f"hair_{name}")
+        pieces[f"brow_{s}"] = on_head(*tube(brow, [(thick * w, thick * w) for w in (0.7, 1, 1, 0.95, 0.8, 0.6, 0.25)], around=8)).colour(lambda c, f: f"hair_{name}")
 
     # ----- hair -----
     scalp = tagged("scalp")
@@ -384,45 +417,16 @@ def dress(name):
     hair.smooth(2)
     hair.puff(hair_out)
     hair.rim(1.6)
-    pieces["ab_hair"] = hair.colour(lambda c, f: f"hair_{name}")
+    pieces["hair"] = hair.colour(lambda c, f: f"hair_{name}")
     nape = np.array([0, head[1] - 1, max(p[2] for p in points[[i for f in scalp for i in f]]) + 0.6])
     if not man:
         tail = [nape + [0, 3, -1], nape + [0, 4, 1.6], nape + [0, 2.4, 4.2], nape + [0, -2.5, 5.4], nape + [0, -8, 5.2], nape + [0, -13, 4.3], nape + [0, -17, 3.9]]
-        pieces["ab_tail"] = on_head(*tube(tail, [1.0, 1.5, 2.3, 2.7, 2.3, 1.5, 0.3])).colour(lambda c, f: "hair_woman")
-        pieces["ab_band"] = on_head(*tube([nape + [0, 3.7, 0.7], nape + [0, 4.1, 1.7]], [1.75, 1.85])).colour(lambda c, f: "pine")
-        braid = [nape + [0, -3 - 2.2 * k, 0.8 + 1.2 * math.sin(k / 9 * math.pi)] for k in range(10)]
-        pieces["c_tail"] = on_head(*tube([p + d for p in braid for d in ([0, 0.55, 0], [0, -0.55, 0])],
-                                         [r * w for w in np.linspace(1.7, 0.7, 10) for r in (0.8, 1.15)])).colour(lambda c, f: "hair_woman")
-
-    # The beanie: the scalp's upper part made round, with a turned-up edge, and the hair that shows under it
-    edge = lambda c: c[1] - (head[1] + 3.2 - 0.28 * (c[2] - head[2]))
-    under = Piece(points, scalp, weights, subdivide=1)
-    under.puff(lambda v: 0.7)
-    under.rim(1.0)
-    pieces["c_hair"] = under.colour(lambda c, f: f"hair_{name}")
-    skull_top = [p for p in skull if edge(p) > -1]
-    half = max(abs(p[0]) for p in skull_top) + 1.0
-    front, rear = min(p[2] for p in skull_top) - 0.9, max(p[2] for p in skull_top) + 1.3
-    mid, deep = (front + rear) / 2, (rear - front) / 2
-    rings, ring_faces, around = [], [], 32
-    levels = [(-0.2, 1.05), (0.6, 1.10), (3.0, 1.10), (3.6, 1.06), (3.9, 1.0), (5.6, 1.0), (7.6, 0.95), (9.6, 0.82), (11.0, 0.62), (11.9, 0.36), (12.3, 0.08)]
-    for up, wide in levels:
-        for k in range(around):
-            t = 2 * math.pi * k / around
-            knit = 1 + 0.008 * math.cos(t * 16) if up > 3.7 else 1
-            x, z = half * wide * knit * math.cos(t), mid + deep * wide * knit * math.sin(t)
-            rings.append((x, head[1] + 2.4 - 0.28 * (z - head[2]) + up * (1 if up < 3.7 else 0.93), z + (0.12 * up if up > 5 else 0)))
-    for i in range(len(levels) - 1):
-        for k in range(around):
-            m = (k + 1) % around
-            ring_faces.append((i * around + k, (i + 1) * around + k, (i + 1) * around + m, i * around + m))
-    pieces["c_beanie"] = on_head(rings, ring_faces)
-    pieces["c_beanie"].rim(1.0)
-    pieces["c_beanie"].colour(lambda c, f: "clay_dark" if edge(c) < 2.7 else "clay")
+        pieces["tail"] = on_head(*tube(tail, [1.0, 1.5, 2.3, 2.7, 2.3, 1.5, 0.3])).colour(lambda c, f: "hair_woman")
+        pieces["band"] = on_head(*tube([nape + [0, 3.7, 0.7], nape + [0, 4.1, 1.7]], [1.75, 1.85])).colour(lambda c, f: "clay")
 
     # ----- cloth -----
     layer = tagged("helper-tights")
-    waistline, hem = hips[1] + 11, hips[1] + 2.5
+    waistline, hem = hips[1] + 11, hips[1] + (2.5 if man else 6)
 
     def fold_at(c, k=1.0):
         turn = math.atan2(c[2], c[0] - (18 if c[0] > 0 else -18))
@@ -454,10 +458,10 @@ def dress(name):
                     held[to] = held.get(to, 0) + held[b]
                     del held[b]
 
-    def trousers(main):
+    def trousers(main, slim=False):
         piece = Piece(points, layer, weights, subdivide=1)
         piece.keep(lambda c, f: c[1] < waistline + 8 and torso(c))
-        piece.smooth(10)
+        piece.smooth(4 if slim else 10)
 
         def loose(v):
             y = v.co[1]
@@ -465,17 +469,20 @@ def dress(name):
             leg = 1.3 * ramp(hips[1] - y, 6, 40) + 0.8 * bump(y, knee[1] - 14, 16)
             gather = ramp(ankle[1] + 11 - y, 0, 5)
             folds = 0.32 * fold_at(v.co) * (bump(y, knee[1], 9) + 1.1 * bump(y, ankle[1] + 15, 7) + 0.7 * bump(y, hips[1] - 9, 5))
+            if slim:
+                return 0.45 + 0.35 * folds * (1 - gather)
             return (seat + leg) * (1 - 0.8 * gather) + folds * (1 - gather)
         piece.puff(loose)
-        drape(piece, hips[1] - 10, waistline + 8, (hips[1] - 8, hips[1] + 4), 0.8)
+        drape(piece, hips[1] - 10, waistline + 8, (hips[1] - 8, hips[1] + 4) if not slim else (hips[1] + 2, hips[1] + 9), 0.3 if slim else 0.8)
         bottom = ankle[1] + 5
-        for at in (bottom, waistline):
+        top_edge = hem + 2.5 if slim else waistline
+        for at in (bottom, top_edge):
             piece.cut((0, at, 0), (0, 1, 0))
-        piece.keep(lambda c, f: bottom < c[1] < waistline)
+        piece.keep(lambda c, f: bottom < c[1] < top_edge)
         piece.rim(0.9)
         return piece.colour(lambda c, f: main)
 
-    def top(out, sleeve, low, collar, cuts=(), folds=0.3, soften=12, under=False):
+    def top(out, sleeve, low, collar, cuts=(), folds=0.3, soften=12, fitted=False):
         piece = Piece(points, layer, weights, subdivide=1)
         piece.keep(lambda c, f: not (torso(c) and c[1] < low - 8))
         piece.smooth(soften)
@@ -483,12 +490,11 @@ def dress(name):
         def loose(v):
             y, arm = v.co[1], piece.share(v, ARMS)
             t = along_arm(v.co)
-            waist_in = 1.5 * bump(y, hips[1] + 16, 13) * (1 - arm)
+            waist_in = (0.2 if fitted else 1.5) * bump(y, hips[1] + 16, 13) * (1 - arm)
             wrinkle = folds * (fold_at(v.co, 1.1) * bump(y, hips[1] + 12, 9) * (1 - arm) + arm * math.sin(t * 17 + v.co[2] * 0.5) * (bump(t, 1.0, 0.28) + bump(t, 1.62, 0.25)))
             return out(v.co, arm, t) + waist_in + wrinkle
         piece.puff(loose)
-        if not under:
-            drape(piece, low, neck[1] - 14, (low - 12, low - 11))
+        drape(piece, low, neck[1] - 14, (low - 12, low - 11), 0.45 if fitted else 1.0)
         hang_from(piece, LEGS, lambda c: "pelvis")
         cut_arms(piece, sleeve)
         piece.cut((0, low, 0), (0, 1, 0), torso)
@@ -506,88 +512,53 @@ def dress(name):
     collar = neck[1] + 11.5
     wide_neck = lambda c: 0.9 * ramp(c[1], neck[1] + 5, neck[1] + 10)
 
-    # A: a snap fleece, thick and soft, with a dark placket, pocket and bindings
-    zip_to, chest = neck[1] - 13, neck[1] - 8
     front_of = lambda c: c[2] < neck[2] and abs(c[0]) < 20
-    a_cuts = [((sx * 2.1, 0, 0), (1, 0, 0), front_of) for sx in (-1, 1)] + [((0, zip_to, 0), (0, 1, 0), front_of)]
-    a_cuts += [((x, 0, 0), (1, 0, 0), front_of) for x in (-13.5, -5)] + [((0, y, 0), (0, 1, 0), front_of) for y in (chest, chest - 4.2, chest - 13)]
-    a_cuts += [((0, hem + 2.2, 0), (0, 1, 0), torso), ((0, collar - 5.2, neck[2]), unit([0, 1, -0.32]), torso)]
-    fleece = top(lambda c, arm, t: 1.9 + 0.35 * arm * (1 - ramp(t, 1.6, 1.85)) - 0.9 * arm * ramp(t, 1.72, 1.86) + wide_neck(c), 1.86, hem, collar, a_cuts, folds=0.22, soften=16)
-    cut_arms(fleece, 1.76)
+    if man:
+        # A snap fleece, thick and soft, with a dark placket, pocket and bindings
+        zip_to, chest = neck[1] - 13, neck[1] - 8
+        a_cuts = [((sx * 2.1, 0, 0), (1, 0, 0), front_of) for sx in (-1, 1)] + [((0, zip_to, 0), (0, 1, 0), front_of)]
+        a_cuts += [((x, 0, 0), (1, 0, 0), front_of) for x in (-13.5, -5)] + [((0, y, 0), (0, 1, 0), front_of) for y in (chest, chest - 4.2, chest - 13)]
+        a_cuts += [((0, hem + 2.2, 0), (0, 1, 0), torso), ((0, collar - 5.2, neck[2]), unit([0, 1, -0.32]), torso)]
+        fleece = top(lambda c, arm, t: 1.9 + 0.35 * arm * (1 - ramp(t, 1.6, 1.85)) - 0.9 * arm * ramp(t, 1.72, 1.86) + wide_neck(c), 1.86, hem, collar, a_cuts, folds=0.22, soften=16)
+        cut_arms(fleece, 1.76)
 
-    def fleece_colour(c, f):
-        if on_arm(c) and along_arm(c) > 1.76:
-            return side_cuff(c)
-        if front_of(c) and ((abs(c[0]) < 2.1 and c[1] > zip_to) or (-13.5 < c[0] < -5 and chest - 4.2 < c[1] < chest)):
-            return "pine"
-        if torso(c) and (c[1] < hem + 2.2 or above(c, collar - 5.2)):
-            return "pine"
-        return "oat"
-    pieces["a_top"] = fleece.colour(fleece_colour)
-    pieces["a_trousers"] = trousers("bark")
+        def fleece_colour(c, f):
+            if on_arm(c) and along_arm(c) > 1.76:
+                return side_cuff(c)
+            if front_of(c) and ((abs(c[0]) < 2.1 and c[1] > zip_to) or (-13.5 < c[0] < -5 and chest - 4.2 < c[1] < chest)):
+                return "pine"
+            if torso(c) and (c[1] < hem + 2.2 or above(c, collar - 5.2)):
+                return "pine"
+            return "oat"
+        pieces["top"] = fleece.colour(fleece_colour)
+        pieces["trousers"] = trousers("bark")
+    else:
+        # A light shell, short and fitted, hood down: a dark yoke with a thin bright line under it, over slim climbing tights
+        yoke = neck[1] - 8
+        cuts = [((0, y, 0), (0, 1, 0), lambda c: along_arm(c) < 0.5) for y in (yoke, yoke - 1.3)] + [((0, hem + 3, 0), (0, 1, 0), torso)] + [((sx * 0.7, 0, 0), (1, 0, 0), front_of) for sx in (-1, 1)]
+        shell = top(lambda c, arm, t: 0.95 + 0.55 * arm * (1 - ramp(t, 1.6, 1.85)) - 0.3 * arm * ramp(t, 1.72, 1.86) + wide_neck(c), 1.86, hem, collar - 1.5, cuts, folds=0.32, soften=7, fitted=True)
+        cut_arms(shell, 1.76)
+        cut_arms(shell, 0.36)
 
-    # B: a light hooded shell, hood down, with a darker yoke over the shoulders
-    yoke = neck[1] - 9
-    b_cuts = [((0, yoke, 0), (0, 1, 0), lambda c: along_arm(c) < 0.55), ((0, hem + 2.2, 0), (0, 1, 0), torso)] + [((sx * 0.8, 0, 0), (1, 0, 0), front_of) for sx in (-1, 1)]
-    shell = top(lambda c, arm, t: 1.5 + 0.7 * arm * (1 - ramp(t, 1.6, 1.85)) - 0.6 * arm * ramp(t, 1.72, 1.86) + 0.8 * bump(c[1], hem + 6, 7) * (1 - arm) + wide_neck(c), 1.86, hem, collar - 1.5, b_cuts, folds=0.5, soften=12)
-    cut_arms(shell, 1.76)
-    cut_arms(shell, 0.42)
-
-    def shell_colour(c, f):
-        if on_arm(c) and along_arm(c) > 1.76:
-            return side_cuff(c)
-        if front_of(c) and abs(c[0]) < 0.8:
-            return "slate"
-        return "moss" if c[1] > yoke and along_arm(c) < 0.42 else "sage"
-    pieces["b_top"] = shell.colour(shell_colour)
-    pieces["b_trousers"] = trousers("slate")
-    ring, size = [], []
-    for k in range(28):
-        t = 2 * math.pi * k / 28
-        rear = (1 + math.sin(t)) / 2
-        ring.append((8.6 * math.cos(t), neck[1] + 6.5 - 3.2 * rear - 2.4 * (1 - rear) * (1 - abs(math.cos(t))), neck[2] + 0.5 + (7.2 + 3.4 * rear ** 2) * math.sin(t)))
-        size.append((0.7 + 2.9 * rear ** 1.5, 0.8 + 4.3 * rear ** 2))
-    pieces["b_hood"] = solid(*tube(ring, size, around=14, closed=True), lambda p: {index["trunk"]: 1}, count).colour(lambda c, f: "moss")
-
-    # C: a quilted vest over a T-shirt, bare arms, and the beanie
-    tee = top(lambda c, arm, t: 0.2 + 1.5 * arm * ramp(t, 0.12, 0.4), 0.52, hem + 3, collar - 3, (), folds=0.0, soften=16, under=True)
-    armhole = shoulder[0] - 2.5
-    for v in tee.bm.verts:
-        # Under the vest the shirt keeps still with the shoulder, so it does not push through
-        held, still = v[tee.deform], 1 - ramp(abs(v.co[0]), armhole - 0.5, armhole + 3)
-        moved = sum(held[b] * still for b in ARMS if b in held)
-        for b in [b for b in ARMS if b in held]:
-            held[b] *= 1 - still
-        clavicle = index["clavicle_R" if v.co[0] > 0 else "clavicle_L"]
-        held[clavicle] = held.get(clavicle, 0) + moved
-    pieces["c_shirt"] = tee.colour(lambda c, f: "cream")
-    vest = Piece(points, layer, weights, subdivide=1)
-    vest.keep(lambda c, f: not (torso(c) and c[1] < hem - 8))
-    vest.smooth(16)
-    quilt = 6.4
-    vest.puff(lambda v: 2.5 + 1.0 * bump(v.co[1], hips[1] + 16, 13) + wide_neck(v.co) * 0.6)
-    drape(vest, hem, neck[1] - 14, (hem - 12, hem - 11))
-    vest.puff(lambda v: 1.7 * abs(math.sin(math.pi * (v.co[1] - hem) / quilt)) ** 0.7)
-    hang_from(vest, LEGS, lambda c: "pelvis")
-    hang_from(vest, ARMS, lambda c: "clavicle_R" if c[0] > 0 else "clavicle_L")
-    for sign in (-1, 1):
-        vest.cut((sign * (shoulder[0] - 2.5), shoulder[1], 0), unit([sign, 0.18, 0]), lambda c: c[0] * sign > 6 and c[1] > hips[1] + 14)
-    vest.cut((0, hem + 1, 0), (0, 1, 0), torso)
-    slope = unit([0, 1, -0.32])
-    for line in (collar, collar - 5):
-        vest.cut((0, line, neck[2]), slope, torso)
-    for sx in (-1, 1):
-        vest.cut((sx * 0.8, 0, 0), (1, 0, 0), front_of)
-    vest.keep(lambda c, f: c[1] > hem + 1 and not above(c, collar) and (abs(c[0]) - (shoulder[0] - 2.5)) + 0.18 * (c[1] - shoulder[1]) < 0)
-    vest.only_largest()
-    vest.rim(1.6)
-    pieces["c_vest"] = vest.colour(lambda c, f: "slate" if front_of(c) and abs(c[0]) < 0.8 else "dusk_dark" if above(c, collar - 5) else "dusk")
-    pieces["c_trousers"] = trousers("sand")
-    for s, sign in SIDES.items():
-        at = lambda t: elbow * [sign, 1, 1] + (wrist - elbow) * [sign, 1, 1] * (t - 1)
-        thick = max(np.linalg.norm(np.cross(p - at(1.8), unit(at(2) - at(1)))) for p in points[[i for i, m in enumerate(member) if "body" in m]] if np.linalg.norm(p - at(1.8)) < 4.6 and abs(np.dot(p - at(1.8), unit(at(2) - at(1)))) < 1)
-        pieces[f"c_band_{s}"] = solid(*tube([at(1.74), at(1.75), at(1.87), at(1.88)], [thick - 0.4, thick + 0.35, thick + 0.35, thick - 0.4], around=24),
-                                      lambda p, s=s: {index[f"fore2_{s}"]: 1}, count).colour(lambda c, f, sign=sign: side_cuff((sign, 0, 0)))
+        def shell_colour(c, f):
+            if on_arm(c) and along_arm(c) > 1.76:
+                return side_cuff(c)
+            if front_of(c) and abs(c[0]) < 0.7:
+                return "clay"
+            if along_arm(c) < 0.36 and c[1] > yoke:
+                return "fir"
+            if not on_arm(c) and yoke - 1.3 < c[1] < yoke:
+                return "clay"
+            return "fir" if torso(c) and c[1] < hem + 3 else "lichen"
+        pieces["top"] = shell.colour(shell_colour)
+        pieces["trousers"] = trousers("slate", slim=True)
+        ring, size = [], []
+        for k in range(28):
+            t = 2 * math.pi * k / 28
+            rear = (1 + math.sin(t)) / 2
+            ring.append((8.6 * math.cos(t), neck[1] + 6.5 - 3.2 * rear - 2.4 * (1 - rear) * (1 - abs(math.cos(t))), neck[2] + 0.5 + (7.2 + 3.4 * rear ** 2) * math.sin(t)))
+            size.append((0.7 + 2.9 * rear ** 1.5, 0.8 + 4.3 * rear ** 2))
+        pieces["hood"] = solid(*tube(ring, size, around=14, closed=True), lambda p: {index["trunk"]: 1}, count).colour(lambda c, f: "fir")
     return names, bones, pieces
 
 

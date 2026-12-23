@@ -78,11 +78,18 @@ wall, no bone stretched. In 10 frames of two climbs a joint moves faster than 8 
 passing its own shoulder, worst 24 cm. Planning takes about 0.8 s, 2 s at worst, in its worker.
 
 ## The human beside it
-Built 2026-12-23 to pick from, not in the app: a man and a woman in a snap fleece, a hooded shell or a quilted vest.
+Built 2026-12-23, not in the app yet. Picked by a climber from three looks: a man in a snap fleece and a woman in a
+short hooded shell with climbing tights, with a switch between them.
 - **Body.** MakeHuman through its Blender add-on, because it is CC0 and has a bone for every finger joint.
 - **Same motion.** `humanBones.ts` lays each bone between the joints `frameAt` and `fingerBones` give. Elbows, wrists,
   knees, ankles and finger joints land within 0.01 cm on four climbs. The drawn hips and shoulders sit further in than
   the motion's, which are at the outside of the body.
+- **Ankles.** The first look showed odd feet. On nine climbs the toes were 75 degrees off a relaxed foot in the worst tenth
+  of frames. The solver now pays for that (`ankle.ts`), and it is 61. Turning the foot afterwards instead moved the
+  ankle, and the body then jumped.
+- **Not done.** Hands and feet aim at a fixed distance off the wall, not at the shape of the hold.
+- **Not used: NeDO**, a learned cloth solver (https://github.com/zhojyu/nedo, Apache-2.0). Its code is tested on Linux with
+  an NVIDIA GPU only, and the climb can be scrubbed to any second, which a simulation that runs forward cannot follow.
 - **Limits.** Jackets stop at the hip: a long coat would cut through a raised thigh. The body is solid, so it hides
   holds the see-through mannequin shows.
 

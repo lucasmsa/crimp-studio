@@ -4,6 +4,7 @@ import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
 import { MOTION } from '../config/motion'
 import { generateSolved } from '../generate'
 import { add, distance, dot, sub } from '../geometry'
+import { ankleEase } from '../motion/ankle'
 import { isHold, linksOf, planeOf, soleLength, spotOf } from '../motion/body'
 import { frameAt, type Frame } from '../motion/frameAt'
 import { fingertipsAt } from '../motion/hand'
@@ -196,5 +197,23 @@ describe('climber motion', { timeout: 60_000 }, () => {
     const wall = { holds: [s1, s2, hold('t', 10, 190)] }
     const result = solveBeta([{ holdId: 's1', role: 'start' }, { holdId: 's2', role: 'start' }, { holdId: 't', role: 'top' }], wall, CLIMBER)
     expect(result.ok && result.start).toEqual({ LH: s1, RH: s2, LF: 'floor', RF: 'floor' })
+  })
+})
+
+describe('a foot stays on its leg', { timeout: 60_000 }, () => {
+  /** A wall that really leans, unlike gridWall's, whose holds lean one by one */
+  const wallAt = (angleDeg: number): GenWall => ({ holds: gridWall({ angleDeg }).holds.map(h => {
+    const a = angleDeg * Math.PI / 180, up = h.position[1] - 30
+    return { ...h, position: [h.position[0], 30 + up * Math.cos(a), up * Math.sin(a)] }
+  }) })
+
+  it('is seldom turned further from its shin than an ankle goes', () => {
+    const frames = [0, 15, 30].flatMap(angle => [1, 2, 3].flatMap(seed => framesOf(solvedOn(wallAt(angle), 4, seed))))
+    const strains = frames.flatMap(frame => (['LF', 'RF'] as const).filter(foot => frame.limbs[foot].state !== 'free').map(foot =>
+      Math.acos(Math.min(1, ankleEase(frame.toes[foot], frame.limbs[foot].root, frame.limbs[foot].joint, frame.limbs[foot].end))) * 180 / Math.PI)).sort((a, b) => a - b)
+    const at = (share: number) => strains[Math.floor(strains.length * share)]
+
+    expect(at(.9)).toBeLessThan(64)
+    expect(at(.99)).toBeLessThan(90)
   })
 })
