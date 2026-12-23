@@ -2,8 +2,8 @@
 
 ## Status
 Accepted 2026-12-23. Replaces the pose and timing model of ADR-032; its look (but for the hands and feet),
-playback and step list stay. Body, swing, hands and feet built 2026-12-23. Left: a climber watching it, and
-the full human beside it.
+playback and step list stay. Body, swing, hands and feet built 2026-12-23, and the movement approved by a
+climber who watched it. Left: the full human beside it.
 
 ## Context
 The goal of the app is a photo in and a beta out that helps a climber who is stuck, so the figure has
