@@ -79,7 +79,7 @@ passing its own shoulder, worst 24 cm. Planning takes about 0.8 s, 2 s at worst,
 
 ## The human beside it
 Built 2026-12-23, not in the app yet. Picked by a climber from three looks: a man in a snap fleece and a woman in a
-short hooded shell with climbing tights, with a switch between them.
+short hooded shell with climbing tights, with a switch between them. Bodies and faces approved the same day; hands are next.
 - **Body.** MakeHuman through its Blender add-on, because it is CC0 and has a bone for every finger joint.
 - **Same motion.** `humanBones.ts` lays each bone between the joints `frameAt` and `fingerBones` give. Elbows, wrists,
   knees, ankles and finger joints land within 0.01 cm on four climbs. The drawn hips and shoulders sit further in than
