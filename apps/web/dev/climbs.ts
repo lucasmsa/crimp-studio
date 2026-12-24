@@ -48,7 +48,7 @@ function gripsBeta({ angle }: ClimbRequest): Beta {
   const places = { crimp: [44, 130], sloper: [12, 143], pinch: [46, 160], pocket: [14, 174], volume: [66, 206] } as const
   let stance = start
   const steps = (['crimp', 'sloper', 'pinch', 'pocket', 'volume'] as const).map((type): BetaStep => {
-    const to = at(type, ...places[type], type)
+    const [x, up] = places[type], to = at(type, x, up, type)
     stance = { ...stance, RH: to }
     return { limb: 'RH', to, dynamic: false, difficulty: 1, stance }
   })
