@@ -12,7 +12,7 @@ export type Phase = { startsAt: number; endsAt: number } & (
   | { kind: 'moving'; from: Spot | null; to: Spot }
   | { kind: 'free' })
 export type Track = Phase[]
-type Spots = Record<Limb, Spot | null>
+export type Spots = Record<Limb, Spot | null>
 
 export interface StepTimes { startsAt: number; seconds: number; lift: number; land: number; release: number }
 
@@ -36,12 +36,19 @@ const PARTNER: Record<Limb, Limb> = { LH: 'RH', RH: 'LH', LF: 'RF', RF: 'LF' }
 
 /** Whether the other hand or foot is on the same hold at any time in this limb's stay there. Known from the start, so it never has to shuffle over. */
 export function sharesHold(stances: Contacts[], i: number, limb: Limb): boolean {
-  const holdOf = (stance: Contacts, own: Limb) => { const contact = stance[own]; return isHold(contact) ? contact.id : contact }
-  const id = holdOf(stances[i], limb)
+  const id = contactId(stances[i], limb), [first, last] = stayOf(stances, i, limb)
+  return stances.slice(first, last + 1).some(stance => contactId(stance, PARTNER[limb]) === id)
+}
+
+const contactId = (stance: Contacts, limb: Limb) => { const contact = stance[limb]; return isHold(contact) ? contact.id : contact }
+
+/** The first and last stance of a limb's stay on what it is on now */
+export function stayOf(stances: Contacts[], i: number, limb: Limb): [number, number] {
+  const id = contactId(stances[i], limb)
   let first = i, last = i
-  while (first > 0 && holdOf(stances[first - 1], limb) === id) first--
-  while (last < stances.length - 1 && holdOf(stances[last + 1], limb) === id) last++
-  return stances.slice(first, last + 1).some(stance => holdOf(stance, PARTNER[limb]) === id)
+  while (first > 0 && contactId(stances[first - 1], limb) === id) first--
+  while (last < stances.length - 1 && contactId(stances[last + 1], limb) === id) last++
+  return [first, last]
 }
 
 function floorSpot(foot: Limb, hip: Vec3, planes: Plane[], climber: Climber): Spot {

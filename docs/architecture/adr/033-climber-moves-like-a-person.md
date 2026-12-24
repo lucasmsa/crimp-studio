@@ -87,11 +87,38 @@ short hooded shell with climbing tights, with a switch between them. Bodies and 
 - **Ankles.** The first look showed odd feet. On nine climbs the toes were 75 degrees off a relaxed foot in the worst tenth
   of frames. The solver now pays for that (`ankle.ts`), and it is 61. Turning the foot afterwards instead moved the
   ankle, and the body then jumped.
-- **Not done.** Hands and feet aim at a fixed distance off the wall, not at the shape of the hold.
 - **Not used: NeDO**, a learned cloth solver (https://github.com/zhojyu/nedo, Apache-2.0). Its code is tested on Linux with
   an NVIDIA GPU only, and the climb can be scrubbed to any second, which a simulation that runs forward cannot follow.
 - **Limits.** Jackets stop at the hip: a long coat would cut through a raised thigh. The body is solid, so it hides
   holds the see-through mannequin shows.
+
+## Hands and feet on the real shape
+Decided 2026-12-24. Fingertips aimed at a fixed 4 cm off the wall and toes at 2.5, whatever the hold. At default size
+that point was up to 13 cm inside a crimp and 22 cm inside a volume.
+- **As drawn.** They land on the hold the wall shows, though it draws a crimp 19 cm wide where a real one is 8.
+- **Chosen once a grab.** The climb is planned roughly first, which tells where each arm is. The hand's place and each
+  finger's bend are then picked to suit it and held for the whole stay, and the climb is planned again. Picked from
+  the first estimate of the hips instead, wrists bent further: 47 degrees at the median, not 39.
+- **How.** A grid round the hold holds the distance to its surface (`distanceField.ts`). Thousands of places are
+  tried on it, and the best are closed finger by finger (`handGrasp.ts`). A foot stands on the ball of its toes.
+- **Motion only.** Grades and betas still know a hold by its type and size.
+- **No underclings.** A hold bolted upside down is held by its best upper edge, since the generator does not know the turn.
+- **Passes when,** on every model, loaded fingertips and toes are within 0.5 cm of the surface and no finger is more
+  than 0.5 cm inside it. Then a climber looks at close-ups.
+
+Measured 2026-12-24. On all 40 models at default size, and on 640 mixes of model, wall angle, turn and size, fingertips
+and toes were within 0.38 cm of the surface and fingers at most 0.25 cm inside; `holdContact.test.ts` keeps the 40. On the
+32 problems of the real wall (52,319 frames), looked at 20 times a second:
+
+| | Fixed distance | Real shape |
+|---|---|---|
+| Checks with a finger in the hold it is on | 23,440 | 0 |
+| Checks with a finger in a hold on the way to one | 789 of 5,304 | 47 of 5,118 |
+| Wrist bend, median, 90th, 99th percentile | 35, 75, 107 deg | 39, 74, 112 deg |
+| Frames where a joint moves over 8 cm | 8 | 7 |
+
+- **Left.** In 0.9% of moving checks a finger still clips a hold, by up to 2.8 cm. A free hand can pass through one.
+- The mannequin stays in the app as a third choice beside the man and the woman: it alone shows the holds behind it.
 
 ## Limits of the reference
 One vertical wall, two roped routes, climbers from first-timer to 15 years. It says nothing about

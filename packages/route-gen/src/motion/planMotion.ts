@@ -1,6 +1,7 @@
 import { MOTION } from '../config/motion'
 import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
 import { clamp, distance, ease, mix, sub } from '../geometry'
+import type { HoldShapes } from '../grasp/holdShape'
 import type { Climber, GenHold, Vec3 } from '../types'
 import { isHand, isHold, planeOf, type Plane, type Spot } from './body'
 import { clearingOf } from './clearJoints'
@@ -9,6 +10,7 @@ import { bodyAt, limbsAt, postureAt, rawJoint } from './frameAt'
 import { hipPath, type Rest } from './hipPath'
 import { byLimb } from './posture'
 import { freshPosture, type Moment } from './residuals'
+import { settleOnShapes } from './settleOnShapes'
 import { pendulumRate, solvePostures } from './solvePostures'
 import { phaseAt, spotsAt, timesOf, tracksOf, type StepTimes, type Track } from './timeline'
 
@@ -37,10 +39,14 @@ export interface Motion {
   clearing: Record<Limb, number[]>
 }
 
-/** Turns a solved beta into one continuous climb. A move that would need a joint to go too fast is given longer, and the climb planned again. */
-export function planMotion(beta: Beta, climber: Climber): Motion {
-  const route = routeOf(beta, climber), slower = beta.steps.map(() => 1)
-  let motion = planAt(route, slower, null)
+/** Turns a solved beta into one continuous climb. A move that would need a joint to go too fast is given longer, and the climb planned again. Hands and feet land on the holds' real shapes where those are given. */
+export function planMotion(beta: Beta, climber: Climber, shapes: HoldShapes = {}): Motion {
+  const roughly = routeOf(beta, climber), slower = beta.steps.map(() => 1)
+  let motion = planAt(roughly, slower, null), route = roughly
+  if (Object.keys(shapes).length) {
+    route = { ...roughly, spots: settleOnShapes(roughly.spots, stancesOf(beta), shapes, motion) }
+    motion = planAt(route, slower, motion)
+  }
   for (let round = 0; round < MOTION.slowerRounds; round++) {
     const over = motion.moves.map(move => topSpeed(motion, move) / MOTION.fastestCmPerSecond)
     if (over.every(ratio => ratio <= 1)) break
@@ -53,8 +59,10 @@ export function planMotion(beta: Beta, climber: Climber): Motion {
 /** What does not change with the timing: the spots, a first guess at each rest, and the wall */
 interface Route { beta: Beta; rests: Rest[]; spots: Record<Limb, Spot | null>[]; planes: Plane[]; climber: Climber }
 
+const stancesOf = ({ start, steps }: Beta): Contacts[] => [start, ...steps.map(step => step.stance)]
+
 function routeOf(beta: Beta, climber: Climber): Route {
-  const stances = [beta.start, ...beta.steps.map(step => step.stance)], rests = hipPath(stances, [null, ...beta.steps.map(step => step.limb)], climber)
+  const stances = stancesOf(beta), rests = hipPath(stances, [null, ...beta.steps.map(step => step.limb)], climber)
   const planes = [...new Map(stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isHold).map(hold => [hold.id, planeOf(hold)])).values()]
   return { beta, rests, planes, climber, spots: spotsAt(stances, rests, planes, climber) }
 }

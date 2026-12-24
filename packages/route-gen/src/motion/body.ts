@@ -5,13 +5,20 @@ import { armLength, limbFits, rootsAt } from '../beta/skeleton'
 import type { FootContact, Limb } from '../beta/types'
 import { add, distance, dot, radians, sub } from '../geometry'
 import type { Climber, GenHold, HoldType, Vec3 } from '../types'
+import type { HandPose } from './hand'
 
 /** The coarse body the hip search uses: square to the wall, with one lean */
 export interface Body { pelvis: Vec3; leanDeg: number }
 /** A wall plane through a hold, with its normal toward the climber */
 export interface Plane { point: Vec3; normal: Vec3 }
-/** A place for a limb: where its fingertips or toes go, on a wall leaning by `angle` radians, and the type of hold there; null on the floor */
-export interface Spot { point: Vec3; angle: number; type: HoldType | null }
+/** A hand settled on a hold's real shape: how it lies, and its wrist */
+export interface Grasp { pose: HandPose; wrist: Vec3 }
+/**
+ * A place for a limb: where its fingertips or toes go, on a wall leaning by `angle` radians, and the type of hold there;
+ * null on the floor. On a hold whose shape is known a hand has its grasp, a foot turns about the ball of its toes, which is
+ * `toeUp` over the sole's line, and a limb comes and goes by way of `clear`.
+ */
+export interface Spot { point: Vec3; angle: number; type: HoldType | null; grasp?: Grasp; toeUp?: number; clear?: Vec3 }
 
 export const isHand = (limb: Limb) => limb.endsWith('H')
 export const sideOf = (limb: Limb) => limb.startsWith('L') ? -1 : 1

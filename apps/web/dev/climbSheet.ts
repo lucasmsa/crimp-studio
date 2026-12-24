@@ -1,18 +1,20 @@
 /* Draws a climb as a contact sheet, on walls the app has no problem saved for. Loaded by tools/climber/sheet.mjs into the dev server's page. */
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { frameAt, planMotion, type Limb } from '@crimp-studio/route-gen'
+import { frameAt, planMotion, type GenHold, type Limb } from '@crimp-studio/route-gen'
 import { buildClimberFigure } from '../src/pages/problems/utils/climberFigure'
-import { CLIMBER, CLIMBS, holdsOf, type ClimbName } from './climbs'
+import { CLIMBER, CLIMBS, type ClimbName } from './climbs'
+import { realHolds } from './realHolds'
 import { buildHumanFigure } from './human/humanFigure'
 
-export interface SheetRequest { climb: ClimbName; angle: number; grade: number; seed: number; from: number; to: number; count: number; columns: number; turn: number; still: number; focus: string; far: number; tile: [number, number]; who: string }
+export interface SheetRequest { climb: ClimbName; angle: number; grade: number; seed: number; from: number; to: number; count: number; columns: number; turn: number; still: number; focus: string; far: number; model: number; type: GenHold['type']; tall: number; tile: [number, number]; who: string }
 
 const isLimb = (name: string): name is Limb => ['LH', 'RH', 'LF', 'RF'].includes(name)
 
 export async function drawSheet(request: SheetRequest): Promise<string> {
   const beta = CLIMBS[request.climb](request)
-  const began = performance.now(), motion = planMotion(beta, CLIMBER), took = performance.now() - began
+  const holds = await realHolds(beta, request.model < 0 ? undefined : request.model)
+  const began = performance.now(), motion = planMotion(beta, CLIMBER, holds.shapes), took = performance.now() - began
   const { scene: model } = await new GLTFLoader().loadAsync('/models/climber.glb')
   const figure = request.who === 'mannequin' ? buildClimberFigure(model) : buildHumanFigure((await new GLTFLoader().loadAsync(`/dev/human/${request.who}.glb`)).scene, model), scene = new THREE.Scene()
   scene.background = new THREE.Color('#e9e6df')
@@ -27,12 +29,7 @@ export async function drawSheet(request: SheetRequest): Promise<string> {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshLambertMaterial({ color: '#c3bcae' }))
   floor.rotation.x = -Math.PI / 2
   scene.add(wall, floor)
-  for (const hold of holdsOf(beta)) {
-    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.04, 20, 12), new THREE.MeshLambertMaterial({ color: '#e08a2c' }))
-    dot.scale.z = 0.6
-    dot.position.set(...hold.position).multiplyScalar(0.01)
-    scene.add(dot)
-  }
+  scene.add(holds.group)
 
   const [width, height] = request.tile, { count, columns } = request, rows = Math.ceil(count / columns)
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
@@ -50,7 +47,7 @@ export async function drawSheet(request: SheetRequest): Promise<string> {
     const seconds = times[i], frame = frameAt(motion, seconds)
     figure.pose(frame, CLIMBER)
     const [x, y, z] = frame.pelvis.at.map((value) => value / 100), aim = request.focus === 'head' ? new THREE.Vector3(...frame.head).multiplyScalar(0.01) : isLimb(request.focus) ? new THREE.Vector3(...frame.limbs[request.focus].end).multiplyScalar(0.01) : request.still ? middle.clone() : new THREE.Vector3(x, y + 0.15, z)
-    camera.position.copy(aim).add(new THREE.Vector3(Math.sin(turn) * request.far, request.far * 0.07, Math.cos(turn) * request.far))
+    camera.position.copy(aim).add(new THREE.Vector3(Math.sin(turn) * request.far, request.far * request.tall, Math.cos(turn) * request.far))
     camera.lookAt(aim)
     renderer.render(scene, camera)
     context.drawImage(renderer.domElement, (i % columns) * width, Math.floor(i / columns) * height)

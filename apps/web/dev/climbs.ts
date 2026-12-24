@@ -4,7 +4,7 @@ import { generateSolved, type Beta, type BetaStep, type Contacts, type GenHold }
 export const CLIMBER = { heightCm: 175, apeIndexCm: 0 }
 const TYPES = ['jug', 'crimp', 'sloper', 'pinch', 'pocket'] as const
 
-export interface ClimbRequest { angle: number; grade: number; seed: number }
+export interface ClimbRequest { angle: number; grade: number; seed: number; /** What the close-up shows */ type?: GenHold['type'] }
 
 const onWall = (angle: number) => (id: string, x: number, up: number, type: GenHold['type'] = 'crimp'): GenHold => {
   const a = angle * Math.PI / 180
@@ -41,20 +41,32 @@ function cutLooseBeta({ angle }: ClimbRequest): Beta {
   return { start, steps, cruxIndex: 3 }
 }
 
-/** One hand on each type of hold in turn */
+/** One hand on each type of hold in turn, spaced so no hold covers another */
 function gripsBeta({ angle }: ClimbRequest): Beta {
-  const at = onWall(angle), low = at('low', -20, 100, 'jug')
-  const start: Contacts = { LH: low, RH: at('jug', 12, 118, 'jug'), LF: at('c', -20, 20, 'jug'), RF: at('d', 20, 20, 'jug') }
+  const at = onWall(angle)
+  const start: Contacts = { LH: at('low', -34, 128, 'jug'), RH: at('jug', 14, 112, 'jug'), LF: at('c', -22, 12, 'jug'), RF: at('d', 24, 12, 'jug') }
+  const places = { crimp: [44, 130], sloper: [12, 143], pinch: [46, 160], pocket: [14, 174], volume: [66, 206] } as const
   let stance = start
-  const steps = (['crimp', 'sloper', 'pinch', 'pocket', 'volume'] as const).map((type, i): BetaStep => {
-    const to = at(type, 12 + (i % 2) * 14, 124 + i * 7, type)
+  const steps = (['crimp', 'sloper', 'pinch', 'pocket', 'volume'] as const).map((type): BetaStep => {
+    const to = at(type, ...places[type], type)
     stance = { ...stance, RH: to }
     return { limb: 'RH', to, dynamic: false, difficulty: 1, stance }
   })
   return { start, steps, cruxIndex: -1 }
 }
 
-export const CLIMBS = { cut: cutLooseBeta, grips: gripsBeta, grid: gridBeta }
+/** The right hand and then the right foot on one type of hold, to look at closely */
+function closeBeta({ angle, type }: ClimbRequest): Beta {
+  const at = onWall(angle), shown = type ?? 'jug'
+  const start: Contacts = { LH: at('low', -32, 140, 'jug'), RH: at('from', 34, 112, 'jug'), LF: at('c', -24, 12, 'jug'), RF: at('d', 24, 12, 'jug') }
+  const hand = at('hand', 22, 158, shown), foot = at('foot', 34, 52, shown), handed = { ...start, RH: hand }
+  return { start, steps: [
+    { limb: 'RH', to: hand, dynamic: false, difficulty: 1, stance: handed },
+    { limb: 'RF', to: foot, dynamic: false, difficulty: 1, stance: { ...handed, RF: foot } },
+  ], cruxIndex: -1 }
+}
+
+export const CLIMBS = { cut: cutLooseBeta, grips: gripsBeta, grid: gridBeta, close: closeBeta }
 export type ClimbName = keyof typeof CLIMBS
 
 /** The holds a climb touches */

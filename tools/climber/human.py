@@ -375,6 +375,13 @@ def dress(name):
     pieces["hands"] = skin(lambda c, f: abs(c[0]) > 30 and c[1] > 60 and along_arm(c) > 1.72, hands)
     pieces["ankles"] = skin(lambda c, f: ankle[1] - 1.5 < c[1] < ankle[1] + 15,
                                 lambda p: (p.cut((0, ankle[1] - 1.5, 0), (0, 1, 0)), p.cut((0, ankle[1] + 15, 0), (0, 1, 0))))
+    # A foot is wider than the shoe's neck: it narrows on the way in, so no skin shows through the sides
+    for v in pieces["ankles"].bm.verts:
+        side = np.sign(v.co[0])
+        across, ahead = v.co[0] - side * abs(ankle[0]), v.co[2] - ankle[2]
+        widest = 2.6 + 6 * ramp(v.co[1] - ankle[1] - 1.5, 0, 6)
+        share = min(1, widest / max(1e-6, math.hypot(across, ahead)))
+        v.co[0], v.co[2] = side * abs(ankle[0]) + across * share, ankle[2] + ahead * share
 
     def on_head(vertices, shape_faces):
         return solid(vertices, shape_faces, lambda p: {index["head"]: 1}, count)

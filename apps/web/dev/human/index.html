@@ -35,6 +35,7 @@
   footer { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px 48px; margin-top: 28px; }
   footer h2 { font: 600 20px/1.2 var(--display); margin-bottom: 4px; }
   footer p { color: var(--mist); max-width: 62ch; }
+  [hidden] { display: none; }
   @media (max-width: 760px) { #stage { height: 60vh; } .names b { font-size: 18px; } .names span { font-size: 13px; } }
 </style>
 </head>
@@ -54,14 +55,15 @@
   <label class="time">Time <input id="time" type="range" min="0" max="1" step="0.001" value="0"><output id="clock">0.0 s</output></label>
 </div>
 <div class="bar">
-  <label>Climb <select id="climb"><option value="cut">A jump that cuts the feet</option><option value="grid">A steady climb</option><option value="grips">One hand on every hold type</option></select></label>
+  <label>Climb <select id="climb"><option value="cut">A jump that cuts the feet</option><option value="grid">A steady climb</option><option value="grips">One hand on every hold type</option><option value="close">One hold up close</option></select></label>
+  <label id="picker" hidden>Hold <select id="hold"></select></label>
   <label>Wall leans <input id="angle" type="range" min="0" max="45" step="5" value="30"><output id="lean">30°</output></label>
-  <div class="pair" role="group" aria-label="Camera"><button data-turn="25">Behind</button><button data-turn="85">Side</button><button data-turn="165">Face</button></div>
+  <div class="pair" role="group" aria-label="Camera"><button data-turn="25">Behind</button><button data-turn="85">Side</button><button data-turn="165">Face</button><button data-turn="-40" data-watch="hand">Hand</button><button data-turn="60" data-watch="foot">Foot</button></div>
   <button id="save">Save this picture</button>
   <span id="problem" role="status"></span>
 </div>
 <footer>
-  <div><h2>What stays the same</h2><p>All three share one movement, now with gentler ankles than the version you approved. Blue marks the left hand and foot and pink the right, as in the step list.</p></div>
+  <div><h2>What is new</h2><p>Fingers and toes now land on the shape of each hold. Pick One hold up close, then Hand or Foot, and drag to look round it. Blue marks the left hand and foot and pink the right, as in the step list.</p></div>
   <div><h2>What the human hides</h2><p>The mannequin is see-through, so holds show behind it. A dressed body covers them.</p></div>
   <div><h2>To change one by hand</h2><p>Pause on a good moment, press Save this picture, draw over it in any app or on paper, and send it in the chat. I rebuild the clothes and hair to match.</p></div>
 </footer>

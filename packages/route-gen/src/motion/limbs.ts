@@ -15,6 +15,7 @@ export const onlyEnd = (end: Vec3): LimbEnd => ({ end, toes: [0, -1, 0], hand: n
 
 export function onSpot(limb: Limb, spot: Spot, root: Vec3, pole: Vec3, climber: Climber): LimbEnd {
   if (isHandLimb(limb)) {
+    if (spot.grasp) return { end: spot.grasp.wrist, toes: [0, -1, 0], hand: spot.grasp.pose }
     const hand = handOn(spot.point, spot.angle, root, gripOn(spot.type))
     return { end: wristFor(limb, hand, spot.type, spot.point, climber), toes: [0, -1, 0], hand }
   }
@@ -29,19 +30,26 @@ export function roundShoulder(hand: Hand, shoulder: Vec3, from: Vec3, to: Vec3, 
   return mix(mix(from, round, share), mix(round, to, share), share)
 }
 
+/** Up and out of the hold it leaves over the first half, and down onto the next from there over the second, so fingers do not cut through a lip */
+function overHolds(start: Spot | null, spot: Spot, way: number): Vec3 {
+  const clear = way < .5 ? start?.clear : spot.clear, near = Math.min(way, 1 - way)
+  /* Off the hold before going across: fully clear by a fifth of the way, and back to the straight line by the middle */
+  return clear ? add([0, 0, 0], clear, ease(near / .2) * (1 - ease((near - .2) / .3))) : [0, 0, 0]
+}
+
 /** Part of the way from one place to a spot: off the wall, across, and back in, fingers or toes leading */
 export function onTheWay(limb: Limb, from: LimbEnd, start: Spot | null, to: LimbEnd, spot: Spot, way: number, climber: Climber): LimbEnd {
-  const share = ease(way), out = unit(mix(wallOut((start ?? spot).angle), wallOut(spot.angle), share)), bulge = MOTION.limbOutCm * Math.sin(Math.PI * way) ** 2
+  const share = ease(way), out = unit(mix(wallOut((start ?? spot).angle), wallOut(spot.angle), share)), bulge = MOTION.limbOutCm * Math.sin(Math.PI * way) ** 2, over = overHolds(start, spot, way)
   if (isHandLimb(limb)) {
     if (!to.hand) return to
     const hand = mixHand(from.hand ?? to.hand, to.hand, share, gripOnTheWay(from.hand?.grip ?? RELAXED, to.hand.grip, way))
     const left = start ? start.point : fingertipsAt(limb, from.hand ?? to.hand, null, from.end, climber)
-    const tips = add(add(mix(left, spot.point, share), out, bulge), [sideOf(limb), 0, 0], bulge * MOTION.handAside)
+    const tips = add(add(add(mix(left, spot.point, share), over), out, bulge), [sideOf(limb), 0, 0], bulge * MOTION.handAside)
     /* The loaded fingers can differ between the two holds, so the wrist blends from one to the other */
     const wrist = mix(wristFor(limb, hand, start?.type ?? null, tips, climber), wristFor(limb, hand, spot.type, tips, climber), share)
     return { end: wrist, toes: [0, -1, 0], hand }
   }
   const length = soleLength(climber), toes = unit(mix(from.toes, to.toes, share))
   const tip = mix(add(from.end, from.toes, length), add(to.end, to.toes, length), share)
-  return { end: add(add(tip, out, bulge), toes, -length), toes, hand: null }
+  return { end: add(add(add(tip, over), out, bulge), toes, -length), toes, hand: null }
 }

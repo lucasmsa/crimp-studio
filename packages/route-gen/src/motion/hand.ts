@@ -11,7 +11,7 @@ export interface HandPose { right: Vec3; up: Vec3; back: Vec3; grip: Grip }
 export interface FingerBone { part: string; at: Vec3; along: Vec3; back: Vec3 }
 
 /** In the hand's own axes: toward the thumb, up the hand, out of its back */
-interface Placed { at: Vec3; along: Vec3; back: Vec3; tip: Vec3 }
+export interface Placed { at: Vec3; along: Vec3; back: Vec3; tip: Vec3 }
 
 /** A chain of bones bending toward the palm, starting along `first` */
 function chain(at: Vec3, first: Vec3, back: Vec3, bends: readonly number[], bones: readonly number[]): Placed[] {
@@ -25,9 +25,9 @@ function chain(at: Vec3, first: Vec3, back: Vec3, bends: readonly number[], bone
   })
 }
 
-const fingerIn = (grip: Grip, finger: number) => chain([HAND.knuckles[finger].across, HAND.knuckles[finger].along, 0], [0, 1, 0], [0, 0, 1], grip.fingers[finger], HAND.fingers[finger])
+export const fingerIn = (grip: Grip, finger: number) => chain([HAND.knuckles[finger].across, HAND.knuckles[finger].along, 0], [0, 1, 0], [0, 0, 1], grip.fingers[finger], HAND.fingers[finger])
 
-function thumbIn({ thumb: [out, ...bends] }: Grip): Placed[] {
+export function thumbIn({ thumb: [out, ...bends] }: Grip): Placed[] {
   const { across, along, bones } = HAND.thumb, first: Vec3 = [Math.sin(radians(out)), Math.cos(radians(out)), 0]
   /* A thumb bends across the palm as much as toward it */
   return chain([across, along, -.004], first, unit([Math.cos(radians(out)) * .5, -Math.sin(radians(out)) * .5, 1]), bends, bones)
@@ -45,7 +45,7 @@ function tipsIn(grip: Grip, type: HoldType | null): Vec3 {
   return loaded.reduce<Vec3>((sum, finger) => add(sum, fingerIn(grip, finger)[2].tip, 1 / loaded.length), [0, 0, 0])
 }
 
-const inWorld = (hand: Hand, { right, up, back }: HandPose, [thumbward, along, out]: Vec3): Vec3 =>
+export const inWorld = (hand: Hand, { right, up, back }: HandPose, [thumbward, along, out]: Vec3): Vec3 =>
   add(add(add([0, 0, 0], right, -sideOf(hand) * thumbward), up, along), back, out)
 
 export function wristFor(hand: Hand, pose: HandPose, type: HoldType | null, tips: Vec3, climber: Climber): Vec3 {

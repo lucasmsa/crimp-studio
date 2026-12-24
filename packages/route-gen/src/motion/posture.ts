@@ -1,7 +1,7 @@
 import { MOTION } from '../config/motion'
 import { SEGMENTS as S } from '../config/skeleton'
 import type { Limb } from '../beta/types'
-import { add, distance, dot, ease, sub, unit } from '../geometry'
+import { add, combine, distance, dot, ease, sub, unit } from '../geometry'
 import type { Climber, Vec3 } from '../types'
 import { isHand, linksOf, sideOf, soleLength, wallOut, wallUp, type Spot } from './body'
 
@@ -18,8 +18,6 @@ export type Posture = ArrayLike<number>
 /** A body segment: where it starts and which way it faces. `back` points away from the wall when the climber faces it. */
 export interface Segment { at: Vec3; right: Vec3; up: Vec3; back: Vec3 }
 export interface Trunk { pelvis: Segment; chest: Segment; roots: Record<Limb, Vec3> }
-
-const combine = (a: Vec3, p: number, b: Vec3, q: number): Vec3 => [a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q]
 
 /** Tips the segment's top off the wall, then along it to the left, then turns its right side toward the wall */
 function turned({ at, right, up, back }: Segment, off: number, along: number, about: number): Segment {
@@ -80,14 +78,14 @@ export interface FootPose { ankle: Vec3; toes: Vec3 }
 
 
 /** A foot on its toes: it turns with the knee, and the heel comes up as the leg runs out of length */
-export function footOn(foot: 'LF' | 'RF', { point, angle, type }: Spot, hip: Vec3, knee: Vec3, climber: Climber): FootPose {
+export function footOn(foot: 'LF' | 'RF', { point, angle, type, toeUp = 0 }: Spot, hip: Vec3, knee: Vec3, climber: Climber): FootPose {
   const up = wallUp(angle), out = wallOut(angle), length = soleLength(climber), limit = MOTION.footTurnMax
   const aside = Math.atan2(knee[0], Math.max(MOTION.footTurnFloor, -dot(knee, out)))
   const yaw = limit * Math.tanh(MOTION.footTurnShare * aside / limit)
   const pitched = (pitch: number): FootPose => {
     const level: Vec3 = combine([1, 0, 0], Math.sin(yaw), out, -Math.cos(yaw))
     const toes = combine(level, Math.cos(pitch), up, -Math.sin(pitch))
-    return { toes, ankle: add(point, toes, -length) }
+    return { toes, ankle: add(add(point, toes, -length), combine(level, Math.sin(pitch), up, Math.cos(pitch)), -toeUp) }
   }
   const [low, high] = type === null ? MOTION.floorHeel : MOTION.toeHeel
   const reach = distance(hip, pitched(low).ankle) / linksOf(foot, climber).max

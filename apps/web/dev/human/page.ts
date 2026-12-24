@@ -2,18 +2,25 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { frameAt, planMotion, type Frame, type Motion } from '@crimp-studio/route-gen'
+import { frameAt, planMotion, type Frame, type GenHold, type Motion } from '@crimp-studio/route-gen'
 import { buildClimberFigure } from '../../src/pages/problems/utils/climberFigure'
+import { getModelVariants } from '../../src/pages/editor/components/WallCanvas3D/utils/holdModels'
 import '../../src/index.css'
-import { CLIMBER, CLIMBS, holdsOf, type ClimbName } from '../climbs'
+import { CLIMBER, CLIMBS, type ClimbName } from '../climbs'
+import { realHolds } from '../realHolds'
 import { buildHumanFigure } from './humanFigure'
 
 const REST_AT_TOP_S = 1.5
 const FAR = 4.7
+/** What the camera follows: how far off, and how high over it, as a share of that */
+const WATCH = { body: { far: FAR, tall: 0.07 }, hand: { far: 0.95, tall: 0.45 }, foot: { far: 1.1, tall: 0.25 } }
+type Watched = keyof typeof WATCH
 
 const find = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const stage = find('stage'), play = find<HTMLButtonElement>('play'), time = find<HTMLInputElement>('time'), clock = find('clock')
 const climb = find<HTMLSelectElement>('climb'), angle = find<HTMLInputElement>('angle'), lean = find('lean'), problem = find('problem')
+const picker = find('picker'), hold = find<HTMLSelectElement>('hold')
+for (const type of ['jug', 'crimp', 'sloper', 'pinch', 'pocket', 'volume'] as const) getModelVariants(type).forEach((_, i) => hold.add(new Option(`${type} ${i + 1}`, `${type}:${i}`)))
 
 const renderer = new THREE.WebGLRenderer({ canvas: find<HTMLCanvasElement>('view'), antialias: true, preserveDrawingBuffer: true })
 renderer.setPixelRatio(Math.min(2, devicePixelRatio))
@@ -25,42 +32,46 @@ sun.position.set(2, 5, 6)
 scene.add(sun, new THREE.HemisphereLight('#ffffff', '#b8b0a4', 2))
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshLambertMaterial({ color: '#c3bcae' }))
 floor.rotation.x = -Math.PI / 2
-const wall = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.4), new THREE.MeshLambertMaterial({ color: '#d9cfbf' })), holds = new THREE.Group()
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.4), new THREE.MeshLambertMaterial({ color: '#d9cfbf' }))
+let holds = new THREE.Group()
 scene.add(floor, wall, holds)
-const holdShape = new THREE.SphereGeometry(0.04, 20, 12), holdColour = new THREE.MeshLambertMaterial({ color: '#e08a2c' })
 
 const load = (path: string) => new GLTFLoader().loadAsync(path).then((file) => file.scene)
 const [model, man, woman] = await Promise.all([load('/models/climber.glb'), load('/dev/human/man.glb'), load('/dev/human/woman.glb')])
 const everyone = [buildClimberFigure(model), buildHumanFigure(man, model), buildHumanFigure(woman, model)]
 everyone.forEach(({ root }) => scene.add(root))
 
-let motion: Motion, at = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, drawn = -1
+let motion: Motion, at = 0, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, drawn = -1, watched: Watched = 'body'
 
-function aimOf({ pelvis }: Frame) {
+function aimOf({ pelvis, limbs }: Frame) {
+  if (watched !== 'body') return new THREE.Vector3(...limbs[watched === 'hand' ? 'RH' : 'RF'].end).multiplyScalar(0.01)
   const [x, y, z] = pelvis.at
   return new THREE.Vector3(x / 100, y / 100 + 0.15, z / 100)
 }
 
-function turnTo(degrees: number) {
-  const turn = degrees * Math.PI / 180
+function turnTo(degrees: number, watch: Watched = 'body') {
+  watched = watch
+  const turn = degrees * Math.PI / 180, { far, tall } = WATCH[watch]
   controls.target.copy(aimOf(frameAt(motion, at)))
-  camera.position.copy(controls.target).add(new THREE.Vector3(Math.sin(turn) * FAR, FAR * 0.07, Math.cos(turn) * FAR))
+  camera.position.copy(controls.target).add(new THREE.Vector3(Math.sin(turn) * far, far * tall, Math.cos(turn) * far))
 }
 
-function plan() {
+let asked = 0
+async function plan() {
+  const mine = ++asked
   const degrees = Number(angle.value), a = degrees * Math.PI / 180
   lean.textContent = `${degrees}°`
   problem.textContent = ''
+  const close = climb.value === 'close', [type, model] = hold.value.split(':')
+  picker.hidden = !close
   try {
-    const beta = CLIMBS[climb.value as ClimbName]({ angle: degrees, grade: 4, seed: 1 })
-    motion = planMotion(beta, CLIMBER)
-    holds.clear()
-    for (const hold of holdsOf(beta)) {
-      const dot = new THREE.Mesh(holdShape, holdColour)
-      dot.scale.z = 0.6
-      dot.position.set(...hold.position).multiplyScalar(0.01)
-      holds.add(dot)
-    }
+    const beta = CLIMBS[climb.value as ClimbName]({ angle: degrees, grade: 4, seed: 1, type: type as GenHold['type'] })
+    const real = await realHolds(beta, close ? Number(model) : undefined)
+    if (mine !== asked) return
+    motion = planMotion(beta, CLIMBER, real.shapes)
+    scene.remove(holds)
+    holds = real.group
+    scene.add(holds)
   } catch {
     problem.textContent = `No way up this climb at ${degrees}°. Still showing the last one.`
     return
@@ -113,19 +124,24 @@ function tick(now: number) {
 
 play.addEventListener('click', () => setPlaying(!playing))
 time.addEventListener('input', () => { setPlaying(false); at = Number(time.value) * motion.seconds })
-climb.addEventListener('change', plan)
+climb.addEventListener('change', async () => {
+  await plan()
+  if (climb.value === 'close') turnTo(-40, 'hand')
+  else if (watched !== 'body') turnTo(25)
+})
+hold.addEventListener('change', plan)
 angle.addEventListener('input', () => { lean.textContent = `${angle.value}°` })
 angle.addEventListener('change', plan)
-document.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach((button) => button.addEventListener('click', () => turnTo(Number(button.dataset.turn))))
+document.querySelectorAll<HTMLButtonElement>('[data-turn]').forEach((button) => button.addEventListener('click', () => turnTo(Number(button.dataset.turn), (button.dataset.watch ?? 'body') as Watched)))
 find('save').addEventListener('click', () => {
   draw()
   Object.assign(document.createElement('a'), { href: renderer.domElement.toDataURL('image/png'), download: `climbers-${at.toFixed(1)}s.png` }).click()
 })
 
 controls.enablePan = false
-controls.minDistance = 0.8
+controls.minDistance = 0.4
 controls.maxDistance = 7
-plan()
+await plan()
 turnTo(25)
 setPlaying(playing)
 requestAnimationFrame(tick)

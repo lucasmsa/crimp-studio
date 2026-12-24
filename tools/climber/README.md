@@ -21,7 +21,8 @@ places each part by its name and origin, so:
 - Finger bones have the lengths in `packages/route-gen/src/config/grips.ts`. Change both or the tips miss the hold.
 
 To look at it on a wall, run `tools/perf/climb.mjs`, or `tools/climber/sheet.mjs` for a contact sheet at any
-angle, with `--climb=grips --focus=RH --far=0.95` for the hands.
+angle, with `--climb=close --type=crimp --model=2 --focus=RH --far=0.75 --turn=-40 --tall=0.5` for a hand on one hold model,
+and `--focus=RF` for the foot.
 
 ## The human climbers
 
