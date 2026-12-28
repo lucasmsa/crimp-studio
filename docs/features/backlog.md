@@ -374,7 +374,7 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [ ] A jump that lands far from the lower hand is touchy: small changes to the solver's weights make the body leap about 70 cm in a frame (`motion.test.ts`, "lets the lower hand go")
 - [ ] An arm passing its own shoulder in a jump whips for a frame or two (2 of 32 climbs, ADR-033)
 - [ ] Better feet in the beta solver (ADR-033, after the body): both feet share one hold in 9 of 19 steps of a V4
-- [ ] Smearing in the beta solver: feet push on bare plywood on vertical and slab (after the figure, ADR-032). Changes grades, so the BetaMove and grade checks run again
+- [ ] **Next.** A beta a climber would use (ADR-029, ADR-033): feet that press on bare wall on vertical and slab, and a price on crossed feet, on two feet sharing a hold and on matching every hold. Seen on the Problems page 2026-12-28 as crossed legs, a foot in the air and a body that floats up. Changes grades, so the BetaMove and grade checks run again
 - [ ] Loader animation for the 30 s setting wait: drafted first, final drawn by hand
 - [ ] Proposing a wall with its own sections for a problem (the builder's second mode)
 - [ ] Rate 20 generated problems on the real wall (DeepRouteSet protocol): at least 19 reasonable and 16 high quality (PRD success criteria)

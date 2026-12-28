@@ -109,7 +109,7 @@ that point was up to 13 cm inside a crimp and 22 cm inside a volume.
 
 Measured 2026-12-24. On all 40 models at default size, and on 640 mixes of model, wall angle, turn and size, fingertips
 and toes were within 0.38 cm of the surface and fingers at most 0.25 cm inside; `holdContact.test.ts` keeps the 40. On the
-32 problems of the real wall (52,319 frames), looked at 20 times a second:
+32 problems of the real wall (24 different ones, 52,319 frames), looked at 20 times a second:
 
 | | Fixed distance | Real shape |
 |---|---|---|
@@ -133,6 +133,20 @@ overhangs, jumps or hard bouldering. The depth in each body is the model's estim
 - **Tuning `kneePoles`.** It would turn the knees in, but the hips would still face the wall square.
 
 ## Next, after the body
+Watched on the Problems page 2026-12-28, a climber saw crossed legs, a foot hanging beside nothing and a body that
+rises as if it floats. Measured on the 24 different problems (332 steps), all three start in the beta, not in the motion:
+
+| In the beta or the motion it leads to | Now |
+|---|---|
+| Steps with both hands matched on one hold | 211 (64%) |
+| Steps with both feet on one hold | 123 (37%) |
+| Steps with one foot on nothing | 76 (23%); its toes are 8.7 cm off the wall at the median, 34 at the 90th percentile |
+| Steps with the feet crossed by more than 10 cm | 11, in 5 problems |
+| Moments the hips rise while no standing leg gets longer | 42%, most of them with the hands matched |
+
+The solver (ADR-029) puts no price on a match, on crossed feet or on two feet sharing a hold, and does not know that a foot can press on
+bare wall. Changing that changes grades, so the BetaMove and grade checks have to run again.
+
 Both feet share one hold in 9 of 19 steps of the V4 problem measured. climbing-beta
 (https://github.com/1SS28/climbing-beta, AGPL-3.0, so ideas only) met the same fault and fixed it with a
 least torso span, at most two limbs a hold, and feet that press on bare wall.
