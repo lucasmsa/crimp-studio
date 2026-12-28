@@ -8,7 +8,8 @@ import { getModelVariants } from '../../src/pages/editor/components/WallCanvas3D
 import '../../src/index.css'
 import { CLIMBER, CLIMBS, type ClimbName } from '../climbs'
 import { realHolds } from '../realHolds'
-import { buildHumanFigure } from './humanFigure'
+import { buildHumanFigure } from '../../src/pages/problems/utils/humanFigure'
+import { CLIMBER_BODIES } from '../../src/pages/problems/config/climberConfig'
 
 const REST_AT_TOP_S = 1.5
 const FAR = 4.7
@@ -37,7 +38,7 @@ let holds = new THREE.Group()
 scene.add(floor, wall, holds)
 
 const load = (path: string) => new GLTFLoader().loadAsync(path).then((file) => file.scene)
-const [model, man, woman] = await Promise.all([load('/models/climber.glb'), load('/dev/human/man.glb'), load('/dev/human/woman.glb')])
+const [model, man, woman] = await Promise.all([load('/models/climber.glb'), load(CLIMBER_BODIES.man), load(CLIMBER_BODIES.woman)])
 const everyone = [buildClimberFigure(model), buildHumanFigure(man, model), buildHumanFigure(woman, model)]
 everyone.forEach(({ root }) => scene.add(root))
 

@@ -436,7 +436,11 @@
       "label": "Climber",
       "play": "Play",
       "pause": "Pause",
-      "replay": "Replay"
+      "replay": "Replay",
+      "who": "Who climbs",
+      "man": "Man",
+      "woman": "Woman",
+      "mannequin": "Mannequin"
     },
     "moves": {
       "title": "Moves",

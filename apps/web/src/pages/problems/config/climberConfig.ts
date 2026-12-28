@@ -8,6 +8,12 @@ export const CLIMBER_FIGURE = {
   order: { solid: 100, seeThrough: 110 },
 } as const
 
+/** Who can climb the wall. The mannequin is see-through, so it shows the holds a dressed body covers. */
+export const CLIMBER_LOOKS = ['man', 'woman', 'mannequin'] as const
+export type ClimberLook = (typeof CLIMBER_LOOKS)[number]
+/** The two bodies wear the mannequin's shoes, so they need its file too */
+export const CLIMBER_BODIES = { man: '/models/climbers/man.glb', woman: '/models/climbers/woman.glb' } as const satisfies Partial<Record<ClimberLook, string>>
+
 /** The ring round the next hold, in cm */
 export const NEXT_HOLD_RING = { radius: 15, tube: 1.5, inkTube: 2.4, outCm: 3 } as const
 

@@ -6,9 +6,11 @@ import { CAMERA } from '@/pages/editor/components/WallCanvas3D/constants/editor3
 import { useSceneRoom } from '@/pages/editor/components/WallCanvas3D/hooks/useSceneRoom'
 import type { ShownProblem } from '../../hooks/useShownProblem'
 import { useClimb } from '../../hooks/useClimb'
+import { useClimberLook } from '../../hooks/useClimberLook'
 import { useClimbMotion } from '../../hooks/useClimbMotion'
 import { useClimbRows } from '../../hooks/useClimbRows'
 import { ClimbControls } from './ClimbControls'
+import { ClimberPicker } from './ClimberPicker'
 import { ClimbLadder } from './ClimbLadder'
 import { ProblemScene } from './ProblemScene'
 
@@ -16,9 +18,10 @@ import { ProblemScene } from './ProblemScene'
 export default function ProblemWall3D({ shown }: { shown: ShownProblem | null }) {
   const { t } = useTranslation()
   const room = useSceneRoom()
-  const motion = useClimbMotion(shown?.beta ?? null)
+  const motion = useClimbMotion(shown)
   const rows = useClimbRows(shown, motion)
   const climb = useClimb(motion, rows)
+  const { look, pick } = useClimberLook()
 
   return (
     <div className="flex flex-col gap-3 md:h-full md:flex-row">
@@ -37,11 +40,12 @@ export default function ProblemWall3D({ shown }: { shown: ShownProblem | null })
             frameloop="demand"
           >
             <Suspense fallback={null}>
-              <ProblemScene shown={shown} climb={climb} />
+              <ProblemScene shown={shown} climb={climb} look={look} />
             </Suspense>
           </Canvas>
         </div>
         {climb && <ClimbControls climb={climb} />}
+        {climb && <ClimberPicker look={look} onPick={pick} />}
       </div>
       {climb && <ClimbLadder rows={rows} current={climb.row} onRow={climb.playRow} />}
     </div>

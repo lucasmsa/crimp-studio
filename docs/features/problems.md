@@ -75,7 +75,11 @@ When behavior changes, update this doc in the same change.
 - The hips and chest turn, the hips keep moving through foot moves, and the legs swing when the
   feet cut loose. The hands open on the way and close by hold type: crimp, jug, sloper, pinch or
   pocket. `tools/climber/sheet.mjs` draws any climb as a contact sheet, on a wall at any angle.
-- The figure is `public/models/climber.glb`, one object per body part, colours included. See
+- Man, Woman or Mannequin, picked on the wall and remembered (`crimp.problems.climber`). Only the body shown is
+  loaded. The mannequin is see-through, so it shows the holds a dressed body covers.
+- Fingers and toes land on the model each hold is drawn with, at its size and turn: `climbShapes` hands the shapes to
+  the planner. A hold with no model is held at a fixed distance off the wall.
+- The mannequin is `public/models/climber.glb`, one object per body part, colours included. See
   `tools/climber/README.md` to reshape it. `placeParts` puts each part on the motion's joints.
 - A kept problem from an earlier visit shows no figure, since betas are not saved yet.
 

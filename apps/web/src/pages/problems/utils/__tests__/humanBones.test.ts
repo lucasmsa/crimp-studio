@@ -3,15 +3,15 @@ import path from 'node:path'
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
 import { fingerBones, frameAt, generateSolved, planMotion, type Frame, type GenHold } from '@crimp-studio/route-gen'
-import { humanBones, type RestBones } from '../../../../../dev/human/humanBones'
+import { humanBones, type RestBones } from '../humanBones'
 
 const CLIMBER = { heightCm: 175, apeIndexCm: 0 }
 const FPS = 60
-const DEV = path.resolve(__dirname, '../../../../../dev/human')
+const BODIES = path.resolve(__dirname, '../../../../../public/models/climbers')
 
 interface Node { name: string; translation?: number[]; rotation?: number[]; extras?: { length?: number } }
 function restOf(who: string): RestBones {
-  const file = fs.readFileSync(path.join(DEV, `${who}.glb`))
+  const file = fs.readFileSync(path.join(BODIES, `${who}.glb`))
   const { nodes } = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString()) as { nodes: Node[] }
   return Object.fromEntries(nodes.filter(({ extras }) => extras?.length).map(({ name, translation = [0, 0, 0], rotation = [0, 0, 0, 1], extras }) =>
     [name, { length: extras!.length!, matrix: new THREE.Matrix4().compose(new THREE.Vector3(...translation), new THREE.Quaternion(...rotation), new THREE.Vector3(1, 1, 1)) }]))

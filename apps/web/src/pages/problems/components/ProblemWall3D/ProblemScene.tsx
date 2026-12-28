@@ -7,6 +7,7 @@ import { useProfileFraming } from '@/pages/editor/components/WallCanvas3D/hooks/
 import { useDemandFrames } from '@/pages/editor/components/WallCanvas3D/hooks/useDemandFrames'
 import { ORBIT_CONTROLS } from '@/pages/editor/components/WallCanvas3D/constants/editor3d'
 import type { ShownProblem } from '../../hooks/useShownProblem'
+import type { ClimberLook } from '../../config/climberConfig'
 import { useProblemWallPanels } from '../../hooks/useProblemWallPanels'
 import { useProblemMarks } from '../../hooks/useProblemMarks'
 import { CruxArrow3D } from './CruxArrow3D'
@@ -14,7 +15,7 @@ import { TapeStrip3D } from './TapeStrip3D'
 import type { Climb } from '../../hooks/useClimb'
 import { Climber3D } from './Climber3D'
 
-export function ProblemScene({ shown, climb }: { shown: ShownProblem | null; climb: Climb | null }) {
+export function ProblemScene({ shown, climb, look }: { shown: ShownProblem | null; climb: Climb | null; look: ClimberLook }) {
   const target = useProfileFraming()
   useDemandFrames()
   const { panels, centering } = useProblemWallPanels(shown)
@@ -30,7 +31,7 @@ export function ProblemScene({ shown, climb }: { shown: ShownProblem | null; cli
         {strips.map((strip, i) => <TapeStrip3D key={i} strip={strip} />)}
         {crux && !isOnTheWay && <CruxArrow3D arrow={crux} />}
         {/* Its own boundary: the wall stays up while the figure loads */}
-        <Suspense fallback={null}>{climb && <Climber3D climb={climb} />}</Suspense>
+        <Suspense fallback={null}>{climb && <Climber3D climb={climb} look={look} />}</Suspense>
       </group>
 
       {/* Look around, but the wall stays framed: no pan, the editor's angle and zoom limits */}

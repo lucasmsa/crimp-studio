@@ -436,7 +436,11 @@
       "label": "Escalador",
       "play": "Reproducir",
       "pause": "Pausar",
-      "replay": "Repetir"
+      "replay": "Repetir",
+      "who": "Quién escala",
+      "man": "Hombre",
+      "woman": "Mujer",
+      "mannequin": "Maniquí"
     },
     "moves": {
       "title": "Movimientos",

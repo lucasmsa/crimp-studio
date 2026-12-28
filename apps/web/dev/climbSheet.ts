@@ -5,7 +5,7 @@ import { frameAt, planMotion, type GenHold, type Limb } from '@crimp-studio/rout
 import { buildClimberFigure } from '../src/pages/problems/utils/climberFigure'
 import { CLIMBER, CLIMBS, type ClimbName } from './climbs'
 import { realHolds } from './realHolds'
-import { buildHumanFigure } from './human/humanFigure'
+import { buildHumanFigure } from '../src/pages/problems/utils/humanFigure'
 
 export interface SheetRequest { climb: ClimbName; angle: number; grade: number; seed: number; from: number; to: number; count: number; columns: number; turn: number; still: number; focus: string; far: number; model: number; type: GenHold['type']; tall: number; tile: [number, number]; who: string }
 
@@ -16,7 +16,7 @@ export async function drawSheet(request: SheetRequest): Promise<string> {
   const holds = await realHolds(beta, request.model < 0 ? undefined : request.model)
   const began = performance.now(), motion = planMotion(beta, CLIMBER, holds.shapes), took = performance.now() - began
   const { scene: model } = await new GLTFLoader().loadAsync('/models/climber.glb')
-  const figure = request.who === 'mannequin' ? buildClimberFigure(model) : buildHumanFigure((await new GLTFLoader().loadAsync(`/dev/human/${request.who}.glb`)).scene, model), scene = new THREE.Scene()
+  const figure = request.who === 'mannequin' ? buildClimberFigure(model) : buildHumanFigure((await new GLTFLoader().loadAsync(`/models/climbers/${request.who}.glb`)).scene, model), scene = new THREE.Scene()
   scene.background = new THREE.Color('#e9e6df')
   scene.add(figure.root, new THREE.HemisphereLight('#ffffff', '#b8b0a4', 2))
   const sun = new THREE.DirectionalLight('#ffffff', 2)

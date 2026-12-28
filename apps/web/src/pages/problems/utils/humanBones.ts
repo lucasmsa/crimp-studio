@@ -1,14 +1,13 @@
 import * as THREE from 'three'
-import type { Climber, Frame, Limb, Vec3 } from '@crimp-studio/route-gen'
-import { HAND } from '../../../../packages/route-gen/src/config/grips'
-import { placeParts } from '../../src/pages/problems/utils/placeParts'
+import { HAND, type Climber, type Frame, type Limb, type Vec3 } from '@crimp-studio/route-gen'
+import { CLIMBER_FIGURE } from '../config/climberConfig'
+import { placeParts } from './placeParts'
 
 /** A bone as the file has it: its frame and how far it runs along +Y, in metres */
 export interface RestBone { matrix: THREE.Matrix4; length: number }
 export type RestBones = Record<string, RestBone>
 
 const CM = 0.01
-const BUILT_FOR_CM = 175
 /** How far the drawn hip moves from the body's own toward the motion's, which sits at the outside of the thigh */
 const HIP_WIDENS = 0.25
 /** How far the drawn shoulder sits back in from the motion's, which is the point of the shoulder */
@@ -50,7 +49,7 @@ function rollBetween(from: THREE.Vector3, to: THREE.Vector3, axis: THREE.Vector3
  * the hips and shoulders sit further in, where a real body has them.
  */
 export function humanBones(frame: Frame, climber: Climber, rest: RestBones): Record<string, THREE.Matrix4> {
-  const scale = climber.heightCm / BUILT_FOR_CM
+  const scale = climber.heightCm / CLIMBER_FIGURE.builtForCm
   const parts = placeParts(frame, climber)
   const bones: Record<string, THREE.Matrix4> = {}
   const lay = (name: string, from: THREE.Vector3, to: THREE.Vector3, facing: THREE.Vector3) => {

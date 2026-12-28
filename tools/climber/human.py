@@ -5,7 +5,7 @@
 The body, face and clothing layer come from MPFB (MakeHuman); its base mesh and shapes are CC0.
 Works in the axes of build.py, in cm for a 175 cm climber: +X the climber's right, +Y up, +Z the back.
 Bones have no parents. Each one's +Y runs to the next joint and its rest length is saved with it, so the
-page can lay it between two joints of a frame (see apps/web/dev/human/humanBones.ts).
+page can lay it between two joints of a frame (see humanBones.ts in apps/web/src/pages/problems/utils).
 """
 import math
 import os
@@ -24,7 +24,7 @@ from bl_ext.blender_org.mpfb.services.targetservice import TargetService  # noqa
 
 TARGETS = LocationService.get_mpfb_data("targets")
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../apps/web/dev/human")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../apps/web/public/models/climbers")
 HEIGHT = 175.0
 WAIST_SHARE = 13.5 / 50.4
 SIDES = {"L": -1, "R": 1}

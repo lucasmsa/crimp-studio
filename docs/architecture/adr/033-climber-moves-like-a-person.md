@@ -1,9 +1,9 @@
 # ADR-033: The climber moves like a person, checked against real climbs
 
 ## Status
-Accepted 2026-12-23. Replaces the pose and timing model of ADR-032; its look (but for the hands and feet),
+Accepted 2026-12-23, hands, feet and the human bodies in the app 2026-12-28. Replaces the pose and timing model of ADR-032; its look (but for the hands and feet),
 playback and step list stay. Body, swing, hands and feet built 2026-12-23, and the movement approved by a
-climber who watched it. Left: the full human beside it.
+climber who watched it. The hands and feet on real holds were approved the same way.
 
 ## Context
 The goal of the app is a photo in and a beta out that helps a climber who is stuck, so the figure has
@@ -78,8 +78,9 @@ wall, no bone stretched. In 10 frames of two climbs a joint moves faster than 8 
 passing its own shoulder, worst 24 cm. Planning takes about 0.8 s, 2 s at worst, in its worker.
 
 ## The human beside it
-Built 2026-12-23, not in the app yet. Picked by a climber from three looks: a man in a snap fleece and a woman in a
-short hooded shell with climbing tights, with a switch between them. Bodies and faces approved the same day; hands are next.
+Built 2026-12-23. Picked by a climber from three looks: a man in a snap fleece and a woman in a short hooded shell with
+climbing tights. On the Problems page since 2026-12-28, with a switch between the man, the woman and the mannequin that
+is remembered in the browser. Only the body shown is fetched, 1.4 MB each.
 - **Body.** MakeHuman through its Blender add-on, because it is CC0 and has a bone for every finger joint.
 - **Same motion.** `humanBones.ts` lays each bone between the joints `frameAt` and `fingerBones` give. Elbows, wrists,
   knees, ankles and finger joints land within 0.01 cm on four climbs. The drawn hips and shoulders sit further in than
@@ -104,7 +105,7 @@ that point was up to 13 cm inside a crimp and 22 cm inside a volume.
 - **Motion only.** Grades and betas still know a hold by its type and size.
 - **No underclings.** A hold bolted upside down is held by its best upper edge, since the generator does not know the turn.
 - **Passes when,** on every model, loaded fingertips and toes are within 0.5 cm of the surface and no finger is more
-  than 0.5 cm inside it. Then a climber looks at close-ups.
+  than 0.5 cm inside it. Then a climber looks at close-ups, done 2026-12-28.
 
 Measured 2026-12-24. On all 40 models at default size, and on 640 mixes of model, wall angle, turn and size, fingertips
 and toes were within 0.38 cm of the surface and fingers at most 0.25 cm inside; `holdContact.test.ts` keeps the 40. On the
