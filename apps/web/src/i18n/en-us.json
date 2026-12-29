@@ -527,7 +527,10 @@
         "load": "How much load and grip count",
         "stretch": "How much a full stretch counts",
         "balance": "How much being off balance counts",
-        "jump": "Difficulty added by a jump"
+        "jump": "Difficulty added by a jump",
+        "match": "How much both hands on one small hold counts",
+        "sharedFoot": "How much both feet on one small hold counts",
+        "crossedFeet": "Difficulty added by crossed feet"
       }
     },
     "wall": {

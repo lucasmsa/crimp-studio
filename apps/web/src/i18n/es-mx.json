@@ -527,7 +527,10 @@
         "load": "Cuánto cuentan la carga y el agarre",
         "stretch": "Cuánto cuenta estirarse al máximo",
         "balance": "Cuánto cuenta perder el equilibrio",
-        "jump": "Dificultad que suma un lanzamiento"
+        "jump": "Dificultad que suma un lanzamiento",
+        "match": "Cuánto cuentan las dos manos en una presa pequeña",
+        "sharedFoot": "Cuánto cuentan los dos pies en una presa pequeña",
+        "crossedFeet": "Dificultad que suman los pies cruzados"
       }
     },
     "wall": {

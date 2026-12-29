@@ -3,7 +3,21 @@ import { CRUX_TEMPERATURE } from '../config/grading'
 import { clamp, distance } from '../geometry'
 import { holdDifficulty } from '../grade'
 import type { Climber, GenHold } from '../types'
-import type { BetaStep, Contacts, Limb, Pose } from './types'
+import type { BetaStep, Contacts, FootContact, Limb, Pose } from './types'
+
+const sharesHold = (a: FootContact, b: FootContact) => typeof a !== 'string' && typeof b !== 'string' && a.id === b.id
+
+/** Two hands or two feet on one hold are harder the smaller it is, and free on a jug. Crossed feet cost the same anywhere. */
+function awkwardness({ LH, RH, LF, RF }: Contacts): number {
+  const match = sharesHold(LH, RH) ? BETA.matchWeight * holdDifficulty(LH) : 0
+  if (typeof LF === 'string' || typeof RF === 'string') return match
+  if (sharesHold(LF, RF)) return match + BETA.sharedFootWeight * holdDifficulty(LF)
+  return match + (LF.position[0] - RF.position[0] > BETA.crossedFeetCm ? BETA.crossedFeetDifficulty : 0)
+}
+
+/** What the search adds for hands or feet sharing a hold, even a jug, where it is easy but gains nothing. Never part of the grade. */
+export const sharingCost = ({ LH, RH, LF, RF }: Contacts) =>
+  (sharesHold(LH, RH) ? BETA.matchAvoidance : 0) + (sharesHold(LF, RF) ? BETA.sharedFootAvoidance : 0)
 
 export function stepDifficulty(stance: Contacts, pose: Pose, limb: Limb, dynamic: boolean, climber: Climber): number {
   const hands = [stance.LH, stance.RH]
@@ -17,7 +31,7 @@ export function stepDifficulty(stance: Contacts, pose: Pose, limb: Limb, dynamic
   supportX.push(...(['LH', 'RH'] as const).filter(hand => hand !== limb).map(hand => stance[hand].position[0]))
   const x = pose.centreOfMass[0]
   const outside = Math.max(0, Math.min(...supportX) - x, x - Math.max(...supportX)) / climber.heightCm
-  return BETA.loadWeight * load * (BETA.gripBase + grip) + 
+  return BETA.loadWeight * load * (BETA.gripBase + grip) + awkwardness(stance) +
     BETA.barnDoorWeight * outside + (dynamic ? BETA.jumpDifficulty : BETA.extensionWeight * pose.extension ** BETA.extensionPower)
 }
 

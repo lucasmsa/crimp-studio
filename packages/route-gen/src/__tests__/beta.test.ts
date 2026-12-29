@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { solveBeta } from '../beta/solve'
 import { createRng } from '../rng'
 import { MinHeap } from '../beta/heap'
-import { stepCost, stepDifficulty } from '../beta/difficulty'
+import { sharingCost, stepCost, stepDifficulty } from '../beta/difficulty'
 import { BETA } from '../config/beta'
 import { SEGMENTS } from '../config/skeleton'
 import { distance } from '../geometry'
@@ -22,7 +22,8 @@ const ladder = fixture([
   ['s', -25, 110, 'start'], ['a', 25, 165, 'hand'], ['b', -25, 220, 'hand'], ['t', 25, 275, 'top'],
   ['f1', -20, 45, 'foot'], ['f2', 20, 100, 'foot'], ['f3', -20, 155, 'foot'],
 ])
-const traverse = fixture([['s', 0, 140, 'start'], ['a', 85, 150, 'hand'], ['t', 170, 140, 'top'], ['f1', 40, 45, 'foot'], ['f2', 120, 45, 'foot']])
+/** Wider than the skeleton's 199 cm from fingertip to fingertip, so the hands have to meet in the middle */
+const traverse = fixture([['s', 0, 140, 'start'], ['a', 100, 150, 'hand'], ['t', 200, 140, 'top'], ['f1', 40, 45, 'foot'], ['f2', 150, 45, 'foot']])
 const match = fixture([['s', 0, 110, 'start'], ['t', 25, 175, 'top']])
 const highFoot = fixture([['s', 0, 160, 'start'], ['t', 0, 285, 'top'], ['high', 15, 100, 'foot']])
 const skipped = fixture([['s', 0, 110, 'start'], ['unused', 600, 180, 'hand'], ['t', 25, 175, 'top']])
@@ -69,8 +70,7 @@ describe('beta solver', { timeout: 30_000 }, () => {
   })
   it('traverses sideways through the intermediate hold', () => {
     const result = solved(run('traverse', traverse))
-    expect(result.handOrder).toContain('a')
-    expect(result.handOrder.at(-1)).toBe('t')
+    expect(result.handOrder).toEqual(['s', 's', 'a', 'a', 't', 't'])
   })
   it('matches both hands on one top hold', () => {
     const result = solved(run('match', match))
@@ -215,5 +215,53 @@ describe('ADR-029 limb rules', () => {
     const stepped = results.filter(({ result }) => !result.handOrder.includes('a'))
     expect(stepped.some(({ result }) => result.steps.some(step => typeof step.to !== 'string' && step.to.id === 'a'))).toBe(true)
     for (const { result } of stepped) expect(result.skippedHoldIds).toContain('a')
+  })
+})
+
+describe('awkward positions (ADR-029, amended 2026-12-29)', () => {
+  const at = (id: string, x: number, y: number, type: GenHold['type'] = 'jug', sizeCm = 10): GenHold => ({ id, type, sizeCm, position: [x, y, 0], panelAngleDeg: 0 })
+  const difficultyOf = (stance: Parameters<typeof stepDifficulty>[0]) => stepDifficulty(stance, skeleton.fitPose(stance, CLIMBER)!, 'LH', false, CLIMBER)
+  const hands = (type: GenHold['type'], sizeCm = 10) => [at('a', 0, 150, type, sizeCm), at('b', 0, 150, type, sizeCm)] as const
+  const feet = { LF: at('l', -15, 60), RF: at('r', 15, 60) }
+  /** What putting both hands on one hold adds, against two holds alike in the same place */
+  const matchAdds = (type: GenHold['type'], sizeCm = 10) => {
+    const [a, b] = hands(type, sizeCm)
+    return difficultyOf({ LH: a, RH: a, ...feet }) - difficultyOf({ LH: a, RH: b, ...feet })
+  }
+
+  it('makes a match harder the smaller the hold, and free on a jug', () => {
+    expect(matchAdds('jug')).toBe(0)
+    expect(matchAdds('crimp')).toBeGreaterThan(0)
+    expect(matchAdds('crimp', 7)).toBeGreaterThan(matchAdds('crimp'))
+  })
+  it('makes two feet on one small hold harder, and free on a jug', () => {
+    const [a, b] = hands('jug')
+    const shareAdds = (type: GenHold['type']) => {
+      const one = at('f', 0, 60, type), twin = at('g', 0, 60, type)
+      return difficultyOf({ LH: a, RH: b, LF: one, RF: one }) - difficultyOf({ LH: a, RH: b, LF: one, RF: twin })
+    }
+
+    expect(shareAdds('jug')).toBe(0)
+    expect(shareAdds('crimp')).toBeGreaterThan(0)
+  })
+  it('makes crossed feet harder', () => {
+    const [a, b] = hands('jug')
+    const uncrossed = { LH: a, RH: b, ...feet }, pose = skeleton.fitPose(uncrossed, CLIMBER)!
+    const inThatPose = (stance: typeof uncrossed) => stepDifficulty(stance, pose, 'LH', false, CLIMBER)
+
+    expect(inThatPose({ ...uncrossed, LF: feet.RF, RF: feet.LF })).toBeGreaterThan(inThatPose(uncrossed))
+  })
+  it('avoids a match or a shared foothold even on a jug, without grading it harder', () => {
+    const [a, b] = hands('jug')
+
+    expect(sharingCost({ LH: a, RH: b, ...feet })).toBe(0)
+    expect(sharingCost({ LH: a, RH: a, ...feet })).toBeGreaterThan(0)
+    expect(sharingCost({ LH: a, RH: b, LF: feet.LF, RF: feet.LF })).toBeGreaterThan(0)
+  })
+  it('stands on two footholds instead of putting both feet on one', () => {
+    const { steps } = solved(run('ladder feet', ladder))
+
+    const shared = steps.filter(({ stance: { LF, RF } }) => typeof LF !== 'string' && typeof RF !== 'string' && LF.id === RF.id)
+    expect(shared).toEqual([])
   })
 })

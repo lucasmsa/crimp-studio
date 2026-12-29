@@ -153,3 +153,77 @@ lose the jug dyno wall or drift V7 down by about one grade); fewer torso leans (
 5.4 s); a stronger A* heuristic, the cheapest hands-only route to the top with best-case feet
 (admissible, but 20,904 to 20,798 expansions on V7 seed 2, because one real move costs several
 units and the bound is under one).
+
+## Amendment 2026-12-29: a beta a climber would use
+
+The solver charges nothing for a match, a shared foothold or crossed feet, and has no foot on bare wall. Its steps on
+24 problems of a real wall (ADR-033) against the hold labels of The Way Up, counted at the 902 landings with both
+hands on a hold (22 climbs, one vertical wall, two easy roped routes; `tools/climb-reference/sharing.py`):
+
+| Share of steps | Solver | Real climbers | Lowest to highest climb |
+|---|---|---|---|
+| Hands matched | 64% | 24% | 5 to 60% |
+| Feet on one hold | 37% | 5% | 0 to 14% |
+| A foot on nothing | 23% | one foot 20%, both 2% | one foot 5 to 42% |
+| Feet crossed by more than 10 cm | 3% | 3% | 0 to 12% |
+
+Of the real foot landings, 6% are on bare wall (28 of 459).
+
+### Decision
+Two steps, measured apart, so a change in grades or speed has one cause.
+
+1. **Prices.** Matched hands and feet sharing a hold cost more the smaller the hold is, and nothing on a big jug.
+   Crossed feet cost a fixed amount. All three count in the difficulty of the move, so they raise the grade. A match
+   or a share also has a small search-only cost, as a jump has, so that the climber does not do it for no reason.
+2. **Bare wall.** On vertical and slab a foot may press on the wall itself: one spot under its hip at a comfortable
+   knee bend, on a 20 cm grid, kept until the foot moves. It carries more weight as the wall leans back, always less
+   than a real foothold, and counts as a small foothold for Technical. The app sends the wall's panels with the holds,
+   so that a foot never lands past an edge or on a hold; without panels there are no such spots.
+
+### Passes when
+- Hands are matched in at most 35% of steps and feet share a hold in at most 10%. Crossed feet and feet on nothing are
+  no more common than before.
+- BetaMove agreement stays at least 0.90, the nine timed runs land within one grade and the hand-built walls solve.
+- The mean error against MoonBoard's grades is no larger than before, both as it is and with the average offset taken
+  out: our grades run low there, so any price that raises them shrinks the plain error. If either grows, the prices
+  stay in the search and leave the grade.
+- Then a climber watches a few climbs.
+
+MoonBoard is a 40 degree overhang, so it tests the prices and says nothing about feet on bare wall. Their effect on
+the grade stays an estimate.
+
+### Left out
+- A wide foot on bare wall, or any spot on a grid: each spot multiplies the stances to search, and a run may take 30 s.
+- Drawing a free leg closer to the wall. The free feet left after step 2 are counted first.
+
+### Step 1, done 2026-12-29: prices
+In `config/beta.ts`: 0.5 times how hard the hold is for matched hands and for feet sharing one, 0.5 for crossed feet; in
+the search only, 5 for a match and 4 for a shared foothold. `tools/calibrate/oddMoves.ts` on the real wall, V2 to V5:
+
+| Share of steps | Seeds 1 to 8, before and after | Seeds 9 to 16, before and after | Passes at |
+|---|---|---|---|
+| Hands matched | 64%, 38% | 65%, 42% | 35% |
+| Feet on one hold | 38%, 9% | 31%, 6% | 10% |
+| A foot on nothing | 26%, 44% | 22%, 46% | no more than before |
+| Feet crossed | 3%, 1% | 0%, 1% | no more than before |
+
+The prices were set on seeds 1 to 8. Matches and feet on nothing do not pass yet. Every foot on nothing is on vertical
+or slab, where a problem has few footholds, so with sharing priced the second foot hangs. Step 2 gives it the wall.
+
+| 704 MoonBoard problems | Before | After |
+|---|---|---|
+| BetaMove agreement | 0.923 | 0.932 |
+| Same hand order as BetaMove | 7% | 21% |
+| Mean grade error | 1.85 | 1.80 |
+| Mean grade error, average offset out | 1.86 | 1.82 |
+
+- **Grades.** They stay in the grade, since neither error grew. V3, V5 and V7 at seeds 1 to 3 on the real wall, which is
+  vertical where the lines go: six land within one grade and the three V7s miss by 1.04 to 1.08 (0.99 at worst before).
+  This is not the wall of the nine runs above, which was not kept. Slowest run 7.9 s, 7.6 before.
+- **The match price stops at 5.** From 6 up, on a traverse of 2 m the second hand crosses a metre past the first to dodge
+  a match on a jug.
+- **The traverse wall changed.** Any match price, even 0.5, makes the climber span its old 170 cm in one reach. It is now
+  200 cm, where the hands must meet. The skeleton's arms are too long: 199 cm from fingertip to fingertip for a climber
+  of 175 with an even ape index. Not fixed here, since it changes every reach and grade.
+- **A straight arm spun.** A new climb held an arm dead straight, and the drawn elbow side came from rounding. Each limb now
+  carries the side it bends to (`bendsTo` in `motion/frameAt.ts`).

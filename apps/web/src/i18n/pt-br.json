@@ -527,7 +527,10 @@
         "load": "Quanto contam carga e pegada",
         "stretch": "Quanto conta esticar ao máximo",
         "balance": "Quanto conta perder o equilíbrio",
-        "jump": "Dificuldade somada por um bote"
+        "jump": "Dificuldade somada por um bote",
+        "match": "Quanto contam as duas mãos numa agarra pequena",
+        "sharedFoot": "Quanto contam os dois pés numa agarra pequena",
+        "crossedFeet": "Dificuldade somada por pés cruzados"
       }
     },
     "wall": {

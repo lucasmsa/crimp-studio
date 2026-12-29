@@ -145,7 +145,8 @@ rises as if it floats. Measured on the 24 different problems (332 steps), all th
 | Moments the hips rise while no standing leg gets longer | 42%, most of them with the hands matched |
 
 The solver (ADR-029) puts no price on a match, on crossed feet or on two feet sharing a hold, and does not know that a foot can press on
-bare wall. Changing that changes grades, so the BetaMove and grade checks have to run again.
+bare wall. Changing that changes grades, so the BetaMove and grade checks have to run again. Decided in ADR-029, amendment
+2026-12-29.
 
 Both feet share one hold in 9 of 19 steps of the V4 problem measured. climbing-beta
 (https://github.com/1SS28/climbing-beta, AGPL-3.0, so ideas only) met the same fault and fixed it with a

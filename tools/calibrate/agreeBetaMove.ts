@@ -1,6 +1,7 @@
 /**
  * How closely solveBeta's hand order matches MoonBoardRNN's BetaMove sequences (ADR-029).
- * BetaMove is itself an algorithm, so this measures agreement, not truth.
+ * BetaMove is itself an algorithm, so this measures agreement, not truth. The same solves
+ * also give the mean error against the board's own grades.
  *
  * Data: moonboard_to_json.py on MoonBoardRNN's benchmark_handString_seq_X and
  * nonbenchmark_handString_seq_X, written to data/betamove_benchmark.json and
@@ -31,7 +32,7 @@ function lcs(a: string[], b: string[]) {
 }
 
 const scraped = loadScraped()
-const rows: { key: string; exact: boolean; order: number; coverage: number; sameHolds: boolean; ms: number }[] = []
+const rows: { key: string; exact: boolean; order: number; coverage: number; sameHolds: boolean; ms: number; gradeOff: number }[] = []
 const unsolved = { unreachable: 0, budget: 0, skipped: 0 }
 for (const [key, hands] of beta) {
   const sample = scraped[key] && toSample(key, scraped[key])
@@ -50,11 +51,13 @@ for (const [key, hands] of beta) {
     coverage: mine.filter((cell) => theirs.includes(cell)).length / theirs.length,
     sameHolds: [...new Set(mine)].sort().join(';') === [...new Set(theirs)].sort().join(';'),
     ms,
+    gradeOff: result.grade - sample.grade,
   })
 }
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / (values.length || 1)
 const round = (value: number, places = 3) => Math.round(value * 10 ** places) / 10 ** places
+const bias = mean(rows.map((row) => row.gradeOff))
 const sortedOrder = rows.map((row) => row.order).sort((a, b) => a - b)
 console.log(JSON.stringify({
   compared: rows.length,
@@ -63,5 +66,6 @@ console.log(JSON.stringify({
   sameHoldSet: round(mean(rows.map((row) => Number(row.sameHolds)))),
   coverage: round(mean(rows.map((row) => row.coverage))),
   orderAgreementOnSolverHolds: { mean: round(mean(sortedOrder)), p10: round(sortedOrder[Math.floor(sortedOrder.length * 0.1)]), median: round(sortedOrder[Math.floor(sortedOrder.length / 2)]) },
+  gradeError: { mean: round(mean(rows.map((row) => Math.abs(row.gradeOff)))), bias: round(bias), withoutBias: round(mean(rows.map((row) => Math.abs(row.gradeOff - bias)))) },
   solveMs: { mean: Math.round(mean(rows.map((row) => row.ms))), max: Math.round(Math.max(...rows.map((row) => row.ms))) },
 }, null, 1))

@@ -12,4 +12,7 @@ export const GRADE_SETTINGS = [
   { key: 'stretch', value: times(BETA.extensionWeight) },
   { key: 'balance', value: times(BETA.barnDoorWeight) },
   { key: 'jump', value: String(BETA.jumpDifficulty) },
+  { key: 'match', value: times(BETA.matchWeight) },
+  { key: 'sharedFoot', value: times(BETA.sharedFootWeight) },
+  { key: 'crossedFeet', value: String(BETA.crossedFeetDifficulty) },
 ] as const
