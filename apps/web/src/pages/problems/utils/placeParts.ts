@@ -38,7 +38,8 @@ export function placeParts(frame: Frame, climber: Climber): Record<string, THREE
   for (const limb of ['LH', 'RH', 'LF', 'RF'] as const) {
     const { root, joint, end } = frame.limbs[limb]
     const [a, b, c] = [vector(root), vector(joint), vector(end)]
-    const bendsTo = b.clone().sub(a.clone().lerp(c, 0.5))
+    /* Not read off the joint: on a straight limb it lies on the line, and rounding would pick the side */
+    const bendsTo = vector(frame.limbs[limb].bendsTo)
     const upper = place(a, b.clone().sub(a), bendsTo)
     const lower = place(b, c.clone().sub(b), bendsTo)
     const side = SIDES[limb]

@@ -1,6 +1,6 @@
 import { MOTION } from '../config/motion'
 import { LIMBS, type Limb } from '../beta/types'
-import { clamp, distance, ease, mix, sub, unit } from '../geometry'
+import { add, clamp, distance, dot, ease, mix, sub, unit } from '../geometry'
 import type { GenHold, Vec3 } from '../types'
 import { linksOf } from './body'
 import { clearingAt, swivelled } from './clearJoints'
@@ -14,7 +14,8 @@ import { bend, byLimb, DOFS, poleOf, trunkOf, type Segment, type Trunk } from '.
 import { towardIn, wayOf } from './residuals'
 import { phaseAt } from './timeline'
 
-export interface FigureLimb { root: Vec3; joint: Vec3; end: Vec3; state: 'on' | 'moving' | 'free' }
+/** `bendsTo` is the side the knee or elbow points to, known even when the limb is straight */
+export interface FigureLimb { root: Vec3; joint: Vec3; end: Vec3; bendsTo: Vec3; state: 'on' | 'moving' | 'free' }
 /** Where every joint of the figure is at one moment, in the wall's cm */
 export interface Frame {
   step: number
@@ -115,8 +116,10 @@ function figureAt(motion: Motion, seconds: number): { trunk: Trunk; limbs: Recor
   const limbs = byLimb((limb) => {
     const phase = phaseAt(tracks[limb], seconds), root = trunk.roots[limb], pole = poleOf(limb, q, trunk, towardAt(motion, limb, seconds)), { upper, lower } = linksOf(limb, climber)
     const joined = ({ end, toes, hand }: LimbEnd, state: FigureLimb['state']) => {
-      const joint = bend(root, end, upper, lower, poleOf(limb, q, trunk, end))
-      return { root, end, toes, hand, state, joint: swivelled({ root, joint, end }, clearingAt(motion.clearing[limb], seconds)) }
+      const towards = poleOf(limb, q, trunk, end), turn = clearingAt(motion.clearing[limb], seconds), axis = unit(sub(end, root))
+      const swivel = (joint: Vec3) => swivelled({ root, joint, end }, turn)
+      const bendsTo = unit(sub(swivel(add(root, add(towards, axis, -dot(towards, axis)))), root))
+      return { root, end, toes, hand, state, bendsTo, joint: swivel(bend(root, end, upper, lower, towards)) }
     }
     if (phase.kind === 'on') return joined(onSpot(limb, phase.spot, root, pole, climber), 'on')
     const loose = (): LimbEnd => {

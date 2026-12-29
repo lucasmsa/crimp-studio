@@ -3,7 +3,7 @@ import { solveBeta } from '../beta/solve'
 import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
 import { MOTION } from '../config/motion'
 import { generateSolved } from '../generate'
-import { add, distance, dot, sub } from '../geometry'
+import { add, distance, dot, sub, unit } from '../geometry'
 import { ankleEase } from '../motion/ankle'
 import { isHold, linksOf, planeOf, soleLength, spotOf } from '../motion/body'
 import { frameAt, type Frame } from '../motion/frameAt'
@@ -215,5 +215,15 @@ describe('a foot stays on its leg', { timeout: 60_000 }, () => {
 
     expect(at(.9)).toBeLessThan(64)
     expect(at(.99)).toBeLessThan(90)
+  })
+
+  it('knows which way every knee and elbow points, along the bend and steady when the limb is straight', () => {
+    const frames = framesOf(solvedOn(wallAt(30), 4, 1))
+
+    for (const limb of LIMBS) frames.forEach((frame, i) => {
+      const { root, joint, end, bendsTo } = frame.limbs[limb], axis = unit(sub(end, root)), arm = sub(joint, root), bent = add(arm, axis, -dot(arm, axis))
+      if (Math.hypot(...bent) > 1) expect(dot(unit(bent), bendsTo)).toBeGreaterThan(.999)
+      if (i > 0) expect(dot(bendsTo, frames[i - 1].limbs[limb].bendsTo)).toBeGreaterThan(Math.cos(25 * Math.PI / 180))
+    })
   })
 })
