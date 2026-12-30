@@ -2,7 +2,7 @@ import { GRIPS, HAND, LOADED, REACHING, type Grip } from '../config/grips'
 import { MOTION } from '../config/motion'
 import { add, clamp, cross, dot, ease, mix, radians, sub, unit } from '../geometry'
 import type { Climber, HoldType, Vec3 } from '../types'
-import { sideOf, wallOut, wallUp } from './body'
+import { sideOf, wallOut, wallRight, wallUp, type Spot } from './body'
 
 export type Hand = 'LH' | 'RH'
 /** A hand's axes and its grip. `up` runs from the wrist to the knuckles and `back` is the back of the hand. */
@@ -60,12 +60,12 @@ export function fingertipsAt(hand: Hand, pose: HandPose, type: HoldType | null, 
  * How a hand lies on a hold: palm to the wall and fingers along the pull. Over a
  * low hold the fingers point into the wall instead, with the palm down.
  */
-export function handOn(tips: Vec3, angle: number, shoulder: Vec3, grip: Grip): HandPose {
-  const pull = unit(sub(tips, shoulder)), upWall = wallUp(angle), out = wallOut(angle)
+export function handOn({ point, angle, turn }: Pick<Spot, 'point' | 'angle' | 'turn'>, shoulder: Vec3, grip: Grip): HandPose {
+  const pull = unit(sub(point, shoulder)), upWall = wallUp(angle, turn), out = wallOut(angle, turn), right = wallRight(turn)
   const rise = dot(pull, upWall), least = MOTION.handRisesAtLeast
   /* Meets its floor smoothly, so the hand does not jerk as the body passes the hold */
   const risen = least + .5 * (rise - least + Math.hypot(rise - least, .2))
-  return facing(add(add([pull[0] * MOTION.handAcross, 0, 0], upWall, risen), out, dot(pull, out) * MOTION.handIntoWall), out, grip)
+  return facing(add(add(add([0, 0, 0], right, dot(pull, right) * MOTION.handAcross), upWall, risen), out, dot(pull, out) * MOTION.handIntoWall), out, grip)
 }
 
 export function facing(along: Vec3, out: Vec3, grip: Grip): HandPose {

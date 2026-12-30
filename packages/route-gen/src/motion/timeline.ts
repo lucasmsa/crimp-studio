@@ -1,8 +1,8 @@
 import { MOTION } from '../config/motion'
 import type { BetaStep, Contacts, Limb } from '../beta/types'
-import { add, distance } from '../geometry'
+import { add, distance, radians } from '../geometry'
 import type { Climber, Vec3 } from '../types'
-import { ankleHeight, heightOver, isHand, isOnWall, linksOf, rootsOf, sideOf, soleLength, spotOf, type Plane, type Spot } from './body'
+import { ankleHeight, heightOver, isHand, isOnWall, linksOf, rootsOf, sideOf, soleLength, spotOf, wallOut, wallRight, type Plane, type Spot } from './body'
 import type { Rest } from './hipPath'
 import { byLimb } from './posture'
 
@@ -26,7 +26,7 @@ export function spotsAt(stances: Contacts[], rests: Rest[], planes: Plane[], cli
       if (released.includes(limb) || contact === 'hanging') return null
       if (isOnWall(contact)) return spotOf(limb, contact, sharesHold(stances, i, limb))
       const was = before?.[limb]
-      return was?.floor && reachesFloor(was.point, roots[limb], climber) ? was : floorSpot(limb, roots[limb], planes, climber)
+      return was?.floor && reachesFloor(was, roots[limb], climber) ? was : floorSpot(limb, roots[limb], planes, climber, radians(body.turnDeg))
     }))
   })
   return all
@@ -51,17 +51,18 @@ export function stayOf(stances: Contacts[], i: number, limb: Limb): [number, num
   return [first, last]
 }
 
-function floorSpot(foot: Limb, hip: Vec3, planes: Plane[], climber: Climber): Spot {
+function floorSpot(foot: Limb, hip: Vec3, planes: Plane[], climber: Climber, turn: number): Spot {
   const length = soleLength(climber), [flat] = MOTION.floorHeel
-  const under: Vec3 = [hip[0] + sideOf(foot) * MOTION.sideCm, ankleHeight(climber) - length * Math.sin(flat), hip[2] - length * Math.cos(flat)]
+  const back = wallOut(0, turn), beside = add(hip, wallRight(turn), sideOf(foot) * MOTION.sideCm)
+  const under = add([beside[0], ankleHeight(climber) - length * Math.sin(flat), beside[2]], back, -length * Math.cos(flat))
   /* A slab leans over the floor behind it: the toes stay in front */
-  return { point: add(under, [0, 0, 1], Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, type: null, floor: true }
+  return { point: add(under, back, Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, turn, type: null, floor: true }
 }
 
 /** On tiptoe at most */
-function reachesFloor(toes: Vec3, hip: Vec3, climber: Climber): boolean {
+function reachesFloor({ point, turn }: Spot, hip: Vec3, climber: Climber): boolean {
   const length = soleLength(climber), raised = MOTION.floorHeel[1]
-  return distance(hip, add(toes, [0, Math.sin(raised), Math.cos(raised)], length)) <= linksOf('LF', climber).max * MOTION.reachMargin
+  return distance(hip, add(add(point, [0, 1, 0], length * Math.sin(raised)), wallOut(0, turn), length * Math.cos(raised))) <= linksOf('LF', climber).max * MOTION.reachMargin
 }
 
 /** When each step starts, and when its limb leaves and lands, on the solver's time grid. `slower` stretches a flight that would be too fast. */

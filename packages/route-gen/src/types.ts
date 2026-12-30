@@ -12,7 +12,7 @@ export interface GenHold {
   position: Vec3
   /** The panel the hold is bolted to: 0 vertical, positive overhang, negative slab */
   panelAngleDeg: number
-  /** How far that panel is turned to the side, positive to the right; 0 or absent faces straight out. Only the next hold's ring reads it so far. */
+  /** How far that panel is turned to the side, positive to the right; 0 or absent faces straight out */
   panelTurnDeg?: number
   /** Set on a hold the generator would add: the free T-nut it goes on (ADR-027) */
   slotId?: string
@@ -36,11 +36,12 @@ export interface GenPanel {
   outline: Vec3[]
   /** As a hold's: 0 vertical, positive overhang, negative slab */
   panelAngleDeg: number
+  panelTurnDeg?: number
 }
 
 export interface GenWall {
   holds: GenHold[]
-  /** Where a foot may press on the wall itself; without them it never does */
+  /** The sheets of the wall: what the body keeps off, and where a foot may press. Without them it never presses, and only the holds' own planes are known. */
   panels?: GenPanel[]
 }
 

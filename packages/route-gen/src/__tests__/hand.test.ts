@@ -11,7 +11,7 @@ const TYPES = Object.keys(GRIPS) as HoldType[]
 
 describe('a hand on a hold', () => {
   it.each(TYPES)('puts the fingertips that carry a %s on the hold, from its wrist', (type) => {
-    const pose = handOn(TIPS, 0, SHOULDER, gripOn(type)), wrist = wristFor('RH', pose, type, TIPS, CLIMBER)
+    const pose = handOn({ point: TIPS, angle: 0, turn: 0 }, SHOULDER, gripOn(type)), wrist = wristFor('RH', pose, type, TIPS, CLIMBER)
 
     expect(distance(fingertipsAt('RH', pose, type, wrist, CLIMBER), TIPS)).toBeLessThan(1e-9)
     expect(wrist[1]).toBeLessThan(TIPS[1])
@@ -19,14 +19,14 @@ describe('a hand on a hold', () => {
   })
 
   it('bends the fingers most round a jug and least over a sloper', () => {
-    const reachOf = (type: HoldType) => distance(TIPS, wristFor('RH', handOn(TIPS, 0, SHOULDER, gripOn(type)), type, TIPS, CLIMBER))
+    const reachOf = (type: HoldType) => distance(TIPS, wristFor('RH', handOn({ point: TIPS, angle: 0, turn: 0 }, SHOULDER, gripOn(type)), type, TIPS, CLIMBER))
     expect(reachOf('jug')).toBeLessThan(reachOf('crimp'))
     expect(reachOf('crimp')).toBeLessThan(reachOf('sloper'))
   })
 
   it('has its thumbs on the inside, palms to the wall', () => {
     const thumbX = (hand: 'LH' | 'RH') => {
-      const pose = handOn(TIPS, 0, [30, 150, 35], gripOn('jug')), wrist = wristFor(hand, pose, 'jug', TIPS, CLIMBER)
+      const pose = handOn({ point: TIPS, angle: 0, turn: 0 }, [30, 150, 35], gripOn('jug')), wrist = wristFor(hand, pose, 'jug', TIPS, CLIMBER)
       expect(pose.back[2]).toBeGreaterThan(0)
       return fingerBones(hand, pose, wrist, CLIMBER).find(({ part }) => part === 'thumb_0')!.at[0] - wrist[0]
     }
@@ -35,7 +35,7 @@ describe('a hand on a hold', () => {
   })
 
   it('keeps every finger bone joined to the next', () => {
-    const pose = handOn(TIPS, .5, SHOULDER, gripOn('crimp')), bones = fingerBones('LH', pose, [0, 0, 0], CLIMBER)
+    const pose = handOn({ point: TIPS, angle: .5, turn: 0 }, SHOULDER, gripOn('crimp')), bones = fingerBones('LH', pose, [0, 0, 0], CLIMBER)
     for (let finger = 0; finger < 4; finger++) {
       const [a, b] = bones.filter(({ part }) => part.startsWith(`finger${finger}`)), line = sub(b.at, a.at)
       expect(dot(line, a.along)).toBeCloseTo(Math.hypot(...line), 6)

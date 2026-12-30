@@ -1,9 +1,10 @@
 import { BODY, FLOOR_Y } from '../config/body'
 import { BETA } from '../config/beta'
 import { JOINTS, SEGMENTS as S } from '../config/skeleton'
-import { distance } from '../geometry'
+import { distance, dot, sub } from '../geometry'
 import type { Climber, Vec3 } from '../types'
-import { isOnWall, LIMBS, type Contacts, type Limb, type Pose } from './types'
+import { contactsIn, depthClear, facingsOn, frontsFor, normalOf, outOfView, squareOn, type Keep, type View, type ViewAt } from './facing'
+import { isOnWall, LIMBS, type Contacts, type FootContact, type Limb, type Pose } from './types'
 
 const radians = (degrees: number) => degrees * Math.PI / 180
 export const armLength = (climber: Climber) => climber.heightCm * (S.upperArm + S.forearm + S.hand) + climber.apeIndexCm * BODY.apeIndexPerArm
@@ -26,34 +27,43 @@ export function limbFits(root: Vec3, end: Vec3, a: number, b: number, joint: typ
 }
 
 /**
- * Finite deterministic pelvis/lean search. GenWall loses panel azimuth: assume
- * normals (0, -sin(angle), cos(angle)), with +z on the climber's side.
+ * The least stretched body over these contacts, of every way to face them (ADR-034).
+ * Finite deterministic pelvis/lean search, in the climber's own axes: +z is toward them.
  * Hands join the forearm link; foot height offsets the ankle above its contact.
  * Root-to-contact direction cones follow the torso; this is kinematics, not dynamics.
  */
-export function fitPose(contacts: Contacts, climber: Climber, extraReach = 0, moving: Limb = 'LH'): Pose | null {
+export function fitPose(contacts: Contacts, climber: Climber, extraReach = 0, moving: Limb = 'LH', viewAt: ViewAt = squareOn): Pose | null {
+  let best: Pose | null = null
+  for (const turnDeg of facingsOn(contacts)) best = fitFacing(contacts, climber, viewAt(turnDeg), extraReach, moving, best)
+  return best
+}
+
+/** The least stretched body that faces one way, if it beats the one given */
+export function fitFacing(standing: Contacts, climber: Climber, view: View, extraReach = 0, moving: Limb = 'LH', toBeat: Pose | null = null): Pose | null {
+  const contacts = contactsIn(standing, view.turnDeg)
   const h = climber.heightCm, arm = reachLength(climber), torso = h * S.hipToShoulder
-  if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(arm) || arm <= 0) return null
-  if (distance(contacts.LH.position, contacts.RH.position) > 2 * arm + h * S.shoulderJointWidth + extraReach) return null
+  if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(arm) || arm <= 0) return toBeat
+  if (distance(contacts.LH.position, contacts.RH.position) > 2 * arm + h * S.shoulderJointWidth + extraReach) return toBeat
   const holds = LIMBS.map(limb => contacts[limb]).filter(isOnWall)
-  if (holds.some(hold => !hold.position.every(Number.isFinite) || !Number.isFinite(hold.panelAngleDeg))) return null
+  if (holds.some(hold => !hold.position.every(Number.isFinite) || !Number.isFinite(hold.panelAngleDeg))) return toBeat
   const midX = (contacts.LH.position[0] + contacts.RH.position[0]) / 2
   const low = Math.max(FLOOR_Y + BETA.clearanceCm, Math.max(contacts.LH.position[1], contacts.RH.position[1]) - arm - torso - extraReach)
   const high = Math.min(contacts.LH.position[1], contacts.RH.position[1]) + arm - torso
-  let best: Pose | null = null
+  const fronts = frontsFor(view, contacts)
+  let best = toBeat, found = false
   for (let y = low; y <= high; y += h * BETA.pelvisStep) {
     for (const side of BETA.pelvisSide) for (const depth of BETA.bodyDepth) for (const lean of BETA.torsoLeanDeg) {
       const dy = torso * Math.cos(radians(lean)), dz = torso * Math.sin(radians(lean))
       if (contacts.LF === 'hanging' && contacts.RF === 'hanging' &&
         y + dy > Math.min(contacts.LH.position[1], contacts.RH.position[1]) + h * BETA.hangingShoulderRisePerHeight) continue
-      const z = Math.max(...holds.map(hold => {
+      const z = fronts ? depthClear(fronts, midX + h * side, y, keepsOf(h, dy, dz, h * depth)) ?? Math.max(...holds.map(hold => hold.position[2])) + h * depth : Math.max(...holds.map(hold => {
         const a = radians(hold.panelAngleDeg), c = Math.max(BETA.planeCosMin, Math.cos(a))
         return hold.position[2] + (y - hold.position[1]) * Math.sin(a) / c + h * depth / c + Math.max(0, dy * Math.sin(a) / c - dz)
       }))
       const pelvis: Vec3 = [midX + h * side, y, z]
       const roots = rootsAt(pelvis, dy, dz, h)
       const shoulders = { LH: roots.LH, RH: roots.RH }, hips = { LF: roots.LF, RF: roots.RF }
-      if (holds.some(hold => Object.values(roots).some(root =>
+      if (fronts ? !LIMBS.every(limb => isInSight(roots[limb], contacts[limb])) : holds.some(hold => Object.values(roots).some(root =>
         (root[2] - hold.position[2]) * Math.cos(radians(hold.panelAngleDeg)) -
         (root[1] - hold.position[1]) * Math.sin(radians(hold.panelAngleDeg)) < BETA.clearanceCm))) continue
       let extension = 0, valid = true
@@ -71,10 +81,28 @@ export function fitPose(contacts: Contacts, climber: Climber, extraReach = 0, mo
         extension = Math.max(extension, distance(root, end) / (a + b))
         if (best && extension >= best.extension) { valid = false; break }
       }
-      if (valid && (!best || extension < best.extension)) best = { pelvis, shoulders, hips, extension,
-        centreOfMass: [pelvis[0], y + dy * BETA.comTorsoShare, z + dz * BETA.comTorsoShare] }
+      if (!valid || best && extension >= best.extension) continue
+      best = { pelvis, shoulders, hips, extension, turnDeg: view.turnDeg, centreOfMass: [pelvis[0], y + dy * BETA.comTorsoShare, z + dz * BETA.comTorsoShare] }
+      found = true
     }
   }
-  return best
+  return best && found ? inWorld(best) : best
+}
+
+/** Round a corner a shoulder or hip only has to be in front of the panel its own hand or foot is on */
+export function isInSight(root: Vec3, contact: FootContact): boolean {
+  return !isOnWall(contact) || dot(sub(root, contact.position), normalOf(contact.panelAngleDeg, contact.panelTurnDeg ?? 0)) >= BETA.clearanceCm
+}
+
+/** The trunk as a body search keeps it off the wall: pelvis and neck by the depth it tries, hips and shoulders by the least there is */
+export const keepsOf = (h: number, dy: number, dz: number, offCm: number): Keep[] => [
+  { dx: 0, dy: 0, dz: 0, offCm }, { dx: 0, dy, dz, offCm },
+  ...[-1, 1].flatMap(sign => [{ dx: sign * h * S.hipWidth / 2, dy: 0, dz: 0, offCm: BETA.clearanceCm }, { dx: sign * h * S.shoulderJointWidth / 2, dy, dz, offCm: BETA.clearanceCm }]),
+]
+
+function inWorld(pose: Pose): Pose {
+  const { turnDeg, pelvis, shoulders, hips, centreOfMass } = pose, out = (at: Vec3) => outOfView(at, turnDeg)
+  if (turnDeg === 0) return pose
+  return { ...pose, pelvis: out(pelvis), centreOfMass: out(centreOfMass), shoulders: { LH: out(shoulders.LH), RH: out(shoulders.RH) }, hips: { LF: out(hips.LF), RF: out(hips.RF) } }
 }
 

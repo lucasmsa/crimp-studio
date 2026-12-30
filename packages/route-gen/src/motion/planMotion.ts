@@ -1,14 +1,15 @@
 import { MOTION } from '../config/motion'
+import { viewsOf } from '../beta/facing'
 import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
-import { clamp, distance, ease, mix, sub } from '../geometry'
+import { clamp, distance, ease, mix, radians, sub } from '../geometry'
 import type { HoldShapes } from '../grasp/holdShape'
-import type { Climber, GenHold, Vec3 } from '../types'
-import { isHand, isHold, isOnWall, planeOf, type Plane, type Spot } from './body'
+import type { Climber, GenHold, GenPanel, Vec3 } from '../types'
+import { isHand, isHold, isOnWall, planeOf, sheetOf, type Plane, type Spot } from './body'
 import { clearingOf } from './clearJoints'
 import { freePath, type FreePath } from './freeLimbs'
 import { bodyAt, limbsAt, postureAt, rawJoint } from './frameAt'
 import { hipPath, type Rest } from './hipPath'
-import { byLimb } from './posture'
+import { byLimb, DOFS } from './posture'
 import { freshPosture, type Moment } from './residuals'
 import { settleOnShapes } from './settleOnShapes'
 import { pendulumRate, solvePostures } from './solvePostures'
@@ -30,7 +31,7 @@ export interface Motion {
   seconds: number
   climber: Climber
   tracks: Record<Limb, Track>
-  /** One posture every MOTION.sampleSeconds */
+  /** One posture every MOTION.sampleSeconds, each with the way the climber faces after it */
   postures: number[][]
   planes: Plane[]
   /** The paths of the limbs while they are free, in order */
@@ -39,9 +40,9 @@ export interface Motion {
   clearing: Record<Limb, number[]>
 }
 
-/** Turns a solved beta into one continuous climb. A move that would need a joint to go too fast is given longer, and the climb planned again. Hands and feet land on the holds' real shapes where those are given. */
-export function planMotion(beta: Beta, climber: Climber, shapes: HoldShapes = {}): Motion {
-  const roughly = routeOf(beta, climber), slower = beta.steps.map(() => 1)
+/** Turns a solved beta into one continuous climb. A move that would need a joint to go too fast is given longer, and the climb planned again. Hands and feet land on the holds' real shapes where those are given, and the body keeps off the panels where those are. */
+export function planMotion(beta: Beta, climber: Climber, shapes: HoldShapes = {}, panels: GenPanel[] = []): Motion {
+  const roughly = routeOf(beta, climber, panels), slower = beta.steps.map(() => 1)
   let motion = planAt(roughly, slower, null), route = roughly
   if (Object.keys(shapes).length) {
     route = { ...roughly, spots: settleOnShapes(roughly.spots, stancesOf(beta), shapes, motion) }
@@ -61,9 +62,9 @@ interface Route { beta: Beta; rests: Rest[]; spots: Record<Limb, Spot | null>[];
 
 const stancesOf = ({ start, steps }: Beta): Contacts[] => [start, ...steps.map(step => step.stance)]
 
-function routeOf(beta: Beta, climber: Climber): Route {
-  const stances = stancesOf(beta), rests = hipPath(stances, [null, ...beta.steps.map(step => step.limb)], climber)
-  const planes = [...new Map(stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isOnWall).map(hold => [hold.id, planeOf(hold)])).values()]
+function routeOf(beta: Beta, climber: Climber, panels: GenPanel[]): Route {
+  const stances = stancesOf(beta), rests = hipPath(stances, [null, ...beta.steps.map(step => step.limb)], climber, viewsOf(panels))
+  const planes = panels.length ? panels.map(sheetOf) : [...new Map(stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isOnWall).map(hold => [hold.id, planeOf(hold)])).values()]
   return { beta, rests, planes, climber, spots: spotsAt(stances, rests, planes, climber) }
 }
 
@@ -86,17 +87,19 @@ function planAt({ beta: { steps, cruxIndex }, rests, spots, planes, climber }: R
 
   const stepAt = (now: number) => Math.max(0, times.map(time => time.startsAt <= now + 1e-6).lastIndexOf(true))
   const moments: Moment[] = [], guess: number[][] = []
+  const easedAt = (now: number, i: number) => ease((now - times[i].startsAt) / times[i].seconds)
+  const facingAt = (now: number, i: number) => { const a = rests[i].body.turnDeg, b = rests[i + 1].body.turnDeg; return radians(a + (b - a) * easedAt(now, i)) }
   for (let k = 0; k <= Math.round(seconds / dt); k++) {
     const now = k * dt, i = stepAt(now), { startsAt, lift } = times[i], phases = byLimb(limb => phaseAt(tracks[limb], now))
     const sinkCm = steps[i].dynamic && now < lift ? MOTION.jumpSinkCm * Math.sin(Math.PI * (now - startsAt) / (lift - startsAt)) : 0
     const dangling = phases.LF.kind === 'free' && phases.RF.kind === 'free'
-    moments.push({ phases, seconds: now, planes, sinkCm, dangling, swing: dangling && steps[i].dynamic && now >= times[i].land ? swingAfter(rests[i].body.pelvis, rests[i + 1].body.pelvis, times[i], now, climber) : null })
-    if (before) { guess.push(postureAt(before, before.moves[i].startsAt + (now - startsAt) / times[i].seconds * before.moves[i].seconds)); continue }
-    const way = ease((now - startsAt) / times[i].seconds), a = rests[i].body, b = rests[i + 1].body
+    moments.push({ phases, seconds: now, planes, facing: facingAt(now, i), sinkCm, dangling, swing: dangling && steps[i].dynamic && now >= times[i].land ? swingAfter(rests[i].body.pelvis, rests[i + 1].body.pelvis, times[i], now, climber) : null })
+    if (before) { guess.push(postureAt(before, before.moves[i].startsAt + (now - startsAt) / times[i].seconds * before.moves[i].seconds).slice(0, DOFS)); continue }
+    const way = easedAt(now, i), a = rests[i].body, b = rests[i + 1].body
     guess.push(freshPosture(mix(a.pelvis, b.pelvis, way), a.leanDeg + (b.leanDeg - a.leanDeg) * way))
   }
   const jumping = (k: number) => { const i = stepAt(k * dt); return steps[i].dynamic && k * dt < times[i].land + dt / 2 }
-  const postures = solvePostures(moments, guess, jumping, climber)
+  const postures = solvePostures(moments, guess, jumping, climber).map((posture, k) => [...posture, moments[k].facing])
 
   const on = (i: number) => ({ limbs: byLimb(limb => ({ held: spots[i][limb] !== null })) })
   const motion: Motion = {

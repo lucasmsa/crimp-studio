@@ -1,7 +1,7 @@
 import { MOTION } from '../config/motion'
 import { add } from '../geometry'
 import type { Climber, Vec3 } from '../types'
-import { heightOver } from './body'
+import { heightOver, wallOut } from './body'
 import { bandedSolve } from './bandedSolve'
 import { DOF, DOFS } from './posture'
 import { MOST_RESIDUALS, prepare, residualsAt, type Moment, type Prepared } from './residuals'
@@ -98,9 +98,9 @@ export function solvePostures(moments: Moment[], guess: number[][], jumping: (k:
 export const pendulumRate = (climber: Climber) => Math.sqrt(G / (climber.heightCm * MOTION.dangle.length))
 
 /** Where the pelvis comes to rest under the hands: straight below, or against the wall when that is in the way */
-function hangsAt({ shape, planes }: Prepared, climber: Climber): Vec3 {
+function hangsAt({ shape, planes, facing }: Prepared, climber: Climber): Vec3 {
   const below = add(shape.hands, [0, -climber.heightCm * MOTION.dangle.length, 0])
-  return add(below, [0, 0, Math.max(0, MOTION.dangle.offWallCm - heightOver(planes, below))])
+  return add(below, wallOut(0, facing), Math.max(0, MOTION.dangle.offWallCm - heightOver(planes, below)))
 }
 
 const split = (q: Float64Array, count: number) => Array.from({ length: count }, (_, k) => Array.from(q.subarray(k * DOFS, (k + 1) * DOFS)))

@@ -7,13 +7,14 @@ import { MOTION } from '../config/motion'
 /** What a real climber's body would do over these holds, for the solver to lean toward */
 export interface Shape {
   lean: number; tilt: number; turn: number; bend: number; side: number; twist: number
-  /** Where the body's weight sits sideways, and how high and how far off the wall the pelvis is, in cm */
+  /** Where the body's weight sits to the climber's right, and how high and how far off the wall the pelvis is, in cm */
   over: number; hipHeight: number; offWall: number
   hands: Vec3
 }
 
 const weighed = (weights: readonly number[], values: readonly number[]) => weights.reduce((sum, weight, i) => sum + weight * values[i], 0)
 
+/** Hands and feet are given in the climber's own axes */
 export function postureFor(hands: Record<'LH' | 'RH', Vec3 | null>, feet: Record<'LF' | 'RF', Vec3 | null>, angle: number, climber: Climber): Shape {
   const h = climber.heightCm, up = wallUp(angle)
   const lh = hands.LH ?? hands.RH ?? [0, 0, 0], rh = hands.RH ?? hands.LH ?? [0, 0, 0], held = mix(lh, rh, .5)

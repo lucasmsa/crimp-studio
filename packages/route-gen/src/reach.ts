@@ -1,5 +1,5 @@
 import { BODY, FLOOR_Y } from './config/body'
-import { distance } from './geometry'
+import { acrossAt, distance } from './geometry'
 import type { Climber, GenHold, ProblemHold } from './types'
 
 /** Where the climber is before a move: the hand that stays, and the feet in use */
@@ -84,11 +84,11 @@ export function feetUnder(hand: GenHold, feet: GenHold[], climber: Climber): Gen
 
 /** Holds low enough and close enough under a hand to stand on (modelled, see BODY) */
 export function footCandidates(hand: GenHold, holds: GenHold[], climber: Climber): GenHold[] {
-  const [x, y] = hand.position
+  const y = hand.position[1], turnDeg = hand.panelTurnDeg ?? 0, x = acrossAt(hand.position, turnDeg)
   return holds.filter((foot) => {
     const below = y - foot.position[1]
     return below >= BODY.footMinBelowHandCm &&
       below <= climber.heightCm * BODY.footBelowHandPerHeight &&
-      Math.abs(foot.position[0] - x) <= climber.heightCm * BODY.footSidewaysPerHeight
+      Math.abs(acrossAt(foot.position, turnDeg) - x) <= climber.heightCm * BODY.footSidewaysPerHeight
   })
 }

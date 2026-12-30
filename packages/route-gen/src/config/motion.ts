@@ -12,6 +12,9 @@ export const MOTION = {
   travelCost: .2, offBalanceCost: 1.6, highFootCost: 1.5, footBelowHipCm: 25,
   leanCost: .25, bentArmCost: 4000, straightArm: .95, crouchedLegCost: 4000, openLeg: .6, overFootCost: .15, depthCost: .5,
 
+  /** Which way to face where panels meet: how much a stretched body costs, and a turn of the whole body by fullTurnDeg between two moves */
+  facing: { stretchPower: 6, turnCost: .3, fullTurnDeg: 35 },
+
   /** Fingers and toes meet a hold this far off the wall, and beside its middle when two share it. On the floor a foot stands this far out from its hip. */
   handOutCm: 4, toeOutCm: 2.5, toeOnWallCm: 1, sideCm: 4, besideCm: 4.6,
   /** Fingers go over the top of a hold: this share of its size above the middle, up to a limit */

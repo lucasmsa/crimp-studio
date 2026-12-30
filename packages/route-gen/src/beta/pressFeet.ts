@@ -42,7 +42,7 @@ export function pressFeet(start: Contacts, planned: BetaStep[], wall: GenWall, i
     const after = planned[i], hips = [poseOf({ ...stance, [foot]: 'hanging' }, null), poseOf({ ...after.stance, [foot]: 'hanging' }, after.dynamic ? after.limb : null)]
     const until = planned.findIndex((step, k) => k >= i && step.limb === foot), ahead = planned.slice(i, until < 0 ? undefined : until).filter(step => isHand(step.limb)).length
     let best: WallSpot | null = null, most = 0
-    if (ahead) for (const spot of hips.flatMap(pose => pose ? spotsFor(foot, pose.pelvis, stance[other(foot)]) : [])) {
+    if (ahead) for (const spot of hips.flatMap(pose => pose ? spotsFor(foot, pose, stance[other(foot)]) : [])) {
       if (!poseOf({ ...stance, [foot]: spot }, null)) continue
       const served = servesFrom(i, foot, spot)
       if (served > most) { best = spot; most = served }

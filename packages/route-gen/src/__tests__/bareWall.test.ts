@@ -93,7 +93,7 @@ describe('feet on bare wall (ADR-029, amended 2026-12-29)', { timeout: 60_000 },
 
 describe('where a foot may press', () => {
   const hips: Vec3 = [3, 140, 20]
-  const spotOn = (panels: GenPanel[], holds: GenHold[] = [], pelvis = hips) => wallSpots({ holds, panels }, new Set(), CLIMBER)('LF', pelvis, 'hanging')[0] ?? null
+  const spotOn = (panels: GenPanel[], holds: GenHold[] = [], pelvis = hips) => wallSpots({ holds, panels }, new Set(), CLIMBER)('LF', { pelvis, turnDeg: 0 }, 'hanging')[0] ?? null
 
   it('is on the grid, on the panel, below the hip within a bent leg', () => {
     const spot = spotOn([panelAt(-15)], [], [3, 140, -20])!
@@ -120,7 +120,7 @@ describe('where a foot may press', () => {
     const free = spotOn([panelAt(0)])!, offered: GenHold = { ...holdAt('new', 0, 0), position: free.position, slotId: 'slot' }
 
     expect(spotOn([panelAt(0)], [offered])).toEqual(free)
-    expect(wallSpots({ holds: [offered], panels: [panelAt(0)] }, new Set(['new']), CLIMBER)('LF', hips, 'hanging')[0]).not.toEqual(free)
+    expect(wallSpots({ holds: [offered], panels: [panelAt(0)] }, new Set(['new']), CLIMBER)('LF', { pelvis: hips, turnDeg: 0 }, 'hanging')[0]).not.toEqual(free)
   })
   it('takes the panel in front where two overlap, and none when that one overhangs', () => {
     const behind = panelAt(0), inFront = { ...panelAt(0), outline: panelAt(0).outline.map(([x, y]): Vec3 => [x, y, 15]) }
@@ -129,9 +129,9 @@ describe('where a foot may press', () => {
     expect(spotOn([behind, { ...inFront, panelAngleDeg: 20 }])).toBeNull()
   })
   it('does not put a foot where the other one is, or across it', () => {
-    const find = wallSpots({ holds: [], panels: [panelAt(0)] }, new Set(), CLIMBER), left = find('LF', hips, 'hanging')[0]
+    const find = wallSpots({ holds: [], panels: [panelAt(0)] }, new Set(), CLIMBER), left = find('LF', { pelvis: hips, turnDeg: 0 }, 'hanging')[0]
 
-    const right = find('RF', [left.position[0], 140, 20], left)
+    const right = find('RF', { pelvis: [left.position[0], 140, 20], turnDeg: 0 }, left)
     expect(right.length).toBeGreaterThan(0)
     for (const { id, position } of right) {
       expect(id).not.toBe(left.id)

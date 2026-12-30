@@ -2,6 +2,7 @@ import { BETA } from '../config/beta'
 import type { Climber, GenHold, GenWall, ProblemHold } from '../types'
 import { betaGrade, avoidanceOf, stepCost, stepDifficulty } from './difficulty'
 import { MinHeap } from './heap'
+import { viewsOf } from './facing'
 import { fitPose } from './skeleton'
 import { pressFeet } from './pressFeet'
 import { isOnWall, isWallSpot, LIMBS, type BetaResult, type BetaStep, type Contacts, type FootContact, type Pose } from './types'
@@ -29,10 +30,10 @@ export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climbe
   // A foot takes a hand hold only once both hands are above it.
   const blocked = ({ LH, RH, LF, RF }: Contacts) => [LF, RF].some(foot => typeof foot !== 'string' && handIds.has(foot.id) &&
     foot.position[1] >= Math.min(LH.position[1], RH.position[1]))
-  const cache: PoseCache = options.poses ?? new Map()
+  const cache: PoseCache = options.poses ?? new Map(), viewAt = viewsOf(wall.panels)
   const poseOf = (stance: Contacts, extra = 0, limb: typeof LIMBS[number] = 'LH') => {
     const key = keyOf(stance) + (extra ? limb : '')
-    if (!cache.has(key)) cache.set(key, fitPose(stance, climber, extra, limb))
+    if (!cache.has(key)) cache.set(key, fitPose(stance, climber, extra, limb, viewAt))
     return cache.get(key)!
   }
   const press = (start: Contacts, steps: BetaStep[]) => pressFeet(start, steps, wall, new Set(problem.map(hold => hold.holdId)), climber,
@@ -72,7 +73,7 @@ export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climbe
       if (!pose) continue
       const difficulty = stepDifficulty(stance, pose, limb, dynamic, climber)
       const step = { limb, to, difficulty, dynamic, stance }
-      enqueue(stance, node.cost + stepCost(difficulty, dynamic) + avoidanceOf(stance), node, step)
+      enqueue(stance, node.cost + stepCost(difficulty, dynamic) + avoidanceOf(stance, pose), node, step)
     }
   }
   return fail('unreachable', expansions)

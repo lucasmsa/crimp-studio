@@ -260,15 +260,15 @@ describe('awkward positions (ADR-029, amended 2026-12-29)', () => {
   it('avoids a match or a shared foothold even on a jug, without grading it harder', () => {
     const [a, b] = hands('jug')
 
-    expect(avoidanceOf({ LH: a, RH: b, ...feet })).toBe(0)
-    expect(avoidanceOf({ LH: a, RH: a, ...feet })).toBeGreaterThan(0)
-    expect(avoidanceOf({ LH: a, RH: b, LF: feet.LF, RF: feet.LF })).toBeGreaterThan(0)
+    expect(avoidanceOf({ LH: a, RH: b, ...feet }, { turnDeg: 0 })).toBe(0)
+    expect(avoidanceOf({ LH: a, RH: a, ...feet }, { turnDeg: 0 })).toBeGreaterThan(0)
+    expect(avoidanceOf({ LH: a, RH: b, LF: feet.LF, RF: feet.LF }, { turnDeg: 0 })).toBeGreaterThan(0)
   })
   it('avoids crossed hands without grading them harder', () => {
     const stance = { LH: at('l', -20, 150), RH: at('r', 20, 150), ...feet }, crossed = { ...stance, LH: stance.RH, RH: stance.LH }
 
-    expect(avoidanceOf(stance)).toBe(0)
-    expect(avoidanceOf(crossed)).toBeGreaterThan(0)
+    expect(avoidanceOf(stance, { turnDeg: 0 })).toBe(0)
+    expect(avoidanceOf(crossed, { turnDeg: 0 })).toBeGreaterThan(0)
   })
   it('stands on two footholds instead of putting both feet on one', () => {
     const { steps } = solved(run('ladder feet', ladder))

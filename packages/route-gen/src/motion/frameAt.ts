@@ -10,7 +10,7 @@ import { looseHand, looseToes, passing } from './looseLimbs'
 import { mixGrip, mixHand, type HandPose } from './hand'
 import { isHandLimb, onlyEnd, onSpot, onTheWay, roundShoulder, type LimbEnd } from './limbs'
 import type { Motion } from './planMotion'
-import { bend, byLimb, DOFS, poleOf, trunkOf, type Segment, type Trunk } from './posture'
+import { bend, byLimb, FACING, poleOf, trunkOf, type Segment, type Trunk } from './posture'
 import { towardIn, wayOf } from './residuals'
 import { phaseAt } from './timeline'
 
@@ -54,7 +54,7 @@ export function frameAt(motion: Motion, at: number): Frame {
 export function postureAt({ postures }: Motion, seconds: number): number[] {
   const at = clamp(seconds / MOTION.sampleSeconds, 0, postures.length - 1), i = Math.min(Math.floor(at), Math.max(0, postures.length - 2)), t = at - i
   const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(k => postures[clamp(k, 0, postures.length - 1)])
-  return Array.from({ length: DOFS }, (_, j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))
+  return Array.from({ length: FACING + 1 }, (_, j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))
 }
 
 /** Where a hand is going, so the shoulder can rise to it, before the arm is known */
@@ -84,7 +84,7 @@ export function bodyAt(motion: Motion, seconds: number): { q: number[]; trunk: T
   const { climber, tracks } = motion, q = postureAt(motion, seconds)
   const lh = handOf(motion, 'LH', seconds), rh = handOf(motion, 'RH', seconds), spare: Vec3 = lh ?? rh ?? [q[0], q[1], q[2]]
   const hands = { LH: lh ?? spare, RH: rh ?? spare }
-  let trunk = trunkOf(q, hands, climber)
+  let trunk = trunkOf(q, hands, climber, q[FACING])
   for (let pass = 0; pass < SETTLE_PASSES; pass++) {
     let moved = 0
     for (const limb of LIMBS) {
@@ -96,7 +96,7 @@ export function bodyAt(motion: Motion, seconds: number): { q: number[]; trunk: T
       const toward = unit(sub(end, root))
       for (const axis of [0, 1, 2]) q[axis] += toward[axis] * pull
       moved += Math.abs(pull)
-      trunk = trunkOf(q, hands, climber)
+      trunk = trunkOf(q, hands, climber, q[FACING])
     }
     if (moved < 1e-4) break
   }
@@ -131,11 +131,11 @@ function figureAt(motion: Motion, seconds: number): { trunk: Trunk; limbs: Recor
     if (!phase.from && isHandLimb(limb)) {
       const way = wayOf(phase, seconds), from = loose(), to = onSpot(limb, phase.to, root, pole, climber)
       const { hand } = onTheWay(limb, from, null, to, phase.to, way, climber)
-      return joined({ ...to, hand, end: passing(limb, root, roundShoulder(limb, root, from.end, to.end, way, climber), way, motion) }, 'moving')
+      return joined({ ...to, hand, end: passing(limb, trunk, roundShoulder(limb, trunk, from.end, to.end, way, climber), way, motion) }, 'moving')
     }
     const from = phase.from ? onSpot(limb, phase.from, root, pole, climber) : loose()
     const between = onTheWay(limb, from, phase.from, onSpot(limb, phase.to, root, pole, climber), phase.to, wayOf(phase, seconds), climber)
-    return joined({ ...between, end: passing(limb, root, between.end, wayOf(phase, seconds), motion) }, 'moving')
+    return joined({ ...between, end: passing(limb, trunk, between.end, wayOf(phase, seconds), motion) }, 'moving')
   })
   return { trunk, limbs }
 }

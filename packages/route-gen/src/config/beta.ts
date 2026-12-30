@@ -9,6 +9,8 @@ export const BETA = {
   poolExpansions: 36000,
   maxExpansions: 12000,
   pelvisSide: [-.2, 0, .2], pelvisStep: .04, bodyDepth: [.10], torsoLeanDeg: [-20, 0, 20],
+  /** Panels turned by less than this from one another count as one way to face (ADR-034) */
+  facing: { sameTurnDeg: 2 },
   clearanceCm: 2, planeCosMin: .05, comTorsoShare: .45,
   jumpReachPerHeight: .22,
   /** No unsupported mantles: shoulders stay at or below the lower hand without feet. */

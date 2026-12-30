@@ -1,6 +1,6 @@
 import { MOTION } from '../config/motion'
 import { LIMBS, type Limb } from '../beta/types'
-import { add, clamp, distance, dot, ease, mix, sub, unit } from '../geometry'
+import { add, clamp, distance, dot, ease, mix, sub, turnedRight, unit } from '../geometry'
 import type { Climber, Vec3 } from '../types'
 import { ankleEase } from './ankle'
 import { heightOver, isHand, linksOf, sideOf, type Plane } from './body'
@@ -9,8 +9,8 @@ import { bend, DOF, poleOf, trunkOf, type Posture } from './posture'
 import { angleOf, postureFor, type Shape } from './shape'
 import type { Phase } from './timeline'
 
-/** Everything the solver knows about one moment before it picks a posture. `swing` is how far the hips are thrown past hanging still, after a jump that cut the feet. */
-export interface Moment { phases: Record<Limb, Phase>; seconds: number; planes: Plane[]; sinkCm: number; dangling: boolean; swing: Vec3 | null }
+/** Everything the solver knows about one moment before it picks a posture. `facing` is which way the climber stands square to, in radians. `swing` is how far the hips are thrown past hanging still, after a jump that cut the feet. */
+export interface Moment { phases: Record<Limb, Phase>; seconds: number; planes: Plane[]; facing: number; sinkCm: number; dangling: boolean; swing: Vec3 | null }
 export const MOST_RESIDUALS = 96
 
 const W = MOTION.weigh
@@ -36,26 +36,29 @@ export function towardIn(phase: Exclude<Phase, { kind: 'free' }>, seconds: numbe
 export interface Prepared extends Moment { hands: Record<'LH' | 'RH', Vec3 | null>; shape: Shape }
 
 export function prepare(moment: Moment, climber: Climber): Prepared {
-  const { phases, seconds } = moment
+  const { phases, seconds, facing } = moment
   const hands = { LH: handAt(phases.LH, seconds), RH: handAt(phases.RH, seconds) }
+  /* The fit of real climbers is in their own axes */
+  const seen = (at: Vec3 | null) => at && turnedRight(at, -facing)
   const toes = (foot: 'LF' | 'RF'): Vec3 | null => {
     const phase = phases[foot]
-    return phase.kind === 'free' ? null : towardIn(phase, seconds)
+    return phase.kind === 'free' ? null : seen(towardIn(phase, seconds))
   }
   const inUse = LIMBS.map(limb => phases[limb]).flatMap(phase => phase.kind === 'on' && !phase.spot.floor ? [phase.spot] : phase.kind === 'moving' ? [phase.to] : [])
-  return { ...moment, hands, shape: postureFor(hands, { LF: toes('LF'), RF: toes('RF') }, angleOf(inUse), climber) }
+  const shape = postureFor({ LH: seen(hands.LH), RH: seen(hands.RH) }, { LF: toes('LF'), RF: toes('RF') }, angleOf(inUse), climber)
+  return { ...moment, hands, shape: { ...shape, hands: turnedRight(shape.hands, facing) } }
 }
 
 /** How far a posture is from a good one at this moment, as misses to be squared and summed. Answers with how many it wrote. */
 export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out: Float64Array): number {
-  const { phases, seconds, planes, shape, hands, dangling } = moment
+  const { phases, seconds, planes, shape, hands, dangling, facing } = moment
   let n = 0
   const put = (miss: number) => { out[n++] = miss }
   const over = (value: number, limit: number, size: number) => put(Math.max(0, value - limit) / size)
   const within = (value: number, [low, high]: readonly [number, number], size: number) => put((Math.max(0, value - high) - Math.max(0, low - value)) / size)
 
   const spare = hands.LH ?? hands.RH ?? [q[0], q[1] + 100, q[2]] as Vec3
-  const trunk = trunkOf(q, { LH: hands.LH ?? spare, RH: hands.RH ?? spare }, climber), { pelvis, chest, roots } = trunk
+  const trunk = trunkOf(q, { LH: hands.LH ?? spare, RH: hands.RH ?? spare }, climber, facing), { pelvis, chest, roots, right, back } = trunk
 
   let longest = 0, shortest = 0
   for (const limb of LIMBS) {
@@ -115,14 +118,14 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
   if (dangling) {
     /* On its hands alone the trunk lines up with the pull */
     const pull = sub(shape.hands, pelvis.at)
-    put((q[DOF.lean] - Math.atan2(pull[2], Math.max(20, pull[1]))) / W.lean)
-    put((q[DOF.tilt] + Math.atan2(pull[0], Math.max(20, pull[1]))) / W.tilt)
+    put((q[DOF.lean] - Math.atan2(dot(pull, back), Math.max(20, pull[1]))) / W.lean)
+    put((q[DOF.tilt] + Math.atan2(dot(pull, right), Math.max(20, pull[1]))) / W.tilt)
   } else {
     put((q[DOF.lean] - shape.lean) / W.lean)
     put((q[DOF.tilt] - shape.tilt) / W.tilt)
     put((heightOver(planes, pelvis.at) - shape.offWall) / W.offWallCm)
     const middle = add(pelvis.at, sub(mix(roots.LH, roots.RH, .5), pelvis.at), .35)
-    put((middle[0] - shape.over) / W.balanceCm)
+    put((dot(middle, right) - shape.over) / W.balanceCm)
     put((pelvis.at[1] - shape.hipHeight + moment.sinkCm) / W.hipHeightCm)
   }
   return n

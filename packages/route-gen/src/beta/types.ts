@@ -2,7 +2,7 @@ import type { GenHold, Vec3 } from '../types'
 
 export type Limb = 'LH' | 'RH' | 'LF' | 'RF'
 /** A place on the wall itself that a foot presses on */
-export interface WallSpot { kind: 'wall'; id: string; position: Vec3; panelAngleDeg: number }
+export interface WallSpot { kind: 'wall'; id: string; position: Vec3; panelAngleDeg: number; panelTurnDeg?: number }
 export type FootContact = GenHold | WallSpot | 'floor' | 'hanging'
 export interface Contacts { LH: GenHold; RH: GenHold; LF: FootContact; RF: FootContact }
 export interface Pose {
@@ -11,6 +11,8 @@ export interface Pose {
   hips: Record<'LF' | 'RF', Vec3>
   centreOfMass: Vec3
   extension: number
+  /** Which way the climber faces: 0 straight at the wall, positive as for a panel turned to the right */
+  turnDeg: number
 }
 export interface BetaStep { limb: Limb; to: GenHold | FootContact; difficulty: number; dynamic: boolean; stance: Contacts }
 export type BetaResult =

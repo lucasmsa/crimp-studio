@@ -13,7 +13,7 @@ const OUT_OF_SURFACE = new THREE.Vector3(0, 0, 1)
  * at y = 0, with the angle of the surface it is bolted to. Holds on a volume's
  * facet take the facet's angle, since that is what the hand meets. A hold whose
  * mount no longer resolves is left out rather than guessed at. The panels go
- * along so a foot can press on the wall between the holds.
+ * along too.
  */
 export function toGenWall(wall: Pick<Wall, 'faces' | 'holds'>): GenWall {
   const transforms = computeFaceTransforms(wall.faces)
@@ -31,12 +31,16 @@ export function toGenWall(wall: Pick<Wall, 'faces' | 'holds'>): GenWall {
     }]
   })
 
-  const panels = resolveWallSurfaces(wall.faces, transforms).surfaces.map(({ outline, transform }): GenPanel => ({
+  return { holds, panels: panelsOf(wall.faces, transforms) }
+}
+
+/** The sheets of the wall by their corners, for a foot to press on and the body to keep off */
+export function panelsOf(faces: Wall['faces'], transforms = computeFaceTransforms(faces)): GenPanel[] {
+  return resolveWallSurfaces(faces, transforms).surfaces.map(({ outline, transform }): GenPanel => ({
     outline: outline.map(([u, v]) => inCm(faceLocalToWorld(transform, u, v))),
     panelAngleDeg: steepness(transform.quaternion),
+    panelTurnDeg: turn(transform.quaternion),
   }))
-
-  return { holds, panels }
 }
 
 const inCm = ({ x, y, z }: THREE.Vector3): Vec3 => [x * M_TO_CM, y * M_TO_CM, z * M_TO_CM]
