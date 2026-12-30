@@ -3,12 +3,13 @@ import type { Climber, GenHold, GenWall, ProblemHold } from '../types'
 import { betaGrade, avoidanceOf, stepCost, stepDifficulty } from './difficulty'
 import { MinHeap } from './heap'
 import { fitPose } from './skeleton'
-import { LIMBS, type BetaResult, type BetaStep, type Contacts, type FootContact, type Pose } from './types'
+import { pressFeet } from './pressFeet'
+import { isOnWall, isWallSpot, LIMBS, type BetaResult, type BetaStep, type Contacts, type FootContact, type Pose } from './types'
 
 interface Node { stance: Contacts; key: string; cost: number; priority: number; sequence: number; parent?: Node; step?: BetaStep }
 /** Fitted poses by stance. Solves may share one only on the same wall and climber. */
 export type PoseCache = Map<string, Pose | null>
-const keyOf = (stance: Contacts) => JSON.stringify(LIMBS.map(limb => typeof stance[limb] === 'string' ? [stance[limb]] : [0, (stance[limb] as GenHold).id]))
+const keyOf = (stance: Contacts) => JSON.stringify(LIMBS.map(limb => { const at = stance[limb]; return isOnWall(at) ? [isWallSpot(at) ? 1 : 0, at.id] : [at] }))
 
 /** A* over one-limb contact changes. The budget counts expanded stances, never elapsed time. */
 export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climber, options: { maxExpansions?: number; poses?: PoseCache } = {}): BetaResult {
@@ -34,6 +35,8 @@ export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climbe
     if (!cache.has(key)) cache.set(key, fitPose(stance, climber, extra, limb))
     return cache.get(key)!
   }
+  const press = (start: Contacts, steps: BetaStep[]) => pressFeet(start, steps, wall, new Set(problem.map(hold => hold.holdId)), climber,
+    (stance, jumping) => jumping ? poseOf(stance, climber.heightCm * BETA.jumpReachPerHeight, jumping) : poseOf(stance))
   const open = new MinHeap<Node>(), costs = new Map<string, number>()
   let sequence = 0, expansions = 0
   // Each unmatched hand needs at least one move, each costing at least baseCost.
@@ -54,7 +57,7 @@ export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climbe
   while (open.size) {
     const node = open.pop()
     if (node.cost !== costs.get(node.key)) continue
-    if (node.stance.LH.id === top && node.stance.RH.id === top) return result(node, problem, expansions)
+    if (node.stance.LH.id === top && node.stance.RH.id === top) return result(node, problem, expansions, press)
     if (expansions >= budget) return fail('budget', expansions)
     expansions++
     for (const limb of LIMBS) for (const to of limb.endsWith('H') ? hands : feet) {
@@ -75,13 +78,14 @@ export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climbe
   return fail('unreachable', expansions)
 }
 
-function result(node: Node, problem: ProblemHold[], expansions: number): BetaResult {
-  const steps: BetaStep[] = []
+function result(node: Node, problem: ProblemHold[], expansions: number, press: (start: Contacts, steps: BetaStep[]) => BetaStep[]): BetaResult {
+  const planned: BetaStep[] = []
   let cursor = node
-  while (cursor.parent) { steps.push(cursor.step!); cursor = cursor.parent }
-  steps.reverse()
+  while (cursor.parent) { planned.push(cursor.step!); cursor = cursor.parent }
+  planned.reverse()
+  const steps = press(cursor.stance, planned)
   const handOrder = [cursor.stance.LH.id, cursor.stance.RH.id, ...steps.filter(step => step.limb.endsWith('H')).map(step => (step.to as GenHold).id)]
-  const used = new Set([...handOrder, ...[cursor.stance.LF, cursor.stance.RF, ...steps.map(step => step.to)].filter((to): to is GenHold => typeof to !== 'string').map(to => to.id)])
+  const used = new Set([...handOrder, ...[cursor.stance.LF, cursor.stance.RF, ...planned.map(step => step.to)].filter(isOnWall).map(to => to.id)])
   const cruxIndex = steps.reduce((best, step, i) => best < 0 || step.difficulty > steps[best].difficulty ? i : best, -1)
   return { ok: true, start: cursor.stance, steps, handOrder, skippedHoldIds: problem.filter(hold => hold.role === 'foot' ? !used.has(hold.holdId) : !handOrder.includes(hold.holdId)).map(hold => hold.holdId), grade: betaGrade(steps), cruxIndex, expansions }
 }

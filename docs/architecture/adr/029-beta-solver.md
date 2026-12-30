@@ -261,4 +261,35 @@ Of the 26 problems set before step 1 (seeds 1 to 8), solved again: 5 have no way
 1.0 higher on average, 2.6 at most. A kept problem still shows the grade it was saved with.
 
 Only the feet on nothing are left, for step 2. The hip joints have the same fault as the shoulders, 0.191 against 0.096 on
-the climbers, and are not changed: the spot under a hip in step 2 should use the measured width.
+the climbers, and are not changed: the spot under a hip in step 2 uses the measured width.
+
+### Step 2, done 2026-12-30: bare wall
+The feet are placed after the search, in `beta/pressFeet.ts`, not inside it. With one spot per hip in the search, 4 of 32
+runs on seeds 9 to 16 found no problem within the budget, and 138 of 147 hanging steps had a spot in reach that was left
+unused: a foot step costs as much as any other step there and gains little. So the hands go where they went before, and
+each foot the beta leaves on nothing is pressed on the wall where it can be.
+
+- **Which spot.** Under the hip as it is or as it will be after the next hand move, knee bent 60 degrees. Of those, the one
+  that serves the most moves to come. With only the hip as it is, 29% of steps still had a foot on nothing.
+- **Clear of holds.** By the size each type is drawn at (`HOLD_FOOTPRINT_CM`), plus 5 cm. The panel in front counts where two
+  overlap, and one turned more than 45 degrees to the side takes no foot.
+- **After a jump** no still body holds the landing, so a foot stays on the wall through a jump only if it also fits the step after.
+- **Support.** 0.1 of a foot's usual load on vertical, rising to 0.34 at 30 degrees of slab, under the 0.36 of the smallest
+  crimp. Modelled: at 0.2 a V7 on the real wall fell 1.27 grades short, so 0.1 was taken.
+
+| Real wall, V2 to V5, seeds 1 to 8 and 9 to 16 | Before step 2 | Now | Passes at |
+|---|---|---|---|
+| A foot on nothing | 47%, 53% | 14%, 9% | 24% |
+| Hands matched | 36%, 30% | 37%, 32%, 34% in all | 35% |
+| Feet on one hold | 6%, 3% | 6%, 3% | 10% |
+| Feet crossed | 1%, 1% | 3%, 3% | real climbers 3% |
+| BetaMove agreement, 704 problems | 0.923 | 0.923 | 0.90 |
+| V3, V5 and V7 at seeds 1 to 3, furthest from the target | 0.97 | 0.95 | 1 |
+| Slowest of those runs | 12 s | 12 s | |
+| A run that spends the whole budget, in Chrome | 17 s | 11 s | 30 s |
+
+- **More feet on the wall than real climbers.** 110 of 316 foot landings are on bare wall, against 28 of 459. Those climbs
+  were on easy routes with footholds; a problem set here has few.
+- **Feet crossed** rose with the feet that are now on: a foot goes to a hold across the one on the wall. The search does not see it.
+- MoonBoard has no panels in the check, so its agreement and grades cannot move. The effect on the grade is an estimate.
+- **Left:** a climber watches a few climbs.

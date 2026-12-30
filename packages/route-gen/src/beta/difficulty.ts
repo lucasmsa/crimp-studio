@@ -3,15 +3,24 @@ import { CRUX_TEMPERATURE } from '../config/grading'
 import { clamp, distance } from '../geometry'
 import { holdDifficulty } from '../grade'
 import type { Climber, GenHold } from '../types'
-import type { BetaStep, Contacts, FootContact, Limb, Pose } from './types'
+import { isHold, isOnWall, type BetaStep, type Contacts, type FootContact, type Limb, type Pose } from './types'
 
-const sharesHold = (a: FootContact, b: FootContact) => typeof a !== 'string' && typeof b !== 'string' && a.id === b.id
+const sharesHold = (a: FootContact, b: FootContact) => isHold(a) && isHold(b) && a.id === b.id
+
+/** How much of a foot's usual load it carries: all on the floor, less the smaller the hold, least on the bare wall */
+function supportOf(foot: FootContact): number {
+  if (foot === 'hanging') return 0
+  if (foot === 'floor') return 1
+  if (isHold(foot)) return clamp(1 - holdDifficulty(foot) * BETA.footHardnessLoss, 0, 1)
+  const { support: [vertical, slab], fullLeanDeg } = BETA.wallSpot
+  return vertical + (slab - vertical) * clamp(-foot.panelAngleDeg / fullLeanDeg, 0, 1)
+}
 
 /** Two hands or two feet on one hold are harder the smaller it is, and free on a jug. Crossed feet cost the same anywhere. */
 function awkwardness({ LH, RH, LF, RF }: Contacts): number {
   const match = sharesHold(LH, RH) ? BETA.matchWeight * holdDifficulty(LH) : 0
-  if (typeof LF === 'string' || typeof RF === 'string') return match
-  if (sharesHold(LF, RF)) return match + BETA.sharedFootWeight * holdDifficulty(LF)
+  if (!isOnWall(LF) || !isOnWall(RF)) return match
+  if (isHold(LF) && sharesHold(LF, RF)) return match + BETA.sharedFootWeight * holdDifficulty(LF)
   return match + (LF.position[0] - RF.position[0] > BETA.crossedCm ? BETA.crossedFeetDifficulty : 0)
 }
 
@@ -24,8 +33,7 @@ export function stepDifficulty(stance: Contacts, pose: Pose, limb: Limb, dynamic
   const hands = [stance.LH, stance.RH]
   const steep = clamp(Math.max(...hands.map(hold => hold.panelAngleDeg)) / 90, 0, 1)
   const feet = (['LF', 'RF'] as const).filter(foot => foot !== limb).map(foot => stance[foot])
-  const support = feet.reduce((sum, foot) => sum + (foot === 'hanging' ? 0 : foot === 'floor' ? 1 :
-    clamp(1 - holdDifficulty(foot) * BETA.footHardnessLoss, 0, 1)), 0)
+  const support = feet.reduce((sum, foot) => sum + supportOf(foot), 0)
   const load = 1 - support * BETA.footLoad * (1 - steep * BETA.overhangFootLoss)
   const grip = hands.reduce((sum, hold) => sum + holdDifficulty(hold), 0) / hands.length
   const supportX = feet.filter(foot => foot !== 'hanging').map(foot => typeof foot === 'string' ? pose.pelvis[0] : foot.position[0])

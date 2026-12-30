@@ -4,6 +4,8 @@ export const SEGMENTS = {
   footHeight: .039, biacromialWidth: .259, hipWidth: .191, hipToShoulder: .288,
   /** Between the shoulder joints, where the arms hinge: the median of 22 climbers (tools/climb-reference/proportions.py). biacromialWidth is the outside of the body. */
   shoulderJointWidth: .185,
+  /** Between the hip joints, where the legs hinge, measured the same way. hipWidth is the outside of the body. */
+  hipJointWidth: .096,
   /** Modelled: how much of the hand still adds reach once its fingers close on a hold */
   handClosedShare: .7,
 } as const

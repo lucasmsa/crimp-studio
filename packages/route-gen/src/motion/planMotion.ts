@@ -3,7 +3,7 @@ import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
 import { clamp, distance, ease, mix, sub } from '../geometry'
 import type { HoldShapes } from '../grasp/holdShape'
 import type { Climber, GenHold, Vec3 } from '../types'
-import { isHand, isHold, planeOf, type Plane, type Spot } from './body'
+import { isHand, isHold, isOnWall, planeOf, type Plane, type Spot } from './body'
 import { clearingOf } from './clearJoints'
 import { freePath, type FreePath } from './freeLimbs'
 import { bodyAt, limbsAt, postureAt, rawJoint } from './frameAt'
@@ -63,7 +63,7 @@ const stancesOf = ({ start, steps }: Beta): Contacts[] => [start, ...steps.map(s
 
 function routeOf(beta: Beta, climber: Climber): Route {
   const stances = stancesOf(beta), rests = hipPath(stances, [null, ...beta.steps.map(step => step.limb)], climber)
-  const planes = [...new Map(stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isHold).map(hold => [hold.id, planeOf(hold)])).values()]
+  const planes = [...new Map(stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isOnWall).map(hold => [hold.id, planeOf(hold)])).values()]
   return { beta, rests, planes, climber, spots: spotsAt(stances, rests, planes, climber) }
 }
 

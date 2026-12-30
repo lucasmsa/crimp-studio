@@ -475,6 +475,7 @@
           "hold": "Both feet {{on}}",
           "start": "Both feet on the start hold",
           "floor": "Feet on the floor",
+          "wall": "Both feet on the wall",
           "off": "Feet come off",
           "stillOff": "Feet still off"
         },
@@ -482,12 +483,14 @@
           "hold": "left foot {{on}}",
           "start": "left foot on the start hold",
           "floor": "left foot on the floor",
+          "wall": "left foot on the wall",
           "flag": "left foot flags"
         },
         "RF": {
           "hold": "right foot {{on}}",
           "start": "right foot on the start hold",
           "floor": "right foot on the floor",
+          "wall": "right foot on the wall",
           "flag": "right foot flags"
         }
       }

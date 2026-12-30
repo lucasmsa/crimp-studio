@@ -1,6 +1,6 @@
 import { STYLE_CHECK } from './config/style'
 import { distance } from './geometry'
-import type { BetaStep } from './beta/types'
+import { isHold, isWallSpot, type BetaStep } from './beta/types'
 import type { Climber, DisabledStyleCode, GenHold, GenSlot, GenWall, ProblemHold, Style } from './types'
 
 export function disabledStyles(wall: GenWall, slots: GenSlot[] = []): Partial<Record<Style, DisabledStyleCode>> {
@@ -28,7 +28,7 @@ export function meetsStyle(style: Style, problem: ProblemHold[], wall: GenWall, 
   if (style === 'technical') {
     const feet = (['LF', 'RF'] as const).filter(limb => limb !== crux.limb).map(limb => crux.stance[limb]).filter(foot => foot !== 'hanging')
     return hands.every(hold => hold.panelAngleDeg <= STYLE_CHECK.verticalAngleDeg) && !crux.dynamic &&
-      feet.length > 0 && feet.every(foot => typeof foot !== 'string' && foot.sizeCm <= STYLE_CHECK.smallFootCm)
+      feet.length > 0 && feet.every(foot => isWallSpot(foot) || isHold(foot) && foot.sizeCm <= STYLE_CHECK.smallFootCm)
   }
   if (crux.limb !== 'LH' && crux.limb !== 'RH' || typeof crux.to === 'string') return false
   if (Math.max(crux.stance.LH.panelAngleDeg, crux.stance.RH.panelAngleDeg) <= STYLE_CHECK.verticalAngleDeg) return false

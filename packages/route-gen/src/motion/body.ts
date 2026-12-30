@@ -2,7 +2,10 @@ import { FLOOR_Y } from '../config/body'
 import { MOTION } from '../config/motion'
 import { JOINTS, SEGMENTS as S } from '../config/skeleton'
 import { armLength, limbFits, rootsAt } from '../beta/skeleton'
-import type { FootContact, Limb } from '../beta/types'
+import { isHold, isOnWall, type Limb, type WallSpot } from '../beta/types'
+
+export { isHold, isOnWall }
+type OnWall = GenHold | WallSpot
 import { add, distance, dot, radians, sub } from '../geometry'
 import type { Climber, GenHold, HoldType, Vec3 } from '../types'
 import type { HandPose } from './hand'
@@ -15,18 +18,17 @@ export interface Plane { point: Vec3; normal: Vec3 }
 export interface Grasp { pose: HandPose; wrist: Vec3 }
 /**
  * A place for a limb: where its fingertips or toes go, on a wall leaning by `angle` radians, and the type of hold there;
- * null on the floor. On a hold whose shape is known a hand has its grasp, a foot turns about the ball of its toes, which is
+ * null where a foot is on the wall itself or the `floor`. On a hold whose shape is known a hand has its grasp, a foot turns about the ball of its toes, which is
  * `toeUp` over the sole's line, and a limb comes and goes by way of `clear`.
  */
-export interface Spot { point: Vec3; angle: number; type: HoldType | null; grasp?: Grasp; toeUp?: number; clear?: Vec3 }
+export interface Spot { point: Vec3; angle: number; type: HoldType | null; floor?: true; grasp?: Grasp; toeUp?: number; clear?: Vec3 }
 
 export const isHand = (limb: Limb) => limb.endsWith('H')
 export const sideOf = (limb: Limb) => limb.startsWith('L') ? -1 : 1
-export const isHold = (contact: FootContact): contact is GenHold => typeof contact !== 'string'
 export const ankleHeight = (climber: Climber) => FLOOR_Y + climber.heightCm * S.footHeight
 export const wallUp = (angle: number): Vec3 => [0, Math.cos(angle), Math.sin(angle)]
 export const wallOut = (angle: number): Vec3 => [0, -Math.sin(angle), Math.cos(angle)]
-export const planeOf = (hold: GenHold): Plane => ({ point: hold.position, normal: wallOut(radians(hold.panelAngleDeg)) })
+export const planeOf = (hold: OnWall): Plane => ({ point: hold.position, normal: wallOut(radians(hold.panelAngleDeg)) })
 export const soleLength = (climber: Climber) => climber.heightCm * MOTION.ankleToToes
 
 export function nearestPlane(planes: Plane[], at: Vec3): Plane {
@@ -42,15 +44,17 @@ export function heightOver(planes: Plane[], at: Vec3): number {
 }
 
 /** `beside` when the other hand or foot shares the hold, so each keeps to its own side */
-export function spotOf(limb: Limb, hold: GenHold, beside = false): Spot {
-  const angle = radians(hold.panelAngleDeg), off = add(hold.position, wallOut(angle), isHand(limb) ? MOTION.handOutCm : MOTION.toeOutCm)
+export function spotOf(limb: Limb, hold: OnWall, beside = false): Spot {
+  const angle = radians(hold.panelAngleDeg)
+  if (!isHold(hold)) return { point: add(hold.position, wallOut(angle), MOTION.toeOnWallCm), angle, type: null }
+  const off = add(hold.position, wallOut(angle), isHand(limb) ? MOTION.handOutCm : MOTION.toeOutCm)
   /* Fingers go over the top of a hold, not onto its middle */
   const over = isHand(limb) ? Math.min(MOTION.handOverMostCm, hold.sizeCm * MOTION.handOver) : 0
   return { point: add(add(off, [1, 0, 0], beside ? sideOf(limb) * MOTION.besideCm : 0), wallUp(angle), over), angle, type: hold.type }
 }
 
 /** Where the arm or leg ends on a hold: its fingers, or an ankle behind toes that point straight in */
-export function gripPoint(limb: Limb, hold: GenHold, climber: Climber): Vec3 {
+export function gripPoint(limb: Limb, hold: OnWall, climber: Climber): Vec3 {
   const { point, angle } = spotOf(limb, hold)
   if (isHand(limb)) return point
   const length = soleLength(climber), [pitch] = MOTION.toeHeel

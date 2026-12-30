@@ -1,7 +1,9 @@
 import type { GenHold, Vec3 } from '../types'
 
 export type Limb = 'LH' | 'RH' | 'LF' | 'RF'
-export type FootContact = GenHold | 'floor' | 'hanging'
+/** A place on the wall itself that a foot presses on */
+export interface WallSpot { kind: 'wall'; id: string; position: Vec3; panelAngleDeg: number }
+export type FootContact = GenHold | WallSpot | 'floor' | 'hanging'
 export interface Contacts { LH: GenHold; RH: GenHold; LF: FootContact; RF: FootContact }
 export interface Pose {
   pelvis: Vec3
@@ -14,4 +16,8 @@ export interface BetaStep { limb: Limb; to: GenHold | FootContact; difficulty: n
 export type BetaResult =
   | { ok: true; start: Contacts; steps: BetaStep[]; handOrder: string[]; skippedHoldIds: string[]; grade: number; cruxIndex: number; expansions: number }
   | { ok: false; reason: 'unreachable' | 'budget'; expansions: number }
+/** On the wall, whether on a hold or not */
+export const isOnWall = (contact: FootContact): contact is GenHold | WallSpot => typeof contact !== 'string'
+export const isWallSpot = (contact: FootContact): contact is WallSpot => isOnWall(contact) && 'kind' in contact
+export const isHold = (contact: FootContact): contact is GenHold => isOnWall(contact) && !isWallSpot(contact)
 export const LIMBS: readonly Limb[] = ['LH', 'RH', 'LF', 'RF']

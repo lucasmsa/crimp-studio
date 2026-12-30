@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { solveBeta } from '../beta/solve'
-import { LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
+import { isWallSpot, LIMBS, type BetaStep, type Contacts, type Limb } from '../beta/types'
 import { MOTION } from '../config/motion'
 import { generateSolved } from '../generate'
 import { add, distance, dot, sub, unit } from '../geometry'
 import { ankleEase } from '../motion/ankle'
-import { isHold, linksOf, planeOf, soleLength, spotOf } from '../motion/body'
+import { isHold, isOnWall, linksOf, planeOf, soleLength, spotOf } from '../motion/body'
 import { frameAt, type Frame } from '../motion/frameAt'
 import { fingertipsAt } from '../motion/hand'
 import { planMotion, type Beta } from '../motion/planMotion'
@@ -42,7 +42,7 @@ const jointName = (j: number) => `${LIMBS[Math.floor(j / 3)]} ${['root', 'joint'
 /** Everything wrong with any frame of a climb, worst first per kind; empty when it holds up */
 function faults(beta: Beta): string[] {
   const frames = framesOf(beta), stances = [beta.start, ...beta.steps.map(s => s.stance)]
-  const holds = stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isHold)
+  const holds = stances.flatMap(stance => LIMBS.map(limb => stance[limb])).filter(isOnWall)
   const worst = new Map<string, { by: number; at: string }>()
   const note = (kind: string, by: number, limit: number, at: string) => { if (by > limit && by > (worst.get(kind)?.by ?? 0)) worst.set(kind, { by, at }) }
   frames.forEach((frame, i) => {
@@ -53,7 +53,7 @@ function faults(beta: Beta): string[] {
       note(`${limb} lower bone length`, Math.abs(distance(joint, end) - lower), .1, at)
       if (state !== 'on') continue
       const misses = [stances[frame.step][limb], stances[frame.step + 1][limb]].map(contact =>
-        isHold(contact) ? Math.min(...[false, true].map(shared => distance(spotOf(limb, contact, shared).point, tipOf(frame, limb, contact.type)))) : contact === 'floor' ? Math.abs(tipOf(frame, limb)[1]) : Infinity)
+        isOnWall(contact) ? Math.min(...[false, true].map(shared => distance(spotOf(limb, contact, shared).point, tipOf(frame, limb, isHold(contact) ? contact.type : null)))) : contact === 'floor' ? Math.abs(tipOf(frame, limb)[1]) : Infinity)
       note(`${limb} off its hold`, Math.min(...misses), .01, at)
     }
     /* A panel only bounds the body where its holds are, so each joint is checked against the nearest hold */
@@ -73,7 +73,7 @@ function faults(beta: Beta): string[] {
 describe('climber motion', { timeout: 60_000 }, () => {
   const kicked: GenWall = { holds: gridWall({ angleDeg: 0 }).holds.map(h => h.position[1] < 100 ? h
     : { ...h, panelAngleDeg: 25, position: [h.position[0], 100 + (h.position[1] - 100) * Math.cos(25 * Math.PI / 180), (h.position[1] - 100) * Math.sin(25 * Math.PI / 180)] }) }
-  const leaning = (angleDeg: number): GenWall => ({ holds: gridWall({ angleDeg }).holds.map(h => {
+  const leaning = (angleDeg: number, spacingCm?: number): GenWall => ({ holds: gridWall({ angleDeg, spacingCm }).holds.map(h => {
     const a = angleDeg * Math.PI / 180
     return { ...h, position: [h.position[0], h.position[1] * Math.cos(a), h.position[1] * Math.sin(a)] }
   }) })
@@ -82,6 +82,19 @@ describe('climber motion', { timeout: 60_000 }, () => {
     ['vertical', gridWall(), 3], ['a 30 degree overhang', leaning(30), 4], ['a slab', leaning(-12), 2], ['a kickboard under an overhang', kicked, 4],
   ] as const)('keeps every frame whole on %s', (_, wall, grade) => {
     expect([1, 2, 3, 4, 5, 6].flatMap(seed => faults(solvedOn(wall, grade, seed)).map(fault => `seed ${seed}: ${fault}`))).toEqual([])
+  })
+
+  const withPanel = (wall: GenWall, angleDeg: number): GenWall => {
+    const at = (x: number, up: number): Vec3 => [x, up * Math.cos(angleDeg * Math.PI / 180), up * Math.sin(angleDeg * Math.PI / 180)]
+    return { ...wall, panels: [{ panelAngleDeg: angleDeg, outline: [at(-100, 0), at(600, 0), at(600, 700), at(-100, 700)] }] }
+  }
+  it.each([
+    ['vertical', withPanel(gridWall(), 0), 3], ['a slab with few holds', withPanel(leaning(-12, 60), -12), 4],
+  ] as const)('keeps every frame whole with feet on the bare wall on %s', (_, wall, grade) => {
+    const betas = [1, 2, 3, 4].map(seed => solvedOn(wall, grade, seed))
+
+    expect(betas.flatMap(beta => beta.steps).filter(({ to }) => isWallSpot(to)).length).toBeGreaterThan(3)
+    expect(betas.flatMap((beta, i) => faults(beta).map(fault => `seed ${i + 1}: ${fault}`))).toEqual([])
   })
 
   const s1 = hold('s1', -20, 130), s2 = hold('s2', 20, 130)

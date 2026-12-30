@@ -8,7 +8,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { generateSolved, solveBeta, type BetaStep, type GenHold, type ProblemHold } from '../../packages/route-gen/src/index'
+import { generateSolved, isHold, isWallSpot, solveBeta, type BetaStep, type GenHold, type ProblemHold } from '../../packages/route-gen/src/index'
 import { freeSlots } from '../../apps/web/src/pages/problems/utils/freeSlots'
 import { toGenWall } from '../../apps/web/src/pages/problems/utils/toGenWall'
 import { CLIMBER, DATA } from './moonboardProblems'
@@ -21,10 +21,11 @@ const SEEDS = Number(process.env.SEEDS ?? 8), SEED0 = Number(process.env.SEED0 ?
 const { wall: saved } = JSON.parse(fs.readFileSync(path.join(DATA, process.env.WALL ?? 'real-wall.json'), 'utf8'))
 const wall = toGenWall(saved)
 
-const count = { steps: 0, matched: 0, sharedFeet: 0, footOnNothing: 0, crossed: 0, crossedHands: 0, jumps: 0 }
+const count = { steps: 0, matched: 0, sharedFeet: 0, footOnNothing: 0, crossed: 0, crossedHands: 0, jumps: 0, footLandings: 0, onBareWall: 0 }
 function tally(steps: BetaStep[]) {
-  for (const { stance: { LH, RH, LF, RF }, dynamic } of steps) {
+  for (const { limb, to, stance: { LH, RH, LF, RF }, dynamic } of steps) {
     count.steps++
+    if (limb.endsWith('F') && (isHold(to) || isWallSpot(to))) { count.footLandings++; count.onBareWall += Number(isWallSpot(to)) }
     count.jumps += Number(dynamic)
     count.matched += Number(LH.id === RH.id)
     count.crossedHands += Number(LH.position[0] - RH.position[0] > CROSSED_CM)
@@ -39,7 +40,7 @@ const lines: Line[] = [], seconds: number[] = [], gaps: number[] = []
 let failed = 0
 if (process.env.LINES) {
   for (const line of JSON.parse(fs.readFileSync(path.join(DATA, process.env.LINES), 'utf8')) as Line[]) {
-    const result = solveBeta(line.holds, { holds: [...wall.holds, ...line.newHolds] }, CLIMBER)
+    const result = solveBeta(line.holds, { ...wall, holds: [...wall.holds, ...line.newHolds] }, CLIMBER)
     if (!result.ok) { failed++; continue }
     lines.push(line)
     tally(result.steps)
@@ -69,6 +70,7 @@ const mean = (values: number[]) => values.length ? Number((values.reduce((sum, v
 console.log(JSON.stringify({
   problems: lines.length, failed, steps: count.steps,
   matched: share(count.matched), sharedFeet: share(count.sharedFeet), footOnNothing: share(count.footOnNothing), crossed: share(count.crossed), crossedHands: share(count.crossedHands), jumps: share(count.jumps),
+  footLandingsOnBareWall: `${count.onBareWall} of ${count.footLandings}`,
   [process.env.LINES ? 'gradeChange' : 'gradeOffTarget']: { mean: mean(gaps), meanSize: mean(gaps.map(Math.abs)), largest: mean([Math.max(0, ...gaps.map(Math.abs))]) },
   ...(seconds.length ? { seconds: { mean: mean(seconds), largest: mean([Math.max(...seconds)]) } } : {}),
 }, null, 1))

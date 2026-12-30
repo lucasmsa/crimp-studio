@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { computeFaceTransforms } from '@crimp-studio/wall-geometry'
+import { computeFaceTransforms, faceLocalToWorld, resolveWallSurfaces } from '@crimp-studio/wall-geometry'
 import type { SurfaceFrame } from '@crimp-studio/wall-geometry'
-import type { GenWall, Vec3 } from '@crimp-studio/route-gen'
+import type { GenPanel, GenWall, Vec3 } from '@crimp-studio/route-gen'
 import type { Wall } from '@/stores/wallStore'
 import { holdFramesOn } from '@/pages/editor/components/WallCanvas3D/utils/holdFrames'
 
@@ -12,10 +12,12 @@ const OUT_OF_SURFACE = new THREE.Vector3(0, 0, 1)
  * The wall as the generator reads it: every hold at its world point in cm, floor
  * at y = 0, with the angle of the surface it is bolted to. Holds on a volume's
  * facet take the facet's angle, since that is what the hand meets. A hold whose
- * mount no longer resolves is left out rather than guessed at.
+ * mount no longer resolves is left out rather than guessed at. The panels go
+ * along so a foot can press on the wall between the holds.
  */
 export function toGenWall(wall: Pick<Wall, 'faces' | 'holds'>): GenWall {
-  const frameOf = holdFramesOn(wall.holds, computeFaceTransforms(wall.faces))
+  const transforms = computeFaceTransforms(wall.faces)
+  const frameOf = holdFramesOn(wall.holds, transforms)
 
   const holds = wall.holds.flatMap((hold) => {
     const frame = frameOf(hold)
@@ -29,13 +31,19 @@ export function toGenWall(wall: Pick<Wall, 'faces' | 'holds'>): GenWall {
     }]
   })
 
-  return { holds }
+  const panels = resolveWallSurfaces(wall.faces, transforms).surfaces.map(({ outline, transform }): GenPanel => ({
+    outline: outline.map(([u, v]) => inCm(faceLocalToWorld(transform, u, v))),
+    panelAngleDeg: steepness(transform.quaternion),
+  }))
+
+  return { holds, panels }
 }
+
+const inCm = ({ x, y, z }: THREE.Vector3): Vec3 => [x * M_TO_CM, y * M_TO_CM, z * M_TO_CM]
 
 /** A surface frame as the generator reads a place: cm off the floor, and the surface's angle */
 export function genPlacement(frame: SurfaceFrame): { position: Vec3; panelAngleDeg: number } {
-  const { x, y, z } = frame.position
-  return { position: [x * M_TO_CM, y * M_TO_CM, z * M_TO_CM], panelAngleDeg: steepness(frame.quaternion) }
+  return { position: inCm(frame.position), panelAngleDeg: steepness(frame.quaternion) }
 }
 
 /** Degrees from vertical: positive leans out over the climber, negative is slab (as faceSteepness reads a face) */

@@ -475,6 +475,7 @@
           "hold": "Los dos pies {{on}}",
           "start": "Los dos pies en la presa de salida",
           "floor": "Pies en el suelo",
+          "wall": "Los dos pies en la pared",
           "off": "Los pies se sueltan",
           "stillOff": "Pies aún sueltos"
         },
@@ -482,12 +483,14 @@
           "hold": "pie izquierdo {{on}}",
           "start": "pie izquierdo en la presa de salida",
           "floor": "pie izquierdo en el suelo",
+          "wall": "pie izquierdo en la pared",
           "flag": "pie izquierdo en bandera"
         },
         "RF": {
           "hold": "pie derecho {{on}}",
           "start": "pie derecho en la presa de salida",
           "floor": "pie derecho en el suelo",
+          "wall": "pie derecho en la pared",
           "flag": "pie derecho en bandera"
         }
       }

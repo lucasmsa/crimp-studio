@@ -42,7 +42,7 @@ export function prepare(moment: Moment, climber: Climber): Prepared {
     const phase = phases[foot]
     return phase.kind === 'free' ? null : towardIn(phase, seconds)
   }
-  const inUse = LIMBS.map(limb => phases[limb]).flatMap(phase => phase.kind === 'on' && phase.spot.type ? [phase.spot] : phase.kind === 'moving' ? [phase.to] : [])
+  const inUse = LIMBS.map(limb => phases[limb]).flatMap(phase => phase.kind === 'on' && !phase.spot.floor ? [phase.spot] : phase.kind === 'moving' ? [phase.to] : [])
   return { ...moment, hands, shape: postureFor(hands, { LF: toes('LF'), RF: toes('RF') }, angleOf(inUse), climber) }
 }
 

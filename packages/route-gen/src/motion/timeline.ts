@@ -2,7 +2,7 @@ import { MOTION } from '../config/motion'
 import type { BetaStep, Contacts, Limb } from '../beta/types'
 import { add, distance } from '../geometry'
 import type { Climber, Vec3 } from '../types'
-import { ankleHeight, heightOver, isHand, isHold, linksOf, rootsOf, sideOf, soleLength, spotOf, type Plane, type Spot } from './body'
+import { ankleHeight, heightOver, isHand, isOnWall, linksOf, rootsOf, sideOf, soleLength, spotOf, type Plane, type Spot } from './body'
 import type { Rest } from './hipPath'
 import { byLimb } from './posture'
 
@@ -24,9 +24,9 @@ export function spotsAt(stances: Contacts[], rests: Rest[], planes: Plane[], cli
     all.push(byLimb((limb) => {
       const contact = stance[limb]
       if (released.includes(limb) || contact === 'hanging') return null
-      if (isHold(contact)) return spotOf(limb, contact, sharesHold(stances, i, limb))
+      if (isOnWall(contact)) return spotOf(limb, contact, sharesHold(stances, i, limb))
       const was = before?.[limb]
-      return was && was.type === null && reachesFloor(was.point, roots[limb], climber) ? was : floorSpot(limb, roots[limb], planes, climber)
+      return was?.floor && reachesFloor(was.point, roots[limb], climber) ? was : floorSpot(limb, roots[limb], planes, climber)
     }))
   })
   return all
@@ -40,7 +40,7 @@ export function sharesHold(stances: Contacts[], i: number, limb: Limb): boolean 
   return stances.slice(first, last + 1).some(stance => contactId(stance, PARTNER[limb]) === id)
 }
 
-const contactId = (stance: Contacts, limb: Limb) => { const contact = stance[limb]; return isHold(contact) ? contact.id : contact }
+const contactId = (stance: Contacts, limb: Limb) => { const contact = stance[limb]; return isOnWall(contact) ? contact.id : contact }
 
 /** The first and last stance of a limb's stay on what it is on now */
 export function stayOf(stances: Contacts[], i: number, limb: Limb): [number, number] {
@@ -55,7 +55,7 @@ function floorSpot(foot: Limb, hip: Vec3, planes: Plane[], climber: Climber): Sp
   const length = soleLength(climber), [flat] = MOTION.floorHeel
   const under: Vec3 = [hip[0] + sideOf(foot) * MOTION.sideCm, ankleHeight(climber) - length * Math.sin(flat), hip[2] - length * Math.cos(flat)]
   /* A slab leans over the floor behind it: the toes stay in front */
-  return { point: add(under, [0, 0, 1], Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, type: null }
+  return { point: add(under, [0, 0, 1], Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, type: null, floor: true }
 }
 
 /** On tiptoe at most */

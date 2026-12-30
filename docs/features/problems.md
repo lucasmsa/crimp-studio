@@ -65,7 +65,8 @@ When behavior changes, update this doc in the same change.
 - The crux arrow hides during the climb and comes back at the top.
 - The moves stand beside the wall as a ladder, read from the bottom up: left hand moves on the
   left, right hand moves on the right, with the feet under them when they move, flag or come
-  off. On a phone the ladder sits under the wall and scrolls on its own.
+  off. A foot can also press on the bare wall, on vertical and slab, and the ladder says so.
+  On a phone the ladder sits under the wall and scrolls on its own.
 - Pressing a move plays that move and stops at its end; Play then goes on to the top. Pressing
   the start puts the climber back on the start holds. The current move is highlighted.
 - The climb is slowest on the crux the card names, the hardest hand move (`hardestHandStep`).
@@ -127,8 +128,8 @@ including starts and top; Dynamic needs a dynamic beta step. Power needs a hand 
 with an overhanging hand contact in its resulting stance and travel of at least half
 the climber's span, measured from the preceding stance or sorted start hands.
 Technical needs all hand holds on vertical or slab and a non-dynamic crux supported
-by holds at most 10 cm: exclude the moving foot, reject floor support, and require
-at least one foot on a hold. These are modelled thresholds in `config/style.ts`.
+by holds at most 10 cm or by the bare wall: exclude the moving foot, reject floor support,
+and require at least one foot on either. These are modelled thresholds in `config/style.ts`.
 
 `disabledStyles(wall, slots?)` returns a partial Style-to-reason-code map. Power needs
 an overhanging hold or slot (`no-overhang`); Technical needs a vertical or slab one

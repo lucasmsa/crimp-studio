@@ -28,8 +28,17 @@ export interface GenSlot {
 /** What kind of problem to lean toward: which types new holds are, and what the search rewards */
 export type Style = 'random' | 'crimps' | 'slopers' | 'dynamic' | 'power' | 'technical'
 
+/** A flat, convex sheet of the wall by its corners in order */
+export interface GenPanel {
+  outline: Vec3[]
+  /** As a hold's: 0 vertical, positive overhang, negative slab */
+  panelAngleDeg: number
+}
+
 export interface GenWall {
   holds: GenHold[]
+  /** Where a foot may press on the wall itself; without them it never does */
+  panels?: GenPanel[]
 }
 
 export interface Climber {

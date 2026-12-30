@@ -378,7 +378,9 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [ ] The solver's hip joints are too wide (ADR-029): 0.191 of height apart, 0.096 on 22 climbers
 - [ ] **Next.** A beta a climber would use (ADR-029, amended 2026-12-29), seen on the Problems page 2026-12-28 as crossed legs, a foot in the air and a body that floats up
   - [x] Prices on matched hands, feet sharing a hold and crossed feet: 2026-12-29. With crossed hands and the right reach (2026-12-30), hands match in 33% of steps, from 64%, and feet share a hold in 4%, from 34%; feet on nothing rose to about half, all on vertical or slab
-  - [ ] Feet that press on bare wall on vertical and slab
+  - [x] Feet that press on bare wall on vertical and slab: 2026-12-30, a foot on nothing in 11% of steps, from about half
+  - [ ] A climber watches a few climbs with feet on the wall
+  - [ ] A foot crosses to a hold past the one pressed on the wall in 3% of steps: the pass that places the feet does not price it
 - [ ] Loader animation for the 30 s setting wait: drafted first, final drawn by hand
 - [ ] Proposing a wall with its own sections for a problem (the builder's second mode)
 - [ ] Rate 20 generated problems on the real wall (DeepRouteSet protocol): at least 19 reasonable and 16 high quality (PRD success criteria)

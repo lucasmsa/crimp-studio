@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planMotion, type BetaStep, type Contacts, type GenHold, type HoldType, type ProblemHold } from '@crimp-studio/route-gen'
+import { planMotion, type BetaStep, type Contacts, type GenHold, type HoldType, type ProblemHold, type WallSpot } from '@crimp-studio/route-gen'
 import { DEFAULT_CLIMBER } from '../../config/problemsConfig'
 import { climbRows, rowAt } from '../climbRows'
 
@@ -55,6 +55,13 @@ describe('climbRows', () => {
     expect(rows[2].feet).toEqual({ LF: { at: 'start' }, RF: { at: 'flag' } })
     expect(rows[3].feet).toEqual({ LF: { at: 'off' }, RF: { at: 'off' } })
     expect(rows[4].feet).toEqual({ LF: { at: 'stillOff' }, RF: { at: 'stillOff' } })
+  })
+
+  it('says when a foot presses on the bare wall, and names it again only for a new spot', () => {
+    const spot = (x: number, y: number): WallSpot => ({ kind: 'wall', id: `wall:${x}:${y}`, position: [x, y, 0], panelAngleDeg: 0 })
+    const { rows } = rowsOf(['LF', spot(80, 40)], ['RF', jug], ['RH', crimp], ['LH', crimp], ['LF', spot(100, 80)], ['LH', pocket])
+
+    expect(rows.map((row) => row.feet?.LF)).toEqual([{ at: 'floor' }, { at: 'wall', id: 'wall:80:40' }, undefined, { at: 'wall', id: 'wall:100:80' }])
   })
 
   it('marks a jump, the top and the hardest hand move, even when a foot move is harder', () => {

@@ -78,7 +78,7 @@ export interface FootPose { ankle: Vec3; toes: Vec3 }
 
 
 /** A foot on its toes: it turns with the knee, and the heel comes up as the leg runs out of length */
-export function footOn(foot: 'LF' | 'RF', { point, angle, type, toeUp = 0 }: Spot, hip: Vec3, knee: Vec3, climber: Climber): FootPose {
+export function footOn(foot: 'LF' | 'RF', { point, angle, floor, toeUp = 0 }: Spot, hip: Vec3, knee: Vec3, climber: Climber): FootPose {
   const up = wallUp(angle), out = wallOut(angle), length = soleLength(climber), limit = MOTION.footTurnMax
   const aside = Math.atan2(knee[0], Math.max(MOTION.footTurnFloor, -dot(knee, out)))
   const yaw = limit * Math.tanh(MOTION.footTurnShare * aside / limit)
@@ -87,7 +87,7 @@ export function footOn(foot: 'LF' | 'RF', { point, angle, type, toeUp = 0 }: Spo
     const toes = combine(level, Math.cos(pitch), up, -Math.sin(pitch))
     return { toes, ankle: add(add(point, toes, -length), combine(level, Math.sin(pitch), up, Math.cos(pitch)), -toeUp) }
   }
-  const [low, high] = type === null ? MOTION.floorHeel : MOTION.toeHeel
+  const [low, high] = floor ? MOTION.floorHeel : MOTION.toeHeel
   const reach = distance(hip, pitched(low).ankle) / linksOf(foot, climber).max
   return pitched(low + (high - low) * ease((reach - MOTION.heelUpFrom) / (MOTION.heelUpTo - MOTION.heelUpFrom)))
 }

@@ -42,6 +42,14 @@ describe('cruxOf', () => {
     expect(cruxOf(problem, holds, [step('LH', d, 3)])?.reasons).toEqual(['reach'])
   })
 
+  it('blames the feet when neither is on a foothold, even with one pressed on the bare wall', () => {
+    const wall = { kind: 'wall' as const, id: 'wall:0:40', position: [0, 40, 0] as const, panelAngleDeg: 0 }
+    const reasonsOn = (LF: BetaStep['stance']['LF'], RF: BetaStep['stance']['RF']) => cruxOf(problem, holds, [step('LH', d, 3, { stance: { LH: a, RH: b, LF, RF } })])?.reasons
+
+    expect(reasonsOn(wall, { ...wall, id: 'wall:20:40' })).toEqual(['feet'])
+    expect(reasonsOn(wall, d)).toEqual(['reach'])
+  })
+
   it('has no crux without a hand move', () => {
     expect(cruxOf(problem, holds, [step('LF', d, 1)])).toBeNull()
   })

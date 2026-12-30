@@ -75,7 +75,7 @@ export function generateSolved(request: GenerateRequest, options: { poolExpansio
     tried.push(ids)
     let problem = line.problem
     while (expansions < pool) {
-      const beta = solveBeta(problem, { holds: ctx.holds }, request.climber, { maxExpansions: Math.min(BETA.maxExpansions, pool - expansions), poses })
+      const beta = solveBeta(problem, { holds: ctx.holds, panels: request.wall.panels }, request.climber, { maxExpansions: Math.min(BETA.maxExpansions, pool - expansions), poses })
       expansions += beta.expansions
       options.onProgress?.(expansions / pool)
       if (!beta.ok) break

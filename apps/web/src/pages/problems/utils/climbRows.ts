@@ -1,9 +1,10 @@
-import type { Beta, HoldType, Motion, ProblemHold } from '@crimp-studio/route-gen'
+import { isWallSpot, type Beta, type HoldType, type Motion, type ProblemHold } from '@crimp-studio/route-gen'
 import { hardestHandStep, isHandStep } from './hardestHandStep'
 
 export type Foot = 'LF' | 'RF'
 export type FootPlace =
   | { at: 'hold'; hold: HoldType; id: string }
+  | { at: 'wall'; id: string }
   | { at: 'start' | 'floor' | 'flag' | 'off' | 'stillOff' }
 
 /** One hand move, with the foot moves that set it up */
@@ -61,12 +62,14 @@ function feetIn(stance: Beta['start'], rest: Rest, starts: Set<string>): Feet {
     if (!rest.limbs[foot].held) return { at: rest.limbs[other].held ? 'flag' : 'off' }
     const on = stance[foot]
     if (typeof on === 'string') return { at: 'floor' }
+    if (isWallSpot(on)) return { at: 'wall', id: on.id }
     return starts.has(on.id) ? { at: 'start' } : { at: 'hold', hold: on.type, id: on.id }
   }
   return { LF: placeOf('LF', 'RF'), RF: placeOf('RF', 'LF') }
 }
 
-const isSame = (a: FootPlace, b: FootPlace) => a.at === b.at && (a.at !== 'hold' || b.at !== 'hold' || a.id === b.id)
+const idOf = (place: FootPlace) => ('id' in place ? place.id : null)
+const isSame = (a: FootPlace, b: FootPlace) => a.at === b.at && idOf(a) === idOf(b)
 
 /** The feet that moved, and a flag beside them, since it is part of how the move balances */
 function feetToName(before: Feet, now: Feet): ClimbRow['feet'] {

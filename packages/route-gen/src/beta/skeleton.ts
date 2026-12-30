@@ -2,8 +2,8 @@ import { BODY, FLOOR_Y } from '../config/body'
 import { BETA } from '../config/beta'
 import { JOINTS, SEGMENTS as S } from '../config/skeleton'
 import { distance } from '../geometry'
-import type { Climber, GenHold, Vec3 } from '../types'
-import { LIMBS, type Contacts, type Limb, type Pose } from './types'
+import type { Climber, Vec3 } from '../types'
+import { isOnWall, LIMBS, type Contacts, type Limb, type Pose } from './types'
 
 const radians = (degrees: number) => degrees * Math.PI / 180
 export const armLength = (climber: Climber) => climber.heightCm * (S.upperArm + S.forearm + S.hand) + climber.apeIndexCm * BODY.apeIndexPerArm
@@ -35,7 +35,7 @@ export function fitPose(contacts: Contacts, climber: Climber, extraReach = 0, mo
   const h = climber.heightCm, arm = reachLength(climber), torso = h * S.hipToShoulder
   if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(arm) || arm <= 0) return null
   if (distance(contacts.LH.position, contacts.RH.position) > 2 * arm + h * S.shoulderJointWidth + extraReach) return null
-  const holds = LIMBS.map(limb => contacts[limb]).filter((c): c is GenHold => typeof c !== 'string')
+  const holds = LIMBS.map(limb => contacts[limb]).filter(isOnWall)
   if (holds.some(hold => !hold.position.every(Number.isFinite) || !Number.isFinite(hold.panelAngleDeg))) return null
   const midX = (contacts.LH.position[0] + contacts.RH.position[0]) / 2
   const low = Math.max(FLOOR_Y + BETA.clearanceCm, Math.max(contacts.LH.position[1], contacts.RH.position[1]) - arm - torso - extraReach)

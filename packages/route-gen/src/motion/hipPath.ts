@@ -5,7 +5,7 @@ import { fitPose } from '../beta/skeleton'
 import { LIMBS, type Contacts, type Limb } from '../beta/types'
 import { distance, radians } from '../geometry'
 import type { Climber, Vec3 } from '../types'
-import { ankleHeight, gripPoint, isHand, isHold, linksToTips, planeOf, reaches, rootsOf, type Body } from './body'
+import { ankleHeight, gripPoint, isHand, isOnWall, linksToTips, planeOf, reaches, rootsOf, type Body } from './body'
 
 export interface Rest { body: Body; released: Limb[] }
 interface Option { body: Body; cost: number }
@@ -62,8 +62,8 @@ function optionsFor(stance: Contacts, moved: Limb | null, climber: Climber): { o
 
 function search(stance: Contacts, released: Limb[], climber: Climber): Option[] {
   const held = LIMBS.filter(limb => !released.includes(limb) && stance[limb] !== 'hanging')
-  const planes = held.map(limb => stance[limb]).filter(isHold).map(planeOf)
-  const ends = held.flatMap(limb => { const at = stance[limb]; return isHold(at) ? [[limb, gripPoint(limb, at, climber)] as const] : [] })
+  const planes = held.map(limb => stance[limb]).filter(isOnWall).map(planeOf)
+  const ends = held.flatMap(limb => { const at = stance[limb]; return isOnWall(at) ? [[limb, gripPoint(limb, at, climber)] as const] : [] })
   const onFloor = held.filter(limb => stance[limb] === 'floor')
   const hands = [stance.LH, stance.RH].filter((_, i) => held.includes(i ? 'RH' : 'LH')).map(hold => hold.position)
   const middle = hands.reduce((sum, hand) => sum + hand[0], 0) / hands.length, top = Math.max(...hands.map(hand => hand[1]))

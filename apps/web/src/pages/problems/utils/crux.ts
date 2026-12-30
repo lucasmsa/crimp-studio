@@ -1,4 +1,4 @@
-import { holdDifficulty, type BetaStep, type FootContact, type GenHold, type ProblemHold } from '@crimp-studio/route-gen'
+import { holdDifficulty, isHold, type BetaStep, type GenHold, type ProblemHold } from '@crimp-studio/route-gen'
 import { CRUX_REASONS } from '../config/problemsConfig'
 import { hardestHandStep, isHandStep, type HandStep } from './hardestHandStep'
 
@@ -42,12 +42,11 @@ function heldBefore(problem: ProblemHold[], holds: ReadonlyMap<string, GenHold>,
 }
 
 function reasonsFor({ dynamic, to, stance }: HandStep): CruxReason[] {
-  const onHold = (foot: FootContact) => typeof foot !== 'string'
   const checks: [CruxReason, boolean][] = [
     ['jump', dynamic],
     ['hold', holdDifficulty(to) >= CRUX_REASONS.hardHold],
     ['angle', Math.max(stance.LH.panelAngleDeg, stance.RH.panelAngleDeg) > CRUX_REASONS.steepDeg],
-    ['feet', [stance.LF, stance.RF].includes('hanging') || ![stance.LF, stance.RF].some((foot) => onHold(foot) || foot === 'floor')],
+    ['feet', [stance.LF, stance.RF].includes('hanging') || ![stance.LF, stance.RF].some((foot) => isHold(foot) || foot === 'floor')],
   ]
   const found = checks.filter(([, holds]) => holds).map(([reason]) => reason)
   return found.length ? found.slice(0, CRUX_REASONS.max) : ['reach']
