@@ -379,7 +379,13 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [ ] **Next.** A beta a climber would use (ADR-029, amended 2026-12-29), seen on the Problems page 2026-12-28 as crossed legs, a foot in the air and a body that floats up
   - [x] Prices on matched hands, feet sharing a hold and crossed feet: 2026-12-29. With crossed hands and the right reach (2026-12-30), hands match in 33% of steps, from 64%, and feet share a hold in 4%, from 34%; feet on nothing rose to about half, all on vertical or slab
   - [x] Feet that press on bare wall on vertical and slab: 2026-12-30, a foot on nothing in 11% of steps, from about half
-  - [ ] A climber watches a few climbs with feet on the wall
+  - [ ] A climber watches a few climbs with feet on the wall: watched 2026-12-30 on a wall with turned panels, not passed, see the next item
+- [x] The ring round the next hold sank into a panel turned to the side: 2026-12-30
+- [ ] The body goes through panels turned to the side: the solver, the motion and the grip know how far a panel leans but not where it
+  faces, and keep the body off the plane of the nearest hold, not off the panels. With one panel turned 35 degrees a joint is over
+  1 cm inside the wall in 5% of frames, 17 cm at worst, mostly knees; none on the flat wall every check so far ran on. Changes grades
+- [ ] The climber's look, asked for 2026-12-30, after the collisions: cloth and hair that move, light that changes, a little motion blur,
+  an entrance when a climber is shown or switched
   - [ ] A foot crosses to a hold past the one pressed on the wall in 3% of steps: the pass that places the feet does not price it
 - [ ] Loader animation for the 30 s setting wait: drafted first, final drawn by hand
 - [ ] Proposing a wall with its own sections for a problem (the builder's second mode)

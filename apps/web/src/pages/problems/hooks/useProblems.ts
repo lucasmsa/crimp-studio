@@ -30,7 +30,7 @@ export function useProblems() {
 
   const genWall = useMemo(() => toGenWall({ faces, holds }), [faces, holds])
   const slots = useMemo(() => freeSlots({ faces, holds }), [faces, holds])
-  const genSlots = useMemo(() => slots.map(({ id, position, panelAngleDeg }) => ({ id, position, panelAngleDeg })), [slots])
+  const genSlots = useMemo(() => slots.map(({ id, position, panelAngleDeg, panelTurnDeg }) => ({ id, position, panelAngleDeg, panelTurnDeg })), [slots])
   const slotsById = useMemo(() => new Map(slots.map((slot) => [slot.id, slot])), [slots])
   const [picked, setStyle] = useState<Style>('random')
   const disabled = useMemo(() => disabledStyles(genWall, genSlots), [genWall, genSlots])

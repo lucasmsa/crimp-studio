@@ -42,8 +42,14 @@ export function toGenWall(wall: Pick<Wall, 'faces' | 'holds'>): GenWall {
 const inCm = ({ x, y, z }: THREE.Vector3): Vec3 => [x * M_TO_CM, y * M_TO_CM, z * M_TO_CM]
 
 /** A surface frame as the generator reads a place: cm off the floor, and the surface's angle */
-export function genPlacement(frame: SurfaceFrame): { position: Vec3; panelAngleDeg: number } {
-  return { position: inCm(frame.position), panelAngleDeg: steepness(frame.quaternion) }
+export function genPlacement(frame: SurfaceFrame): { position: Vec3; panelAngleDeg: number; panelTurnDeg: number } {
+  return { position: inCm(frame.position), panelAngleDeg: steepness(frame.quaternion), panelTurnDeg: turn(frame.quaternion) }
+}
+
+/** Degrees the surface is turned about the vertical: 0 faces straight out, positive to the right */
+function turn(quaternion: THREE.Quaternion): number {
+  const normal = OUT_OF_SURFACE.clone().applyQuaternion(quaternion)
+  return THREE.MathUtils.radToDeg(Math.atan2(normal.x, normal.z))
 }
 
 /** Degrees from vertical: positive leans out over the climber, negative is slab (as faceSteepness reads a face) */

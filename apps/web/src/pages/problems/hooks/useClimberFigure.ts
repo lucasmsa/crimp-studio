@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react'
-import * as THREE from 'three'
+import type * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
 import { frameAt } from '@crimp-studio/route-gen'
-import { CLIMBER_BODIES, CLIMBER_FIGURE, NEXT_HOLD_RING, type ClimberLook } from '../config/climberConfig'
+import { CLIMBER_BODIES, CLIMBER_FIGURE, type ClimberLook } from '../config/climberConfig'
 import { buildClimberFigure } from '../utils/climberFigure'
 import { buildHumanFigure } from '../utils/humanFigure'
+import { layRingOn } from '../utils/nextHoldRing'
 import type { Climb } from './useClimb'
 
 /** Draws the climber at the climb's current moment and rings the hold its next hand goes to */
@@ -24,12 +25,7 @@ export function useClimberFigure({ motion, phase, advance }: Climb, look: Climbe
     figure.pose(frame, motion.climber)
     if (ring.current) {
       ring.current.visible = phase !== 'waiting' && frame.next !== null
-      if (frame.next) {
-        const tilt = THREE.MathUtils.degToRad(frame.next.panelAngleDeg)
-        ring.current.position.set(...frame.next.position).multiplyScalar(0.01)
-        ring.current.rotation.x = tilt
-        ring.current.translateZ(NEXT_HOLD_RING.outCm / 100)
-      }
+      if (frame.next) layRingOn(ring.current, frame.next)
     }
     if (phase === 'climbing') invalidate()
   })

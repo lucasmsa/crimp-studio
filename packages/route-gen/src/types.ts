@@ -12,6 +12,8 @@ export interface GenHold {
   position: Vec3
   /** The panel the hold is bolted to: 0 vertical, positive overhang, negative slab */
   panelAngleDeg: number
+  /** How far that panel is turned to the side, positive to the right; 0 or absent faces straight out. Only the next hold's ring reads it so far. */
+  panelTurnDeg?: number
   /** Set on a hold the generator would add: the free T-nut it goes on (ADR-027) */
   slotId?: string
   /** A measured difficulty, on holdDifficulty's scale, used in place of the estimate from type and size (board data, ADR-028) */
@@ -23,6 +25,7 @@ export interface GenSlot {
   id: string
   position: Vec3
   panelAngleDeg: number
+  panelTurnDeg?: number
 }
 
 /** What kind of problem to lean toward: which types new holds are, and what the search rewards */

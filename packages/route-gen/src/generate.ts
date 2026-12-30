@@ -176,7 +176,7 @@ function newHoldsOn(slot: GenSlot, style: Style, rng: Rng): GenHold[] {
   const second = drawType({ ...STYLE_MIX[style], [first]: 0 }, rng)
   return [first, second].map((type) => {
     const sizeCm = rng.pick(NEW_HOLD_SIZES_CM)
-    return { id: `new:${slot.id}:${type}:${sizeCm}`, slotId: slot.id, type, sizeCm, position: slot.position, panelAngleDeg: slot.panelAngleDeg }
+    return { id: `new:${slot.id}:${type}:${sizeCm}`, slotId: slot.id, type, sizeCm, position: slot.position, panelAngleDeg: slot.panelAngleDeg, panelTurnDeg: slot.panelTurnDeg }
   })
 }
 
