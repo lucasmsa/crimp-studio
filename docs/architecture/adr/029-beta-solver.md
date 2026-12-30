@@ -2,7 +2,7 @@
 
 ## Status
 Accepted 2026-12-08. The solver (`packages/route-gen/src/beta/`) and the page use it. Replaces the factor grade of ADR-026 and amends the
-style rules of ADR-027.
+style rules of ADR-027. ADR-034 decides how the body faces panels turned to the side.
 
 ## Context
 

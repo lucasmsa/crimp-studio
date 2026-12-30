@@ -4,6 +4,7 @@
 Accepted 2026-12-23, hands, feet and the human bodies in the app 2026-12-28. Replaces the pose and timing model of ADR-032; its look (but for the hands and feet),
 playback and step list stay. Body, swing, hands and feet built 2026-12-23, and the movement approved by a
 climber who watched it. The hands and feet on real holds were approved the same way.
+ADR-034 decides how the body keeps off panels turned to the side.
 
 ## Context
 The goal of the app is a photo in and a beta out that helps a climber who is stuck, so the figure has

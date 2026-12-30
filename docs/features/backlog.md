@@ -384,7 +384,10 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [ ] **Next.** The body goes through panels turned to the side: the solver, the motion and the grip know how far a panel leans but not where it
   faces, and keep the body off the plane of the nearest hold, not off the panels. With one panel turned 35 degrees a joint is over
   1 cm inside the wall in 5% of frames, 17 cm at worst, mostly knees; none on the flat wall every check so far ran on. Changes grades.
-  Measured by `tools/calibrate/insideWall.ts`
+  Measured by `tools/calibrate/insideWall.ts`. Decided in ADR-034, three rounds, each watched by a climber
+  - [ ] Round 1: the body keeps off the real panels, flat walls unchanged; then side-on, on every wall
+  - [ ] Round 2: bridging in an inside corner
+  - [ ] Round 3: layback on an outside corner, with the bare edge as a hold the problem allows
 - [ ] The climber's look, asked for 2026-12-30, after the collisions: cloth and hair that move, light that changes, a little motion blur,
   an entrance when a climber is shown or switched. All four picked, rendered options on the climber shown first; light and shading comes first
   - [ ] A foot crosses to a hold past the one pressed on the wall in 3% of steps: the pass that places the feet does not price it

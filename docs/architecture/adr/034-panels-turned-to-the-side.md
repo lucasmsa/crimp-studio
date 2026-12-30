@@ -1,0 +1,56 @@
+# ADR-034: The climber knows which way a panel faces, and picks a technique for it
+
+## Status
+Accepted 2026-12-30, not built. Amends the pose of ADR-029 and the wall contact of ADR-033.
+
+## Context
+The solver, the motion and the grip read how far a panel leans and not how far it is turned (`fitPose`, `wallOut`, `wallUp`), and
+the body is kept off the endless plane of the nearest hold, not off the panels. On a turned panel the body goes through the wall.
+
+Measured 2026-12-30 on the real wall with its second panel at three angles, eight climbs each, V2 to V5 at seeds 1 and 2:
+
+| Second panel | A joint over 1 cm inside | Any part of the body over 1 cm inside | Deepest |
+|---|---|---|---|
+| Flat | 0% of frames | 0.4% | 2 cm |
+| 35 degrees toward the climber, an inside corner | 5.3% | 11.5% | 23 cm |
+| 35 degrees away, an outside corner | 5.6% | 14.8% | 16 cm |
+
+The body here is the bones with an estimated thickness: 6 cm of radius at the thigh, 4 at the shin and upper arm, 3 at the forearm,
+9 at the head and pelvis.
+
+## Decision
+- **Off the real panels.** The body keeps clear of the sheets themselves, edges included. A plane has no edge, so it is wrong past a corner.
+- **The facing is searched, not a rule.** The solver tries several ways to face and several techniques in each stance, and the
+  easiest for the body wins. The same problem always gets the same beta for a style.
+- **Style leans the choice.** Technical favours side-on, Power favours square. The lean is a price in the search only, as for matched
+  hands. The grade is the difficulty of the beta shown, so the same holds can grade differently under another style.
+- **Four techniques:** square to a panel or between two, side-on, bridging in an inside corner, layback on an outside corner.
+- **Side-on on every wall,** flat ones too, since it adds reach there as well. Grades on flat walls can move.
+- **The bare edge is a hold,** only on a problem set with it. The generator decides, and the problem shows it in its colour and in its
+  list of holds. Saved problems stay without it.
+- **An edge is graded by how sharp it is.** Modelled, with no data behind it: a good pinch at 90 degrees of turn, close to a sloper at 35, not
+  held under about 20.
+
+## Rounds
+A climber watches a few climbs after each.
+
+1. **Panels, then side-on.** The panels go in alone first, and the flat wall must give the same betas and grades as before. Side-on follows.
+2. **Bridging.** Needs a rule for feet that push against each other.
+3. **Layback.** Needs the edge as a hold and a rule for hands that pull against feet.
+
+## Passes when
+- No joint is inside a panel, and any part of the body is over 1 cm inside in at most 0.5% of frames: flat, 35 degrees toward and 35 away.
+- A wall turned 35 degrees as a whole gives the same beta and grade as the wall unturned. Gravity points down in both, so nothing about the climb changes.
+- BetaMove agreement is at least 0.90 on the 704 MoonBoard problems (0.923 now).
+- V3, V5 and V7 at seeds 1 to 3 on the real wall land within one grade (0.95 at worst now).
+- A run that spends the whole budget stays under 30 s in Chrome (11 s now). Extra ways to face multiply the pose work, so this is the likeliest to fail.
+
+## Rejected
+- **Facing the average of the holds in use.** No search time added, but every stance on the same holds would face the same way whatever the technique.
+- **Facing the hands' panel.** The body swings the whole angle over two hand moves.
+- **A draw between close techniques.** The grade of one problem could change between runs.
+- **Layback on bolted holds only.** Simpler to grade, but a climber uses the edge.
+- **All four techniques at once.** A wrong grade would have four suspects.
+
+## Left out
+- Holds of type volume are not panels: the body can still pass through one.
