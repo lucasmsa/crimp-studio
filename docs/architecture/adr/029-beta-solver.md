@@ -257,5 +257,8 @@ Before bare wall, since every price depends on it. The skeleton spanned 199 cm f
 | Slowest of those runs | 7.6 s | 12 s |
 | A run that spends the whole budget, in Chrome | not measured | 17 s |
 
+Of the 26 problems set before step 1 (seeds 1 to 8), solved again: 5 have no way up at the right reach, and the other 21 grade
+1.0 higher on average, 2.6 at most. A kept problem still shows the grade it was saved with.
+
 Only the feet on nothing are left, for step 2. The hip joints have the same fault as the shoulders, 0.191 against 0.096 on
 the climbers, and are not changed: the spot under a hip in step 2 should use the measured width.
