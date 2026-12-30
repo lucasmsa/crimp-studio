@@ -37,14 +37,15 @@ for path in sorted(glob.glob('data/the-way-up/*/*.mp4')):
         n['feet on one hold'] += bool(held['lf'] & held['rf'])
         n['one foot on nothing'] += (not on['lf']) != (not on['rf'])
         n['both feet on nothing'] += not on['lf'] and not on['rf']
-        if held['lf'] and held['rf']:
-            left, right = (holds[int(min(held[k]))] for k in ('lf', 'rf'))
-            n['feet crossed'] += (left[0] - right[0]) / climber_pixels(max(left[1], right[1])) * 170 > CROSSED_CM
+        for key, pair in (('hands crossed', ('lh', 'rh')), ('feet crossed', ('lf', 'rf'))):
+            if held[pair[0]] and held[pair[1]]:
+                left, right = (holds[int(min(held[k]))] for k in pair)
+                n[key] += (left[0] - right[0]) / climber_pixels(max(left[1], right[1])) * 170 > CROSSED_CM
     total += n
     climbs.append(n)
 
 print(f"{len(climbs)} climbs, {total['steps']} landings with both hands on")
-for key in ('hands matched', 'feet on one hold', 'one foot on nothing', 'both feet on nothing', 'feet crossed'):
+for key in ('hands matched', 'feet on one hold', 'one foot on nothing', 'both feet on nothing', 'feet crossed', 'hands crossed'):
     shares = [n[key] / n['steps'] for n in climbs]
     print(f"{key}: {total[key] / total['steps']:.0%}, a climb {min(shares):.0%} to {max(shares):.0%}")
 print(f"foot landings on bare wall: {total['on bare wall']} of {total['foot landings']}")

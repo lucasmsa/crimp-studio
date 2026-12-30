@@ -1,9 +1,9 @@
 /** Modelled solver settings and difficulty coefficients; these are not calibrated grades. */
 export const BETA = {
-  // Measured in headless Chrome on the /problems page: 0.4 to 0.8 ms per expansion, so 36,000 keeps the slowest under 30 s.
+  // Measured in headless Chrome on the /problems page: all 36,000 take 17 s on the real wall of ADR-033, under the 30 s a run may take.
   poolExpansions: 36000,
   maxExpansions: 12000,
-  pelvisSide: [-.2, 0, .2], pelvisStep: .08, bodyDepth: [.10], torsoLeanDeg: [-20, 0, 20],
+  pelvisSide: [-.2, 0, .2], pelvisStep: .04, bodyDepth: [.10], torsoLeanDeg: [-20, 0, 20],
   clearanceCm: 2, planeCosMin: .05, comTorsoShare: .45,
   jumpReachPerHeight: .22,
   /** No unsupported mantles: shoulders stay at or below the lower hand without feet. */
@@ -17,9 +17,9 @@ export const BETA = {
   jumpAvoidance: 5,
   /** Two hands or two feet on one hold, times how hard the hold is: nothing on a jug (ADR-029, amended 2026-12-29). */
   matchWeight: .5, sharedFootWeight: .5,
-  crossedFeetCm: 10, crossedFeetDifficulty: .5,
-  // Search cost only: matching or sharing even a jug is a move that gains nothing. Above 5 a hand crosses a metre past
-  // the other to dodge a match.
-  matchAvoidance: 5, sharedFootAvoidance: 4,
+  crossedCm: 10, crossedFeetDifficulty: .5,
+  // Search cost only: these moves gain nothing, even on jugs. Set on a real wall against real climbers' shares
+  // (tools/climb-reference/sharing.py). Without a price on crossed hands, matches turn into crossings.
+  matchAvoidance: 9, sharedFootAvoidance: 4, crossedHandsAvoidance: 7,
   baseCost: .15, costPower: 2,
 } as const

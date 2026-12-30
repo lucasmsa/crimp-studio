@@ -1,6 +1,6 @@
 import { BETA } from '../config/beta'
 import type { Climber, GenHold, GenWall, ProblemHold } from '../types'
-import { betaGrade, sharingCost, stepCost, stepDifficulty } from './difficulty'
+import { betaGrade, avoidanceOf, stepCost, stepDifficulty } from './difficulty'
 import { MinHeap } from './heap'
 import { fitPose } from './skeleton'
 import { LIMBS, type BetaResult, type BetaStep, type Contacts, type FootContact, type Pose } from './types'
@@ -69,7 +69,7 @@ export function solveBeta(problem: ProblemHold[], wall: GenWall, climber: Climbe
       if (!pose) continue
       const difficulty = stepDifficulty(stance, pose, limb, dynamic, climber)
       const step = { limb, to, difficulty, dynamic, stance }
-      enqueue(stance, node.cost + stepCost(difficulty, dynamic) + sharingCost(stance), node, step)
+      enqueue(stance, node.cost + stepCost(difficulty, dynamic) + avoidanceOf(stance), node, step)
     }
   }
   return fail('unreachable', expansions)

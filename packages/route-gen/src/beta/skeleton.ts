@@ -8,10 +8,13 @@ import { LIMBS, type Contacts, type Limb, type Pose } from './types'
 const radians = (degrees: number) => degrees * Math.PI / 180
 export const armLength = (climber: Climber) => climber.heightCm * (S.upperArm + S.forearm + S.hand) + climber.apeIndexCm * BODY.apeIndexPerArm
 
-/** Shoulders and hips of a trunk whose top sits dy up and dz out from the pelvis. */
-export function rootsAt(pelvis: Vec3, dy: number, dz: number, heightCm: number): Record<Limb, Vec3> {
+/** From the shoulder to a hold in the closed hand, so that two arms and the shoulders between them span the climber's own arm span */
+const reachLength = (climber: Climber) => armLength(climber) - climber.heightCm * S.hand * (1 - S.handClosedShare)
+
+/** Shoulders and hips of a trunk whose top sits dy up and dz out from the pelvis. The figure's shoulders are drawn wider than its joints. */
+export function rootsAt(pelvis: Vec3, dy: number, dz: number, heightCm: number, shoulders: number = S.shoulderJointWidth): Record<Limb, Vec3> {
   const at = (width: number, sign: number, shoulder: boolean): Vec3 => [pelvis[0] + sign * heightCm * width / 2, pelvis[1] + (shoulder ? dy : 0), pelvis[2] + (shoulder ? dz : 0)]
-  return { LH: at(S.biacromialWidth, -1, true), RH: at(S.biacromialWidth, 1, true), LF: at(S.hipWidth, -1, false), RF: at(S.hipWidth, 1, false) }
+  return { LH: at(shoulders, -1, true), RH: at(shoulders, 1, true), LF: at(S.hipWidth, -1, false), RF: at(S.hipWidth, 1, false) }
 }
 
 /** A two-link chain accepts the whole interval between its flexion limits, not just a straight limb. */
@@ -29,9 +32,9 @@ export function limbFits(root: Vec3, end: Vec3, a: number, b: number, joint: typ
  * Root-to-contact direction cones follow the torso; this is kinematics, not dynamics.
  */
 export function fitPose(contacts: Contacts, climber: Climber, extraReach = 0, moving: Limb = 'LH'): Pose | null {
-  const h = climber.heightCm, arm = armLength(climber), torso = h * S.hipToShoulder
+  const h = climber.heightCm, arm = reachLength(climber), torso = h * S.hipToShoulder
   if (!Number.isFinite(h) || h <= 0 || !Number.isFinite(arm) || arm <= 0) return null
-  if (distance(contacts.LH.position, contacts.RH.position) > 2 * arm + h * S.biacromialWidth + extraReach) return null
+  if (distance(contacts.LH.position, contacts.RH.position) > 2 * arm + h * S.shoulderJointWidth + extraReach) return null
   const holds = LIMBS.map(limb => contacts[limb]).filter((c): c is GenHold => typeof c !== 'string')
   if (holds.some(hold => !hold.position.every(Number.isFinite) || !Number.isFinite(hold.panelAngleDeg))) return null
   const midX = (contacts.LH.position[0] + contacts.RH.position[0]) / 2

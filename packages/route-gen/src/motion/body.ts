@@ -59,7 +59,7 @@ export function gripPoint(limb: Limb, hold: GenHold, climber: Climber): Vec3 {
 
 export function rootsOf(body: Body, climber: Climber): Record<Limb, Vec3> {
   const length = climber.heightCm * S.hipToShoulder, lean = radians(body.leanDeg)
-  return rootsAt(body.pelvis, length * Math.cos(lean), length * Math.sin(lean), climber.heightCm)
+  return rootsAt(body.pelvis, length * Math.cos(lean), length * Math.sin(lean), climber.heightCm, S.biacromialWidth)
 }
 
 export interface Links { upper: number; lower: number; min: number; max: number }
@@ -71,7 +71,7 @@ export function linksOf(limb: Limb, climber: Climber): Links {
 
 /** As the coarse search sees an arm: straight on through a hand that is half closed */
 export function linksToTips(limb: Limb, climber: Climber): Links {
-  return isHand(limb) ? linksTo(limb, armLength(climber) - climber.heightCm * (S.upperArm + S.hand * MOTION.handClosedShare), climber) : linksOf(limb, climber)
+  return isHand(limb) ? linksTo(limb, armLength(climber) - climber.heightCm * (S.upperArm + S.hand * S.handClosedShare), climber) : linksOf(limb, climber)
 }
 
 function linksTo(limb: Limb, lower: number, climber: Climber): Links {

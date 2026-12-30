@@ -374,9 +374,10 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [ ] A jump that lands far from the lower hand is touchy: small changes to the solver's weights make the body leap about 70 cm in a frame (`motion.test.ts`, "lets the lower hand go")
 - [ ] An arm passing its own shoulder in a jump whips for a frame or two (2 of 32 climbs, ADR-033)
 - [x] Better feet in the beta solver (ADR-033, after the body): both feet share one hold in 9 of 19 steps of a V4; priced 2026-12-29 (ADR-029)
-- [ ] The solver's arms are too long (ADR-029): 199 cm from fingertip to fingertip for a 175 cm climber with an even ape index, so wide reaches come too easy. Changes every grade
+- [x] The solver reaches as wide as the climber is tall (ADR-029): 2026-12-30, 175 cm in place of 199, from shoulder joints measured on 22 climbers and a closed hand
+- [ ] The solver's hip joints are too wide (ADR-029): 0.191 of height apart, 0.096 on 22 climbers
 - [ ] **Next.** A beta a climber would use (ADR-029, amended 2026-12-29), seen on the Problems page 2026-12-28 as crossed legs, a foot in the air and a body that floats up
-  - [x] Prices on matched hands, feet sharing a hold and crossed feet: 2026-12-29. Feet share a hold in 9% of steps, from 38%, and hands match in 38%, from 64%; feet on nothing rose to 44%, all on vertical or slab
+  - [x] Prices on matched hands, feet sharing a hold and crossed feet: 2026-12-29. with crossed hands and the right reach (2026-12-30), hands match in 33% of steps, from 64%, and feet share a hold in 5%, from 35%; feet on nothing rose to about half, all on vertical or slab
   - [ ] Feet that press on bare wall on vertical and slab
 - [ ] Loader animation for the 30 s setting wait: drafted first, final drawn by hand
 - [ ] Proposing a wall with its own sections for a problem (the builder's second mode)

@@ -222,8 +222,40 @@ or slab, where a problem has few footholds, so with sharing priced the second fo
   This is not the wall of the nine runs above, which was not kept. Slowest run 7.9 s, 7.6 before.
 - **The match price stops at 5.** From 6 up, on a traverse of 2 m the second hand crosses a metre past the first to dodge
   a match on a jug.
-- **The traverse wall changed.** Any match price, even 0.5, makes the climber span its old 170 cm in one reach. It is now
-  200 cm, where the hands must meet. The skeleton's arms are too long: 199 cm from fingertip to fingertip for a climber
-  of 175 with an even ape index. Not fixed here, since it changes every reach and grade.
+- **Reaches were too wide.** Any match price, even 0.5, made the climber span the 170 cm of the traverse wall in one
+  reach. See the next section.
 - **A straight arm spun.** A new climb held an arm dead straight, and the drawn elbow side came from rounding. Each limb now
   carries the side it bends to (`bendsTo` in `motion/frameAt.ts`).
+
+### Reach fixed, done 2026-12-30
+Before bare wall, since every price depends on it. The skeleton spanned 199 cm for a climber of 175 with an even ape index.
+
+- **Shoulders, not arms.** Shoulder to wrist is 0.332 of height in the skeleton and 0.321 on the 22 climbers. Their
+  shoulder joints are 0.185 apart, and the skeleton used 0.259, the outside of the body
+  (`tools/climb-reference/proportions.py`). The solver now uses 0.185. The figure keeps its drawn width.
+- **A closed hand.** The solver measured to an open fingertip. It now counts 0.7 of the hand, as the motion does. Together
+  the span is 175 cm.
+- **Finer hip heights.** Every 7 cm in place of 14: with the right reach, a body that fits could fall between two steps.
+- **Crossed hands.** Priced matches had turned into crossings: 3% of steps before step 1, 8% after it, and 3% on real
+  climbers. Crossed hands now cost 7 in the search only. A match costs 9 there.
+- **Test walls.** The traverse is 185 cm, just past the climber's span. The top jug of the dyno is 235 cm up, not 240: that
+  is now the highest one it can jump to and match.
+
+| Real wall, V2 to V5, seeds 1 to 8 and 9 to 16 | Before step 1 | Now | Passes at |
+|---|---|---|---|
+| Hands matched | 64%, 65% | 36%, 30%, 33% in all | 35% |
+| Feet on one hold | 38%, 31% | 6%, 3% | 10% |
+| Hands crossed | 3%, not counted | 2%, 4% | none set |
+| A foot on nothing | 26%, 22% | 47%, 53% | no more than before |
+
+| Checks | Before step 1 | Now |
+|---|---|---|
+| BetaMove agreement, 704 problems | 0.923 | 0.923 |
+| Same hand order as BetaMove | 7% | 23% |
+| Mean grade error, average offset out | 1.85, 1.86 | 1.76, 1.79 |
+| V3, V5 and V7 at seeds 1 to 3, furthest from the target | 0.99 | 0.97 |
+| Slowest of those runs | 7.6 s | 12 s |
+| A run that spends the whole budget, in Chrome | not measured | 17 s |
+
+Only the feet on nothing are left, for step 2. The hip joints have the same fault as the shoulders, 0.191 against 0.096 on
+the climbers, and are not changed: the spot under a hip in step 2 should use the measured width.

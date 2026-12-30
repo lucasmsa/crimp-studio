@@ -16,8 +16,6 @@ export const MOTION = {
   handOutCm: 4, toeOutCm: 2.5, sideCm: 4, besideCm: 4.6,
   /** Fingers go over the top of a hold: this share of its size above the middle, up to a limit */
   handOver: .2, handOverMostCm: 4,
-  /** How the coarse hip search counts a hand's length, since a closed hand reaches less than an open one */
-  handClosedShare: .7,
   /** How a hand lies: least it points up the wall, how much it follows the pull across and into the wall */
   handRisesAtLeast: .3, handAcross: .7, handIntoWall: .55,
   /** Shares of the way at which a leaving hand is fully open, and at which it starts to close */

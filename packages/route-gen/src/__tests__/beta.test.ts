@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { solveBeta } from '../beta/solve'
 import { createRng } from '../rng'
 import { MinHeap } from '../beta/heap'
-import { sharingCost, stepCost, stepDifficulty } from '../beta/difficulty'
+import { avoidanceOf, stepCost, stepDifficulty } from '../beta/difficulty'
 import { BETA } from '../config/beta'
 import { SEGMENTS } from '../config/skeleton'
 import { distance } from '../geometry'
@@ -22,8 +22,8 @@ const ladder = fixture([
   ['s', -25, 110, 'start'], ['a', 25, 165, 'hand'], ['b', -25, 220, 'hand'], ['t', 25, 275, 'top'],
   ['f1', -20, 45, 'foot'], ['f2', 20, 100, 'foot'], ['f3', -20, 155, 'foot'],
 ])
-/** Wider than the skeleton's 199 cm from fingertip to fingertip, so the hands have to meet in the middle */
-const traverse = fixture([['s', 0, 140, 'start'], ['a', 100, 150, 'hand'], ['t', 200, 140, 'top'], ['f1', 40, 45, 'foot'], ['f2', 150, 45, 'foot']])
+/** Wider than the climber's 175 cm span, so the hands have to meet in the middle */
+const traverse = fixture([['s', 0, 140, 'start'], ['a', 92, 150, 'hand'], ['t', 185, 140, 'top'], ['f1', 40, 45, 'foot'], ['f2', 135, 45, 'foot']])
 const match = fixture([['s', 0, 110, 'start'], ['t', 25, 175, 'top']])
 const highFoot = fixture([['s', 0, 160, 'start'], ['t', 0, 285, 'top'], ['high', 15, 100, 'foot']])
 const skipped = fixture([['s', 0, 110, 'start'], ['unused', 600, 180, 'hand'], ['t', 25, 175, 'top']])
@@ -124,6 +124,12 @@ describe('jointed pose fitting', () => {
     expect(pose!.pelvis[2]).toBeGreaterThan(0)
     expect(pose!.shoulders.LH[2]).toBeGreaterThan(0)
     expect(pose!.centreOfMass.every(Number.isFinite)).toBe(true)
+  })
+  it('spans about as far as the climber is tall', () => {
+    const apart = (cm: number) => skeleton.fitPose({ LH: { ...match.wall.holds[0], position: [0, 140, 0] }, RH: { ...match.wall.holds[0], position: [cm, 140, 0] }, LF: 'floor', RF: 'floor' }, CLIMBER)
+
+    expect(apart(CLIMBER.heightCm * .95)).not.toBeNull()
+    expect(apart(CLIMBER.heightCm * 1.03)).toBeNull()
   })
   it('rejects hands beyond two arms and shoulder span', () => {
     expect(skeleton.fitPose({ LH: unreachable.wall.holds[0], RH: unreachable.wall.holds[1], LF: 'hanging', RF: 'hanging' }, CLIMBER)).toBeNull()
@@ -254,9 +260,15 @@ describe('awkward positions (ADR-029, amended 2026-12-29)', () => {
   it('avoids a match or a shared foothold even on a jug, without grading it harder', () => {
     const [a, b] = hands('jug')
 
-    expect(sharingCost({ LH: a, RH: b, ...feet })).toBe(0)
-    expect(sharingCost({ LH: a, RH: a, ...feet })).toBeGreaterThan(0)
-    expect(sharingCost({ LH: a, RH: b, LF: feet.LF, RF: feet.LF })).toBeGreaterThan(0)
+    expect(avoidanceOf({ LH: a, RH: b, ...feet })).toBe(0)
+    expect(avoidanceOf({ LH: a, RH: a, ...feet })).toBeGreaterThan(0)
+    expect(avoidanceOf({ LH: a, RH: b, LF: feet.LF, RF: feet.LF })).toBeGreaterThan(0)
+  })
+  it('avoids crossed hands without grading them harder', () => {
+    const stance = { LH: at('l', -20, 150), RH: at('r', 20, 150), ...feet }, crossed = { ...stance, LH: stance.RH, RH: stance.LH }
+
+    expect(avoidanceOf(stance)).toBe(0)
+    expect(avoidanceOf(crossed)).toBeGreaterThan(0)
   })
   it('stands on two footholds instead of putting both feet on one', () => {
     const { steps } = solved(run('ladder feet', ladder))

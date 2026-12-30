@@ -1,6 +1,6 @@
 /**
- * How often the solver matches hands, puts both feet on one hold, leaves a foot on nothing or crosses the feet, on a
- * saved real wall (ADR-029, amended 2026-12-29). Real climbers' shares: tools/climb-reference/sharing.py.
+ * How often the solver matches hands, puts both feet on one hold, leaves a foot on nothing or crosses the feet or
+ * hands, on a saved real wall (ADR-029, amended 2026-12-29). Real climbers' shares: tools/climb-reference/sharing.py.
  *
  * Two readings: the problems the page would set today, and the lines of an earlier run solved again.
  * Run: SAVE=lines.json tools/calibrate/run.sh oddMoves    (sets problems and keeps their lines in data/)
@@ -21,12 +21,13 @@ const SEEDS = Number(process.env.SEEDS ?? 8), SEED0 = Number(process.env.SEED0 ?
 const { wall: saved } = JSON.parse(fs.readFileSync(path.join(DATA, process.env.WALL ?? 'real-wall.json'), 'utf8'))
 const wall = toGenWall(saved)
 
-const count = { steps: 0, matched: 0, sharedFeet: 0, footOnNothing: 0, crossed: 0, jumps: 0 }
+const count = { steps: 0, matched: 0, sharedFeet: 0, footOnNothing: 0, crossed: 0, crossedHands: 0, jumps: 0 }
 function tally(steps: BetaStep[]) {
   for (const { stance: { LH, RH, LF, RF }, dynamic } of steps) {
     count.steps++
     count.jumps += Number(dynamic)
     count.matched += Number(LH.id === RH.id)
+    count.crossedHands += Number(LH.position[0] - RH.position[0] > CROSSED_CM)
     count.footOnNothing += Number(LF === 'hanging' || RF === 'hanging')
     if (typeof LF === 'string' || typeof RF === 'string') continue
     count.sharedFeet += Number(LF.id === RF.id)
@@ -67,7 +68,7 @@ const share = (part: number) => `${part} (${Math.round(part / count.steps * 100)
 const mean = (values: number[]) => values.length ? Number((values.reduce((sum, value) => sum + value, 0) / values.length).toFixed(2)) : null
 console.log(JSON.stringify({
   problems: lines.length, failed, steps: count.steps,
-  matched: share(count.matched), sharedFeet: share(count.sharedFeet), footOnNothing: share(count.footOnNothing), crossed: share(count.crossed), jumps: share(count.jumps),
+  matched: share(count.matched), sharedFeet: share(count.sharedFeet), footOnNothing: share(count.footOnNothing), crossed: share(count.crossed), crossedHands: share(count.crossedHands), jumps: share(count.jumps),
   [process.env.LINES ? 'gradeChange' : 'gradeOffTarget']: { mean: mean(gaps), meanSize: mean(gaps.map(Math.abs)), largest: mean([Math.max(0, ...gaps.map(Math.abs))]) },
   ...(seconds.length ? { seconds: { mean: mean(seconds), largest: mean([Math.max(...seconds)]) } } : {}),
 }, null, 1))

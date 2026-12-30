@@ -12,12 +12,13 @@ function awkwardness({ LH, RH, LF, RF }: Contacts): number {
   const match = sharesHold(LH, RH) ? BETA.matchWeight * holdDifficulty(LH) : 0
   if (typeof LF === 'string' || typeof RF === 'string') return match
   if (sharesHold(LF, RF)) return match + BETA.sharedFootWeight * holdDifficulty(LF)
-  return match + (LF.position[0] - RF.position[0] > BETA.crossedFeetCm ? BETA.crossedFeetDifficulty : 0)
+  return match + (LF.position[0] - RF.position[0] > BETA.crossedCm ? BETA.crossedFeetDifficulty : 0)
 }
 
-/** What the search adds for hands or feet sharing a hold, even a jug, where it is easy but gains nothing. Never part of the grade. */
-export const sharingCost = ({ LH, RH, LF, RF }: Contacts) =>
-  (sharesHold(LH, RH) ? BETA.matchAvoidance : 0) + (sharesHold(LF, RF) ? BETA.sharedFootAvoidance : 0)
+/** What the search adds for hands or feet sharing a hold, even a jug, and for crossed hands, the other way out of a match. Never part of the grade. */
+export const avoidanceOf = ({ LH, RH, LF, RF }: Contacts) =>
+  (sharesHold(LH, RH) ? BETA.matchAvoidance : 0) + (sharesHold(LF, RF) ? BETA.sharedFootAvoidance : 0) +
+  (LH.position[0] - RH.position[0] > BETA.crossedCm ? BETA.crossedHandsAvoidance : 0)
 
 export function stepDifficulty(stance: Contacts, pose: Pose, limb: Limb, dynamic: boolean, climber: Climber): number {
   const hands = [stance.LH, stance.RH]

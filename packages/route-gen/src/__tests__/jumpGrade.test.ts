@@ -7,7 +7,8 @@ const jug = (id: string, x: number, y: number): GenHold => ({ id, type: 'jug', s
 
 describe('a jump between jugs', () => {
   it('is an easy dyno, about V3', () => {
-    const holds = [jug('s', 0, 110), jug('t', 0, 240), jug('f1', -20, 30), jug('f2', 20, 30)]
+    /* About 2 m above the footholds, just past what the climber reaches with both feet on */
+    const holds = [jug('s', 0, 110), jug('t', 0, 235), jug('f1', -20, 30), jug('f2', 20, 30)]
     const problem: ProblemHold[] = [{ holdId: 's', role: 'start', hands: 2 }, { holdId: 't', role: 'top' }, { holdId: 'f1', role: 'foot' }, { holdId: 'f2', role: 'foot' }]
 
     const beta = solveBeta(problem, { holds }, CLIMBER)

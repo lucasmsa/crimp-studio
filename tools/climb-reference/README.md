@@ -11,6 +11,7 @@ uv venv -p 3.12 .venv && uv pip install -p .venv/bin/python remotezip mlx-vlm op
 .venv/bin/python fit_shape.py     # the weights in config/shape.ts
 .venv/bin/python timing.py        # how long hands and feet are off the wall
 .venv/bin/python sharing.py       # how often they match, share a foothold, cross feet or use bare wall
+.venv/bin/python proportions.py   # their arm lengths and shoulder width against the skeleton
 ```
 
 - **Climbs:** The Way Up by Maschek and Schedl, CC BY 4.0, https://doi.org/10.5281/zenodo.15196867.
