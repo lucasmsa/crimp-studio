@@ -1,7 +1,7 @@
 # ADR-035: The body has weight
 
 ## Status
-Accepted 2026-12-31. The balance and the weight shift of round 1 are built; the three signs of gravity, the fall of a jump and the strengths are not. Round 2 replaces the foot share and the barn-door cost of ADR-029.
+Accepted 2026-12-31. Of round 1 the balance, the weight shift, the three signs of gravity and the fall of a jump are built; the shins and the pick of a strength are not. Round 2 replaces the foot share and the barn-door cost of ADR-029.
 
 ## Context
 The solver asks whether the limbs reach a stance, not what holds the body up in it. Two people who watched saw a climber with no weight: feet that float,
@@ -59,6 +59,28 @@ The grade has the same gap: a foot takes up to 42% of the body wherever the hips
 | Joints over 8 cm in a sixtieth of a second | 0 | 0 to 0 | 0 to 4, up to 10.7 cm | 0 to 0 |
 
 The last two rows still fail, mostly shin into shin. A stiffer rule against it (`weigh.itselfCm` at .3) brings the overlap down and spins an arm by 27 degrees in a frame.
+
+### Built 2026-12-31: the three signs of gravity and the fall
+`pushAt` (`motion/gravity.ts`) has the hips dip before a reach, highest and still at the catch, and down onto the hold after it. The solver used to iron that out: it now
+keeps the body smooth beside the push, not beside standing still. `throwOf` works out each jump that holds nothing on its way: how high the legs can push, how long a body
+thrown that high stays up, and so how fast it leaves. What came out of building it:
+- **Gravity sets the pace of a jump.** A move too fast for a joint is given longer, and a jump given longer had its hand at the hold before the body left. Those jumps keep their time.
+- **A leap to the side goes up and over.** It crosses the wall at 200 cm a second at most (modelled), so one that hardly rises still has time in the air.
+- **The lower hand lets go a tenth of a second before the feet,** or its elbow snaps straight. A loose limb starts still, and what it runs into stops it without throwing it back.
+- **The drawn forearm flipped over** on an arm folded past a right angle. It is now laid by the plane the arm bends in.
+
+The same 36 climbs, before this part and after:
+
+| | Limit | Flat | Inside corner, 35 | Outside corner, 35 |
+|---|---|---|---|---|
+| Furthest from gravity with nothing held | 10% | 0.1% | 0% | 0% |
+| The most the hips speed up or slow down in a move, median of gravity | none | 25% | 27% | 26% |
+| Hips above the lower holding hand | 0.6% of frames | 0.2% | 0.1% | 0.5% |
+| Hands that lift with over 10% on them, of those that could be free | 0 | 3 to 3 of 82 | 1 to 1 of 86 | 0 to 0 of 80 |
+| Parts of the body over 2 cm into each other | 0.5% of frames | 0.8% to 0.6% | 1.0% to 0.8% | 1.0% to 0.7% |
+| Joints over 8 cm in a sixtieth of a second | 0 | 0 to 0 | 4 to 2, up to 8.1 cm | 0 to 0 |
+
+The last three rows still fail. `planMotion` takes the strength of the push, 1 for now, for light, medium and strong side by side.
 
 ## Round 2, grade. Passes when
 - What the hands carry against what their holds allow replaces the 42% foot share and the barn-door cost. Reach stays as it is.

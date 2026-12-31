@@ -40,8 +40,11 @@ export function placeParts(frame: Frame, climber: Climber): Record<string, THREE
     const [a, b, c] = [vector(root), vector(joint), vector(end)]
     /* Not read off the joint: on a straight limb it lies on the line, and rounding would pick the side */
     const bendsTo = vector(frame.limbs[limb].bendsTo)
-    const upper = place(a, b.clone().sub(a), bendsTo)
-    const lower = place(b, c.clone().sub(b), bendsTo)
+    /* Square to the plane the limb bends in, which stays put however far it folds: past a right angle a bone points away from bendsTo */
+    const hinge = c.clone().sub(a).cross(bendsTo).normalize()
+    const bone = (from: THREE.Vector3, to: THREE.Vector3) => { const along = to.clone().sub(from); return place(from, along, hinge.clone().cross(along)) }
+    const upper = bone(a, b)
+    const lower = bone(b, c)
     const side = SIDES[limb]
     if (limb === 'LH' || limb === 'RH') {
       const hand = frame.hands[limb]

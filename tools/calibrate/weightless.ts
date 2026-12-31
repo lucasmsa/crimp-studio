@@ -1,5 +1,5 @@
 /**
- * What makes the climber look weightless (ADR-034, ADR-035): hips above the lower hand that holds, jumps whose hips leave slower
+ * What makes the climber look weightless (ADR-034, ADR-035): hips above the lower hand that holds, jumps that do not fall as gravity has it or whose hips leave slower
  * than a body thrown that high would have to, and hips that glide like an elevator: how hard they speed up or slow down as a share
  * of gravity, how far they sink after a catch, and how much of a rise is done before the limb lifts,
  * and what a hand still carries as it lifts.
@@ -39,13 +39,13 @@ function leaving(motion: Motion, hand: Limb, at: number): { load: number; missCm
   return { load: Math.hypot(...forces[on.findIndex(({ limb }) => limb === hand)]), missCm, canLeave }
 }
 
-const FPS = 20, GRAVITY = 981, STEP = .05
+const FPS = 20, GRAVITY = 981, STEP = .05, FALL_STEP = .02
 /** Rises smaller than this say little about how a body goes up */
 const A_RISE_CM = 8
 
 for (const [turn, climbs] of realClimbs(numbers('GRADES', '3,4,5'), numbers('SEEDS', '1,2,3,4'), numbers('TURNS', '0,35,-35'))) {
   const jumps: { rise: number; flight: number; speed: number; needed: number }[] = []
-  const strongest = { moves: [] as number[], jumps: [] as number[] }, sinks: number[] = [], doneBeforeLift: number[] = [], lifts: (ReturnType<typeof leaving> & { name: string })[] = []
+  const strongest = { moves: [] as number[], jumps: [] as number[] }, sinks: number[] = [], falls: number[] = [], doneBeforeLift: number[] = [], lifts: (ReturnType<typeof leaving> & { name: string })[] = []
   let frames = 0, above = 0, highest = 0, steps = 0, seconds = 0
   for (const { name, solved, motion } of climbs) {
     steps += solved.steps.length
@@ -59,7 +59,7 @@ for (const [turn, climbs] of realClimbs(numbers('GRADES', '3,4,5'), numbers('SEE
       highest = Math.max(highest, over)
     }
     solved.steps.forEach(({ limb, dynamic }, i) => {
-      const { startsAt, seconds: lasts, lift, land } = motion.moves[i], ends = startsAt + lasts
+      const { startsAt, seconds: lasts, lift, land, release } = motion.moves[i], ends = startsAt + lasts
       const hipsAt = (at: number) => frameAt(motion, Math.min(motion.seconds, Math.max(0, at))).pelvis.at[1]
       strongest[dynamic ? 'jumps' : 'moves'].push(Math.max(...Array.from({ length: Math.floor(lasts / STEP) }, (_, k) => {
         const at = startsAt + k * STEP
@@ -72,8 +72,13 @@ for (const [turn, climbs] of realClimbs(numbers('GRADES', '3,4,5'), numbers('SEE
         if (rise >= A_RISE_CM) doneBeforeLift.push((hipsAt(lift) - hipsAt(startsAt)) / rise)
         return
       }
+      /* Between letting go and the catch, away from both ends */
+      for (let at = release + 2 * FALL_STEP; at < land - 2 * FALL_STEP; at += FALL_STEP) {
+        if (LIMBS.some(limb => phaseAt(motion.tracks[limb], at).kind === 'on')) continue
+        falls.push(Math.abs((hipsAt(at + FALL_STEP) - 2 * hipsAt(at) + hipsAt(at - FALL_STEP)) / FALL_STEP ** 2 + GRAVITY) / GRAVITY)
+      }
       const rise = Math.max(...Array.from({ length: 21 }, (_, k) => hipsAt(lift + (land - lift) * k / 20))) - hipsAt(lift)
-      jumps.push({ rise, flight: land - lift, speed: (hipsAt(lift + .02) - hipsAt(lift - .02)) / .04, needed: Math.sqrt(2 * GRAVITY * Math.max(0, rise)) })
+      jumps.push({ rise, flight: land - release, speed: (hipsAt(release + .02) - hipsAt(release - .02)) / .04, needed: Math.sqrt(2 * GRAVITY * Math.max(0, rise)) })
     })
   }
   const round = (values: number[]) => Number(median(values)?.toFixed(2) ?? 0)
@@ -81,8 +86,9 @@ for (const [turn, climbs] of realClimbs(numbers('GRADES', '3,4,5'), numbers('SEE
   if (process.env.LIST) for (const lift of lifts.filter(({ canLeave, load }) => canLeave && load > .1)) console.log(lift.name, lift.load.toFixed(2), lift.missCm.toFixed(1))
   console.log(JSON.stringify({
     turn, climbs: climbs.length, frames, hipsAboveLowerHoldingHand: `${(above / frames * 100).toFixed(1)}%`, highestCm: Math.round(highest), secondsAStep: Number((seconds / steps).toFixed(2)),
-    jumps: jumps.length, medianHipRiseCm: middle('rise'), medianFlightSeconds: middle('flight'), medianSpeedAtLift: middle('speed'), medianSpeedNeeded: middle('needed'),
+    jumps: jumps.length, medianHipRiseCm: middle('rise'), medianFlightSeconds: middle('flight'), medianSpeedAtRelease: middle('speed'), medianSpeedNeeded: middle('needed'),
     medianStrongestPushOfGravity: { moves: round(strongest.moves), jumps: round(strongest.jumps) }, medianSinkAfterCatchCm: round(sinks), medianRiseDoneBeforeLift: round(doneBeforeLift),
-handLifts: lifts.length, couldLeave: lifts.filter(({ canLeave }) => canLeave).length, couldLeaveButOver10Percent: lifts.filter(({ canLeave, load }) => canLeave && load > .1).length, freeable: lifts.filter(({ canLeave, missCm }) => canLeave && missCm > HELD_CM).length, over10Percent: lifts.filter(({ load }) => load > .1).length, meanMissCm: Number((lifts.reduce((sum, { missCm }) => sum + missCm, 0) / lifts.length).toFixed(1)),
+    fallsMeasured: falls.length, furthestFromGravity: falls.length ? Number(Math.max(...falls).toFixed(3)) : null,
+    handLifts: lifts.length, couldLeave: lifts.filter(({ canLeave }) => canLeave).length, couldLeaveButOver10Percent: lifts.filter(({ canLeave, load }) => canLeave && load > .1).length, freeable: lifts.filter(({ canLeave, missCm }) => canLeave && missCm > HELD_CM).length, over10Percent: lifts.filter(({ load }) => load > .1).length, meanMissCm: Number((lifts.reduce((sum, { missCm }) => sum + missCm, 0) / lifts.length).toFixed(1)),
   }))
 }

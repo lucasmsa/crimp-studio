@@ -3,13 +3,13 @@ import { add } from '../geometry'
 import type { Climber, Vec3 } from '../types'
 import { heightOver, wallOut } from './body'
 import { bandedSolve } from './bandedSolve'
+import { G } from './gravity'
 import { DOF, DOFS } from './posture'
 import { MOST_RESIDUALS, prepare, residualsAt, type Moment, type Prepared } from './residuals'
 
 const BAND = 3 * DOFS - 1, WIDTH = BAND + 1
 const NUDGE = 1e-4
 const W = MOTION.weigh
-const G = 981
 
 /** What one sample and its two neighbours must add up to: before, now and after, each times its share, plus a constant */
 interface Link { dof: number; k: number; shares: [number, number, number]; plus: number }
@@ -20,10 +20,10 @@ interface Link { dof: number; k: number; shares: [number, number, number]; plus:
  * one to the next. Least squares, by damped Gauss-Newton. A sample only touches
  * its neighbours, so each round costs no more per second of climb on a long one.
  */
-export function solvePostures(moments: Moment[], guess: number[][], jumping: (k: number) => boolean, climber: Climber): number[][] {
+export function solvePostures(moments: Moment[], guess: number[][], jumping: (k: number) => boolean, falls: boolean[], climber: Climber): number[][] {
   const count = moments.length, size = count * DOFS
   const ready = moments.map(moment => prepare(moment, climber))
-  const links = linksOver(ready.map(moment => moment.dangling ? hangsAt(moment, climber) : null), ready.map(moment => moment.swing), jumping, climber)
+  const links = linksOver(ready.map(moment => moment.dangling ? hangsAt(moment, climber) : null), ready.map(moment => moment.swing), ready.map(speedsUpIn), jumping, falls, climber)
   const q = Float64Array.from(guess.flat()), next = new Float64Array(size)
   const at = (values: Float64Array, k: number) => values.subarray(k * DOFS, (k + 1) * DOFS)
   const misses = new Float64Array(MOST_RESIDUALS), nudged = new Float64Array(MOST_RESIDUALS), slopes = new Float64Array(MOST_RESIDUALS * DOFS)
@@ -105,8 +105,16 @@ function hangsAt({ shape, planes, facing }: Prepared, climber: Climber): Vec3 {
 
 const split = (q: Float64Array, count: number) => Array.from({ length: count }, (_, k) => Array.from(q.subarray(k * DOFS, (k + 1) * DOFS)))
 
-/** What ties each sample to the next: little acceleration, and a pendulum's swing while the body hangs from its hands */
-function linksOver(hangsFrom: (Vec3 | null)[], swings: (Vec3 | null)[], jumping: (k: number) => boolean, climber: Climber): Link[] {
+/** How hard the legs push the hips up or let them down at a sample, in cm a second each second */
+function speedsUpIn({ thrownCm, pushCm }: Moment, k: number, all: Moment[]): number {
+  const before = all[k - 1], after = all[k + 1]
+  if (!before || !after) return 0
+  const isThrown = [before, after].every(moment => moment.thrownCm !== null) && thrownCm !== null
+  return (isThrown ? before.thrownCm! - 2 * thrownCm + after.thrownCm! : before.pushCm - 2 * pushCm + after.pushCm) / MOTION.sampleSeconds ** 2
+}
+
+/** What ties each sample to the next: little acceleration beside the legs' push, a pendulum's swing while the body hangs from its hands, and gravity alone while it holds nothing */
+function linksOver(hangsFrom: (Vec3 | null)[], swings: (Vec3 | null)[], speedsUp: number[], jumping: (k: number) => boolean, falls: boolean[], climber: Climber): Link[] {
   const dt = MOTION.sampleSeconds, links: Link[] = []
   const rate = pendulumRate(climber), drag = MOTION.dangle.damping * rate
   const smooth = (dof: number) => dof <= DOF.z ? W.hipAcceleration : dof <= DOF.twist ? W.turnAcceleration : W.swivelAcceleration
@@ -115,6 +123,11 @@ function linksOver(hangsFrom: (Vec3 | null)[], swings: (Vec3 | null)[], jumping:
     links.push({ dof, k: 0, shares: [0, -1 / still, 1 / still], plus: 0 }, { dof, k: last, shares: [-1 / still, 1 / still, 0], plus: 0 })
     for (let k = 1; k < last; k++) {
       const hands = hangsFrom[k]
+      if (dof <= DOF.z && falls[k - 1] && falls[k]) {
+        const share = 1 / dt ** 2 / W.fallAcceleration
+        links.push({ dof, k, shares: [share, -2 * share, share], plus: dof === DOF.y ? G / W.fallAcceleration : 0 })
+        continue
+      }
       if (hands && (dof === DOF.x || dof === DOF.z)) {
         const size = W.swingAcceleration, a = 1 / dt ** 2
         const axis = dof === DOF.x ? 0 : 2, thrown = swings[k]
@@ -123,7 +136,7 @@ function linksOver(hangsFrom: (Vec3 | null)[], swings: (Vec3 | null)[], jumping:
         continue
       }
       const share = 1 / dt ** 2 / smooth(dof) / (jumping(k) ? W.jumpAcceleration : 1)
-      links.push({ dof, k, shares: [share, -2 * share, share], plus: 0 })
+      links.push({ dof, k, shares: [share, -2 * share, share], plus: dof === DOF.y ? -share * dt ** 2 * speedsUp[k] : 0 })
     }
   }
   return links

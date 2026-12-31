@@ -61,6 +61,8 @@ export const MOTION = {
     bend: 9 * deg, side: 6 * deg, twist: 9 * deg, knee: 14 * deg, elbow: 15 * deg, limit: 2 * deg, direction: .04,
     hipAcceleration: 60, turnAcceleration: 1.6, swivelAcceleration: 6, jumpAcceleration: 4, startSpeed: 4,
     swingAcceleration: 60, swingCm: 1.5, ankle: .2,
+    /** How far from gravity a body in the air speeds up, in cm a second each second */
+    fallAcceleration: 5, thrownCm: 2,
     /** The body's weight: off where it can be held still, how much of what a hold takes a hand uses, and hips over the lower hand */
     offBalanceCm: 1, handStrain: .5, overHandCm: .6,
   },
@@ -86,11 +88,15 @@ export const MOTION = {
   aside: { cmPerSecond: 60, roomCm: 1 },
   /** A step on the way down to a jump, in cm */
   jumpSinkCm: 14,
+  /** Modelled (ADR-035): a jump that holds nothing on its way is pushed off this hard at most, as a share of gravity, rises at least this far in the air, crosses the wall no faster than this, and crouches no lower over its feet than this share of height */
+  throw: { atMostG: 1.3, leastRiseCm: 3, acrossCmPerSecond: 200, crouchPerHeight: .22 },
+  /** Modelled (ADR-035): how far the hips dip before a reach and how far over their usual height the legs push them by the catch, in full from a reach of fullCm and not at all under fromCm. The dip is deepest this far into the time before the hand lifts. */
+  push: { dipCm: 4, overCm: 6, fromCm: 25, fullCm: 60, dipShare: .6 },
 
   /** How far a limb comes off the wall on its way, and how much of that a hand also goes out to its side, to clear the chest */
   limbOutCm: 10, handAside: 1.2,
   /** The shortest a limb folds to as it passes its shoulder or hip, as a share of its length, and which way it goes round */
-  openWhilePassing: .6, handPasses: [.7, .5, 0], footPasses: [.3, -.7, .3],
+  openWhilePassing: .6, handPasses: [1, 0, 0], footPasses: [.3, -.7, .3],
   /** A free hand goes round its shoulder to the next hold: out to its side and toward the wall, as shares of the arm */
   handRound: [.75, .1, -.45],
   /** The middle of the head over the shoulder line, tipped off the wall and toward the next hold, and never nearer a panel than headOutCm */
@@ -103,7 +109,8 @@ export const MOTION = {
   letGoSeconds: .25, looseFoot: .7,
   /** A hand let go close to its shoulder drifts out to this share of the arm, in this many seconds, rather than folding up */
   freeHandOpen: .6, freeHandOpensIn: .35,
-  legsFollowTrunk: .5, freeOutCm: 9, freeKneeOutCm: 6, freeElbowOutCm: 2, clearingTurn: 9,
+  /** How near the wall a free limb's end, knee and elbow come, and how fast the whole limb drifts off it for the last two */
+  legsFollowTrunk: .5, freeOutCm: 9, freeKneeOutCm: 6, freeElbowOutCm: 2, freeOutCmPerSecond: 150, clearingTurn: 9,
   /** One hanging leg swings this much quicker than the other, so they do not move as one */
   legsApart: .08,
   /** The body on its hands alone, as a pendulum: its share of critical damping, its length as a share of height, how near the wall it rests, and how much of the fall's speed the catch lets through */

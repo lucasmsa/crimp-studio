@@ -33,6 +33,17 @@ describe('placeParts', () => {
     }
   })
 
+  it('does not flip a forearm over as the arm folds up tight', () => {
+    const folded = (reach: number) => {
+      const [upper, lower] = [cm(SEGMENTS.upperArm), cm(SEGMENTS.forearm)], root = frame.limbs.LH.root, along = (upper ** 2 - lower ** 2 + reach ** 2) / (2 * reach)
+      const joint = [root[0], root[1] + along, root[2] + Math.sqrt(upper ** 2 - along ** 2)] as const, end = [root[0], root[1] + reach, root[2]] as const
+      const { forearm_L } = placeParts({ ...frame, limbs: { ...frame.limbs, LH: { ...frame.limbs.LH, joint: [...joint], end: [...end], bendsTo: [0, 0, 1] } } }, DEFAULT_CLIMBER)
+      return new THREE.Vector3().setFromMatrixColumn(forearm_L, 0).normalize()
+    }
+
+    for (const reach of [26, 24, 22, 20, 18, 16, 14, 12]) expect(folded(reach).dot(folded(30))).toBeGreaterThan(0.99)
+  })
+
   it('keeps the soles under the feet and the face to the wall', () => {
     expect(pointOf('foot_L', 0, 0, 5).y).toBeGreaterThan(frame.limbs.LF.end[1])
     expect(pointOf('head', 0, 0, -10).z).toBeLessThan(frame.head[2])

@@ -1,6 +1,6 @@
 import { MOTION } from '../config/motion'
 import type { Limb } from '../beta/types'
-import { add, clamp, distance, ease, mix, sub, unit } from '../geometry'
+import { add, clamp, distance, dot, ease, mix, sub, unit } from '../geometry'
 import type { Climber, Vec3 } from '../types'
 import { ankleHeight, heightOver, isHand, linksOf, nearestPlane, sideOf, type Plane } from './body'
 import { offBody } from './limbs'
@@ -14,11 +14,11 @@ const STEP = .02
 /**
  * A free limb trails the body like a weight on a spring: legs hanging under a
  * swinging body swing late and settle, a leg held out for balance follows tightly.
+ * It starts still, as it was on its hold.
  */
 export function freePath(limb: Limb, starts: Vec3 | null, from: number, to: number, trunkAt: (seconds: number) => Trunk, jointAt: (end: Vec3, seconds: number) => Vec3, otherFootOn: (seconds: number) => boolean, planes: Plane[], climber: Climber): FreePath {
   const dt = STEP, ends: Vec3[] = []
   let at = starts ?? restOf(limb, trunkAt(from), otherFootOn(from), climber).end, speed: Vec3 = [0, 0, 0], before = trunkAt(from).roots[limb]
-  if (starts) { const was = trunkAt(Math.max(0, from - dt)).roots[limb]; speed = add([0, 0, 0], sub(before, was), .5 / dt) }
   for (let seconds = from; ; seconds += dt) {
     ends.push(at)
     if (seconds >= to) return { startsAt: from, step: dt, ends }
@@ -29,11 +29,15 @@ export function freePath(limb: Limb, starts: Vec3 | null, from: number, to: numb
     const free = add(at, speed, dt), opened = isHand(limb) ? MOTION.freeHandOpen * ease((seconds + dt - from) / MOTION.freeHandOpensIn) : 0
     let held = keptClear(limb, root, free, planes, climber, opened)
     /* Its knee or elbow stays out of the wall too: the whole limb drifts off it */
-    for (let pass = 0; pass < 3; pass++) {
+    let room = MOTION.freeOutCmPerSecond * dt
+    for (let pass = 0; pass < 3 && room > 0; pass++) {
       const joint = jointAt(held, seconds + dt), short = (isHand(limb) ? MOTION.freeElbowOutCm : MOTION.freeKneeOutCm) - heightOver(planes, joint)
-      if (short > 0) held = keptClear(limb, root, add(held, nearestPlane(planes, joint).normal, short), planes, climber, opened)
+      if (short <= 0) break
+      held = keptClear(limb, root, add(held, nearestPlane(planes, joint).normal, Math.min(short, room)), planes, climber, opened)
+      room -= short
     }
-    if (distance(held, free) > 1e-9) speed = add([0, 0, 0], sub(held, at), 1 / dt)
+    /* What it runs into only stops it: the speed into that goes, and none is gained */
+    if (distance(held, free) > 1e-9) { const off = unit(sub(held, free)); speed = add(speed, off, Math.max(0, dot(sub(carried, speed), off))) }
     at = held
     before = root
   }

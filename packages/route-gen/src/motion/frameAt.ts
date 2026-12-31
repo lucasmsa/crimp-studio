@@ -6,12 +6,13 @@ import { linksOf } from './body'
 import { clearingAt, swivelled } from './clearJoints'
 import { asideAt } from './limbAside'
 import { freeEndAt, keptClear } from './freeLimbs'
+import { G } from './gravity'
 import { headAt } from './head'
 import { looseHand, looseToes, passing } from './looseLimbs'
 import { mixGrip, mixHand, type HandPose } from './hand'
 import { isHandLimb, onlyEnd, onSpot, onTheWay, roundShoulder, type LimbEnd } from './limbs'
 import type { Motion } from './planMotion'
-import { bend, byLimb, FACING, poleOf, trunkOf, type Segment, type Trunk } from './posture'
+import { bend, byLimb, DOF, FACING, poleOf, trunkOf, type Segment, type Trunk } from './posture'
 import { towardIn, wayOf } from './residuals'
 import { phaseAt } from './timeline'
 
@@ -51,11 +52,20 @@ export function frameAt(motion: Motion, at: number): Frame {
   }
 }
 
-/** Between two samples the posture follows a curve through its neighbours, so nothing jerks at a sample */
-export function postureAt({ postures }: Motion, seconds: number): number[] {
+/** Between two samples the posture follows a curve through its neighbours, so nothing jerks at a sample. Beside a fall the hips go as fast as the fall starts or ends. */
+export function postureAt({ postures, falls }: Motion, seconds: number): number[] {
   const at = clamp(seconds / MOTION.sampleSeconds, 0, postures.length - 1), i = Math.min(Math.floor(at), Math.max(0, postures.length - 2)), t = at - i
-  const [a, b, c, d] = [i - 1, i, i + 1, i + 2].map(k => postures[clamp(k, 0, postures.length - 1)])
-  return Array.from({ length: FACING + 1 }, (_, j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))
+  const sample = (k: number) => postures[clamp(k, 0, postures.length - 1)]
+  const slope = (k: number, j: number) => {
+    const before = sample(k)[j] - sample(k - 1)[j], after = sample(k + 1)[j] - sample(k)[j], fallen = j === DOF.y ? G * MOTION.sampleSeconds ** 2 / 2 : 0
+    if (j > DOF.z || Boolean(falls[k - 1]) === falls[k]) return (before + after) / 2
+    return falls[k] ? after + fallen : before - fallen
+  }
+  const [b, c] = [sample(i), sample(i + 1)]
+  return Array.from({ length: FACING + 1 }, (_, j) => {
+    const from = slope(i, j), to = slope(i + 1, j), gone = c[j] - b[j]
+    return b[j] + from * t + (3 * gone - 2 * from - to) * t * t + (from + to - 2 * gone) * t ** 3
+  })
 }
 
 /** Where a hand is going, so the shoulder can rise to it, before the arm is known */

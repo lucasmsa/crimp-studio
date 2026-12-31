@@ -12,8 +12,8 @@ import { angleOf, postureFor, type Shape } from './shape'
 import type { Phase } from './timeline'
 import type { WeightSense } from './weightSense'
 
-/** Everything the solver knows about one moment before it picks a posture. `facing` is which way the climber stands square to, in radians. `swing` is how far the hips are thrown past hanging still, after a jump that cut the feet. `weight` is null while no foot is on: the body flies or hangs. */
-export interface Moment { phases: Record<Limb, Phase>; seconds: number; planes: Plane[]; facing: number; sinkCm: number; dangling: boolean; swing: Vec3 | null; weight: WeightSense | null }
+/** Everything the solver knows about one moment before it picks a posture. `facing` is which way the climber stands square to, in radians. `pushCm` is how far the hips are to be over their usual height, and `thrownCm` how high they are in a jump that holds nothing on its way. `swing` is how far the hips are thrown past hanging still, after a jump that cut the feet. `weight` is null while no foot is on: the body flies or hangs. */
+export interface Moment { phases: Record<Limb, Phase>; seconds: number; planes: Plane[]; facing: number; pushCm: number; thrownCm: number | null; dangling: boolean; swing: Vec3 | null; weight: WeightSense | null }
 export const MOST_RESIDUALS = 128
 
 const W = MOTION.weigh
@@ -121,6 +121,9 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
   for (const knee of [DOF.LF, DOF.RF]) { within(q[knee], MOTION.kneeRange, W.limit); put((q[knee] - MOTION.kneeRest) / W.knee) }
   for (const elbow of [DOF.LH, DOF.RH]) { within(q[elbow], MOTION.elbowRange, W.limit); put((q[elbow] - MOTION.elbowRest) / W.elbow) }
 
+  const thrown = moment.thrownCm
+  if (thrown !== null) put((pelvis.at[1] - thrown) / W.thrownCm)
+
   const loose = dangling ? 3 : 1
   put((q[DOF.turn] - shape.turn) / W.turn / loose)
   put((q[DOF.bend] - shape.bend) / W.bend)
@@ -137,7 +140,7 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
     put((heightOver(planes, pelvis.at) - shape.offWall) / W.offWallCm)
     const middle = add(pelvis.at, sub(mix(roots.LH, roots.RH, .5), pelvis.at), .35)
     put((dot(middle, right) - shape.over) / W.balanceCm)
-    put((pelvis.at[1] - shape.hipHeight + moment.sinkCm) / W.hipHeightCm)
+    put(thrown === null ? (pelvis.at[1] - shape.hipHeight - moment.pushCm) / W.hipHeightCm : 0)
   }
   return n
 }

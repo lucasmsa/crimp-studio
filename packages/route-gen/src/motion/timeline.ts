@@ -14,7 +14,8 @@ export type Phase = { startsAt: number; endsAt: number } & (
 export type Track = Phase[]
 export type Spots = Record<Limb, Spot | null>
 
-export interface StepTimes { startsAt: number; seconds: number; lift: number; land: number; release: number }
+/** A jump leaves its limbs behind at `release`, and its hands at `handsOff`, which is sooner when the feet still push */
+export interface StepTimes { startsAt: number; seconds: number; lift: number; land: number; release: number; handsOff: number }
 
 /** Where every limb is at each rest. A foot on the floor keeps its spot while its leg reaches it, and steps under the hip when it does not. */
 export function spotsAt(stances: Contacts[], rests: Rest[], planes: Plane[], climber: Climber): Spots[] {
@@ -65,8 +66,8 @@ function reachesFloor({ point, turn }: Spot, hip: Vec3, climber: Climber): boole
   return distance(hip, add(add(point, [0, 1, 0], length * Math.sin(raised)), wallOut(0, turn), length * Math.cos(raised))) <= linksOf('LF', climber).max * MOTION.reachMargin
 }
 
-/** When each step starts, and when its limb leaves and lands, on the solver's time grid. `slower` stretches a flight that would be too fast, and `releases` is how far into it the limbs a jump leaves behind come off. */
-export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number, slower: number[], releases: number[]): StepTimes[] {
+/** When each step starts, and when its limb leaves and lands, on the solver's time grid. `slower` stretches a flight that would be too fast, and `releases` is how far into it the limbs a jump leaves behind come off, unless the jump has its own seconds in the air. */
+export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number, slower: number[], releases: number[], airs: (number | null)[]): StepTimes[] {
   const { sampleSeconds: grid, pace, cruxSlowdown } = MOTION
   let at = 0
   return steps.map((step, i) => {
@@ -76,11 +77,13 @@ export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number, sl
     const far = a && b ? distance(a.point, b.point) : MOTION.times.unknownCm
     const snapped = (seconds: number) => Math.max(1, Math.round(seconds * stretch / grid)) * grid
     const cutsLoose = Boolean(from.LF || from.RF) && !to.LF && !to.RF
-    const before = snapped(usual.before), flight = snapped((usual.flight + far * usual.flightPerCm) * slower[i])
+    const before = snapped(usual.before), air = airs[i], flight = Math.max(snapped((usual.flight + far * usual.flightPerCm) * slower[i]), air ? air + grid : 0)
     const after = snapped(usual.after + (cutsLoose ? MOTION.times.swing : 0) + (i === steps.length - 1 ? MOTION.times.finish : 0))
     const startsAt = at
     at += before + flight + after
-    return { startsAt, seconds: before + flight + after, lift: startsAt + before, land: startsAt + before + flight, release: startsAt + before + Math.max(1, Math.round(flight * releases[i] / grid)) * grid }
+    const lift = startsAt + before, release = lift + (air ? flight - air : Math.max(1, Math.round(flight * releases[i] / grid)) * grid)
+    const feetPush = air !== null && (['LF', 'RF'] as const).some(foot => from[foot] && !to[foot])
+    return { startsAt, seconds: before + flight + after, lift, land: lift + flight, release, handsOff: feetPush ? Math.max(lift, release - grid) : release }
   })
 }
 
@@ -89,10 +92,10 @@ export function tracksOf(steps: BetaStep[], spots: Spots[], times: StepTimes[]):
   return byLimb((limb) => {
     const first = spots[0][limb], track: Track = [first ? { kind: 'on', spot: first, startsAt: 0, endsAt: seconds } : { kind: 'free', startsAt: 0, endsAt: seconds }]
     const next = (phase: Phase) => { track[track.length - 1].endsAt = phase.startsAt; track.push(phase) }
-    times.forEach(({ lift, land, release }, i) => {
+    times.forEach(({ lift, land, release, handsOff }, i) => {
       const from = spots[i][limb], to = spots[i + 1][limb]
       if (from === to || (from && to && from.point.every((value, axis) => value === to.point[axis]))) return
-      if (!to) return next({ kind: 'free', startsAt: steps[i].limb === limb ? lift : release, endsAt: seconds })
+      if (!to) return next({ kind: 'free', startsAt: steps[i].limb === limb ? lift : isHand(limb) ? handsOff : release, endsAt: seconds })
       next({ kind: 'moving', from, to, startsAt: lift, endsAt: land })
       next({ kind: 'on', spot: to, startsAt: land, endsAt: seconds })
     })
