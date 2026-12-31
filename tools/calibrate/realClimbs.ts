@@ -15,6 +15,7 @@ export function realClimbs(grades: number[], seeds: number[], turns: number[]): 
   const second = Object.values(saved.faces.byId as Record<string, { parentId: string | null; angle: number }>).find(({ parentId }) => parentId)!
   const file = process.env.BETAS && path.join(DATA, process.env.BETAS)
   const kept: Saved[] = file && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : []
+  const known = kept.length
   const climbs = new Map(turns.map((turn) => {
     second.angle = turn
     const wall = toGenWall(saved), slots = freeSlots(saved)
@@ -30,7 +31,7 @@ export function realClimbs(grades: number[], seeds: number[], turns: number[]): 
       return [{ name, solved, motion: planMotion(solved, CLIMBER, {}, wall.panels) }]
     }))] as const
   }))
-  if (file) fs.writeFileSync(file, JSON.stringify(kept))
+  if (file && kept.length > known) fs.writeFileSync(file, JSON.stringify(kept))
   return climbs
 }
 

@@ -26,6 +26,8 @@ export const BALANCE = {
   most: [1.2, .4],
   /** A foot tires this share as much as a hand under the same load, so hands only carry what feet cannot */
   footEffort: .001,
+  /** What the width of hands and shoes and a leg against the wall resist beside plain force: the most twist, in cm of the body's weight, and how tiring it is */
+  twist: { mostCm: 8, effort: .003 },
   /** How dear it is to leave some of the weight unheld, and a centimetre of it off balance, beside an effort of one */
   unheld: 1e7, offBalance: 1,
   rounds: 30, stopsAt: 1e-9,

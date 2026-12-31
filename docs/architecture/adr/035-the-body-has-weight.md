@@ -1,7 +1,7 @@
 # ADR-035: The body has weight
 
 ## Status
-Accepted 2026-12-31. Nothing is built yet. Round 2 replaces the foot share and the barn-door cost of ADR-029.
+Accepted 2026-12-31. The balance and the weight shift of round 1 are built; the three signs of gravity, the fall of a jump and the strengths are not. Round 2 replaces the foot share and the barn-door cost of ADR-029.
 
 ## Context
 The solver asks whether the limbs reach a stance, not what holds the body up in it. Two people who watched saw a climber with no weight: feet that float,
@@ -40,6 +40,25 @@ The grade has the same gap: a foot takes up to 42% of the body wherever the hips
 - With nothing held, the hips speed up downward within 10% of gravity.
 - The limits of ADR-033 and ADR-034 still hold: inside the climbers' ranges, off the wall, off itself, no joint over 8 cm in a sixtieth of a second.
 - Two people watch the picked strength on both corner walls and see a body with weight.
+
+### Built 2026-12-31: the balance and the weight shift
+`balanceOf` finds the forces, `weightSense` puts them in the posture solver. Three things came out of building it:
+- **What a hand carries as it lifts is the least it has to.** Two hands always share the pull into the wall, so the easy share stays near a quarter wherever the
+  hips are. A climber takes the weight off on purpose, and so does the figure: a limb about to leave hands its load over in the last .6 s.
+- **A foot pushes against its hold, not only away from the wall.** On the top of an edge the shoe also claws in, as far as rubber rubs (40 degrees, modelled).
+  Without that no stance on a 45 degree wall holds.
+- **Hands and feet resist a small twist,** 8 cm of the body's weight (modelled). On one hand and one foot on a vertical wall no place for the hips is quite still.
+
+12 climbs a wall, V3 to V5 at seeds 1 to 4, the same betas with the new weights off and on (`weightless.ts`, `offItself.ts`):
+
+| | Limit | Flat | Inside corner, 35 | Outside corner, 35 |
+|---|---|---|---|---|
+| Hips above the lower holding hand | 0.6% of frames | 4.8% to 0.0% | 4.0% to 0.2% | 6.0% to 0.5% |
+| Hands that lift with over 10% on them, of those that could be free | 0 | 6 to 3 of 82 | 1 to 1 of 86 | 4 to 0 of 80 |
+| Parts of the body over 2 cm into each other | 0.5% of frames | 0.4% to 0.8% | 1.2% to 1.0% | 0.6% to 1.0% |
+| Joints over 8 cm in a sixtieth of a second | 0 | 0 to 0 | 0 to 4, up to 10.7 cm | 0 to 0 |
+
+The last two rows still fail, mostly shin into shin. A stiffer rule against it (`weigh.itselfCm` at .3) brings the overlap down and spins an arm by 27 degrees in a frame.
 
 ## Round 2, grade. Passes when
 - What the hands carry against what their holds allow replaces the 42% foot share and the barn-door cost. Reach stays as it is.

@@ -48,6 +48,13 @@ describe('what each hand and foot carries (ADR-035)', () => {
     expect(balanceOf([on('LH', hold(0, 200))], [20, 110, 0]).missCm).toBeCloseTo(20, 1)
   })
 
+  it('lets hands and feet resist a small twist, and no more than that', () => {
+    const alone = [on('LH', hold(0, 200))]
+
+    expect(balanceOf(alone, [5, 110, 0], 8).missCm).toBeLessThan(.1)
+    expect(balanceOf(alone, [20, 110, 0], 8).missCm).toBeCloseTo(12, 1)
+  })
+
   const stances = [-15, 0, 20, 45].flatMap(angleDeg => (['jug', 'crimp', 'sloper', 'pinch', 'pocket'] as const).map((type) => {
     const wall = radians(angleDeg)
     const supports = [on('LH', hold(-25, 190, type, angleDeg)), on('RH', hold(20, 210, 'jug', angleDeg)), on('LF', hold(-20, 60, 'crimp', angleDeg)), on('RF', hold(30, 90, 'jug', angleDeg))]

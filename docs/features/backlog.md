@@ -392,7 +392,9 @@ during a drag, under 50KB, a `reduceMotion` input.
   - [ ] The same on an inside corner: 0.9% of frames, limit 0.5%, mostly shin through shin
   - [ ] **Next.** The body has weight (ADR-035), seen by two people 2026-12-31: the feet float, the body rises like an elevator, and a crux jump looks superhuman.
     Measured by `tools/calibrate/weightless.ts`
-    - [ ] Round 1, movement, same betas and grades: balance per stance, hips under the holding hand, weight shift before a reach, push, still point and sink, real gravity in a jump
+    - [x] Round 1, balance per stance, hips under the holding hand and weight shift before a reach, same betas and grades: 2026-12-31. Hips above the lower holding hand in at most 0.5% of frames, from 4 to 6%
+    - [ ] Round 1, the shins still go through each other: over 2 cm in 0.8 to 1.0% of frames (limit 0.5%), and 4 jerks on the inside corner (limit 0)
+    - [ ] Round 1, the signs of gravity, same betas and grades: push from the legs, still point at the catch, sink onto the hold, real gravity in a jump
     - [ ] Light, medium and strong side by side on one climb, picked by two people, then both corner walls watched
     - [ ] Round 2, grade: the weight on the hands replaces the 42% foot share and the barn-door cost
     - [ ] Later: the swing when one foot comes off, and what each hand and foot carries on the page

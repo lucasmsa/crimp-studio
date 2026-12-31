@@ -55,15 +55,21 @@ export const MOTION = {
 
   /** What the solver weighs, each as the size of a miss that costs one: for the posture, about how much real climbers vary */
   weigh: {
-    reachCm: .25, movingReachCm: 3, wallCm: .8, itselfCm: .8,
+    reachCm: .25, movingReachCm: 3, wallCm: .8, itselfCm: .4,
     straightArm: .12, bentArmFrom: .84, lockedArm: .04, lockedArmFrom: .94, bentLeg: .08, bentLength: .64, standingLeg: .03, standingLength: .97,
     offWallCm: 6, balanceCm: 14, hipHeightCm: 8, lean: 9 * deg, tilt: 4.5 * deg, turn: 11 * deg,
     bend: 9 * deg, side: 6 * deg, twist: 9 * deg, knee: 14 * deg, elbow: 15 * deg, limit: 2 * deg, direction: .04,
     hipAcceleration: 60, turnAcceleration: 1.6, swivelAcceleration: 6, jumpAcceleration: 4, startSpeed: 4,
     swingAcceleration: 60, swingCm: 1.5, ankle: .2,
+    /** The body's weight: off where it can be held still, how much of what a hold takes a hand uses, and hips over the lower hand */
+    offBalanceCm: 1, handStrain: .5, overHandCm: .6,
   },
+  /** Modelled (ADR-035): a limb hands its load over in the last seconds before it leaves and takes it up in the first after it lands, how tiring it is to load it in between, and from how far off balance on the body stops trying harder */
+  weight: { shiftSeconds: .6, unloaded: 1e5, easesOffCm: 3 },
+  /** Hips stay at least this far under the wrist of the lower hand that holds */
+  hipsUnderHandCm: 1,
   /** Which way a knee and an elbow like to point, and how far they go */
-  kneeRest: 26 * deg, kneeRange: [-25 * deg, 85 * deg], elbowRest: 46 * deg, elbowRange: [-20 * deg, 110 * deg],
+  kneeRest: 29 * deg, kneeRange: [-25 * deg, 85 * deg], elbowRest: 46 * deg, elbowRange: [-20 * deg, 110 * deg],
   bendRange: [-25 * deg, 35 * deg], sideRange: [-25 * deg, 25 * deg], twistRange: [-35 * deg, 35 * deg],
   tiltRange: [-50 * deg, 50 * deg], turnRange: [-65 * deg, 65 * deg], leanRange: [-40 * deg, 60 * deg],
   /** The fit keeps to the average turn over given holds; real hips turn this much more from climb to climb */

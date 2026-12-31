@@ -14,6 +14,7 @@ import { byLimb, DOFS } from './posture'
 import { freshPosture, type Moment } from './residuals'
 import { settleOnShapes } from './settleOnShapes'
 import { pendulumRate, solvePostures } from './solvePostures'
+import { supportsAt, weightSense } from './weightSense'
 import { phaseAt, spotsAt, timesOf, tracksOf, type StepTimes, type Track } from './timeline'
 
 export interface Beta { start: Contacts; steps: BetaStep[]; cruxIndex: number }
@@ -113,7 +114,8 @@ function planAt({ beta: { steps, cruxIndex }, rests, spots, planes, climber }: R
     const now = k * dt, i = stepAt(now), { startsAt, lift } = times[i], phases = byLimb(limb => phaseAt(tracks[limb], now))
     const sinkCm = steps[i].dynamic && now < lift ? MOTION.jumpSinkCm * Math.sin(Math.PI * (now - startsAt) / (lift - startsAt)) : 0
     const dangling = phases.LF.kind === 'free' && phases.RF.kind === 'free'
-    moments.push({ phases, seconds: now, planes, facing: facingAt(now, i), sinkCm, dangling, swing: dangling && steps[i].dynamic && now >= times[i].land ? swingAfter(rests[i].body.pelvis, rests[i + 1].body.pelvis, times[i], now, climber) : null })
+    const flying = steps[i].dynamic && now > lift && now < times[i].land, stands = phases.LF.kind === 'on' || phases.RF.kind === 'on'
+    moments.push({ weight: stands && !flying ? weightSense(supportsAt(tracks, now)) : null, phases, seconds: now, planes, facing: facingAt(now, i), sinkCm, dangling, swing: dangling && steps[i].dynamic && now >= times[i].land ? swingAfter(rests[i].body.pelvis, rests[i + 1].body.pelvis, times[i], now, climber) : null })
     if (before) { guess.push(postureAt(before, before.moves[i].startsAt + (now - startsAt) / times[i].seconds * before.moves[i].seconds).slice(0, DOFS)); continue }
     const way = easedAt(now, i), a = rests[i].body, b = rests[i + 1].body
     guess.push(freshPosture(mix(a.pelvis, b.pelvis, way), a.leanDeg + (b.leanDeg - a.leanDeg) * way))

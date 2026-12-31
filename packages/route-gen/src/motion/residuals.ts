@@ -5,13 +5,15 @@ import type { Climber, Vec3 } from '../types'
 import { ankleEase } from './ankle'
 import { heightOver, isHand, linksOf, sideOf, type Plane } from './body'
 import { onSpot, onTheWay, type LimbEnd } from './limbs'
+import { weightOf } from './balance'
 import { overlapsOf, type Bones } from './offItself'
 import { bend, DOF, poleOf, trunkOf, type Posture } from './posture'
 import { angleOf, postureFor, type Shape } from './shape'
 import type { Phase } from './timeline'
+import type { WeightSense } from './weightSense'
 
-/** Everything the solver knows about one moment before it picks a posture. `facing` is which way the climber stands square to, in radians. `swing` is how far the hips are thrown past hanging still, after a jump that cut the feet. */
-export interface Moment { phases: Record<Limb, Phase>; seconds: number; planes: Plane[]; facing: number; sinkCm: number; dangling: boolean; swing: Vec3 | null }
+/** Everything the solver knows about one moment before it picks a posture. `facing` is which way the climber stands square to, in radians. `swing` is how far the hips are thrown past hanging still, after a jump that cut the feet. `weight` is null while no foot is on: the body flies or hangs. */
+export interface Moment { phases: Record<Limb, Phase>; seconds: number; planes: Plane[]; facing: number; sinkCm: number; dangling: boolean; swing: Vec3 | null; weight: WeightSense | null }
 export const MOST_RESIDUALS = 128
 
 const W = MOTION.weigh
@@ -62,7 +64,7 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
   const trunk = trunkOf(q, { LH: hands.LH ?? spare, RH: hands.RH ?? spare }, climber, facing), { pelvis, chest, roots, right, back } = trunk
 
   const bones: Record<Limb, Bones | null> = { LH: null, RH: null, LF: null, RF: null }
-  let longest = 0, shortest = 0
+  let longest = 0, shortest = 0, lowestHand = Infinity
   for (const limb of LIMBS) {
     const phase = phases[limb], { upper, lower, min, max } = linksOf(limb, climber), root = roots[limb]
     if (phase.kind === 'free') continue
@@ -78,6 +80,7 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
     over(length, max * MOTION.reachMargin, size)
     over(phase.kind === 'moving' ? Math.max(min * 1.05, openLength(max, wayOf(phase, seconds))) : min * 1.05, length, size)
     const stretched = length / (upper + lower)
+    if (isHand(limb) && phase.kind === 'on') lowestHand = Math.min(lowestHand, end[1])
     if (isHand(limb)) put(phase.kind === 'on' ? Math.max(0, W.bentArmFrom - stretched) / W.straightArm + Math.max(0, stretched - W.lockedArmFrom) / W.lockedArm : 0)
     else if (phase.kind === 'on') { shortest = Math.min(shortest || stretched, stretched); longest = Math.max(longest, stretched) }
     const joint = bend(root, end, upper, lower, poleOf(limb, q, trunk, end)), along = unit(sub(joint, root)), reach = unit(sub(end, root)), side = sideOf(limb)
@@ -97,6 +100,9 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
   }
 
   overlapsOf(bones, trunk, cm => over(cm, 0, W.itselfCm))
+
+  if (moment.weight) for (const miss of moment.weight(weightOf(trunk))) put(miss)
+  over(pelvis.at[1] + MOTION.hipsUnderHandCm, lowestHand, W.overHandCm)
 
   /* One leg stands nearly straight while the other bends */
   put(longest ? (longest - W.standingLength) / W.standingLeg : 0)

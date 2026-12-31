@@ -1,34 +1,43 @@
 import { BALANCE } from '../config/balance'
 import type { Limb } from '../beta/types'
-import { add, combine, cross, dot, sub } from '../geometry'
+import { BETA } from '../config/beta'
+import { combine, mix, sub } from '../geometry'
 import type { Vec3 } from '../types'
 import { isHand, wallOut, wallUp, type Spot } from './body'
+import type { Trunk } from './posture'
 
-/** Something a limb is on: where, the cone of ways it can push back, and how tiring it is per squared share of the body's weight */
-export interface Support { point: Vec3; axis: Vec3; spread: number; most: number; effort: number }
+/** Something a limb is on: where, the cone of ways it can push back (its line, and the sine and cosine of how far it opens), and how tiring it is per squared share of the body's weight */
+export interface Support { point: Vec3; axis: Vec3; sin: number; cos: number; most: number; effort: number }
 
 export interface Balance {
   /** What each support does to the body, as shares of its weight */
   forces: Vec3[]
   /** Each force over the most its hold takes: past 1 no one could hold it */
   strains: number[]
-  /** How far the weight is from where the supports could hold it still */
+  /** What still tips the body about each axis, in cm of its whole weight, and how much that is in all: how far the weight is from where it could be held still */
+  tips: Vec3
   missCm: number
 }
 
+/** Where the body's weight sits */
+export const weightOf = ({ pelvis, roots }: Pick<Trunk, 'pelvis' | 'roots'>): Vec3 => mix(pelvis.at, mix(roots.LH, roots.RH, .5), BETA.comTorsoShare)
+
 export function supportOf(limb: Limb, { point, angle, turn, type, hardness, floor }: Spot): Support {
   const up = wallUp(angle, turn), out = wallOut(angle, turn), [easy, hard] = BALANCE.most
-  const leaning = ({ leans, spread }: { leans: number; spread: number }) => ({ axis: combine(up, Math.cos(leans), out, -Math.sin(leans)), spread })
+  const cone = (axis: Vec3, spread: number) => ({ axis, sin: Math.sin(spread), cos: Math.cos(spread) })
+  const leaning = ({ leans, spread }: { leans: number; spread: number }) => cone(combine(up, Math.cos(leans), out, -Math.sin(leans)), spread)
   if (isHand(limb)) {
     const most = easy + (hard - easy) * Math.min(1, hardness)
     return { point, ...leaning(BALANCE.hand[type ?? 'jug']), most, effort: 1 / most ** 2 }
   }
   const effort = BALANCE.footEffort
-  if (floor) return { point, axis: [0, 1, 0], spread: BALANCE.rub, most: Infinity, effort }
-  return type ? { point, ...leaning(BALANCE.foot), most: Infinity, effort } : { point, axis: out, spread: BALANCE.rub, most: Infinity, effort }
+  if (floor) return { point, ...cone([0, 1, 0], BALANCE.rub), most: Infinity, effort }
+  return type ? { point, ...leaning(BALANCE.foot), most: Infinity, effort } : { point, ...cone(out, BALANCE.rub), most: Infinity, effort }
 }
 
 const SIZE = 6
+/** Which part of its cone a support answers from: none of it, inside it, or along its edge */
+const NOTHING = 0, INSIDE = 1, EDGE = 2
 
 /**
  * The forces that hold a body still with the least effort of the hands.
@@ -36,20 +45,24 @@ const SIZE = 6
  * Every support pushes back only within its cone, and together they must carry the weight without tipping it. Rather than search over
  * twelve numbers of force, this searches over the six of a small shift and turn of the body: each support answers a shift with the force
  * nearest it in its cone, as a spring would, and the right shift is the one whose answers add up to the weight. That is the dual of the
- * least effort problem, so it has one answer, and Newton's method finds it in a few rounds.
+ * least effort problem, so it has one answer, and Newton's method finds it in a few rounds. `shift` is where to start, and is left at the
+ * answer: the solver asks about many bodies a hair apart. The loops run on plain numbers because it asks thousands of times a climb.
  */
-export function balanceOf(supports: Support[], weightAt: Vec3): Balance {
-  const arms = supports.map(({ point }) => sub(point, weightAt))
-  const { unheld, offBalance } = BALANCE, give = [1 / unheld, 1 / unheld, 1 / unheld, 1 / offBalance, 1 / offBalance, 1 / offBalance]
-  /* Force left over, then tipping left over. Only the force has something to match: one body's weight, upward */
-  const wanted = [0, 1, 0, 0, 0, 0]
-  const shift = new Float64Array(SIZE), tried = new Float64Array(SIZE), slope = new Float64Array(SIZE), curve = new Float64Array(SIZE * SIZE)
+export function balanceOf(supports: Support[], weightAt: Vec3, twistCm = 0, shift = new Float64Array(SIZE)): Balance {
+  const arms = supports.map(({ point }) => sub(point, weightAt)), force = new Float64Array(3)
+  const tried = new Float64Array(SIZE), slope = new Float64Array(SIZE), curve = new Float64Array(SIZE * SIZE)
 
-  const pullAt = (at: Float64Array, i: number): Vec3 =>
-    add([0, 0, 0], add([at[0], at[1], at[2]], cross([at[3], at[4], at[5]], arms[i])), 1 / supports[i].effort)
+  /** What is left over at a shift: force, then tipping. One body's weight, upward, less what each support answers. */
   const leftAt = (at: Float64Array) => {
-    for (let a = 0; a < SIZE; a++) slope[a] = wanted[a] - give[a] * at[a]
-    supports.forEach((support, i) => { const force = within(pullAt(at, i), support), tips = cross(arms[i], force); for (let a = 0; a < 3; a++) { slope[a] -= force[a]; slope[a + 3] -= tips[a] } })
+    for (let a = 0; a < SIZE; a++) slope[a] = -GIVE[a] * at[a]
+    slope[1] += 1
+    for (let i = 0; i < supports.length; i++) {
+      const [x, y, z] = arms[i]
+      answer(at, arms[i], supports[i], force)
+      slope[0] -= force[0]; slope[1] -= force[1]; slope[2] -= force[2]
+      slope[3] -= y * force[2] - z * force[1]; slope[4] -= z * force[0] - x * force[2]; slope[5] -= x * force[1] - y * force[0]
+    }
+    if (twistCm) { const share = twistShare(at, twistCm); for (let a = 3; a < SIZE; a++) slope[a] -= share * at[a] }
   }
   /** How much further along a step still gains: it falls all the way, and is nothing at the best place to stop */
   const gainAt = (share: number, step: Float64Array) => {
@@ -61,8 +74,9 @@ export function balanceOf(supports: Support[], weightAt: Vec3): Balance {
   for (let round = 0; round < BALANCE.rounds; round++) {
     leftAt(shift)
     curve.fill(0)
-    for (let a = 0; a < SIZE; a++) curve[a * SIZE + a] = give[a]
-    supports.forEach((support, i) => addGrowth(support, arms[i], pullAt(shift, i), curve))
+    for (let a = 0; a < SIZE; a++) curve[a * SIZE + a] = GIVE[a]
+    for (let i = 0; i < supports.length; i++) addGrowth(shift, arms[i], supports[i], curve)
+    if (twistCm) addTwist(shift, twistCm, curve)
     const step = solveSix(curve, slope), gain = sumOf(step, slope)
     if (gain < BALANCE.stopsAt) break
     let low = 0, high = 1, end = gainAt(1, step)
@@ -76,47 +90,67 @@ export function balanceOf(supports: Support[], weightAt: Vec3): Balance {
     shift.set(tried)
   }
 
-  const forces = supports.map((support, i) => within(pullAt(shift, i), support))
-  return {
-    forces,
-    strains: forces.map((force, i) => Math.hypot(...force) / supports[i].most),
-    missCm: Math.hypot(give[3] * shift[3], give[4] * shift[4], give[5] * shift[5]),
+  const tips: Vec3 = [GIVE[3] * shift[3], GIVE[4] * shift[4], GIVE[5] * shift[5]]
+  const forces = supports.map((support, i): Vec3 => { answer(shift, arms[i], support, force); return [force[0], force[1], force[2]] })
+  return { forces, strains: forces.map((carried, i) => Math.hypot(...carried) / supports[i].most), tips, missCm: Math.hypot(...tips) }
+}
+
+/** How far the supports may fall short on each of the six, per unit of shift */
+const GIVE = [BALANCE.unheld, BALANCE.unheld, BALANCE.unheld, BALANCE.offBalance, BALANCE.offBalance, BALANCE.offBalance].map(cost => 1 / cost)
+
+/** The part of a pull along a cone's line and square to it, left by the last answer */
+let along = 0, across = 0, asideX = 0, asideY = 0, asideZ = 0
+
+/** The force nearest to what a shift of the body asks of a support that its cone can give */
+function answer(shift: Float64Array, [x, y, z]: Vec3, { axis, effort, sin, cos }: Support, out: Float64Array): number {
+  const px = (shift[0] + shift[4] * z - shift[5] * y) / effort, py = (shift[1] + shift[5] * x - shift[3] * z) / effort, pz = (shift[2] + shift[3] * y - shift[4] * x) / effort
+  along = px * axis[0] + py * axis[1] + pz * axis[2]
+  asideX = px - along * axis[0]; asideY = py - along * axis[1]; asideZ = pz - along * axis[2]
+  across = Math.sqrt(asideX * asideX + asideY * asideY + asideZ * asideZ)
+  if (across * cos <= along * sin) { out[0] = px; out[1] = py; out[2] = pz; return INSIDE }
+  if (across * sin <= -along * cos) { out[0] = out[1] = out[2] = 0; return NOTHING }
+  asideX /= across; asideY /= across; asideZ /= across
+  const size = along * cos + across * sin
+  out[0] = size * (cos * axis[0] + sin * asideX); out[1] = size * (cos * axis[1] + sin * asideY); out[2] = size * (cos * axis[2] + sin * asideZ)
+  return EDGE
+}
+
+const pushed = new Float64Array(3), growth = new Float64Array(9), turning = new Float64Array(9)
+
+/** Adds how fast one support's answer grows with the shift. Only the lower half is filled: the rest mirrors it. */
+function addGrowth(shift: Float64Array, arm: Vec3, support: Support, curve: Float64Array) {
+  const { axis, effort, sin, cos } = support, where = answer(shift, arm, support, pushed), [x, y, z] = arm
+  if (where === NOTHING) return
+  const aside = [asideX, asideY, asideZ], rolls = where === INSIDE ? 0 : (along * cos + across * sin) * sin / across
+  for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+    const same = Number(a === b)
+    growth[a * 3 + b] = where === INSIDE ? same / effort : ((cos * axis[a] + sin * aside[a]) * (cos * axis[b] + sin * aside[b]) + rolls * (same - axis[a] * axis[b] - aside[a] * aside[b])) / effort
+  }
+  /* The arm crossed with each column: how fast the tipping grows with a shift */
+  for (let b = 0; b < 3; b++) {
+    turning[b] = y * growth[6 + b] - z * growth[3 + b]
+    turning[3 + b] = z * growth[b] - x * growth[6 + b]
+    turning[6 + b] = x * growth[3 + b] - y * growth[b]
+  }
+  for (let a = 0; a < 3; a++) {
+    const row = (a + 3) * SIZE, tx = turning[a * 3], ty = turning[a * 3 + 1], tz = turning[a * 3 + 2]
+    for (let b = 0; b < 3; b++) { curve[a * SIZE + b] += growth[a * 3 + b]; curve[row + b] += turning[a * 3 + b] }
+    curve[row + 3] += y * tz - z * ty; curve[row + 4] += z * tx - x * tz; curve[row + 5] += x * ty - y * tx
   }
 }
 
-/** The force nearest to this one that the support can give */
-function within(pull: Vec3, { axis, spread }: Support): Vec3 {
-  const { along, aside, across } = partsOf(pull, axis), sin = Math.sin(spread), cos = Math.cos(spread)
-  if (across * cos <= along * sin) return pull
-  if (across * sin <= -along * cos) return [0, 0, 0]
-  return combine(axis, cos * (along * cos + across * sin), aside, sin * (along * cos + across * sin))
+/** The twist that hands and feet put up against a turn of the body, as a share of that turn: up to the most they can */
+function twistShare(shift: Float64Array, most: number): number {
+  const { effort } = BALANCE.twist, size = Math.hypot(shift[3], shift[4], shift[5])
+  return size / effort <= most ? 1 / effort : most / size
 }
 
-function partsOf(pull: Vec3, axis: Vec3): { along: number; aside: Vec3; across: number } {
-  const along = dot(pull, axis), off = add(pull, axis, -along), across = Math.hypot(...off)
-  return { along, aside: across > 0 ? add([0, 0, 0], off, 1 / across) : off, across }
+function addTwist(shift: Float64Array, most: number, curve: Float64Array) {
+  const share = twistShare(shift, most), size = Math.hypot(shift[3], shift[4], shift[5]), isFree = share === 1 / BALANCE.twist.effort
+  for (let a = 3; a < SIZE; a++) for (let b = 3; b < SIZE; b++) curve[a * SIZE + b] += share * (Number(a === b) - (isFree ? 0 : shift[a] * shift[b] / size ** 2))
 }
 
-const sumOf = (a: Float64Array, b: Float64Array) => a.reduce((sum, value, i) => sum + value * b[i], 0)
-
-/** Adds how fast one support's answer grows with the shift */
-function addGrowth({ axis, spread, effort }: Support, arm: Vec3, pull: Vec3, curve: Float64Array) {
-  const { along, aside, across } = partsOf(pull, axis), sin = Math.sin(spread), cos = Math.cos(spread)
-  if (across * cos > along * sin && across * sin <= -along * cos) return
-  const free = across * cos <= along * sin
-  const edge = combine(axis, cos, aside, sin), rolls = free ? 0 : (along * cos + across * sin) * sin / across
-  /* The columns: how the answer changes as the pull does along each axis, seen as a force and as a tipping */
-  const growth = (way: Vec3): Vec3 => {
-    if (free) return way
-    const square = add(add(way, axis, -dot(way, axis)), aside, -dot(way, aside))
-    return add(add([0, 0, 0], edge, dot(edge, way)), square, rolls)
-  }
-  for (let b = 0; b < SIZE; b++) {
-    const unitWay: Vec3 = [Number(b % 3 === 0), Number(b % 3 === 1), Number(b % 3 === 2)]
-    const force = growth(b < 3 ? unitWay : cross(unitWay, arm)), tips = cross(arm, force)
-    for (let a = 0; a < 3; a++) { curve[a * SIZE + b] += force[a] / effort; curve[(a + 3) * SIZE + b] += tips[a] / effort }
-  }
-}
+const sumOf = (a: Float64Array, b: Float64Array) => { let sum = 0; for (let i = 0; i < SIZE; i++) sum += a[i] * b[i]; return sum }
 
 /** Solves for a symmetric positive matrix by Cholesky, in place */
 function solveSix(matrix: Float64Array, right: Float64Array): Float64Array {

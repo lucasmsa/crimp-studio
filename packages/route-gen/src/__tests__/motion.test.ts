@@ -78,10 +78,9 @@ describe('climber motion', { timeout: 60_000 }, () => {
     return { ...h, position: [h.position[0], h.position[1] * Math.cos(a), h.position[1] * Math.sin(a)] }
   }) })
 
-  it.each([
-    ['vertical', gridWall(), 3], ['a 30 degree overhang', leaning(30), 4], ['a slab', leaning(-12), 2], ['a kickboard under an overhang', kicked, 4],
-  ] as const)('keeps every frame whole on %s', (_, wall, grade) => {
-    expect([1, 2, 3, 4, 5, 6].flatMap(seed => faults(solvedOn(wall, grade, seed)).map(fault => `seed ${seed}: ${fault}`))).toEqual([])
+  const walls = [['vertical', gridWall(), 3], ['a 30 degree overhang', leaning(30), 4], ['a slab', leaning(-12), 2], ['a kickboard under an overhang', kicked, 4]] as const
+  it.each(walls.flatMap(([name, wall, grade]) => [[1, 2, 3], [4, 5, 6]].map(seeds => ({ name, wall, grade, seeds }))))('keeps every frame whole on $name, seeds $seeds', ({ wall, grade, seeds }) => {
+    expect(seeds.flatMap(seed => faults(solvedOn(wall, grade, seed)).map(fault => `seed ${seed}: ${fault}`))).toEqual([])
   })
 
   const withPanel = (wall: GenWall, angleDeg: number): GenWall => {
