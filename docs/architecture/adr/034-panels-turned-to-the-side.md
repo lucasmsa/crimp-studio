@@ -1,7 +1,7 @@
 # ADR-034: The climber knows which way a panel faces, and picks a technique for it
 
 ## Status
-Accepted 2026-12-30, not built. Amends the pose of ADR-029 and the wall contact of ADR-033.
+Accepted 2026-12-30. The panels, the first half of round 1, are built; side-on is not. Amends the pose of ADR-029 and the wall contact of ADR-033.
 
 ## Context
 The solver, the motion and the grip read how far a panel leans and not how far it is turned (`fitPose`, `wallOut`, `wallUp`), and
@@ -44,6 +44,22 @@ A climber watches a few climbs after each.
 - BetaMove agreement is at least 0.90 on the 704 MoonBoard problems (0.923 now).
 - V3, V5 and V7 at seeds 1 to 3 on the real wall land within one grade (0.95 at worst now).
 - A run that spends the whole budget stays under 30 s in Chrome (11 s now). Extra ways to face multiply the pose work, so this is the likeliest to fail.
+
+## Round 1, panels, built 2026-12-30
+A body is fitted in the climber's own axes (`beta/facing.ts`), square to each panel in use and halfway between them, and the least
+stretched wins. In the motion the wall is its sheets with their edges (`nearestPlane` in `motion/body.ts`). `tools/calibrate/insideWall.ts`,
+the same eight climbs an angle:
+
+| Second panel | A joint inside | Any part of the body inside, before and now |
+|---|---|---|
+| Flat | 0% | 0.4%, 0.4% |
+| 35 degrees toward the climber | 0% | 11.5%, 0.0% (1 frame of 3,319) |
+| 35 degrees away | 0% | 14.8%, 0% |
+
+- The flat wall gives the same eight betas, grades and joint positions, to the last digit. A wall turned as a whole gives the same moves and grade.
+- Setting a problem took 10 s at worst on 12 runs with the panel turned toward the climber, 12 s flat (Node, not Chrome).
+- **Limit.** At 60 degrees a part of the body is inside in 0.3% of frames toward the climber and 1.4% away, and an elbow jumps 30 cm in one frame.
+- The move scorer of ADR-031 still measures sideways in the room's axes. It does not ship with the app.
 
 ## Rejected
 - **Facing the average of the holds in use.** No search time added, but every stance on the same holds would face the same way whatever the technique.
