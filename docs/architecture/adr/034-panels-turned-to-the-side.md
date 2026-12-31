@@ -61,6 +61,27 @@ the same eight climbs an angle:
 - **Limit.** At 60 degrees a part of the body is inside in 0.3% of frames toward the climber and 1.4% away, and an elbow jumps 30 cm in one frame.
 - The move scorer of ADR-031 still measures sideways in the room's axes. It does not ship with the app.
 
+## A body that could hold its weight, 2026-12-31
+Two people who watched saw a climber who weighs nothing: hands matched on a sloper, hips floating above them, a foot placed above both hands,
+and a thigh through an arm. The solver asks only whether the limbs reach, not what holds the body up. Two rules now, from 661 frames of the 22
+real climbs with both hands on (`fitPose`, `footUnderHandPerHeight`): the hips stay under the lower hand, and a foot at least 25 cm under it.
+
+| | Before | Now | Real climbers |
+|---|---|---|---|
+| Hips above the lower hand | 11% of steps | 0% | 0.6% of frames |
+| Hips under the lower hand, median | 35 cm | 55 cm | 48 cm |
+| A foot above the lower hand | 26% | 0% | 0 of 866 landings |
+| Limbs or trunk overlap by over 2 cm | 19% of frames | 7% | |
+| Toes off the shin, 95th percentile | 106 deg | 78 deg | |
+| BetaMove agreement, 704 problems | 0.923 | 0.932 | |
+| Same hand order as BetaMove | 23% | 37% | |
+
+- **Does not pass: hands matched** in 48% of steps, from 34%, over the 35% of ADR-029. At a search price of 20 it is 34%, but the second hand
+  then crosses past the first on a traverse, so the price stays at 9.
+- **Does not pass: V7** on the real wall comes out 1.28 grades short at worst (0.95 before). V3 and V5 land within one.
+- **Ruled out with it:** heel hooks beside the hands, and pressing up onto a ledge. The footage has neither: it is one vertical wall with two roped routes.
+- **Left:** the rules stop the worst stances, but nothing yet works out how much weight each foot and hand carries.
+
 ## Rejected
 - **Facing the average of the holds in use.** No search time added, but every stance on the same holds would face the same way whatever the technique.
 - **Facing the hands' panel.** The body swings the whole angle over two hand moves.

@@ -25,7 +25,7 @@ const ladder = fixture([
 /** Wider than the climber's 175 cm span, so the hands have to meet in the middle */
 const traverse = fixture([['s', 0, 140, 'start'], ['a', 92, 150, 'hand'], ['t', 185, 140, 'top'], ['f1', 40, 45, 'foot'], ['f2', 135, 45, 'foot']])
 const match = fixture([['s', 0, 110, 'start'], ['t', 25, 175, 'top']])
-const highFoot = fixture([['s', 0, 160, 'start'], ['t', 0, 285, 'top'], ['high', 15, 100, 'foot']])
+const highFoot = fixture([['s', 0, 160, 'start'], ['t', 0, 270, 'top'], ['high', 15, 100, 'foot']])
 const skipped = fixture([['s', 0, 110, 'start'], ['unused', 600, 180, 'hand'], ['t', 25, 175, 'top']])
 const unreachable = fixture([['s', 0, 110, 'start'], ['t', 0, 600, 'top']])
 function run(name: string, input: typeof ladder, maxExpansions?: number) {
@@ -153,7 +153,7 @@ describe('search mechanics', () => {
     expect(out).toEqual([{ priority: 0, sequence: 7 }, ...entries.filter(entry => entry !== entries[1]).sort((a, b) => a.priority - b.priority || a.sequence - b.sequence)])
   })
   it('returns a bounded jump only when the static destination cannot fit', () => {
-    const jump = fixture([['s', 0, 160, 'start'], ['t', 0, 325, 'top'], ['f', 15, 130, 'foot']])
+    const jump = fixture([['s', 0, 160, 'start'], ['t', 0, 310, 'top'], ['f', 15, 130, 'foot']])
     const result = solved(run('jump', jump))
     const jumps = result.steps.filter(step => step.dynamic)
     expect(jumps.length).toBeGreaterThan(0)

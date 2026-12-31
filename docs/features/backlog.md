@@ -387,11 +387,12 @@ during a drag, under 50KB, a `reduceMotion` input.
   Measured by `tools/calibrate/insideWall.ts`. Decided in ADR-034, three rounds, each watched by a climber
   - [x] Round 1, panels: the body faces the panels in use and keeps off them, 2026-12-30. Inside the wall in 0% of frames at 35 degrees either way, from 12 and 15%; the flat wall is unchanged
   - [ ] A climber watches a few climbs on turned panels, on the corner test wall (`apps/web/dev/corner.html`)
-  - [ ] **Next.** The climber goes through himself, seen 2026-12-31: a thigh through an arm and the belly. On the flat real wall, 16 climbs, limbs
-    or trunk overlap by over 2 cm in 19% of frames, with estimated thicknesses. Nothing in the motion keeps the body off itself. The solver
-    puts a foot above the lower hand in 59 of 253 stances; real climbers do in 0 of 866 landings, and come within 20 cm under it in 1
-    (`tools/climb-reference` footage: one vertical wall, two roped routes)
-  - [ ] A foot stands with its heel straight up, seen 2026-12-31: toes over 105 degrees off the shin in 5% of moments a foot is on
+  - [x] No foot near or above the lower hand, no hips above it: 2026-12-31 (ADR-034). BetaMove agreement 0.932, from 0.923
+  - [ ] **Next.** The climber still goes through himself in 7% of frames, from 19%: mostly shin through shin, then thigh through the arm on the
+    same side. Nothing in the motion keeps the body off itself
+  - [ ] Weight: feet that look placed and pushed on, not thrown there, seen by two people 2026-12-31. Work out what each hand and foot carries, let the
+    grade use it, and show it in the motion
+  - [ ] Hands match in 48% of steps (limit 35%), and V7 lands up to 1.28 grades short (limit 1), both since the rule on feet and hips
   - [ ] Round 1, side-on: one hip turned in, on every wall, and the style lean
   - [ ] Round 2: bridging in an inside corner
   - [ ] Round 3: layback on an outside corner, with the bare edge as a hold the problem allows

@@ -46,16 +46,18 @@ export function fitFacing(standing: Contacts, climber: Climber, view: View, extr
   if (distance(contacts.LH.position, contacts.RH.position) > 2 * arm + h * S.shoulderJointWidth + extraReach) return toBeat
   const holds = LIMBS.map(limb => contacts[limb]).filter(isOnWall)
   if (holds.some(hold => !hold.position.every(Number.isFinite) || !Number.isFinite(hold.panelAngleDeg))) return toBeat
+  const lowerHand = Math.min(contacts.LH.position[1], contacts.RH.position[1])
+  if ([contacts.LF, contacts.RF].some(foot => isOnWall(foot) && lowerHand - foot.position[1] < h * BETA.footUnderHandPerHeight)) return toBeat
   const midX = (contacts.LH.position[0] + contacts.RH.position[0]) / 2
   const low = Math.max(FLOOR_Y + BETA.clearanceCm, Math.max(contacts.LH.position[1], contacts.RH.position[1]) - arm - torso - extraReach)
-  const high = Math.min(contacts.LH.position[1], contacts.RH.position[1]) + arm - torso
+  const high = Math.min(lowerHand, lowerHand + arm - torso)
   const fronts = frontsFor(view, contacts)
   let best = toBeat, found = false
   for (let y = low; y <= high; y += h * BETA.pelvisStep) {
     for (const side of BETA.pelvisSide) for (const depth of BETA.bodyDepth) for (const lean of BETA.torsoLeanDeg) {
       const dy = torso * Math.cos(radians(lean)), dz = torso * Math.sin(radians(lean))
       if (contacts.LF === 'hanging' && contacts.RF === 'hanging' &&
-        y + dy > Math.min(contacts.LH.position[1], contacts.RH.position[1]) + h * BETA.hangingShoulderRisePerHeight) continue
+        y + dy > lowerHand + h * BETA.hangingShoulderRisePerHeight) continue
       const z = fronts ? depthClear(fronts, midX + h * side, y, keepsOf(h, dy, dz, h * depth)) ?? Math.max(...holds.map(hold => hold.position[2])) + h * depth : Math.max(...holds.map(hold => {
         const a = radians(hold.panelAngleDeg), c = Math.max(BETA.planeCosMin, Math.cos(a))
         return hold.position[2] + (y - hold.position[1]) * Math.sin(a) / c + h * depth / c + Math.max(0, dy * Math.sin(a) / c - dz)

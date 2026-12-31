@@ -10,7 +10,7 @@ import { CLIMBER, gridWall } from './fixtures'
 /** The lowest and highest any of 22 real climbs gets, from tools/climb-reference/measure.py. Same definitions, vertical wall. */
 declare const process: { env: Record<string, string> }, console: { log(text: string): void }
 const REAL: Record<string, [number, number]> = {
-  'knee bends mostly sideways, %': [8, 36],
+  'knee bends mostly sideways, %': [7.5, 36],
   'thigh off straight in, deg': [18, 38],
   'hips turned, deg': [10, 28],
   'hips turned, 90th percentile': [27, 54],

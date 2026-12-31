@@ -13,6 +13,11 @@ export const BETA = {
   facing: { sameTurnDeg: 2 },
   clearanceCm: 2, planeCosMin: .05, comTorsoShare: .45,
   jumpReachPerHeight: .22,
+  /**
+   * Hips stay under the lower hand, and a foot this far under it. On 661 frames of 22 real climbs with both hands on, the
+   * hips are above it in 0.6% and the higher foot is 29 cm or more under it in 99% (ADR-034).
+   */
+  footUnderHandPerHeight: .143,
   /** No unsupported mantles: shoulders stay at or below the lower hand without feet. */
   hangingShoulderRisePerHeight: 0,
   footLoad: .42, footHardnessLoss: .5, overhangFootLoss: .7,
