@@ -390,8 +390,10 @@ during a drag, under 50KB, a `reduceMotion` input.
   - [x] No foot near or above the lower hand, no hips above it: 2026-12-31 (ADR-034). BetaMove agreement 0.932, from 0.923
   - [ ] **Next.** The climber still goes through himself in 7% of frames, from 19%: mostly shin through shin, then thigh through the arm on the
     same side. Nothing in the motion keeps the body off itself
-  - [ ] Weight: feet that look placed and pushed on, not thrown there, seen by two people 2026-12-31. Work out what each hand and foot carries, let the
-    grade use it, and show it in the motion
+  - [ ] Weight, seen by two people 2026-12-31: the feet float, the pace is even, and a crux jump looks superhuman. Measured on 36 climbs asked for, V3 to V5:
+    - the hips are above the lower holding hand in 5 to 7% of frames, by up to 14 cm: the rule of ADR-034 is in `fitPose` and not in the motion
+    - on a jump the hips leave at 10 to 20 cm a second, where a free rise that high needs about 200 (at most: a hand can still pull). They drift up at an even pace
+    - to do: work out what each hand and foot carries, let the grade use it, load the feet before a move, and give a jump a fast start that gravity slows
   - [ ] Hands match in 48% of steps (limit 35%), and V7 lands up to 1.28 grades short (limit 1), both since the rule on feet and hips
   - [ ] Round 1, side-on: one hip turned in, on every wall, and the style lean
   - [ ] Round 2: bridging in an inside corner
