@@ -390,10 +390,12 @@ during a drag, under 50KB, a `reduceMotion` input.
   - [x] No foot near or above the lower hand, no hips above it: 2026-12-31 (ADR-034). BetaMove agreement 0.932, from 0.923
   - [x] The climber keeps off himself (ADR-034): 2026-12-31, in 0.3% of frames on the flat wall, from 7%. Measured by `tools/calibrate/offItself.ts`
   - [ ] The same on an inside corner: 0.9% of frames, limit 0.5%, mostly shin through shin
-  - [ ] **Next.** Weight, seen by two people 2026-12-31: the feet float, the pace is even, and a crux jump looks superhuman. Measured on 36 climbs asked for, V3 to V5, by `tools/calibrate/weightless.ts`:
-    - the hips are above the lower holding hand in 5 to 7% of frames, by up to 14 cm: the rule of ADR-034 is in `fitPose` and not in the motion
-    - on a jump the hips leave at 10 to 20 cm a second, where a free rise that high needs about 200 (at most: a hand can still pull). They drift up at an even pace
-    - to do: work out what each hand and foot carries, let the grade use it, load the feet before a move, and give a jump a fast start that gravity slows
+  - [ ] **Next.** The body has weight (ADR-035), seen by two people 2026-12-31: the feet float, the body rises like an elevator, and a crux jump looks superhuman.
+    Measured by `tools/calibrate/weightless.ts`
+    - [ ] Round 1, movement, same betas and grades: balance per stance, hips under the holding hand, weight shift before a reach, push, still point and sink, real gravity in a jump
+    - [ ] Light, medium and strong side by side on one climb, picked by two people, then both corner walls watched
+    - [ ] Round 2, grade: the weight on the hands replaces the 42% foot share and the barn-door cost
+    - [ ] Later: the swing when one foot comes off, and what each hand and foot carries on the page
   - [ ] Hands match in 48% of steps (limit 35%), and V7 lands up to 1.28 grades short (limit 1), both since the rule on feet and hips
   - [ ] Round 1, side-on: one hip turned in, on every wall, and the style lean
   - [ ] Round 2: bridging in an inside corner

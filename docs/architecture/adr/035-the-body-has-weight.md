@@ -1,0 +1,63 @@
+# ADR-035: The body has weight
+
+## Status
+Accepted 2026-12-31. Nothing is built yet. Round 2 replaces the foot share and the barn-door cost of ADR-029.
+
+## Context
+The solver asks whether the limbs reach a stance, not what holds the body up in it. Two people who watched saw a climber with no weight: feet that float,
+jumps no one could do, and a body that rises like an elevator.
+
+Measured on 12 climbs a wall, V3 to V5 at seeds 1 to 4, with the second panel flat, 35 degrees toward the climber and 35 away (`tools/calibrate/weightless.ts`):
+
+| | Now |
+|---|---|
+| The most the hips speed up or slow down in a move, median | 4 to 5% of gravity |
+| The same in a jump | 32 to 51% of gravity, where a body in the air has all of it |
+| How far the hips sink after a catch, median | 0 to 0.1 cm |
+| How much of a rise is done before the limb lifts, median | 6 to 8% |
+| Hips above the lower holding hand | 3.9 to 6.0% of frames, 0.6% for real climbers (ADR-034) |
+| Speed of the hips as a jump leaves, median | 8 to 20 cm a second, where a free rise that high needs 164 to 232 |
+
+The grade has the same gap: a foot takes up to 42% of the body wherever the hips are (`footLoad`).
+
+## Decision
+- **Least effort balance.** For a stance and a place for the hips, find the forces at the hands and feet that hold the body up and keep it from tipping. Of all
+  that do, take the ones that strain the hands least. A hold takes only so much, by its type, size and lean, and a foot only pushes.
+- **Movement first, then the grade.** In round 1 every beta and grade stays the same, so anything odd that shows is the movement.
+- **Weight shift, then reach.** The hips move until the hand about to leave carries almost nothing.
+- **Three signs of gravity:** the legs push the body up from a small dip and it slows near the top; on long moves the hand arrives as the hips are at their
+  highest and almost still; after a catch the body sinks until the arm is straight.
+- **A body in the air falls as bodies do.** Once a jump holds nothing, only gravity moves the hips.
+- **How strong is picked by eye,** from light, medium and strong side by side on one climb. The filmed climbs have 40 bodies each, too few to measure it.
+- **Too hard is a price, not a ban.** A stance that no one could hold and a jump that has to leave very fast stay possible and grade much harder.
+
+## Round 1, movement. Passes when
+- The balance gives the answers that can be worked out by hand: half on each of two level hands with nothing underfoot, all of it on the feet when standing upright
+  over them, and forces that always add up to the body's weight.
+- Every beta and grade is the same as before.
+- Hips are above the lower holding hand in at most 0.6% of frames.
+- A hand carries at most 10% of the body as it lifts, wherever a balance without that hand exists. The 10% is modelled.
+- With nothing held, the hips speed up downward within 10% of gravity.
+- The limits of ADR-033 and ADR-034 still hold: inside the climbers' ranges, off the wall, off itself, no joint over 8 cm in a sixtieth of a second.
+- Two people watch the picked strength on both corner walls and see a body with weight.
+
+## Round 2, grade. Passes when
+- What the hands carry against what their holds allow replaces the 42% foot share and the barn-door cost. Reach stays as it is.
+- BetaMove agreement is at least 0.90 (0.932 now).
+- V3, V5 and V7 at seeds 1 to 3 land within one grade (V7 is 1.28 short now).
+- Hands match in at most 35% of steps (48% now).
+- A run that spends the whole budget stays under 30 s in Chrome.
+- Hands carry more as the wall leans back, compared with the forces in Bonelli et al. 2025, cited in the PRD. Not opened for this record.
+
+A limit that still fails is brought back with its numbers. It is not moved.
+
+## Rejected
+- **A share by how close the hips are to each hold.** It cannot tell that a body will swing off to one side, or that a sloper has to be pulled straight down.
+- **A full physics simulation.** ADR-029 turned it down: it needs GPU servers to train on and there is no climbing data.
+- **Weight on top of today's grade.** Feet would count twice.
+- **Forbidding what cannot be held.** The holds' limits are estimates, and a wrong one would remove good problems.
+- **Weight shift while reaching.** The hand would leave still loaded, close to what looks like floating now.
+
+## Left out
+- The swing when one foot comes off.
+- Showing on the page what each hand and foot carries. It comes after the grade uses it.
