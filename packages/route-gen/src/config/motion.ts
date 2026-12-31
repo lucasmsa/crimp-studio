@@ -30,8 +30,8 @@ export const MOTION = {
   /** Own side, up, ahead: a usual reach, then where the joint points at zero and at a quarter turn. An elbow goes from out to down, a knee from ahead to out. */
   elbowHinge: { reach: [.3, .6, .75], atZero: [1, 0, 0], atQuarter: [0, -1, 0] },
   kneeHinge: { reach: [.25, -.8, .55], atZero: [0, 0, 1], atQuarter: [1, 0, 0] },
-  /** A foot turns with its knee, up to a limit */
-  footTurnShare: .7, footTurnMax: 65 * deg, footTurnFloor: .15,
+  /** A foot turns with its knee, up to a limit. Two feet on one hold stay nearly straight, or their heels would meet. */
+  footTurnShare: .7, footTurnMax: 65 * deg, footTurnShared: 4 * deg, footTurnFloor: .15,
   /** Where relaxed toes point, from the shin toward its front, and how far an ankle turns them from there before it hurts */
   ankle: { rest: 52 * deg, easy: 36 * deg },
   /** The sole's slope from flat to fully up on the toes, and how stretched the leg is when the heel starts and stops rising */
@@ -47,15 +47,15 @@ export const MOTION = {
   /** A move is given longer until no joint goes faster than this, at most this much longer each time it is planned */
   fastestCmPerSecond: 420, slowerRounds: 4, slowerMost: 1.6,
   pace: 1.15, cruxSlowdown: 1.35,
-  /** Limbs the jump leaves behind come off this far into the flight */
-  releaseShare: .6,
+  /** Limbs the jump leaves behind come off this far into the flight, or as soon as they are this far out of reach: they would pin a body that has to rise, which then leaps when they let go */
+  releaseShare: .6, outOfReachCm: 1, releaseRounds: 4,
   sampleSeconds: .1,
   /** The solver stops after this many rounds, or once a round gains less than this share */
   solverRounds: 40, solverStopsAt: 1e-3,
 
   /** What the solver weighs, each as the size of a miss that costs one: for the posture, about how much real climbers vary */
   weigh: {
-    reachCm: .25, movingReachCm: 3, wallCm: .8,
+    reachCm: .25, movingReachCm: 3, wallCm: .8, itselfCm: .8,
     straightArm: .12, bentArmFrom: .84, lockedArm: .04, lockedArmFrom: .94, bentLeg: .08, bentLength: .64, standingLeg: .03, standingLength: .97,
     offWallCm: 6, balanceCm: 14, hipHeightCm: 8, lean: 9 * deg, tilt: 4.5 * deg, turn: 11 * deg,
     bend: 9 * deg, side: 6 * deg, twist: 9 * deg, knee: 14 * deg, elbow: 15 * deg, limit: 2 * deg, direction: .04,
@@ -74,6 +74,10 @@ export const MOTION = {
   leanWithWall: .75, sagWithWall: .12,
   /** Nearest the wall each part may come, in cm */
   clear: { pelvis: 14, chest: 19, root: 12, knee: 7, elbow: 5 },
+  /** Modelled: how thick the body is, in cm, and the ends that sit inside the next part, as a share of the bone and in cm for the trunk */
+  thickness: { radius: { thigh: 6, shin: 4, upperArm: 4, forearm: 3, trunk: 10 }, inHip: .35, inShoulder: .4, trunkEnds: 6 },
+  /** The fastest a limb in the air moves aside for the rest of the body, and the room it leaves */
+  aside: { cmPerSecond: 60, roomCm: 1 },
   /** A step on the way down to a jump, in cm */
   jumpSinkCm: 14,
 

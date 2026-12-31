@@ -23,7 +23,7 @@ export function spotOnShape(limb: Limb, hold: GenHold, shape: HoldShape, arms: A
   const { frame } = shape, field = fieldOf(shape), angle = radians(hold.panelAngleDeg), turn = radians(hold.panelTurnDeg ?? 0), type = hold.type
   if (!isHand(limb)) {
     const toes = standFoot(field, { worldUp: intoFrame(frame, [0, 1, 0]), across: beside ? sideOf(limb) * MOTION.besideCm : 0, climber })
-    return { point: pointOutOfFrame(frame, toes), angle, turn, type, clear: outOfFrame(frame, GRASP.footClears), toeUp: GRASP.shoe[0][1] * climber.heightCm / TYPICAL_CM }
+    return { point: pointOutOfFrame(frame, toes), angle, turn, type, clear: outOfFrame(frame, GRASP.footClears), toeUp: GRASP.shoe[0][1] * climber.heightCm / TYPICAL_CM, shared: beside }
   }
   const { pose, wrist, tips, clear } = graspHand(field, { hand: limb as Hand, type, arms: arms.map(({ shoulder, pole }) => ({ shoulder: pointIntoFrame(frame, shoulder), pole: intoFrame(frame, pole) })), aside: beside ? MOTION.besideCm : 0, climber })
   const held = facing(outOfFrame(frame, pose.up), outOfFrame(frame, pose.back), pose.grip)

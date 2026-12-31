@@ -81,8 +81,8 @@ export interface FootPose { ankle: Vec3; toes: Vec3 }
 
 
 /** A foot on its toes: it turns with the knee, and the heel comes up as the leg runs out of length */
-export function footOn(foot: 'LF' | 'RF', { point, angle, turn, floor, toeUp = 0 }: Spot, hip: Vec3, knee: Vec3, climber: Climber): FootPose {
-  const up = wallUp(angle, turn), out = wallOut(angle, turn), right = wallRight(turn), length = soleLength(climber), limit = MOTION.footTurnMax
+export function footOn(foot: 'LF' | 'RF', { point, angle, turn, floor, toeUp = 0, shared }: Spot, hip: Vec3, knee: Vec3, climber: Climber): FootPose {
+  const up = wallUp(angle, turn), out = wallOut(angle, turn), right = wallRight(turn), length = soleLength(climber), limit = shared ? MOTION.footTurnShared : MOTION.footTurnMax
   const aside = Math.atan2(dot(knee, right), Math.max(MOTION.footTurnFloor, -dot(knee, out)))
   const yaw = limit * Math.tanh(MOTION.footTurnShare * aside / limit)
   const pitched = (pitch: number): FootPose => {

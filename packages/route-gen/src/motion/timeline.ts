@@ -65,8 +65,8 @@ function reachesFloor({ point, turn }: Spot, hip: Vec3, climber: Climber): boole
   return distance(hip, add(add(point, [0, 1, 0], length * Math.sin(raised)), wallOut(0, turn), length * Math.cos(raised))) <= linksOf('LF', climber).max * MOTION.reachMargin
 }
 
-/** When each step starts, and when its limb leaves and lands, on the solver's time grid. `slower` stretches a flight that would be too fast. */
-export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number, slower: number[]): StepTimes[] {
+/** When each step starts, and when its limb leaves and lands, on the solver's time grid. `slower` stretches a flight that would be too fast, and `releases` is how far into it the limbs a jump leaves behind come off. */
+export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number, slower: number[], releases: number[]): StepTimes[] {
   const { sampleSeconds: grid, pace, cruxSlowdown } = MOTION
   let at = 0
   return steps.map((step, i) => {
@@ -80,7 +80,7 @@ export function timesOf(steps: BetaStep[], spots: Spots[], cruxIndex: number, sl
     const after = snapped(usual.after + (cutsLoose ? MOTION.times.swing : 0) + (i === steps.length - 1 ? MOTION.times.finish : 0))
     const startsAt = at
     at += before + flight + after
-    return { startsAt, seconds: before + flight + after, lift: startsAt + before, land: startsAt + before + flight, release: startsAt + before + Math.max(1, Math.round(flight * MOTION.releaseShare / grid)) * grid }
+    return { startsAt, seconds: before + flight + after, lift: startsAt + before, land: startsAt + before + flight, release: startsAt + before + Math.max(1, Math.round(flight * releases[i] / grid)) * grid }
   })
 }
 

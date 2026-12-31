@@ -371,7 +371,7 @@ during a drag, under 50KB, a `reduceMotion` input.
 - [x] Hands and feet meet the real shape of each hold (ADR-033): built 2026-12-24, looked at and approved, on the Problems page 2026-12-28
 - [ ] Hands in flight: a finger still clips a hold in 0.9% of moving checks, and a hand hanging free can pass through one (ADR-033)
 - [x] The man and the woman on the Problems page, with a switch that keeps the mannequin as a third choice (ADR-033): 2026-12-28
-- [ ] A jump that lands far from the lower hand is touchy: small changes to the solver's weights make the body leap about 70 cm in a frame (`motion.test.ts`, "lets the lower hand go")
+- [x] A jump that lands far from the lower hand was touchy: the body leaped about 70 cm in a frame. 2026-12-31, limbs left behind let go when they run out of reach (ADR-034)
 - [ ] An arm passing its own shoulder in a jump whips for a frame or two (2 of 32 climbs, ADR-033)
 - [x] Better feet in the beta solver (ADR-033, after the body): both feet share one hold in 9 of 19 steps of a V4; priced 2026-12-29 (ADR-029)
 - [x] The solver reaches as wide as the climber is tall (ADR-029): 2026-12-30, 175 cm in place of 199, from shoulder joints measured on 22 climbers and a closed hand
@@ -388,9 +388,9 @@ during a drag, under 50KB, a `reduceMotion` input.
   - [x] Round 1, panels: the body faces the panels in use and keeps off them, 2026-12-30. Inside the wall in 0% of frames at 35 degrees either way, from 12 and 15%; the flat wall is unchanged
   - [ ] A climber watches a few climbs on turned panels, on the corner test wall (`apps/web/dev/corner.html`)
   - [x] No foot near or above the lower hand, no hips above it: 2026-12-31 (ADR-034). BetaMove agreement 0.932, from 0.923
-  - [ ] **Next.** The climber still goes through himself in 7% of frames, from 19%: mostly shin through shin, then thigh through the arm on the
-    same side. Nothing in the motion keeps the body off itself
-  - [ ] Weight, seen by two people 2026-12-31: the feet float, the pace is even, and a crux jump looks superhuman. Measured on 36 climbs asked for, V3 to V5:
+  - [x] The climber keeps off himself (ADR-034): 2026-12-31, in 0.3% of frames on the flat wall, from 7%. Measured by `tools/calibrate/offItself.ts`
+  - [ ] The same on an inside corner: 0.9% of frames, limit 0.5%, mostly shin through shin
+  - [ ] **Next.** Weight, seen by two people 2026-12-31: the feet float, the pace is even, and a crux jump looks superhuman. Measured on 36 climbs asked for, V3 to V5, by `tools/calibrate/weightless.ts`:
     - the hips are above the lower holding hand in 5 to 7% of frames, by up to 14 cm: the rule of ADR-034 is in `fitPose` and not in the motion
     - on a jump the hips leave at 10 to 20 cm a second, where a free rise that high needs about 200 (at most: a hand can still pull). They drift up at an even pace
     - to do: work out what each hand and foot carries, let the grade use it, load the feet before a move, and give a jump a fast start that gravity slows

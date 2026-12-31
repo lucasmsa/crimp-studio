@@ -82,6 +82,24 @@ real climbs with both hands on (`fitPose`, `footUnderHandPerHeight`): the hips s
 - **Ruled out with it:** heel hooks beside the hands, and pressing up onto a ledge. The footage has neither: it is one vertical wall with two roped routes.
 - **Left:** the rules stop the worst stances, but nothing yet works out how much weight each foot and hand carries.
 
+## Off itself, 2026-12-31
+The body also keeps off itself: at most 0.5% of frames with two parts over 2 cm into each other, the limit the panels have. Same 16 climbs an angle, V2 to V5
+at seeds 1 to 4 (`tools/calibrate/offItself.ts`):
+
+| Second panel | Before | Now |
+|---|---|---|
+| Flat | 7.3% | 0.3% |
+| 35 degrees toward the climber | 9.2% | 0.9%, does not pass |
+| 35 degrees away | 6.5% | 0.4% |
+
+- **Pushed apart in the posture solver** (`motion/offItself.ts`), each part a rod of an estimated thickness, as the solver already does with the wall.
+- **Two feet on one hold point nearly straight.** Turned out with the knees, their heels met: most of the shin through shin.
+- **A limb in the air goes round the others** on a path planned over the whole climb (`motion/limbAside.ts`), so it cannot change sides between two frames.
+- **A jump lets go when a limb runs out of reach,** and at 60% of the flight at the latest. Held until 60%, the limbs pinned a body that had to
+  rise: one of four long jumps leaped 79 cm in a frame and was stretched to 7 s. All four now take 1.0 to 1.7 s. An earlier fixed moment lost the
+  swing of the legs on short jumps.
+- A push twice or four times as strong leaves about the same overlap, and jerks.
+
 ## Rejected
 - **Facing the average of the holds in use.** No search time added, but every stance on the same holds would face the same way whatever the technique.
 - **Facing the hands' panel.** The body swings the whole angle over two hand moves.

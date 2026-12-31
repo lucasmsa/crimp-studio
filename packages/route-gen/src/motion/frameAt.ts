@@ -4,6 +4,7 @@ import { add, clamp, distance, dot, ease, mix, sub, unit } from '../geometry'
 import type { GenHold, Vec3 } from '../types'
 import { linksOf } from './body'
 import { clearingAt, swivelled } from './clearJoints'
+import { asideAt } from './limbAside'
 import { freeEndAt, keptClear } from './freeLimbs'
 import { headAt } from './head'
 import { looseHand, looseToes, passing } from './looseLimbs'
@@ -103,6 +104,15 @@ export function bodyAt(motion: Motion, seconds: number): { q: number[]; trunk: T
   return { q, trunk }
 }
 
+/** How far out of reach of its hold a limb is, for the body as it was planned and before it is nudged back */
+export function outOfReach(motion: Motion, limb: Limb, seconds: number): number {
+  const { climber, tracks } = motion, phase = phaseAt(tracks[limb], seconds), q = postureAt(motion, seconds)
+  if (phase.kind !== 'on') return 0
+  const spare: Vec3 = [q[0], q[1], q[2]], hands = { LH: handOf(motion, 'LH', seconds) ?? spare, RH: handOf(motion, 'RH', seconds) ?? spare }
+  const trunk = trunkOf(q, hands, climber, q[FACING]), root = trunk.roots[limb]
+  return distance(root, onSpot(limb, phase.spot, root, poleOf(limb, q, trunk, phase.spot.point), climber).end) - linksOf(limb, climber).max
+}
+
 /** The knee or elbow of a limb that ends here, before it is kept out of the wall */
 export function rawJoint(motion: Motion, limb: Limb, end: Vec3, seconds: number): Vec3 {
   const { q, trunk } = bodyAt(motion, seconds), { upper, lower } = linksOf(limb, motion.climber)
@@ -115,7 +125,9 @@ function figureAt(motion: Motion, seconds: number): { trunk: Trunk; limbs: Recor
   const { climber, tracks, planes } = motion, { q, trunk } = bodyAt(motion, seconds)
   const limbs = byLimb((limb) => {
     const phase = phaseAt(tracks[limb], seconds), root = trunk.roots[limb], pole = poleOf(limb, q, trunk, towardAt(motion, limb, seconds)), { upper, lower } = linksOf(limb, climber)
-    const joined = ({ end, toes, hand }: LimbEnd, state: FigureLimb['state']) => {
+    const joined = ({ end: line, toes, hand }: LimbEnd, state: FigureLimb['state']) => {
+      const aside = state === 'on' ? null : asideAt(motion.aside[limb], seconds)
+      const end = aside && Math.hypot(...aside) > 1e-6 ? keptClear(limb, root, add(line, aside), planes, climber) : line
       const towards = poleOf(limb, q, trunk, end), turn = clearingAt(motion.clearing[limb], seconds), axis = unit(sub(end, root))
       const swivel = (joint: Vec3) => swivelled({ root, joint, end }, turn)
       const bendsTo = unit(sub(swivel(add(root, add(towards, axis, -dot(towards, axis)))), root))

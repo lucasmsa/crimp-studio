@@ -6,8 +6,9 @@ import type { HoldShapes } from '../grasp/holdShape'
 import type { Climber, GenHold, GenPanel, Vec3 } from '../types'
 import { isHand, isHold, isOnWall, planeOf, sheetOf, type Plane, type Spot } from './body'
 import { clearingOf } from './clearJoints'
+import { asideOf, GIVES_WAY } from './limbAside'
 import { freePath, type FreePath } from './freeLimbs'
-import { bodyAt, limbsAt, postureAt, rawJoint } from './frameAt'
+import { bodyAt, limbsAt, outOfReach, postureAt, rawJoint } from './frameAt'
 import { hipPath, type Rest } from './hipPath'
 import { byLimb, DOFS } from './posture'
 import { freshPosture, type Moment } from './residuals'
@@ -38,21 +39,25 @@ export interface Motion {
   free: Record<Limb, FreePath[]>
   /** How far each knee and elbow swivels to stay out of the wall, over time */
   clearing: Record<Limb, number[]>
+  /** How far each limb in the air moves aside for the rest of the body, over time */
+  aside: Record<Limb, Vec3[]>
 }
 
 /** Turns a solved beta into one continuous climb. A move that would need a joint to go too fast is given longer, and the climb planned again. Hands and feet land on the holds' real shapes where those are given, and the body keeps off the panels where those are. */
 export function planMotion(beta: Beta, climber: Climber, shapes: HoldShapes = {}, panels: GenPanel[] = []): Motion {
   const roughly = routeOf(beta, climber, panels), slower = beta.steps.map(() => 1)
-  let motion = planAt(roughly, slower, null), route = roughly
+  const releases = beta.steps.map(() => MOTION.releaseShare)
+  let motion = planAt(roughly, slower, releases, null), route = roughly
+  for (let round = 0; round < MOTION.releaseRounds && releaseSooner(motion, beta, releases); round++) motion = planAt(roughly, slower, releases, null)
   if (Object.keys(shapes).length) {
     route = { ...roughly, spots: settleOnShapes(roughly.spots, stancesOf(beta), shapes, motion) }
-    motion = planAt(route, slower, motion)
+    motion = planAt(route, slower, releases, motion)
   }
   for (let round = 0; round < MOTION.slowerRounds; round++) {
     const over = motion.moves.map(move => topSpeed(motion, move) / MOTION.fastestCmPerSecond)
     if (over.every(ratio => ratio <= 1)) break
     over.forEach((ratio, i) => { if (ratio > 1) slower[i] *= Math.min(MOTION.slowerMost, ratio * 1.2) })
-    motion = planAt(route, slower, motion)
+    motion = planAt(route, slower, releases, motion)
   }
   return motion
 }
@@ -68,6 +73,21 @@ function routeOf(beta: Beta, climber: Climber, panels: GenPanel[]): Route {
   return { beta, rests, planes, climber, spots: spotsAt(stances, rests, planes, climber) }
 }
 
+/** Brings forward the moment a jump lets go to where a limb it leaves behind first runs out of reach. Whether any had to. */
+function releaseSooner(motion: Motion, { steps }: Beta, releases: number[]): boolean {
+  let any = false
+  motion.moves.forEach(({ lift, land, release, from, to }, i) => {
+    const left = steps[i].dynamic ? LIMBS.filter(limb => limb !== steps[i].limb && from.limbs[limb].held && !to.limbs[limb].held) : []
+    const grid = MOTION.sampleSeconds, first = Array.from({ length: Math.round((release - lift) / grid) }, (_, k) => lift + k * grid).find(at => left.some(limb => outOfReach(motion, limb, at) > MOTION.outOfReachCm))
+    if (first === undefined) return
+    const share = Math.max(grid, first - lift) / (land - lift)
+    if (share > releases[i] - 1e-6) return
+    releases[i] = share
+    any = true
+  })
+  return any
+}
+
 /** The fastest any joint goes while a limb is off, in cm a second */
 function topSpeed(motion: Motion, { lift, land }: StepTimes): number {
   const dt = 1 / 60
@@ -81,8 +101,8 @@ function topSpeed(motion: Motion, { lift, land }: StepTimes): number {
 }
 
 /** `before` is the same climb at an earlier timing, to start the solver from */
-function planAt({ beta: { steps, cruxIndex }, rests, spots, planes, climber }: Route, slower: number[], before: Motion | null): Motion {
-  const times = timesOf(steps, spots, cruxIndex, slower), tracks = tracksOf(steps, spots, times)
+function planAt({ beta: { steps, cruxIndex }, rests, spots, planes, climber }: Route, slower: number[], releases: number[], before: Motion | null): Motion {
+  const times = timesOf(steps, spots, cruxIndex, slower, releases), tracks = tracksOf(steps, spots, times)
   const last = times[times.length - 1], seconds = last.startsAt + last.seconds, dt = MOTION.sampleSeconds
 
   const stepAt = (now: number) => Math.max(0, times.map(time => time.startsAt <= now + 1e-6).lastIndexOf(true))
@@ -104,9 +124,10 @@ function planAt({ beta: { steps, cruxIndex }, rests, spots, planes, climber }: R
   const on = (i: number) => ({ limbs: byLimb(limb => ({ held: spots[i][limb] !== null })) })
   const motion: Motion = {
     moves: times.map((time, i) => ({ ...time, from: on(i), to: on(i + 1) })),
-    handHolds: handHoldsFrom(steps), seconds, climber, tracks, postures, planes, free: { LH: [], RH: [], LF: [], RF: [] }, clearing: { LH: [], RH: [], LF: [], RF: [] },
+    handHolds: handHoldsFrom(steps), seconds, climber, tracks, postures, planes, free: { LH: [], RH: [], LF: [], RF: [] }, clearing: { LH: [], RH: [], LF: [], RF: [] }, aside: { LH: [], RH: [], LF: [], RF: [] },
   }
   for (const limb of LIMBS) motion.free[limb] = freePathsOf(limb, motion)
+  for (const limb of GIVES_WAY) motion.aside[limb] = asideOf(limb, seconds, now => limbsAt(motion, now), climber)
   return { ...motion, clearing: byLimb(limb => clearingOf(limb, seconds, now => limbsAt(motion, now)[limb], planes)) }
 }
 

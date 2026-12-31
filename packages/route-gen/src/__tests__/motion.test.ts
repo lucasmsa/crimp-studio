@@ -119,6 +119,15 @@ describe('climber motion', { timeout: 60_000 }, () => {
     expect(faults(beta)).toEqual([])
   })
 
+  it('does not leap on a long jump, wherever it lands', () => {
+    const jumps = [[60, 330], [40, 300], [0, 320], [80, 310]].map(([x, y]) => {
+      const far = step('RH', hold('far', x, y), start, true)
+      return { start, steps: [far, step('LH', far.to, far.stance)], cruxIndex: 0 }
+    })
+
+    expect(jumps.flatMap(beta => faults(beta))).toEqual([])
+  })
+
   it('swings from the hands after the feet cut loose, the legs trailing and then passing the hips, and settles', () => {
     const steep = (id: string, x: number, up: number): GenHold => ({ ...hold(id, x, 0), panelAngleDeg: 40, position: [x, 30 + up * Math.cos(40 * Math.PI / 180), up * Math.sin(40 * Math.PI / 180)] })
     const low: Contacts = { LH: steep('a', -15, 150), RH: steep('b', 15, 150), LF: steep('c', -20, 30), RF: steep('d', 20, 30) }

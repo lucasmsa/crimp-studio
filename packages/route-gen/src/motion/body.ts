@@ -22,9 +22,9 @@ export interface Grasp { pose: HandPose; wrist: Vec3 }
 /**
  * A place for a limb: where its fingertips or toes go, on a wall leaning by `angle` and turned by `turn` radians, and the type of hold there;
  * null where a foot is on the wall itself or the `floor`. On a hold whose shape is known a hand has its grasp, a foot turns about the ball of its toes, which is
- * `toeUp` over the sole's line, and a limb comes and goes by way of `clear`.
+ * `toeUp` over the sole's line, and a limb comes and goes by way of `clear`. A `shared` hold has the other hand or foot on it too.
  */
-export interface Spot { point: Vec3; angle: number; turn: number; type: HoldType | null; floor?: true; grasp?: Grasp; toeUp?: number; clear?: Vec3 }
+export interface Spot { point: Vec3; angle: number; turn: number; type: HoldType | null; floor?: true; grasp?: Grasp; toeUp?: number; clear?: Vec3; shared?: boolean }
 
 export const isHand = (limb: Limb) => limb.endsWith('H')
 export const sideOf = (limb: Limb) => limb.startsWith('L') ? -1 : 1
@@ -100,7 +100,7 @@ export function spotOf(limb: Limb, hold: OnWall, beside = false): Spot {
   const off = add(hold.position, wallOut(angle, turn), isHand(limb) ? MOTION.handOutCm : MOTION.toeOutCm)
   /* Fingers go over the top of a hold, not onto its middle */
   const over = isHand(limb) ? Math.min(MOTION.handOverMostCm, hold.sizeCm * MOTION.handOver) : 0
-  return { point: add(add(off, wallRight(turn), beside ? sideOf(limb) * MOTION.besideCm : 0), wallUp(angle, turn), over), angle, turn, type: hold.type }
+  return { point: add(add(off, wallRight(turn), beside ? sideOf(limb) * MOTION.besideCm : 0), wallUp(angle, turn), over), angle, turn, type: hold.type, shared: beside }
 }
 
 /** Where the arm or leg ends on a hold: its fingers, or an ankle behind toes that point straight in */

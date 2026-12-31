@@ -5,13 +5,14 @@ import type { Climber, Vec3 } from '../types'
 import { ankleEase } from './ankle'
 import { heightOver, isHand, linksOf, sideOf, type Plane } from './body'
 import { onSpot, onTheWay, type LimbEnd } from './limbs'
+import { overlapsOf, type Bones } from './offItself'
 import { bend, DOF, poleOf, trunkOf, type Posture } from './posture'
 import { angleOf, postureFor, type Shape } from './shape'
 import type { Phase } from './timeline'
 
 /** Everything the solver knows about one moment before it picks a posture. `facing` is which way the climber stands square to, in radians. `swing` is how far the hips are thrown past hanging still, after a jump that cut the feet. */
 export interface Moment { phases: Record<Limb, Phase>; seconds: number; planes: Plane[]; facing: number; sinkCm: number; dangling: boolean; swing: Vec3 | null }
-export const MOST_RESIDUALS = 96
+export const MOST_RESIDUALS = 128
 
 const W = MOTION.weigh
 
@@ -60,6 +61,7 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
   const spare = hands.LH ?? hands.RH ?? [q[0], q[1] + 100, q[2]] as Vec3
   const trunk = trunkOf(q, { LH: hands.LH ?? spare, RH: hands.RH ?? spare }, climber, facing), { pelvis, chest, roots, right, back } = trunk
 
+  const bones: Record<Limb, Bones | null> = { LH: null, RH: null, LF: null, RF: null }
   let longest = 0, shortest = 0
   for (const limb of LIMBS) {
     const phase = phases[limb], { upper, lower, min, max } = linksOf(limb, climber), root = roots[limb]
@@ -79,6 +81,7 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
     if (isHand(limb)) put(phase.kind === 'on' ? Math.max(0, W.bentArmFrom - stretched) / W.straightArm + Math.max(0, stretched - W.lockedArmFrom) / W.lockedArm : 0)
     else if (phase.kind === 'on') { shortest = Math.min(shortest || stretched, stretched); longest = Math.max(longest, stretched) }
     const joint = bend(root, end, upper, lower, poleOf(limb, q, trunk, end)), along = unit(sub(joint, root)), reach = unit(sub(end, root)), side = sideOf(limb)
+    bones[limb] = { root, joint, end }
     over((isHand(limb) ? MOTION.clear.elbow : MOTION.clear.knee) - heightOver(planes, joint), 0, W.wallCm / slack)
     if (isHand(limb)) {
       over(dot(reach, chest.back), .3, W.direction)
@@ -92,6 +95,8 @@ export function residualsAt(q: Posture, moment: Prepared, climber: Climber, out:
       over(Math.cos(MOTION.ankle.easy), ankleEase(at.toes, root, joint, end), W.ankle / slack)
     }
   }
+
+  overlapsOf(bones, trunk, cm => over(cm, 0, W.itselfCm))
 
   /* One leg stands nearly straight while the other bends */
   put(longest ? (longest - W.standingLength) / W.standingLeg : 0)
