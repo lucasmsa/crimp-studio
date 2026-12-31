@@ -1,0 +1,19 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Corner test wall</title>
+<p id="says">Opening the corner test wall…</p>
+<!-- A narrow wall that is all corner, so every problem set on it crosses from one panel to the other (ADR-034). Dev server only:
+     pnpm --filter @crimp-studio/web exec vite --port 5195 --strictPort
+     http://localhost:5195/dev/corner.html?turn=35 (an inside corner) or ?turn=-35 (an outside one) -->
+<script type="module">
+  import { cornerWall } from '/dev/corner.ts'
+  const CURRENT_KEY = 'crimp.wall.current', TEST_ID = 'corner-test'
+  const turn = Number(new URLSearchParams(location.search).get('turn') ?? 35)
+  const open = JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null')
+  if (open && open.id !== TEST_ID && open.wall.holds.length) {
+    document.getElementById('says').textContent = `"${open.name}" is open at this address and would be replaced. Use a port with no wall of yours on it, such as 5195.`
+  } else {
+    localStorage.setItem(CURRENT_KEY, JSON.stringify(cornerWall(TEST_ID, turn)))
+    location.href = '/problems'
+  }
+</script>
