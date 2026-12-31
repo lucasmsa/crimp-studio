@@ -2,6 +2,7 @@ import { FLOOR_Y } from '../config/body'
 import { MOTION } from '../config/motion'
 import { JOINTS, SEGMENTS as S } from '../config/skeleton'
 import { intoView, outOfView } from '../beta/facing'
+import { holdDifficulty } from '../grade'
 import { armLength, limbFits, rootsAt } from '../beta/skeleton'
 import { isHold, isOnWall, type Limb, type WallSpot } from '../beta/types'
 
@@ -21,10 +22,10 @@ export interface Plane { point: Vec3; normal: Vec3; edges?: Edge[] }
 export interface Grasp { pose: HandPose; wrist: Vec3 }
 /**
  * A place for a limb: where its fingertips or toes go, on a wall leaning by `angle` and turned by `turn` radians, and the type of hold there;
- * null where a foot is on the wall itself or the `floor`. On a hold whose shape is known a hand has its grasp, a foot turns about the ball of its toes, which is
+ * null where a foot is on the wall itself or the `floor`. `hardness` is how hard that hold is to hold. On a hold whose shape is known a hand has its grasp, a foot turns about the ball of its toes, which is
  * `toeUp` over the sole's line, and a limb comes and goes by way of `clear`. A `shared` hold has the other hand or foot on it too.
  */
-export interface Spot { point: Vec3; angle: number; turn: number; type: HoldType | null; floor?: true; grasp?: Grasp; toeUp?: number; clear?: Vec3; shared?: boolean }
+export interface Spot { point: Vec3; angle: number; turn: number; type: HoldType | null; hardness: number; floor?: true; grasp?: Grasp; toeUp?: number; clear?: Vec3; shared?: boolean }
 
 export const isHand = (limb: Limb) => limb.endsWith('H')
 export const sideOf = (limb: Limb) => limb.startsWith('L') ? -1 : 1
@@ -96,11 +97,11 @@ export function heightOver(planes: Plane[], at: Vec3): number {
 /** `beside` when the other hand or foot shares the hold, so each keeps to its own side */
 export function spotOf(limb: Limb, hold: OnWall, beside = false): Spot {
   const angle = radians(hold.panelAngleDeg), turn = radians(hold.panelTurnDeg ?? 0)
-  if (!isHold(hold)) return { point: add(hold.position, wallOut(angle, turn), MOTION.toeOnWallCm), angle, turn, type: null }
+  if (!isHold(hold)) return { point: add(hold.position, wallOut(angle, turn), MOTION.toeOnWallCm), angle, turn, type: null, hardness: 0 }
   const off = add(hold.position, wallOut(angle, turn), isHand(limb) ? MOTION.handOutCm : MOTION.toeOutCm)
   /* Fingers go over the top of a hold, not onto its middle */
   const over = isHand(limb) ? Math.min(MOTION.handOverMostCm, hold.sizeCm * MOTION.handOver) : 0
-  return { point: add(add(off, wallRight(turn), beside ? sideOf(limb) * MOTION.besideCm : 0), wallUp(angle, turn), over), angle, turn, type: hold.type, shared: beside }
+  return { point: add(add(off, wallRight(turn), beside ? sideOf(limb) * MOTION.besideCm : 0), wallUp(angle, turn), over), angle, turn, type: hold.type, hardness: holdDifficulty(hold), shared: beside }
 }
 
 /** Where the arm or leg ends on a hold: its fingers, or an ankle behind toes that point straight in */

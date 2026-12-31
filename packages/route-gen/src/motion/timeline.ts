@@ -56,7 +56,7 @@ function floorSpot(foot: Limb, hip: Vec3, planes: Plane[], climber: Climber, tur
   const back = wallOut(0, turn), beside = add(hip, wallRight(turn), sideOf(foot) * MOTION.sideCm)
   const under = add([beside[0], ankleHeight(climber) - length * Math.sin(flat), beside[2]], back, -length * Math.cos(flat))
   /* A slab leans over the floor behind it: the toes stay in front */
-  return { point: add(under, back, Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, turn, type: null, floor: true }
+  return { point: add(under, back, Math.max(0, MOTION.toeOutCm - heightOver(planes, under))), angle: 0, turn, type: null, hardness: 0, floor: true }
 }
 
 /** On tiptoe at most */
